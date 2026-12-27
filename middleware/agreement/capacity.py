@@ -9,8 +9,9 @@ memory is available for FLOOR_SECONDS is ended.
 
 A first round reads 8, 12 and 16 copies once each, and a second, begun only when the first is whole, reads them in turned-back order (A11-1069). Inside a round the first size still missing is taken whose memory the board
 can give now. Readings are made until each size has two that count, or until --until: nothing is started after it, and a reading still running then is ended. There is no count of attempts.
-A reading counts where the others used at most QUIET_CORES cores during it and its pages were all read, or it was ended for lack of memory, which is that size's answer. After FAILURES readings of a size that failed for another
+A reading counts where the others used at most QUIET_CORES cores during it (1.5, or what --quiet-cores says, which runs.json keeps) and its pages were all read, or it was ended for lack of memory, which is that size's answer. After FAILURES readings of a size that failed for another
 reason on a quiet host, it is given up: that is a fault and not a busy host.
+Sizes are compared only where the others used much the same beside each: once both rounds are whole, a size is read again for as long as no counted reading of each size is within COMPARABLE_CORES of the others' (odd_one_out).
 
 The host is quiet when what is not the measurement's uses at most QUIET_CORES cores on average. That is waited for over BEFORE_SECONDS with nothing held, the board is asked whether it can give the size's memory, and then one
 turn is taken for one reading: both slots as a full pass takes them, only where they are free at that moment, so that nobody waits behind a wait of this script. After a reading that does not count, nothing is held for PAUSE_SECONDS.
@@ -19,7 +20,7 @@ A reading whose copies are not started within START_SECONDS is ended too, so tha
 The measurement's own processor time is read from the control groups its processes are in (OwnTime): a group's total includes what has ended or lost its parent. A run that was stopped goes on from runs.json.
 
 table.md holds counts alone: the pages' words stay in the readings (ADR 0047). runs.json beside it holds what each reading gave."""
-import argparse, calendar, contextlib, json, math, os, signal, subprocess, sys, time
+import argparse, calendar, contextlib, itertools, json, math, os, signal, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -43,6 +44,7 @@ LEAST_JOBS = 2      # the fewest dev_loop.sh takes a lease of for --only
 BEFORE_SECONDS = 30
 FAILURES = 3
 QUIET_CORES = 1.5
+COMPARABLE_CORES = 1      # two readings are compared where what the others used beside them differs by less
 KIB_PER_GIB = 1024 * 1024
 BUSY_FIELDS = (0, 1, 2, 5, 6, 7)      # of /proc/stat's cpu line: user, nice, system, irq, softirq, steal (not idle or iowait)
 
@@ -333,7 +335,16 @@ def still_wanted(runs):
     for round_number, order in enumerate((SIZES, SIZES[::-1]), 1):
         missing = [size for size in order if not given_up(size, runs) and sum(counted(run) for run in runs if run['size'] == size) < round_number]
         if missing: return missing
-    return []
+    return odd_one_out(runs)
+
+
+def odd_one_out(runs):
+    """[] where one counted reading of each size can be chosen with the others' cores within COMPARABLE_CORES of each other, else [the size farthest from the middle of them all]."""
+    beside = {size: [run.get('others', 0) for run in runs if run['size'] == size and counted(run)] for size in SIZES}
+    beside = {size: cores for size, cores in beside.items() if cores}
+    if any(max(chosen) - min(chosen) < COMPARABLE_CORES for chosen in itertools.product(*beside.values())): return []
+    middle = statistics.median(one for cores in beside.values() for one in cores)
+    return [max(beside, key=lambda size: min(abs(one - middle) for one in beside[size]))]
 
 
 def board_room():
@@ -371,7 +382,7 @@ def run(folder, only, before, pages, until):
     runs = kept_runs(path, pages)
 
     def keep():
-        with open(f'{path}.new', 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'runs': runs}, f, indent=1)
+        with open(f'{path}.new', 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'quietCores': QUIET_CORES, 'runs': runs}, f, indent=1)
         os.replace(f'{path}.new', path)      # a stop part way through leaves the readings there were
         write_table(folder)
 
@@ -515,10 +526,13 @@ def page_count(only, before):
 
 
 def main(argv):
+    global QUIET_CORES
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     r = sub.add_parser('run'); r.add_argument('out'); r.add_argument('--only', required=True); r.add_argument('--before', required=True); r.add_argument('--until', type=seconds_of, required=True)
+    r.add_argument('--quiet-cores', type=float, default=QUIET_CORES)
     sub.add_parser('table').add_argument('out')
     a = ap.parse_args(argv)
+    QUIET_CORES = a.quiet_cores if a.command == 'run' else load(os.path.join(a.out, 'runs.json')).get('quietCores', QUIET_CORES)
     for number in (signal.SIGTERM, signal.SIGHUP): signal.signal(number, lambda number, _: sys.exit(128 + number))      # so that `watched` ends its reading
     if a.command == 'table':
         write_table(a.out)

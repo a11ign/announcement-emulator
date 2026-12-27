@@ -282,6 +282,19 @@ class Reading(unittest.TestCase):
                 capacity.main(self.ARGS)
             self.assertEqual(ran.call_args.args[3:], (pages, capacity.seconds_of('2026-12-28T08:00:00Z')))
 
+    def test_the_quiet_limit_is_the_callers_and_the_table_is_written_again_with_it(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(capacity, 'QUIET_CORES', 1.5), mock.patch.object(capacity, 'page_count', lambda only, before: 48), contextlib.redirect_stdout(io.StringIO()):
+            seen = []
+            with mock.patch.object(capacity, 'run', lambda *args: seen.append(capacity.QUIET_CORES)):
+                capacity.main(self.ARGS)
+                capacity.main([*self.ARGS, '--quiet-cores', '3'])
+            self.assertEqual(seen, [1.5, 3.0])
+            capacity.QUIET_CORES = 1.5
+            with open(os.path.join(folder, 'runs.json'), 'w', encoding='utf-8') as f:
+                json.dump({'pages': 48, 'quietCores': 3, 'runs': [{'size': 8, 'number': 1, 'ended': None, 'seconds': 60, 'others': 2.5, 'readings': None, 'over': []}]}, f)
+            capacity.main(['table', folder])
+            self.assertNotIn('no counted reading: 1 tried', capacity.read(os.path.join(folder, 'table.md')))
+
     def test_a_measurement_is_given_its_end(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()): capacity.main(self.ARGS[:-2])
 
@@ -331,6 +344,15 @@ class Order(unittest.TestCase):
             capacity.run(self.folder, '18100', 'before', pages, until)
         self.table = capacity.read(os.path.join(self.folder, 'table.md'))
         return made
+
+    def test_the_odd_size_is_read_again_until_the_sizes_were_read_beside_much_the_same(self):
+        self.assertEqual(self.measured(others=[0.2, 0.3, 1.4, 0.9, 0.3, 0.2, 0.2]), [8, 12, 16, 16, 12, 8], 'a reading of each size within a core of the others is enough')
+        self.folder += '-apart'
+        with mock.patch.object(capacity, 'QUIET_CORES', 3):
+            self.assertEqual(self.measured(others=[0.2, 0.4, 2.0, 2.2, 0.3, 0.5, 1.3]), [8, 12, 16, 16, 12, 8, 16])
+
+    def test_a_difference_of_a_whole_core_is_too_much(self):
+        self.assertEqual(self.measured(others=[0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.5]), [8, 12, 16, 16, 12, 8, 16])
 
     def test_each_size_is_read_once_first_and_the_second_round_turns_back(self):
         self.assertEqual(self.measured(), [8, 12, 16, 16, 12, 8])
