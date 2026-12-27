@@ -149,6 +149,13 @@ jobs:
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1030_off_screen.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
+      # The page's note that a box above the focused element cut it off whole, told by the listener in a real browser (A11-1039): the same rule for a skip.
+      - name: The runtime's cut-off test, in a real Chromium
+        run: |
+          log="$(mktemp)"
+          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1039_cut_off.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

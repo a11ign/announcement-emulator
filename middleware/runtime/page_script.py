@@ -82,6 +82,10 @@ LISTENER = r"""(() => {
     try { if (el.getRootNode().activeElement === el) look(); } catch (x) {}      // not known: the trees are left to say it
   });
   const lookOutside = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && standsOutside(el)) send({e: 'outside', seq}); });
+  // Whether a box above it cuts the focused element off whole at that frame, though part of it may be inside the window (A11-1039, a carousel's clone slide): `clippedAway`, asked after the browser's own scroll.
+  // Nothing is told while it or a box above it glides (`getAnimations`, as for `carriedAway`): it may be on its way in.
+  const glides = el => [el, ...above(el)].some(n => n.getAnimations().length);
+  const lookCut = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && !glides(el) && clippedAway(el, above(el))) send({e: 'cut', seq}); });
   const byForwardTab = () => last.tab === last.key && !last.backward && Date.now() - last.tab <= TRIGGER_WINDOW;
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
   // next element the Tab key reaches in document order is looked at too (A11-1030), and told of, with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it. A sheet or a selector
@@ -132,6 +136,7 @@ LISTENER = r"""(() => {
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
     lookOutside(el, focusSeq);
+    lookCut(el, focusSeq);
     if (byForwardTab()) lookAtTheNext(el, focusSeq);
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
