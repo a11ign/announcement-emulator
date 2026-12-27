@@ -36,10 +36,10 @@ MACOS=devtools-macos
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 die() { echo "production_exam.sh: $*" >&2; exit 1; }
 
-# the exams that read each frozen page at its own records' viewport and score macOS beside the frozen Linux reading (A11-665's, and every exam after it: exam 4's name is a number, so a later exam needs no edit here)
+# the exams that read each frozen page at its own records' viewport and score macOS beside the frozen Linux reading (A11-665's, and every exam after it: exam 4's name is a number, so a later exam needs no edit here), and the wide sets (A11-1052)
 from_exam_3() {
   case "$EXAM" in
-    production-exam-[3-9]|production-exam-[1-9][0-9]*) return 0 ;;
+    production-exam-[3-9]|production-exam-[1-9][0-9]*|wide-set-*) return 0 ;;
     *) return 1 ;;
   esac
 }
