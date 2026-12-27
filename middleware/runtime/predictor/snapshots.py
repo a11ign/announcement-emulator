@@ -16,7 +16,6 @@ class Snapshots:
         self.stats['snapshots'] += 1
         self.hear(snap.get('page'), snap.get('t'), snap.get('url'))
         known = self.pages.get(snap['page'])
-        if known is not None and known.last is not None: self.focus_moved_during(known, known.last)      # before the moves it shows are no longer held
         if known is not None: self.settle_before(known, arrived, snap.get('ms', 0))
         if known is not None and known.last is not None:      # both before `index_children`, whose lookups are of the node objects
             if known.root_uid == snap['nodes'][0]['uid']:      # another document is another buffer

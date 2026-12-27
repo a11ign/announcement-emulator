@@ -4,6 +4,7 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from predictor.trees import tree_digest
 from test_a11_935_focused_dialog import QUIET, window
 from test_a11_946_focused_modal import PAGE, APageWithAFocusedModal, alone, key
 
@@ -82,6 +83,14 @@ class TheFocusOfATreeIsOfTheMoveItShows(APageWithAFocusedModal):
         self.see(loaded(), moved(400, to=105), key(472), moved(473), read(446, ms=247), QUIET)
         self.assertEqual(self.loads(), [PAGE])
 
+    def test_a_move_of_another_page_into_the_dialog_does_not_vouch_for_it(self):
+        self.see(loaded(), dict(moved(460, to=105), page=2), key(472), moved(473), read(446, ms=247), QUIET)
+        self.assertEqual(self.loads(), [PAGE])
+
+    def test_the_move_kept_of_several_is_the_last(self):
+        self.see(loaded(), moved(450), key(472), moved(473), read(446, ms=247))
+        self.assertEqual(self.predictor.pages[1].moved_during_read, {446: 473})
+
     def test_a_dialog_of_an_earlier_tree_is_swept_where_the_moves_are_told_after_the_tree(self):
         self.see(read(100, ms=50), read(446, ms=247), key(472), moved(473), QUIET)
         self.assertEqual(self.loads(), [DIALOG])
@@ -144,6 +153,10 @@ class WhatTheRecordOfADialogSSweepSays(APageWithAFocusedModal):
         self.see(snap, QUIET)
         self.loads()
         self.assertEqual(self.rooted()['outside'], {'headings': 2, 'landmarks': 1, 'links': 1, 'formFields': 1, 'lists': 1, 'graphics': 1})
+
+    def test_what_the_record_says_does_not_make_it_another_tree_to_walk(self):
+        snap = dict(read(1), rootedAt=106)
+        self.assertEqual(tree_digest(dict(snap, rooted={'seenBeforeKeys': False})), tree_digest(snap))
 
     def test_a_page_swept_whole_says_nothing_of_a_dialog(self):
         self.see(read(1, focus=0), QUIET)

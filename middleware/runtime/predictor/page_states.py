@@ -58,8 +58,7 @@ class PageStates:
         return [pressed for number in (None, page.uid) for pressed in self.key_times.get(number, ()) if page.keys_since <= pressed]
 
     def focus_moved_during(self, page, snap):
-        """The time of the focus move `snap` shows that was made while it was read (`move_shown`), else None. It is kept on the page (`Page.moved_during_read`), as the tree arrives, as a move is heard after it
-        and as the next tree arrives: `moves_heard` holds only the newest moves, and a state may be swept after more of them."""
+        """The time of the focus move `snap` shows that was made while it was read (`move_shown`), else None. It is kept on the page (`Page.moved_during_read`), as the tree arrives and as a move is heard after it: `moves_heard` holds only the newest moves, and a state may be swept after more of them."""
         moved = move_shown(self.moves_heard, page.uid, snap)
         if moved is not None: page.moved_during_read[snap['t']] = moved
         return page.moved_during_read.get(snap['t'])
@@ -119,7 +118,7 @@ class PageStates:
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
         if state['trigger'] == 'load':
             read_from = self.dialog_read_from(page, state['snap'])
-            if read_from is not None and self.key_before_the_focus(page, snap) and still_shows(snap, read_from): return      # NVDA had its buffer by then: wherever the key took the focus, the load is of that dialog for as long as it is open (A11-1042)
+            if read_from is not None and self.key_heard_before(page, snap['t']) and still_shows(snap, read_from): return      # NVDA had its buffer by then: wherever the key took the focus, the load is of that dialog for as long as it is open (A11-1042)
             if not_the_dialog_s_reading(snap, read_from, focused_dialog_uid(state['snap']), began): return
         if hides_the_page(snap, state['snap'], began): return
         taken = taken_by_the_scroll(state['snap'], snap) if state['trigger'] == 'load' else frozenset()
