@@ -7,15 +7,16 @@ The set is not an exam and gives no production figure. It shows which kinds of m
 ## The changes
 
 1. **The set's name is `wide-set-1`.** About 500 pages: **400 to learn from and 100 sealed** for the next exams.
-2. **Three batches**, each with a frozen home of its own under `~/.local/share/a11ign/wide-set-1/` and ports of its own, so that no batch moves another's addresses. Ports that are not free are changed before the batch is served.
+2. **Three batches, and a fourth where they end short**, each with a frozen home of its own under `~/.local/share/a11ign/wide-set-1/` and ports of its own, so that no batch moves another's addresses. Ports that are not free are changed before the batch is served.
 
    | batch | candidates | home | ports from |
    |---|---|---|---|
    | a | the 121 that exam 8 left over | `a` | 19200 |
    | b | 850 new | `b` | 19400 |
    | c | 850 new | `c` | 19700 |
+   | d | 746 new, because b and c ended short | `d` | 20000 |
 
-3. **Batch a** (`candidates-a.json`) is exam 8's candidates that passed its frozen gate and were not among its 60, its reserves that were not used, and those that passed the DOM test when their category was full. None is on the site of one of exam 8's 44 pages. These sites are on the list of sites seen, because exam 8 opened them, so the list batch a is checked against was made with `seen_sites.py write results/production-exam-8`, before any file of this set existed. For the same reason its DOM test is run with `--round results`: the DOM test's own list is read from every committed result, this set's candidates among them, and would refuse all 121. What is seen is held by the check above. Batches b and c take the usual list and `--round results/wide-set-1`. Batch b's list is `excluded-hosts.json`. Batch c's is `excluded-hosts-c.json`, which holds the sites of batches a and b too, so no site is in two batches.
+3. **Batch a** (`candidates-a.json`) is exam 8's candidates that passed its frozen gate and were not among its 60, its reserves that were not used, and those that passed the DOM test when their category was full. None is on the site of one of exam 8's 44 pages. These sites are on the list of sites seen, because exam 8 opened them, so the list batch a is checked against was made with `seen_sites.py write results/production-exam-8`, before any file of this set existed. For the same reason its DOM test is run with `--round results`: the DOM test's own list is read from every committed result, this set's candidates among them, and would refuse all 121. What is seen is held by the check above. Batches b and c take the usual list and `--round results/wide-set-1`. Batch b's list is `excluded-hosts.json`. Batch c's is `excluded-hosts-c.json`, which holds the sites of batches a and b too, so no site is in two batches. The three batches ended short, so a batch d (746 candidates, home `d`, ports from 20000, list `excluded-hosts-d.json`) is drafted at the size the measured yield gave, as the plan says.
 4. **No page is lost to a full category:** `--quota` and `--most` are set above the number of candidates.
 5. **No screenshot is taken**, and nobody opens a page: a page that turns out to be sealed must not have been looked at.
 6. **Passing** is: kept by the frozen gate, no password field, and no reason of the page check on the live page or the copy. A bot check or a login wall is refused as in exam 8.
