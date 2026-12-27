@@ -14,6 +14,10 @@ group of its own, it is in the pass's and is run as it is.
 The names after --replace are taken out of `<to>` whole, after those and before anything is moved in, whether or not `<from>` holds them. Every other file of `<to>` stays."""
 import argparse, fnmatch, os, select, shutil, signal, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: from monitor import events      # A11-1062: what a pass reports, where it does
+except ImportError: events = None
+
 GRACE_SECONDS = 15
 POLL_SECONDS = 0.05
 MAIN = 'PASS_SCOPE_MAIN'
@@ -114,8 +118,17 @@ def run(command, with_pid=None):
     others = members(group) - {os.getpid()}
     if others: sys.exit(f'pass_scope.py: not started: {len(others)} other processes are in {group}, and a pass kills all that is in its own group')
     watcher = start_watcher(group, [os.getpid(), *([with_pid] if with_pid is not None else [])])
+    outermost = not os.environ.get(MAIN)      # a scope inside a pass is no pass of its own. Not told by `--with`: a pass started by reading_turn.py ends with it, and is run `--with` it
     os.environ[MAIN] = str(os.getpid())
-    return supervise(command, group, {os.getpid(), watcher}, float(os.environ.get('PASS_SCOPE_GRACE', GRACE_SECONDS)))
+    if outermost and events: events.emit('pass-start', pid=os.getpid(), born=events.born(os.getpid()), label=label_of(command))
+    status = supervise(command, group, {os.getpid(), watcher}, float(os.environ.get('PASS_SCOPE_GRACE', GRACE_SECONDS)))
+    if outermost and events: events.emit('pass-end', status=status)
+    return status
+
+
+def label_of(command):
+    """What a pass's lines name it by: the out dir's name of a development pass, else None."""
+    return next((os.path.basename(os.path.normpath(value)) for word, value in zip(command, command[1:]) if word == '--in-scope'), None)
 
 
 # ---- the results of a finished pass

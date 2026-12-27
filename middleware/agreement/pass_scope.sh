@@ -5,6 +5,14 @@ GIB=1073741824
 # the bytes of a line of /proc/meminfo, less the 8 GB left to the rest of the host
 less_headroom() { awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f", $2 * 1024 - 8 * gib }' "${MEMINFO:-/proc/meminfo}"; }
 
+# A11-1062: where the settings name a monitoring address, a folder for what this pass reports and the process that sends it (monitor/README.md). With none, nothing is started. A nested pass finds the folder
+# named and reports into it. It never ends or delays a pass
+monitor_pass() {
+  [ -z "${FORESAY_EVENTS:-}" ] && [ -f "$HERE/monitor/start.py" ] && [ -f "${FORESAY_MONITOR:-${HOME:-}/.config/a11ign/foresay-monitor.json}" ] || return 0
+  events="$(timeout 10 python3 "$HERE/monitor/start.py" < /dev/null)" || return 0
+  [ -z "$events" ] || export FORESAY_EVENTS="$events"
+}
+
 # exec_in_pass_scope <systemd-run arguments for the scope's properties, one word> <command>...
 exec_in_pass_scope() {
   properties="$1"; shift
@@ -12,6 +20,7 @@ exec_in_pass_scope() {
   # --slice-inherit: the pass stays in the slice its caller is in, so that what holds or counts the caller still does the pass. A caller outside the user manager (a CI runner's service) has no slice to hand on, and
   # systemd-run refuses the flag there: asked first
   inherit=""; if systemd-run --user --scope --quiet --collect --slice-inherit true 2>/dev/null; then inherit=--slice-inherit; fi
+  monitor_pass
   # shellcheck disable=SC2086
   exec systemd-run --user --scope --quiet --collect $inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
 }

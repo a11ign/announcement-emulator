@@ -25,6 +25,8 @@ import lost_pages                   # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 import sweep_plans                 # noqa: E402
+try: from monitor import events      # A11-1062: what a pass reports, where it does
+except ImportError: events = None
 
 FIGURE_BAR = 93        # percent of units: this ticket's, a margin over the 90% production bar (seen pages flatter the figure)
 CLASS_BAR = 1.5        # percent of a reading's units: this ticket's, a margin over the 2% production bar
@@ -36,6 +38,26 @@ DEVELOPMENT = 'development'      # the label of the rounds that no --set names (
 LINUX = 'devtools-linux'
 NARROW = 0.3      # points: a pass decided by less is read twice (the ticket's Decisions)
 HEADLINE = 'Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.'
+
+
+def report(event, **fields):
+    if events: events.emit(event, **fields)
+
+
+def figure_rows(figure):
+    """A11-1062: what the monitoring keeps of a dev-figure.json: for each Linux reading the figure, coverage and misses of each set and of them combined (the secondary rounds as the set `secondary`), and for each
+    build whether the figure is valid (no page of it lost)."""
+    def row(build, label, part):
+        units = part['units']
+        return {'chromium': build, 'set': label, 'percent': 100 * part['agreed'] / units if units else None,
+                'coverage': 100 * units / part['allUnits'] if part.get('allUnits') else None, 'misses': units - part['agreed']}
+    rows, valid = [], {}
+    for r in figure['readings']:
+        if r['reading'] != LINUX: continue
+        rows += [row(r['build'], label, part) for label, part in r.get('sets', {}).items()] + [row(r['build'], 'combined', r)]
+        valid[r['build']] = not any(lost['build'] == r['build'] for lost in figure.get('lostPages', []))
+    rows += [row(r['build'], 'secondary', r) for r in figure.get('secondary', []) if r['reading'] == LINUX]
+    return rows, valid
 
 
 def load(path):
@@ -234,7 +256,7 @@ def write_batches(pages_file, number, folder, split=sizes_of):
     names, start = [], 0
     for n, size in enumerate(split(len(pages), number)):
         names.append(os.path.join(folder, f'pages-{n:03}.json'))
-        with open(names[-1], 'w', encoding='utf-8') as f: json.dump(pages[start:start + size], f)
+        with open(names[-1], 'w', encoding='utf-8') as f: json.dump([{**page, 'number': start + n + 1} for n, page in enumerate(pages[start:start + size])], f)
         start += size
     return names
 
@@ -522,11 +544,16 @@ def main(argv):
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
         print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary, dict(spec.split('=', 1) for spec in a.set)))
-        if load(os.path.join(a.out, 'dev-figure.json'))['lostPages']: return LOST_PAGE_EXIT
+        figure = load(os.path.join(a.out, 'dev-figure.json'))
+        rows, valid = figure_rows(figure)
+        report('figure', rows=rows, valid=valid)
+        if figure['lostPages']: return LOST_PAGE_EXIT
     elif a.command == 'snapshots': print(snapshot_home(a.rounds_file, a.round) or '')
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))
-        if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
+        if broken:
+            report('discarded', reason='runtime-failed')
+            print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
     elif a.command == 'suite': copy_suite(a.suite, a.project)
     elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder, dealt_into if a.count else sizes_of)))
     elif a.command == 'merge': merge_folders(a.folders, a.results)
