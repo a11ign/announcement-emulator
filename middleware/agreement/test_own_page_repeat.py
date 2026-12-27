@@ -6,6 +6,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them: the rounds are not held to this host's fleet records)
 import dev_loop as loop
 import measure, own_page
 import test_dev_loop
@@ -28,7 +29,8 @@ def read(address):
 readings = [(p['address'], read(p['address'])) for p in listed]
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
 json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [spec(*each) for each in readings]}}]}}, open('test-results/report.json', 'w'))
-json.dump({{'workers': [{{'startup': {{'chromium': os.path.basename(os.getcwd())}}}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
+spoiled = {{'failure': 'SIGKILL'}} if os.environ.get('STAND_IN_REPEAT_SPOILS') and len(listed) == 1 else {{}}
+json.dump({{'workers': [{{'startup': {{'chromium': os.path.basename(os.getcwd())}}, **spoiled}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
 json.dump({{}}, open('test-results/announcement-emulator/records-0.json', 'w'))
 '''
 
@@ -54,7 +56,7 @@ def readings_of(report): return {a: own_page.prediction_in(s) for a, s in own_pa
 class DevLoop(unittest.TestCase):
     A = test_dev_loop.A
 
-    def a_pass(self, d, pages=(BROKEN, SOUND, EMPTY), args=(), **env):
+    def a_pass(self, d, pages=(BROKEN, SOUND, EMPTY), args=(), only=False, **env):
         """A pass of one build in one batch: (what it did, its runs, the folder of the build's reading)."""
         npx, log = stand_in(d)
         real = test_dev_loop.write_fake
@@ -62,11 +64,12 @@ class DevLoop(unittest.TestCase):
         with open(listed, 'w') as f: json.dump([{'address': a} for a in pages], f)
         def fake(directory, name, body):
             # own_page.py and the joining of the batches are the real ones, and the pass's list of pages is this test's
-            if name == 'python3': body = f'case "$1 $2" in */own_page.py\\ *|*/dev_loop.py\\ merge) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; esac\n' + body
+            if name == 'python3': body = f'case "$1 $2" in */own_page.py\\ *|*/dev_loop.py\\ merge|*/dev_loop.py\\ whole) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; esac\n' + body
             real(directory, name, body)
         with mock.patch.object(test_dev_loop, 'write_fake', fake):
             host = test_dev_loop.DevPages.__new__(test_dev_loop.OneReadingHeldBack)
-            done = host.whole_pass(d, npx=npx, pages_to_a_batch=pages, batches=1, args=args, DEV_LOOP_BUILDS=f'{self.A}=1', **env)
+            if only: host.a_before(d)
+            done = host.whole_pass(d, npx=npx, pages_to_a_batch=pages, batches=1, args=args, how=test_dev_loop.HOW if only else test_dev_loop.A_PASS, DEV_LOOP_BUILDS=f'{self.A}=1', **env)
         self.assertEqual(done.returncode, 0, done.stderr)
         (kept,) = glob.glob(os.path.join(d, 'home', 'readings', 'pass-*', self.A))
         return done, runs(log), kept
@@ -101,6 +104,18 @@ class DevLoop(unittest.TestCase):
             self.assertEqual(readings_of(load(kept, 'report.json'))[BROKEN], BAD)
             self.assertIn('the repeat in', done.stderr)
             with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: self.assertIn('Not read, by name: 18654', f.read())
+
+    def test_a_repeat_whose_runtime_was_killed_is_dropped_and_the_reading_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, _, kept = self.a_pass(d, STAND_IN_REPEAT_SPOILS='1')
+            self.assertEqual(readings_of(load(kept, 'report.json'))[BROKEN], BAD)
+            self.assertEqual(len(load(kept, 'run.json')['workers']), 1)
+            self.assertIn('the repeat in', done.stderr)
+
+    def test_a_pass_of_a_few_pages_says_its_repeats_too(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_pass(d, args=('--only', '18527'), only=True)      # a page of the committed rounds, which the script asks for; the run reads this test's own
+            with open(os.path.join(d, 'out', 'only-pages.txt')) as f: self.assertIn('Readings repeated: 1 (18654)', f.read())
 
     def test_a_replay_of_the_recorded_batches_takes_the_second_reading(self):
         """replay_pass.py joins the batches in name order, and the measure takes a page's last test."""
@@ -147,12 +162,16 @@ class ProductionExam(unittest.TestCase):
             self.assertEqual(readings_of(load(kept, 'report.json'))['http://capture-host:18654/'], BAD)
 
     def test_the_results_take_the_repeats_of_each_reading_scored(self):
+        """`score`, with what reads and scores the sides stood in for."""
         with tempfile.TemporaryDirectory() as d:
             _, _, kept = self.read(d)
-            results = os.path.join(d, 'results'); os.makedirs(results)
             with open(os.path.join(HERE, 'production_exam.sh'), encoding='utf-8') as f: script = f.read()
-            function = script[script.index('keep_repeated() {'):script.index('\nscore() {')]
-            subprocess.run(['sh', '-c', f'BUILDS="{self.BUILD}=1"\n{function}\nkeep_repeated "frozen live" "{os.path.join(d, "exam", "readings")}" "{results}"'], check=True)
+            functions = script[script.index('keep_repeated() {'):script.index('\ncommand="${1:?build, read or score}"')]
+            exam = os.path.join(d, 'exam')
+            stubs = ('set -eu\nstamp() { :; }; walk_suffix() { :; }; scored_sides() { echo "frozen live"; }; score_side() { :; }; python3() { :; }; sh() { :; }\n'
+                     f'HOME_DIR="{exam}"; MW="{d}"; HERE="{HERE}"; EXAM=x; LINUX=devtools-linux; BUILDS="{self.BUILD}=1"\n')
+            subprocess.run(['sh', '-c', f'{stubs}{functions}\nscore "{d}/pages.json" "{d}/out"'], check=True, capture_output=True)
+            results = os.path.join(exam, 'score', 'results')
             self.assertEqual(os.listdir(results), [f'repeated-frozen-{self.BUILD}.json'])
             self.assertEqual(load(results, f'repeated-frozen-{self.BUILD}.json'), load(kept, 'repeated.json'))
 
