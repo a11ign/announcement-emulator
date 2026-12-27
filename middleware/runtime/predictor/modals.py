@@ -44,6 +44,20 @@ def dialog_with_the_focus(snap):
     return None
 
 
+def ix_under(nodes, top_ix):
+    """The `ix` of the node `top_ix` and of every node under it."""
+    inside = {top_ix}
+    for n in nodes:      # depth first: a node is listed before what is below it
+        if n['ix'] in inside: inside.update(n.get('childrenIx', []))
+    return inside
+
+
+def dom_nodes_under(snap, top):
+    """The browser's numbers of the DOM nodes of `top` and of what is under it, as a focus move names the node it went to."""
+    inside = ix_under(snap['nodes'], top['ix'])
+    return {n.get('backendId') for n in snap['nodes'] if n['ix'] in inside} - {None}
+
+
 def takes_typing(node):
     """Whether a key pressed on the node with the focus would reach the page as text: what the fleet's worker asks before it holds its Escape (`focusTypesIntoPage`, screenreader-worker's browse-mode-guard.ts)."""
     if node.get('state', {}).get('editable'): return True
