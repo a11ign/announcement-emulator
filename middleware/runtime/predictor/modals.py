@@ -47,15 +47,22 @@ def dialog_with_the_focus(snap):
 def takes_typing(node):
     """Whether a key pressed on the node with the focus would reach the page as text: what the fleet's worker asks before it holds its Escape (`focusTypesIntoPage`, screenreader-worker's browse-mode-guard.ts). `node` is None where the tree has no focus."""
     if node is None: return False
-    if node.get('state', {}).get('editable') or node['role'] in TYPING_ROLES or node.get('htmlTag') in ('textarea', 'select'): return True
-    if node.get('htmlTag') == 'input': return node.get('inputType') in TEXT_ENTRY_TYPES
+    if node.get('state', {}).get('editable'): return True
+    if 'htmlTag' not in node: return False      # a part of a native control, in a shadow root the snapshot does not hold (the spin buttons of a date field): the page's own focus is on the input, which takes none
+    if node['role'] in TYPING_ROLES or node['htmlTag'] in ('textarea', 'select'): return True
+    if node['htmlTag'] == 'input': return node.get('inputType') in TEXT_ENTRY_TYPES
     return node['role'] == 'slider'      # one the page made: the worker passes a key through by its authored role, and a native range input has none
+
+
+def still_shows(snap, uid):
+    """Whether the node `uid` is among those a tree has to sweep."""
+    return any(n['uid'] == uid for n in swept_nodes(snap))
 
 
 def left_the_dialog(snap, uid):
     """Whether the dialog `uid`, which held the focus, is still in `snap` with the focus on the document: the walk takes it there before its first Tab, and NVDA had read the dialog by then. A focus that the page
     put on another element is the page's to be read."""
-    return snap.get('focusIx') == snap['nodes'][0]['ix'] and any(n['uid'] == uid for n in swept_nodes(snap))
+    return snap.get('focusIx') == snap['nodes'][0]['ix'] and still_shows(snap, uid)
 
 
 def focused_dialog_uid(snap):

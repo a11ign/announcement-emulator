@@ -51,6 +51,17 @@ class TheStartDialog(APageWithAFocusedModal):
         self.see(window(1, focus=0, dialog=False), report(later), window(later), QUIET)
         self.assertEqual(self.loads(), [['Offers']])
 
+    def test_a_key_that_opens_a_second_dialog_keeps_the_first(self):
+        second = window(5, why=['keydown'])
+        second['nodes'] = [dict(n, childrenIx=[1, 2, 6, 7]) if n['ix'] == 0 else n for n in second['nodes']] + [{'ix': 7, 'uid': 107, 'role': 'dialog', 'name': 'More', 'depth': 1, 'childrenIx': [], 'state': {}}]
+        second['focusIx'] = 7
+        self.see(report(1), window(2), key(4, 'Enter'), second, QUIET)
+        self.assertEqual(self.loads(), [DIALOG])
+
+    def test_a_tab_out_of_a_dialog_keeps_it(self):
+        self.see(window(2), key(4), window(5, focus=2, why=['keydown']), QUIET)
+        self.assertEqual(self.loads(), [DIALOG])
+
     def test_a_focus_in_a_field_that_takes_typing_leaves_the_page(self):
         fields = {'text input': {'role': 'textField', 'htmlTag': 'input', 'inputType': 'text', 'state': {'editable': True}},
                   'number input': {'role': 'spinButton', 'htmlTag': 'input', 'inputType': 'number'},
@@ -66,7 +77,8 @@ class TheStartDialog(APageWithAFocusedModal):
 
     def test_a_focus_on_a_control_that_takes_no_typing_is_the_dialog_s(self):
         controls = {'checkbox': {'role': 'checkBox', 'htmlTag': 'input', 'inputType': 'checkbox'},
-                    'range input': {'role': 'slider', 'htmlTag': 'input', 'inputType': 'range'}}
+                    'range input': {'role': 'slider', 'htmlTag': 'input', 'inputType': 'range'},
+                    'a part of a date field': {'role': 'spinButton'}}
         for name, control in controls.items():
             with self.subTest(name):
                 self.setUp()
