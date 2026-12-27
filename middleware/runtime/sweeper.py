@@ -81,6 +81,10 @@ WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'fo
 
 UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
 
+# A link to the top that the page does not draw at all (no `location`, noaa.gov; not epa.gov's, drawn and clear) is there only once the page has drawn it again, which a walk back from the end does not wait for
+# (A11-1018, 18157). By kind, the walk whose list shows it: the links' walk that goes on from the top never hears it, and the graphics' walk that goes on from the end again (`tail`) hears it there, last.
+NOT_DRAWN_BY = {'link': 'fromTop', 'graphic': 'tail'}
+
 
 def meets_redrawn_banner(banner, kind, forward):
     """Whether the walk of `kind` that the mark `forward` tells of meets the redrawn `banner`: a walk up from the end (`tail`), and for form fields also `fromHere`, the mark theirs carries (18128). Never `fromTop`:
@@ -93,22 +97,32 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
     """`(structure, marks, errors)` of a sweep of `snap`, with each list whose walk does not meet the page as `snap` has it taken, with its mark, from a sweep of the tree as that walk meets it. Without some
     elements of its kind, by the walk the mark says (`forward`): those of `unmetWalkingUp` for one walk up from the end (`tail`, predictor/scrolling.py `unmet_walking_up`, A11-987: a walk that went on from the top
     meets them, as does one that goes back down) and those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). And with the banner of `redrawnBanner` in place of its own for a walk that
-    meets it (`meets_redrawn_banner`, A11-1010). The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
+    meets it (`meets_redrawn_banner`, A11-1010). And without the links of `notDrawnTopLinks` for the walk back that `NOT_DRAWN_BY` tells of, whose `tail` still hears them. The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
     link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)
     banner = snap.get('redrawnBanner')
+
+    def walk(tree, kind):
+        """The list and the mark of `kind` from a sweep of `tree`, from a read-through of its own, as `planned_sweep` is."""
+        _, _, walker, _ = read_through_of(tree, modules, deadline - time.time())
+        again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
+        errors.extend([error for error in walker.errors if error not in errors])
+        return again[WALK_LISTS[kind]], next(swept_mark for swept_mark in swept if swept_mark['type'] == kind)
+
     for mark in marks:
         kind, forward = mark['type'], mark.get('forward')
-        unmet = (snap.get(UNMET_BY.get(forward)) or {}).get(kind)
+        unmet = set((snap.get(UNMET_BY.get(forward)) or {}).get(kind, ()))
         redrawn = meets_redrawn_banner(banner, kind, forward)
-        if not (unmet or redrawn): continue
-        met = without_elements(snap, set(unmet)) if unmet else snap
+        not_drawn = set(snap.get('notDrawnTopLinks', ())) if forward is not None and forward == NOT_DRAWN_BY.get(kind) else set()
+        if not (unmet or redrawn or not_drawn): continue
+        if forward == 'fromTop': unmet |= not_drawn
+        met = without_elements(snap, unmet) if unmet else snap
         if redrawn: met = with_banner_redrawn(met, banner)
-        _, _, walker, _ = read_through_of(met, modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
-        again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
-        lists[WALK_LISTS[kind]] = again[WALK_LISTS[kind]]
-        again_marks[kind] = next(swept_mark for swept_mark in swept if swept_mark['type'] == kind)
-        errors += [error for error in walker.errors if error not in errors]
+        found, again_marks[kind] = walk(met, kind)
+        if not_drawn and forward == 'tail':
+            back, _ = walk(without_elements(met, not_drawn), kind)
+            found = back + [said for said in found if said not in back]      # what the walk back did not hear, the tail hears
+        lists[WALK_LISTS[kind]] = found
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
 
 
@@ -136,12 +150,14 @@ def read_through_of(snap, modules, time_for_the_reading):
 
 def with_top_links_shown(snap):
     """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before
-    (predictor/trees.py `with_parts`); the tree it is made from is not changed."""
+    (predictor/trees.py `with_parts`); the tree it is made from is not changed. `notDrawnTopLinks` has the uids of those the page does not draw (`NOT_DRAWN_BY`)."""
     parts = {}
     for found in snap['topLinks']:
         nodes = {node['ix']: node for node in found['nodes']}
         parts.setdefault(found['parentIx'], []).append((found['before'], nodes, found['nodes'][0]['ix']))
-    return {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
+    shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
+    not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if 'location' not in found['nodes'][0]]
+    return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
 
 
 def go_where_the_read_through_ends(walker, sweep, deadline):
