@@ -44,19 +44,29 @@ def report(event, **fields):
     if events: events.emit(event, **fields)
 
 
+def figure_row(build, label, part):
+    """The figure, coverage and misses of `part`, {agreed, units, allUnits?}, as the monitoring keeps them."""
+    units = part['units']
+    return {'chromium': build, 'set': label, 'percent': 100 * part['agreed'] / units if units else None,
+            'coverage': 100 * units / part['allUnits'] if part.get('allUnits') else None, 'misses': units - part['agreed']}
+
+
+def exam_rows(score_dir, exam):
+    """A11-1062: an exam's score as `figure_rows` gives a pass's, for each build: the frozen Linux reading, which the verdict is judged on. Totals alone: nothing of a page or a word is read out of the score."""
+    counted = all_units(os.path.join(score_dir, 'frozen', 'work', 'held-out'))
+    return [figure_row(build, exam, {**load(os.path.join(score_dir, 'frozen', 'round', 'held-out', build, LINUX, 'rates.json'))['headline'], 'allUnits': readings[LINUX]})
+            for build, readings in sorted(counted.items())]
+
+
 def figure_rows(figure):
     """A11-1062: what the monitoring keeps of a dev-figure.json: for each Linux reading the figure, coverage and misses of each set and of them combined (the secondary rounds as the set `secondary`), and for each
     build whether the figure is valid (no page of it lost)."""
-    def row(build, label, part):
-        units = part['units']
-        return {'chromium': build, 'set': label, 'percent': 100 * part['agreed'] / units if units else None,
-                'coverage': 100 * units / part['allUnits'] if part.get('allUnits') else None, 'misses': units - part['agreed']}
     rows, valid = [], {}
     for r in figure['readings']:
         if r['reading'] != LINUX: continue
-        rows += [row(r['build'], label, part) for label, part in r.get('sets', {}).items()] + [row(r['build'], 'combined', r)]
+        rows += [figure_row(r['build'], label, part) for label, part in r.get('sets', {}).items()] + [figure_row(r['build'], 'combined', r)]
         valid[r['build']] = not any(lost['build'] == r['build'] for lost in figure.get('lostPages', []))
-    rows += [row(r['build'], 'secondary', r) for r in figure.get('secondary', []) if r['reading'] == LINUX]
+    rows += [figure_row(r['build'], 'secondary', r) for r in figure.get('secondary', []) if r['reading'] == LINUX]
     return rows, valid
 
 
@@ -516,6 +526,7 @@ def main(argv):
     n = sub.add_parser('units', help="every unit of the fleet's first capture in each reading"); n.add_argument('held_out'); n.add_argument('out')
     sn = sub.add_parser('snapshots', help="the folder a round's saved pages are served from"); sn.add_argument('rounds_file'); sn.add_argument('round')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
+    e = sub.add_parser('exam-figure', help="tell the monitoring an exam's score (A11-1062)"); e.add_argument('score'); e.add_argument('exam')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
     b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder'); b.add_argument('--count', action='store_true', help='`size` is the number of files')
     m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
@@ -546,8 +557,9 @@ def main(argv):
         print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary, dict(spec.split('=', 1) for spec in a.set)))
         figure = load(os.path.join(a.out, 'dev-figure.json'))
         rows, valid = figure_rows(figure)
-        report('figure', rows=rows, valid=valid)
+        report('figure', source='pass', rows=rows, valid=valid)
         if figure['lostPages']: return LOST_PAGE_EXIT
+    elif a.command == 'exam-figure': report('figure', source='exam', rows=exam_rows(a.score, a.exam), valid={})
     elif a.command == 'snapshots': print(snapshot_home(a.rounds_file, a.round) or '')
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))

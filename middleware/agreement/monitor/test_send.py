@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*.py'   (from the repository root)
 
 A11-1062: what the sender makes of a reading's events, at a stand-in store (store.py): each figure and each line, what is dropped and counted, and the pass folders it serves. No systemd and no browser."""
-import contextlib, fcntl, io, json, os, sys, tempfile, unittest
+import contextlib, fcntl, io, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -84,7 +84,7 @@ class Figures(Reading):
         self.assertEqual(self.latest('foresay_pages_total', result='read', chromium=CHROMIUM), 0, 'a page is counted once its copy is kept')
         self.done(peak=1500)
         rows, valid = dev_loop.figure_rows(FIGURE)
-        self.event('figure', 9.0, rows=rows, valid=valid)
+        self.event('figure', 9.0, source='pass', rows=rows, valid=valid)
         sender.round()
         self.assertEqual(self.latest('foresay_copies_running', chromium=CHROMIUM), 0)
         self.assertEqual(self.latest('foresay_pages_total', result='read', chromium=CHROMIUM), 1)
@@ -230,7 +230,7 @@ class Privacy(Reading):
         self.event('page', 3.0, run=speech, page=18171, result=title, seconds=1.0, errors=[])
         self.event('list-empty', 4.0, run=speech, page=18171, list=speech)
         self.event('discarded', 5.0, reason=speech)
-        self.event('figure', 6.0, rows=[{'chromium': CHROMIUM, 'set': address, 'percent': 1, 'coverage': 1, 'misses': 1}], valid={title: True})
+        self.event('figure', 6.0, source='pass', rows=[{'chromium': CHROMIUM, 'set': address, 'percent': 1, 'coverage': 1, 'misses': 1}], valid={title: True})
         self.event('copy-end', 7.0, run=speech, kept=True, killed=False, peakMb=1)
         sender = self.sender(); sender.round(); sender.round()
         sent = b''.join(store.unsnappy(body) if path.startswith('/api/v1/write') else body for path, body in self.store.bodies)
@@ -439,6 +439,55 @@ class Writers(unittest.TestCase):
         given = popen.call_args.kwargs
         self.assertTrue(given['close_fds'] and given['start_new_session'])
         self.assertNotIn(events.FOLDER, given['env'])
+
+
+class ExamScore(Reading):
+    """An exam's score: its totals, by exam and build."""
+    OLDER = '159.0.8154.6'
+
+    def scored(self):
+        score = os.path.join(self.home, 'score')
+        for build, agreed in ((CHROMIUM, 90), (self.OLDER, 45)):
+            write(os.path.join(score, 'frozen', 'round', 'held-out', build, 'devtools-linux', 'rates.json'), json.dumps({'pages': 22, 'headline': {'agreed': agreed, 'units': 100}}))
+            rows = [{'kind': sorted(dev_loop.sweep_plans.UNIT_KINDS)[0], 'address': 'https://sealed.example/private'}] * 125
+            write(os.path.join(score, 'frozen', 'work', 'held-out', build, 'devtools-linux', 'agreement.json'), json.dumps({'rows': rows, 'status': {}}))
+        return score
+
+    def record(self, score, folder):
+        self.started(folder)
+        with mock.patch.dict(os.environ, {events.FOLDER: os.path.join(self.home, 'passes', folder)}): dev_loop.main(['exam-figure', score, 'production-exam-4'])
+        self.event('pass-end', 99.0, folder, status=0)
+        self.sender().round()
+
+    def series(self): return [(name, labels, value) for name, labels, value, _ in self.store.samples if name.startswith(('foresay_figure', 'foresay_coverage', 'foresay_misses'))]
+
+    def test_a_known_exam_result_gives_its_figures_by_exam_and_build_and_nothing_of_a_page(self):
+        self.record(self.scored(), 'p1')
+        labels = lambda build: {'chromium': build, 'set': 'production-exam-4', 'source': 'exam'}
+        self.assertCountEqual(self.series(), [(name, labels(build), value) for build, percent, misses in ((CHROMIUM, 90, 10), (self.OLDER, 45, 55))
+                                             for name, value in (('foresay_figure_percent', percent), ('foresay_coverage_percent', 80), ('foresay_misses', misses))])
+        self.assertNotIn(b'sealed.example', b''.join(body for _, body in self.store.bodies))
+
+    def test_a_score_recorded_again_is_the_same_figures_on_whichever_computer(self):
+        score = self.scored()
+        self.record(score, 'p1'); first = self.series()
+        self.store.samples.clear(); self.record(score, 'p2')
+        self.assertEqual(self.series(), first)
+        self.assertFalse([labels for _, labels, _ in first if 'host' in labels])
+
+    def test_a_score_that_ends_or_fails_sends_none_and_nor_does_an_old_walks(self):
+        for stops_at, walk, reports, told in ((None, '', True, True), ('promote', '', True, False), ('sides', '', True, False), (None, 'old-walk', True, False), (None, '', False, False)):
+            with self.subTest(stops_at=stops_at, walk=walk, reports=reports), tempfile.TemporaryDirectory() as home:
+                exam, log, stand_in = os.path.join(home, 'exam'), os.path.join(home, 'calls'), os.path.join(home, 'bin', 'python3')
+                for build in ('160', '159'): write(os.path.join(exam, 'readings' + ('-old-walk' if walk else ''), 'frozen', build, 'report.json'), '{}')
+                write(stand_in, f'#!/bin/sh\necho "$*" >> "{log}"\n[ "$2" != "{stops_at}" ] || exit 143\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done\n'); os.chmod(stand_in, 0o755)
+                write(os.path.join(home, 'pages.json'), '{}')
+                done = subprocess.run(['sh', os.path.join(os.path.dirname(HERE), 'production_exam.sh'), 'in-scope-score', os.path.join(home, 'pages.json'), os.path.join(home, 'out'), walk],
+                                      capture_output=True, text=True, timeout=60, env={**os.environ, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-4', 'DEV_LOOP_BUILDS': '160=1 159=1',
+                                                                                      events.FOLDER: home if reports else '', 'PATH': f'{os.path.dirname(stand_in)}:{os.environ["PATH"]}'})
+                self.assertEqual(done.returncode, 143 if stops_at else 0, done.stderr)
+                calls = [line.split()[1:] for line in read(log).splitlines() if ' exam-figure ' in line]
+                self.assertEqual(calls, [['exam-figure', os.path.join(exam, 'score'), 'production-exam-4']] if told else [])
 
 
 if __name__ == '__main__': unittest.main()

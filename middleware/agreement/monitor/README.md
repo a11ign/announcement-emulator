@@ -18,7 +18,7 @@ A computer that reads pages with the reading tools here (`dev_loop.sh`, `product
 
 ## What is sent
 
-Each figure has the label `host`. Figures are sent every 15 s while a pass runs.
+Each figure but an exam's score has the label `host`. Figures are sent every 15 s while a pass runs.
 
 | figure | what |
 |---|---|
@@ -28,7 +28,7 @@ Each figure has the label `host`. Figures are sent every 15 s while a pass runs.
 | `foresay_copy_memory_bytes` | peak memory of the largest copy of the reading |
 | `foresay_readings{state}` | readings `running` and `waiting` |
 | `foresay_info{chromium,version,commit}` | browser build, Foresay version and commit |
-| `foresay_figure_percent`, `foresay_coverage_percent`, `foresay_misses` `{chromium,set}` | after a scored development pass, stamped with the time it was scored. `set` is each set the pass sums, `combined`, and `secondary` |
+| `foresay_figure_percent`, `foresay_coverage_percent`, `foresay_misses` `{chromium,set,source}` | after a score, stamped with the time it was scored. `source="pass"`: a full development pass, `set` each set it sums, `combined` and `secondary`. `source="exam"`: an exam, `set` its name |
 | `foresay_figure_valid{chromium}` | 0 where pages were lost |
 | `foresay_pass_open` | 1 while a reading runs, 0 once it has ended |
 | `foresay_errors_total{kind}` | failures |
@@ -46,13 +46,17 @@ A line for each failure (`unit` `foresay`, `level` `error`, `event` the kind), f
 | `reading-discarded` | a reading was spoiled or refused, or a pass that had started a copy failed or was killed. One line a pass, with the first reason |
 | `copy-stopped-answering` | a living copy gave no sign for 5 minutes, or a copy ended and its reporter never said it had |
 
+## An exam's score
+
+`production_exam.sh score` sends the agreement, coverage and misses of the frozen Linux reading of each Chromium build, once the score is whole. A score that is stopped or fails sends none, and neither does an old walk's. Only these totals leave: no page, address or word of an exam, and nothing of how one page did. The series names the exam and the build, not the computer, so a score recorded again is the same figure.
+
 ## What is never sent
 
 No page address, page text, speech or error message (ADR 0047). A page is named by the port of a saved page, else by its place in the set. Each label and word must be on the list in `gate.py` and match its pattern; anything else is dropped and counted as lost.
 
 ## A reading is never slowed or failed
 
-A reading only appends short lines to files under `~/.local/share/a11ign/foresay-monitor/passes/`. One sender for the computer, in a scope of its own, sends them, with a limit of 5 s on each request. What cannot be sent is dropped and counted, not sent later. An exam's final score is not sent.
+A reading only appends short lines to files under `~/.local/share/a11ign/foresay-monitor/passes/`. One sender for the computer, in a scope of its own, sends them, with a limit of 5 s on each request. What cannot be sent is dropped and counted, not sent later.
 
 **Red:** a computer whose last `foresay_pass_open` is 1 and is more than 600 s old is red on the dashboard: it, its network or its sender stopped while reading.
 

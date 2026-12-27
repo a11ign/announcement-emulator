@@ -93,6 +93,19 @@ test("the dashboard asks for every figure the sender sends and for no other", ()
   assert.equal((JSON.parse(dashboard) as { title: string }).title, "Foresay");
 });
 
+test("the dashboard shows the last score of each exam beside the last full pass's, as values, and no exam in a line", () => {
+  type Panel = { type: string; title: string; gridPos: { y: number }; targets: { expr: string; instant?: boolean }[] };
+  const { panels } = JSON.parse(readFileSync(new URL("./foresay.dashboard.json", import.meta.url), "utf8")) as { panels: Panel[] };
+  const scores = panels.filter((p) => p.targets.some((t) => /foresay_(figure_percent|coverage_percent|misses)/.test(t.expr)));
+  const values = scores.filter((p) => p.type === "stat");
+  assert.deepEqual(values.map((p) => p.title), ["Last full pass: score and coverage", "Last score of each exam: score and coverage"]);
+  assert.equal(values[0]!.gridPos.y, values[1]!.gridPos.y, "beside each other");
+  for (const [panel, source] of [[values[0]!, "pass"], [values[1]!, "exam"]] as const) {
+    assert.deepEqual(panel.targets.map((t) => [/foresay_(\w+?)_percent/.exec(t.expr)![1], t.expr.includes(`source="${source}"`), t.instant]), [["figure", true, true], ["coverage", true, true]]);
+  }
+  for (const panel of scores.filter((p) => p.type !== "stat")) assert.ok(panel.targets.every((t) => t.expr.includes('source="pass"')), panel.title);
+});
+
 // the sweep of a page whose list of form fields is empty, and what the test says it reached; the sweeps as a file, the rest as Playwright's `attach` keeps them
 function reading(reached: string | undefined, overLimit: boolean): Record<string, unknown>[] {
   const folder = mkdtempSync(join(tmpdir(), "ae-progress-"));

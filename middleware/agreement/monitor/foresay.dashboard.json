@@ -164,7 +164,7 @@
       "title": "Score",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -179,7 +179,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "last_over_time(foresay_figure_percent{host=~\"$computer\"}[$__interval])",
+          "expr": "last_over_time(foresay_figure_percent{source=\"pass\",host=~\"$computer\"}[$__interval])",
           "legendFormat": "{{host}} {{chromium}} {{set}}"
         }
       ],
@@ -204,7 +204,7 @@
       "title": "Coverage",
       "gridPos": {
         "x": 8,
-        "y": 12,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -219,7 +219,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "last_over_time(foresay_coverage_percent{host=~\"$computer\"}[$__interval])",
+          "expr": "last_over_time(foresay_coverage_percent{source=\"pass\",host=~\"$computer\"}[$__interval])",
           "legendFormat": "{{host}} {{chromium}} {{set}}"
         }
       ],
@@ -244,7 +244,7 @@
       "title": "Misses",
       "gridPos": {
         "x": 16,
-        "y": 12,
+        "y": 19,
         "w": 8,
         "h": 8
       },
@@ -259,7 +259,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "last_over_time(foresay_misses{host=~\"$computer\"}[$__interval])",
+          "expr": "last_over_time(foresay_misses{source=\"pass\",host=~\"$computer\"}[$__interval])",
           "legendFormat": "{{host}} {{chromium}} {{set}}"
         }
       ],
@@ -284,7 +284,7 @@
       "title": "Score valid (0: pages were lost)",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 27,
         "w": 24,
         "h": 4
       },
@@ -325,7 +325,7 @@
       "title": "Pages read an hour",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 31,
         "w": 6,
         "h": 8
       },
@@ -355,7 +355,7 @@
       "title": "Pages failed an hour",
       "gridPos": {
         "x": 6,
-        "y": 24,
+        "y": 31,
         "w": 6,
         "h": 8
       },
@@ -385,7 +385,7 @@
       "title": "Time for a page: mean and longest",
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 31,
         "w": 6,
         "h": 8
       },
@@ -426,7 +426,7 @@
       "title": "Memory of the largest copy",
       "gridPos": {
         "x": 18,
-        "y": 24,
+        "y": 31,
         "w": 6,
         "h": 8
       },
@@ -458,7 +458,7 @@
       "title": "Copies running",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 39,
         "w": 12,
         "h": 7
       },
@@ -488,7 +488,7 @@
       "title": "Readings running and waiting",
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 39,
         "w": 12,
         "h": 7
       },
@@ -518,7 +518,7 @@
       "title": "Browser build, Foresay version and commit",
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 46,
         "w": 16,
         "h": 7
       },
@@ -562,7 +562,7 @@
       "title": "Figures and lines lost",
       "gridPos": {
         "x": 16,
-        "y": 39,
+        "y": 46,
         "w": 8,
         "h": 7
       },
@@ -583,6 +583,124 @@
       ],
       "fieldConfig": {
         "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Last full pass: score and coverage",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(foresay_figure_percent{source=\"pass\",set=\"combined\",host=~\"$computer\"}[5y])",
+          "legendFormat": "{{host}} {{chromium}} score"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(foresay_coverage_percent{source=\"pass\",set=\"combined\",host=~\"$computer\"}[5y])",
+          "legendFormat": "{{host}} {{chromium}} coverage"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "No score yet"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Last score of each exam: score and coverage",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(foresay_figure_percent{source=\"exam\"}[5y])",
+          "legendFormat": "{{set}} {{chromium}} score"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(foresay_coverage_percent{source=\"exam\"}[5y])",
+          "legendFormat": "{{set}} {{chromium}} coverage"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "No score yet"
+        },
         "overrides": []
       }
     }

@@ -15,7 +15,7 @@ def one_of(*values): return '|'.join(re.escape(v) for v in values)
 VALUES = {name: re.compile(pattern) for name, pattern in {
     'host': r'[A-Za-z0-9.-]{1,63}', 'chromium': r'\d{1,4}(\.\d{1,5}){3}|unknown', 'page': r'\d{1,5}', 'pass': r'[A-Za-z0-9._-]{1,40}', 'set': r'[a-z0-9][a-z0-9-]{0,60}',
     'version': r'\d+\.\d+\.\d+(-[a-z0-9.]{1,20})?|unknown', 'commit': r'[0-9a-f]{4,40}|unknown', 'kind': one_of(*KINDS), 'list': one_of(*LISTS), 'reason': one_of(*REASONS),
-    'result': one_of('read', 'failed'), 'state': one_of('waiting', 'running'), 'what': one_of('figure', 'line')}.items()}
+    'result': one_of('read', 'failed'), 'state': one_of('waiting', 'running'), 'what': one_of('figure', 'line'), 'source': one_of('pass', 'exam')}.items()}
 
 
 def allows(words):

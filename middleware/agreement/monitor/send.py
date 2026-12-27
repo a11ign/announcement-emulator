@@ -142,7 +142,7 @@ class Sender:
 
     def on_figure(self, held, event):
         for row in event['rows']:
-            labels = {'chromium': str(row['chromium']), 'set': str(row['set'])}
+            labels = {'chromium': str(row['chromium']), 'set': str(row['set']), 'source': str(event['source'])}
             for name, key in (('foresay_figure_percent', 'percent'), ('foresay_coverage_percent', 'coverage'), ('foresay_misses', 'misses')):
                 if row.get(key) is not None: self.scores.append((name, labels, float(row[key]), int(event['t'] * 1000)))
         for chromium, valid in event['valid'].items(): self.scores.append(('foresay_figure_valid', {'chromium': str(chromium)}, float(bool(valid)), int(event['t'] * 1000)))
@@ -243,7 +243,9 @@ class Sender:
         lines, self.lines, self.scores = self.lines, [], []
         host, passing = self.config['name'], []
         for name, labels, value, at in samples + scores:
-            if name in gate.FIGURES and gate.allows(labels): passing.append((name, {**labels, 'host': host}, value, at))
+            # an exam's score is one figure however often and wherever it is recorded, so it names no computer
+            named = labels if labels.get('source') == 'exam' else {**labels, 'host': host}
+            if name in gate.FIGURES and gate.allows(labels): passing.append((name, named, value, at))
             else: add(self.state['lost'], 'figure')
         self.deliver('figure', len(passing), self.config['metrics'], remote_write.request(passing), remote_write.HEADERS)
         if lines: self.deliver('line', len(lines), self.config['logs'], ''.join(json.dumps(line) + '\n' for line in lines).encode(), {'Content-Type': 'application/stream+json'})
