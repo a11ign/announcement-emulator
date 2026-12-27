@@ -4,8 +4,8 @@ import functools, pathlib, re, sys
 from paths import CODE, DOWNLOADS
 
 
-def pinned_version():
-    year, major, minor = re.search(r'^NVDA_TAG=release-(\d+)\.(\d+)(?:\.(\d+))?\b', (CODE / 'pins.env').read_text(encoding='utf-8'), re.M).groups()
+def pinned_version(pins=CODE / 'pins.env'):
+    year, major, minor = re.search(r'^NVDA_TAG=release-(\d+)\.(\d+)(?:\.(\d+))?\b', pins.read_text(encoding='utf-8'), re.M).groups()
     return int(year), int(major), int(minor or 0)      # a release with minor 0 is tagged without it: release-2026.3
 
 
@@ -20,12 +20,19 @@ def source_version(source):
 def dotted(version): return '.'.join(map(str, version))
 
 
+def remedy(downloads):
+    """setup.sh can move a checkout to the pin, and nothing else: a layout build.sh made (--full-dir, or an unpacked bundle) has no .git."""
+    if (pathlib.Path(downloads) / 'nvda-src' / '.git').is_dir(): return f'`EMU_DOWNLOADS={downloads} ./setup.sh` brings it to the pin, or set EMU_DOWNLOADS to another folder.'
+    return 'Build it again from this checkout, or set EMU_DOWNLOADS to another folder.'
+
+
 @functools.cache      # one answer, and one line of why, to a process
 def have_pinned_nvda(downloads=DOWNLOADS):
     source = pathlib.Path(downloads) / 'nvda-src' / 'source'
     if not source.is_dir(): return False
     found, wanted = source_version(source), pinned_version()
     if found == wanted: return True
-    print(f'{downloads} holds NVDA {dotted(found) if found else "of a version that cannot be read"}, not the pinned {dotted(wanted)}: the tests that boot NVDA are skipped. '
-          f'`EMU_DOWNLOADS={downloads} ./setup.sh` brings it to the pin, or set EMU_DOWNLOADS to another folder.', file=sys.stderr)
+    held = dotted(found) if found else 'of a version that cannot be read'
+    print(f'{downloads} holds NVDA {held}, not the pinned {dotted(wanted)}: the tests that boot NVDA are skipped. '
+          f'{remedy(downloads)}', file=sys.stderr)
     return False

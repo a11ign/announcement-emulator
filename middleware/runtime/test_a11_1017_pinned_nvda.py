@@ -1,6 +1,6 @@
 """A downloads folder whose NVDA is not the pinned one (A11-1017): the tests that boot NVDA skip and say why, and setup.sh's checkout script brings such a folder to the pin.
 Temporary folders and local git repositories only: no network, and nothing built."""
-import os, pathlib, stat, subprocess, sys, tempfile, unittest
+import contextlib, io, os, pathlib, stat, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -58,6 +58,14 @@ class Flags(unittest.TestCase):
             self.assertRegex(done.stderr, r'OK \(skipped=\d+\)')
 
 
+class Remedy(unittest.TestCase):
+    def test_setup_sh_is_named_for_a_checkout_and_not_for_a_layout_that_is_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotIn('setup.sh', pinned.remedy(d))
+            pathlib.Path(d, 'nvda-src', '.git').mkdir(parents=True)
+            self.assertIn(f'EMU_DOWNLOADS={d} ./setup.sh', pinned.remedy(d))
+
+
 class Version(unittest.TestCase):
     def test_a_folder_with_no_nvda_is_not_pinned_and_nothing_is_said_of_it(self):
         with tempfile.TemporaryDirectory() as d:
@@ -67,7 +75,8 @@ class Version(unittest.TestCase):
     def test_a_version_that_cannot_be_read_is_not_pinned_and_raises_nothing(self):
         with tempfile.TemporaryDirectory() as d:
             downloads = downloads_with(d, None)
-            self.assertFalse(pinned.have_pinned_nvda(downloads))
+            with contextlib.redirect_stderr(io.StringIO()) as said: self.assertFalse(pinned.have_pinned_nvda(downloads))
+            self.assertIn('holds NVDA of a version that cannot be read', said.getvalue())
             (downloads / 'nvda-src' / 'source' / 'buildVersion.py').write_bytes(b'\xff')
             self.assertIsNone(pinned.source_version(downloads / 'nvda-src' / 'source'))
             (downloads / 'nvda-src' / 'source' / 'buildVersion.py').unlink()
@@ -75,10 +84,9 @@ class Version(unittest.TestCase):
 
     def test_a_tag_with_no_minor_is_the_release_whose_minor_is_0(self):
         with tempfile.TemporaryDirectory() as d:
-            pathlib.Path(d, 'pins.env').write_text('NVDA_TAG=release-2026.3\n', encoding='utf-8')
-            code, pinned.CODE = pinned.CODE, pathlib.Path(d)
-            try: self.assertEqual(pinned.pinned_version(), (2026, 3, 0))
-            finally: pinned.CODE = code
+            pins = pathlib.Path(d, 'pins.env')
+            pins.write_text('NVDA_TAG=release-2026.3\n', encoding='utf-8')
+            self.assertEqual(pinned.pinned_version(pins), (2026, 3, 0))
 
 
 def git(directory, *args):
@@ -124,6 +132,14 @@ class PinnedCheckout(unittest.TestCase):
         self.assertNotEqual(self.checkout(new).returncode, 0)
         self.assertEqual(git(self.folder, 'rev-parse', 'HEAD'), self.old)
         self.assertEqual((self.folder / 'file').read_text(encoding='utf-8'), 'mine')
+
+    def test_a_commit_made_on_the_detached_head_is_kept_under_a_ref(self):
+        new = commit(self.upstream, 'new')
+        self.checkout(self.old)
+        mine = commit(self.folder, 'mine')      # no branch or tag holds this commit
+        self.assertEqual(self.checkout(new).returncode, 0)
+        self.assertEqual(git(self.folder, 'rev-parse', 'HEAD'), new)
+        self.assertEqual(git(self.folder, 'for-each-ref', '--contains', mine, '--format=%(refname)'), f'refs/before-pin/{mine}')
 
 
 class Setup(unittest.TestCase):
