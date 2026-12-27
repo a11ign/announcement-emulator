@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<title>A page that takes a while to load</title>
+<h1>A page that takes a while to load</h1>
+<a href="#end">To the end</a>
+<p id="end">The end.</p>
+<script>
+  // it stays open while a process beside its tab grows (test_a11_1057_two_copies.py)
+  const until = Date.now() + 8000;
+  while (Date.now() < until);
+</script>
+</html>

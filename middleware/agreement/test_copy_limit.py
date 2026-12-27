@@ -1,0 +1,169 @@
+"""systemd-run --user --scope --collect python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_copy_limit.py'   (from the repository root)
+
+A11-1057: a copy's limit, over real scopes and a stand-in for the run of the corpus (no browser: test_a11_1057_two_copies.py has one). The stand-in opens each page of its list as a test does: it leaves the note
+memory.ts leaves, and on the page that grows it allocates, in a child for a tab or in a process the test does not watch for anything else. They need a user service manager, as test_pass_scope.py's do."""
+import json, os, subprocess, sys, tempfile, unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import copy_limit                 # noqa: E402
+import pass_scope                 # noqa: E402
+from test_pass_scope import Scoped, lines, read, write      # noqa: E402
+
+LIMIT_MIB = 200
+HOG = "held = []\nfor _ in range(80): held.append(bytearray(b'x') * (10 * 1024 * 1024))\n"      # stops at 800 MB, so that a run with no limit is safe
+
+STAND_IN = f'''import json, os, subprocess, sys
+pages, how = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+events, notes, over = os.environ['COPY_LIMIT_EVENTS'], os.environ['COPY_LIMIT_NOTES'], json.loads(os.environ['COPY_LIMIT_OVER'])
+def kills(): return next(int(l.split()[1]) for l in open(events) if l.startswith('oom_kill '))
+with open(how['seen'], 'a') as f:
+    group = next(l[3:].strip() for l in open('/proc/self/cgroup') if l.startswith('0::'))
+    f.write(json.dumps({{'workers': os.environ['WORKERS'], 'over': over, 'bus': os.environ.get('DBUS_SESSION_BUS_ADDRESS'), 'limit': os.environ['COPY_LIMIT_MB'],
+                        'max': open('/sys/fs/cgroup' + group + '/memory.max').read().strip(), 'swap': open('/sys/fs/cgroup' + group + '/memory.swap.max').read().strip(), 'group': group}}) + '\\n')
+os.makedirs('test-results/announcement-emulator', exist_ok=True)
+read = []
+for page in pages:
+    if page in over: read.append([page, 'over']); continue
+    note = os.path.join(notes, page + '.json'); before = kills()
+    json.dump({{'address': page, 'from': before}}, open(note, 'w'))
+    if page in how.get('tab', []):      # the kernel ends the process that grew: the page's tab
+        subprocess.run([sys.executable, '-c', {HOG!r}])
+        json.dump({{'address': page, 'from': before, 'to': kills(), 'over': True}}, open(note, 'w')); read.append([page, 'tab ended'])
+    elif page in how.get('other', []):      # something the test does not watch grows while the page is open: it is ended, and no page of the test crashes
+        subprocess.run([sys.executable, '-c', {HOG!r}])
+        json.dump({{'address': page, 'from': before, 'to': kills(), 'over': False}}, open(note, 'w')); read.append([page, 'read'])
+    else:
+        os.remove(note); read.append([page, 'read'])
+json.dump(read, open('test-results/report.json', 'w'))
+open('test-results/announcement-emulator/run.json', 'w').write('{{}}')
+'''
+
+
+class Unaccounted(unittest.TestCase):
+    def test_a_kill_in_the_range_of_a_test_whose_tab_it_was_is_accounted_for(self):
+        self.assertEqual(copy_limit.unaccounted(2, [{'address': 'a', 'from': 0, 'to': 2, 'over': True}]), (False, []))
+
+    def test_no_kill_is_nothing_to_account_for(self):
+        self.assertEqual(copy_limit.unaccounted(0, [{'address': 'a', 'from': 0}]), (False, []))
+
+    def test_the_pages_open_at_an_unaccounted_kill_are_named_and_no_others(self):
+        notes = [{'address': 'before', 'from': 0, 'to': 0, 'over': False}, {'address': 'during', 'from': 0, 'to': 1, 'over': False}, {'address': 'after', 'from': 1, 'to': 1, 'over': False}]
+        self.assertEqual(copy_limit.unaccounted(1, notes), (True, ['during']))
+
+    def test_a_test_that_never_ended_was_open_at_every_kill_from_its_start(self):
+        self.assertEqual(copy_limit.unaccounted(1, [{'address': 'a', 'from': 0}]), (True, ['a']))
+
+    def test_a_page_that_saw_only_a_kill_another_test_accounted_for_is_not_named(self):
+        notes = [{'address': 'tab', 'from': 0, 'to': 1, 'over': True}, {'address': 'beside', 'from': 0, 'to': 1, 'over': False}]
+        self.assertEqual(copy_limit.unaccounted(1, notes), (False, []))
+
+
+class ReadBack(unittest.TestCase):
+    """A scope that does not hold the limit it was asked for runs nothing."""
+
+    def test_a_scope_that_holds_another_limit_does_not_start_the_command(self):
+        for held, swap in (('max', '0'), (str(LIMIT_MIB * copy_limit.MIB), 'max')):
+            with self.subTest(held=held, swap=swap), tempfile.TemporaryDirectory() as group:
+                write(os.path.join(group, 'memory.max'), held + '\n'); write(os.path.join(group, 'memory.swap.max'), swap + '\n')
+                ran = os.path.join(group, 'ran')
+                with mock.patch.object(pass_scope, 'group_of', return_value=group), self.assertRaises(SystemExit) as refused:
+                    copy_limit.inside(LIMIT_MIB * copy_limit.MIB, os.path.join(group, 'status'), ['touch', ran])
+                self.assertIn('not started', str(refused.exception.code))
+                self.assertFalse(os.path.exists(ran))
+
+
+class Copy(Scoped):
+    def start_copy(self, pages, how=None, workers=1, **env):
+        self.seen, self.log = os.path.join(self.home, 'seen'), os.path.join(self.home, 'copies.log')
+        script = write(os.path.join(self.home, 'stand_in.py'), STAND_IN)
+        command = [sys.executable, script, json.dumps(pages), json.dumps({**(how or {}), 'seen': self.seen})]
+        given = {'COPY_LIMIT_LOG': self.log, 'PASS_SCOPE_MAIN': '', 'WORKERS': '', 'DBUS_SESSION_BUS_ADDRESS': 'disabled:', 'COPY_LIMIT_BUS': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB), 'AE_RECORD': '', **env}
+        return self.start(['sh', os.path.join(HERE, 'copy_limit.sh'), str(workers), *command], given)
+
+    def attempts(self): return [json.loads(line) for line in read(self.seen).splitlines()]
+
+    def report(self):
+        path = os.path.join(self.home, 'test-results', 'report.json')
+        return json.loads(read(path)) if os.path.exists(path) else None
+
+    def copies_log(self): return [json.loads(line) for line in read(self.log).splitlines()]
+
+    def test_the_command_is_held_to_a_limit_for_each_worker_with_no_swap_and_no_session_bus(self):
+        self.assertEqual(self.start_copy(['a'], workers=2).wait(60), 0, self.output())
+        [seen] = self.attempts()
+        self.assertEqual((seen['max'], seen['swap'], seen['limit'], seen['bus'], seen['workers']), (str(2 * LIMIT_MIB * copy_limit.MIB), '0', str(2 * LIMIT_MIB), 'disabled:', '2'))
+        self.assertNotEqual(seen['group'], pass_scope.group_of().removeprefix(pass_scope.CGROUPS))      # a scope of its own
+
+    def test_a_tab_over_the_limit_ends_alone_and_the_copy_reads_on(self):
+        self.assertEqual(self.start_copy(['a', 'grows', 'b'], {'tab': ['grows']}).wait(60), 0, self.output())
+        self.assertEqual(self.report(), [['a', 'read'], ['grows', 'tab ended'], ['b', 'read']])
+        [logged] = self.copies_log()
+        self.assertEqual((logged['overLimit'], logged['limitMb'], len(self.attempts())), (['grows'], LIMIT_MIB, 1))
+        self.assertGreater(logged['kills'], 0)
+        self.assertGreater(logged['peakMb'], LIMIT_MIB // 2)
+
+    def test_where_something_else_is_ended_the_copy_is_read_again_without_the_page_that_was_open(self):
+        recording = os.path.join(self.home, 'recording-1.jsonl.gz')
+        write(recording, 'of the attempt that is read again')
+        self.assertEqual(self.start_copy(['a', 'grows', 'b'], {'other': ['grows']}, AE_RECORD=os.path.join(self.home, 'recording-%p.jsonl.gz')).wait(60), 0, self.output())
+        self.assertEqual(self.report(), [['a', 'read'], ['grows', 'over'], ['b', 'read']])
+        self.assertEqual([a['over'] for a in self.attempts()], [[], ['grows']])
+        self.assertEqual(self.copies_log()[0]['overLimit'], ['grows'])
+        self.assertFalse(os.path.exists(recording))
+
+    def test_after_three_such_pages_the_reading_is_refused_with_their_names_and_nothing_to_keep(self):
+        self.assertEqual(self.start_copy(['x', 'y', 'z'], {'other': ['x', 'y', 'z']}).wait(60), 1, self.output())
+        self.assertIn('the reading is refused: processes were killed at the memory limit on x, y, z', self.output())
+        self.assertIsNone(self.report())
+        self.assertEqual(len(self.attempts()), 1)      # all three were named by the first, and a fourth run would say no more
+
+    def test_two_such_pages_are_read_again_without_both(self):
+        self.assertEqual(self.start_copy(['x', 'a', 'y'], {'other': ['x', 'y']}).wait(60), 0, self.output())
+        self.assertEqual(self.report(), [['x', 'over'], ['a', 'read'], ['y', 'over']])
+
+    def test_with_several_workers_a_kill_that_names_no_one_page_is_read_again_with_one(self):
+        script = write(os.path.join(self.home, 'several.py'), f'''import json, os, subprocess, sys
+notes, seen = os.environ['COPY_LIMIT_NOTES'], sys.argv[1]
+open(seen, 'a').write(json.dumps({{'workers': os.environ['WORKERS'], 'limit': os.environ['COPY_LIMIT_MB']}}) + '\\n')
+if os.environ['WORKERS'] != '1':
+    for page in 'ab': json.dump({{'address': page, 'from': 0}}, open(os.path.join(notes, page + '.json'), 'w'))
+    subprocess.run([sys.executable, '-c', {HOG!r}])
+''')
+        self.seen = os.path.join(self.home, 'seen')
+        done = self.start(['sh', os.path.join(HERE, 'copy_limit.sh'), '2', sys.executable, script, self.seen], {'PASS_SCOPE_MAIN': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB // 2), 'COPY_LIMIT_LOG': ''})
+        self.assertEqual(done.wait(60), 0, self.output())
+        self.assertEqual([(a['workers'], a['limit']) for a in self.attempts()], [('2', str(LIMIT_MIB)), ('1', str(LIMIT_MIB // 2))])
+
+    def test_a_kill_with_no_page_open_refuses_the_reading(self):
+        script = write(os.path.join(self.home, 'idle.py'), f'''import os, subprocess, sys
+os.makedirs('test-results', exist_ok=True); open('test-results/report.json', 'w').write('[]')
+subprocess.run([sys.executable, '-c', {HOG!r}])
+''')
+        done = self.start(['sh', os.path.join(HERE, 'copy_limit.sh'), '1', sys.executable, script], {'PASS_SCOPE_MAIN': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB), 'COPY_LIMIT_LOG': ''})
+        self.assertEqual(done.wait(60), 1, self.output())
+        self.assertIn('no page that was open can be named', self.output())
+        self.assertIsNone(self.report())
+
+    def test_killing_a_copy_that_no_pass_holds_leaves_nothing_of_it(self):
+        ready = os.path.join(self.home, 'ready')
+        body = write(os.path.join(self.home, 'body.sh'), f'{self.leave}touch "{ready}"; sleep 300\n')
+        done = self.start(['sh', os.path.join(HERE, 'copy_limit.sh'), '1', '/bin/sh', body], {'PASS_SCOPE_MAIN': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB), 'DBUS_SESSION_BUS_ADDRESS': 'disabled:', 'COPY_LIMIT_BUS': ''})
+        self.wait_for('the copy', lambda: os.path.exists(ready))
+        done.terminate(); done.wait(30)
+        self.assert_nothing_is_left()
+
+    def test_killing_the_pass_leaves_nothing_of_the_copy(self):
+        ready = os.path.join(self.home, 'ready')
+        copy = f'sh "{HERE}/copy_limit.sh" 1 /bin/sh -c \'{self.leave.replace(chr(39), chr(34))} touch "{ready}"; sleep 300\''
+        body = write(os.path.join(self.home, 'pass.sh'), f'HERE="{HERE}"; . "$HERE/pass_scope.sh"; exec_in_pass_scope "" /bin/sh "{self.home}/body.sh"\n')
+        write(os.path.join(self.home, 'body.sh'), copy + '\n')
+        done = self.start(['/bin/sh', body], {'PASS_SCOPE_MAIN': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB), 'DBUS_SESSION_BUS_ADDRESS': 'disabled:', 'COPY_LIMIT_BUS': ''})
+        self.wait_for('the copy', lambda: os.path.exists(ready))
+        done.kill(); done.wait(30)
+        self.assertEqual(len(lines(self.scopes)), 1)
+        self.assert_nothing_is_left()
+
+
+if __name__ == '__main__': unittest.main()
