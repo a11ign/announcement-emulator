@@ -47,6 +47,11 @@ def read_over_the_move(snap, event):
     return focused is not None and focused.get('backendId') == event['backendNodeId']
 
 
+def move_shown(heard, page_uid, snap):
+    """The time of the page's last focus move that `snap` shows though it is dated before it (`read_over_the_move`), else None."""
+    return max((e['t'] for e in heard if e.get('page') in (None, page_uid) and read_over_the_move(snap, e)), default=None)
+
+
 def tree_has_come(page, event, t, behind):
     """Whether the tree that answers `event` is there, by the trees read up to `t`: the first dated at or after it, or for a focus move with none of the page's events waiting ahead of it (`behind`) the one being read
     as it happened (`read_over_the_move`)."""

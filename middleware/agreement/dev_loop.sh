@@ -19,7 +19,7 @@
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
 # A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
-# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The homes of rounds.txt's `snapshots=` have servers of their own, shared or waited for where their ports are held (serve_extra_homes, A11-873).
+# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The service serves the homes of rounds.txt's `snapshots=` too (A11-1059); where it does not, a pass starts a server of each (serve_extra_homes, A11-873).
 #
 # Two readings run at once on this host, each in a loop home of its own (A11-947, reading_turn.py). Started outside a lease, the script waits for its turn FIRST (--wait <seconds>, default 0: refused at once) and only then asks the board for a lease of its own
 # (`foresay-reading`), so that a reading that waits holds nothing (reading_turn.py). Never start it under `atomaut budget run` or a `flock` of your own: inside a lease it does not wait, and ends at once while another reads.
@@ -154,7 +154,7 @@ ROUND_DIRS=""
 PRIMARY_DIRS=""        # the rounds that judge a fix: their fleet records give the step plans a reading walks the budget lists under (A11-809)
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
 SET_ARGS=""            # a round served from a home of its own (`snapshots=<folder>`, A11-761's retired exam) is also summed under that folder's name, beside the combined figure
-EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each: each has a server of its own, on the ports its serve.json names
+EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each, served on the ports its serve.json names
 ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
 while read -r dir rest; do
   case "$dir" in ''|'#'*) continue ;; esac
@@ -387,7 +387,7 @@ serve_frozen() {
 
 # A round with `snapshots=<folder>` (A11-761: the retired exam 4) is served from ~/.local/share/a11ign/<folder>, on the address of the first home and the ports that home's serve.json names, never the shared server's home or ports.
 # page_ports.py decides for each home (A11-873): where no port is held, a server is started in a scope of its own, which ends itself once no reading holds the home's `readers.lock` (A11-947: no reading stops a server that
-# another reads); where a server holds them and answers every recorded request of the pages this pass reads as this working tree would, that server. Anything else is waited for (DEV_LOOP_PORT_WAIT seconds, 600) with its
+# another reads); where a server holds them and answers every recorded request of the pages this pass reads as this working tree would, that server, and so is the standing service where it answers differently (A11-1059), the first difference named. Anything else is waited for (DEV_LOOP_PORT_WAIT seconds, 600) with its
 # process named, and then ends the pass; a server that a reading started is not waited for under the lease, which is given back (`give_way`). A borrowed server is noted in <out dir>/borrowed-servers.jsonl, and a reading during
 # which it was replaced or gone is not kept.
 BORROWED=""
