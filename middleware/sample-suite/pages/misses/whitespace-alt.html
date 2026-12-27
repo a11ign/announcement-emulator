@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Pictures with a white-space alt</title>
+<style>img { width: 40px; height: 40px }</style></head>
+<body>
+<!-- A11-1053: Chromium 160 leaves an <img> out of its tree for an alt of white space only, and the fleet's browser does not (runtime/whitespace_alt.py). One of these is in each kind of thing the element keys stop at; the
+     last four are left out by both builds. -->
+<h1>Pictures with a white-space alt</h1>
+
+<p><a href="#alone"><img src="whitespace-alt.png?4120274" alt=" "></a></p>
+<p><a href="#beside"><img src="whitespace-alt.png?4031566" alt=" "> Read the report</a></p>
+
+<p><img src="whitespace-alt.png?space" alt=" "></p>
+<p><img src="whitespace-alt.png?several" alt="   "></p>
+<p><img src="whitespace-alt.png?tab-and-break" alt="&#9;&#10;"></p>
+<p><img src="whitespace-alt.png?no-break-space" alt="&nbsp;"></p>
+
+<form><button type="button"><img src="whitespace-alt.png?send" alt=" "></button></form>
+
+<h2><a href="#heading"><img src="whitespace-alt.png?heading" alt=" "></a></h2>
+<h2><img src="whitespace-alt.png?logo" alt=" "> Our programmes</h2>
+
+<ul><li><img src="whitespace-alt.png?bullet" alt=" "> A first item</li><li>A second item</li></ul>
+
+<nav aria-label="Sections"><img src="whitespace-alt.png?nav" alt=" "> <a href="#news">News</a></nav>
+<section aria-label="Sponsors"><img src="whitespace-alt.png?sponsor" alt=" "> <p>Our sponsors</p></section>
+
+<p><img src="whitespace-alt.png?empty-alt" alt=""></p>
+<p><img src="whitespace-alt.png?hidden" alt=" " aria-hidden="true"></p>
+<p><img src="whitespace-alt.png?presentation" alt=" " role="presentation"></p>
+<p><img src="whitespace-alt.png?not-drawn" alt=" " style="display: none"></p>
+</body>
+</html>
