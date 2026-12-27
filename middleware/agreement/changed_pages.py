@@ -251,7 +251,7 @@ def look_up(store, recordings):
     return kept, hashes
 
 
-def read_missing(store, missing, hashes, width):
+def read_missing(store, missing, hashes, width, hold=None):
     """{recording: its pages} of `missing`, read now and kept."""
     def read(recording):
         pages = scan_apart(recording)
@@ -259,7 +259,7 @@ def read_missing(store, missing, hashes, width):
         with os.fdopen(handle, 'w', encoding='utf-8') as f: json.dump(pages, f)
         os.replace(temporary, kept_path(store, hashes[recording]))
         return pages
-    found, _ = elastic_pool.run(missing, read, width, ask=elastic_pool.board())
+    found, _ = elastic_pool.run(missing, read, width, ask=elastic_pool.board(), hold=hold)
     return found
 
 

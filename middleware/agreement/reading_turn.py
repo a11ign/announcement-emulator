@@ -13,6 +13,8 @@ slots; the exam's readings take both, slot 1 first. Two readings never share a D
                                                                                           waits for a slot and the home to be free, then runs the command under a lease of its own:
                                                                                           a job and --copy-mib of memory to each shard, no more shards than --pages
 
+    python3 reading_turn.py wait <who>                                                    waits while a full pass or an exam is being read (A11-1036), as `<who>` on stderr
+
 `start` ends with the command's status; with 2 where a reading runs and it may not wait (`--wait 0`, or its caller holds a lease); with 75 where the wait ran out. It only looks at the locks: the command takes them, and ends
 with LOST_TURN where another reading took its turn meanwhile, or with NEEDS_ALONE where it cannot read beside the one that runs. That gives the lease back and the wait goes on, with the time that is left."""
 import argparse, contextlib, ctypes, fcntl, os, shutil, signal, subprocess, sys, time
@@ -38,6 +40,7 @@ UNKNOWN = 'a reading whose holder is unknown'
 COMMAND_LETTERS = 80
 PR_SET_PDEATHSIG = 1
 PROC = '/proc'
+SHARED_LOCK = os.path.join('~', '.local', 'share', 'a11ign', 'dev-loop-reading.lock')      # slot 1, as dev_loop.sh and production_exam.sh name it
 
 
 def is_held(lock):
@@ -139,6 +142,37 @@ def holders(locks):
     held = [path for path in locks if is_held(path)] or locks[:1]      # none held by now: the first still gets words
     named = {words: pid for pid, words in map(holder, held)}      # by the words: a reading holds its home's lock and a slot, and is one reading
     return tuple(named.values()), ' and '.join(named)
+
+
+def read_alone():
+    """(the PID, the words) of the full pass or exam that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
+    holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
+    try:
+        pid = holder_pid(os.path.expanduser(SHARED_LOCK))
+        if not pid: return None
+        words = read(f'{PROC}/{pid}/cmdline').split('\0')
+        names = {os.path.basename(word) for word in words}
+        if 'production_exam.sh' in names or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
+    except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
+    return None
+
+
+def alone_words():
+    """The words for `read_alone`, or None: the `hold` of a pool of replays (elastic_pool.py)."""
+    found = read_alone()
+    return found[1] if found else None
+
+
+def wait_while_alone(who):
+    """Returns once no full pass or exam is being read. It has no limit: the lock goes with the process that holds it."""
+    told = None
+    while found := read_alone():
+        pid, words = found
+        if pid != told:
+            print(f'{who}: waiting for a full pass or an exam to end: {words}', file=sys.stderr, flush=True)
+            told = pid
+        time.sleep(LOOK_SECONDS)
+    if told: print(f'{who}: it has ended: going on', file=sys.stderr, flush=True)
 
 
 def say(text): print(f'dev_loop.sh: {text}', file=sys.stderr, flush=True)
@@ -248,6 +282,7 @@ def main(argv):
     sub.add_parser('beside').add_argument('lock')
     m = sub.add_parser('promote'); m.add_argument('pid', type=int); m.add_argument('shards', type=int)
     sub.add_parser('jobs')
+    sub.add_parser('wait').add_argument('who')
     s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--home', required=True); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('--alone', action='store_true'); s.add_argument('command', nargs='+')
     a = ap.parse_args(argv)
     if a.verb == 'holder':
@@ -261,6 +296,10 @@ def main(argv):
     if a.verb == 'promote':
         signal.signal(signal.SIGINT, signal.SIG_DFL)
         return promote(a.pid, a.shards)
+    if a.verb == 'wait':
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        end_with_parent()      # a kill of the script that waits leaves no wait behind
+        return wait_while_alone(a.who)
     if a.verb == 'jobs':
         print(jobs_to_ask())
         return 0

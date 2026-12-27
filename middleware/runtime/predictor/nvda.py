@@ -57,8 +57,8 @@ class SweepSession(SnapshotSession):
     def dump(self):
         nodes, focus_ix = super().dump()
         nodes = without_aria_hidden(nodes, focus_ix)      # first: what is hidden beside a dialog leaves the dialog alone in the tree, as the page's was
-        if self.snap.get('rootedAt') is not None: nodes = rooted_at_the_dialog(nodes, address_of(self.snap), self.snap['rootedAt'])      # the dialog that holds the focus, by its uid (`walked_for`)
-        elif behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
+        if self.snap.get('rootedAt') is not None: nodes = rooted_at_the_dialog(nodes, self.snap['rootedAt'])      # the dialog that holds the focus, by its uid (`walked_for`)
+        elif behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes)
         return nodes, focus_ix
 
 

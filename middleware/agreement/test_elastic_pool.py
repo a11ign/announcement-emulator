@@ -86,13 +86,68 @@ class ThePool(unittest.TestCase):
 
     def test_without_a_board_the_width_stays_and_nothing_is_asked_or_slept(self):
         time, _, results, log, _ = self.run_pool([100, 100, 100], width=2, board=False)
-        self.assertEqual(time.started, {'t0': 0, 't1': 0, 't2': 100}); self.assertEqual((time.now, log['asks'], len(results)), (200, [], 3))
+        self.assertEqual(time.started, {'t0': 0, 't1': 0, 't2': 100}); self.assertEqual((time.now, log['asks'], len(results), log['heldSeconds']), (200, [], 3, 0))
 
     def test_a_task_that_fails_ends_the_pool_and_nothing_more_is_started(self):
         time = Time(fails=('t0',))
         with self.assertRaisesRegex(RuntimeError, 't0'):
             ep.run([('t0', 10), ('t1', 20), ('t2', 30)], lambda task: task[0], 2, clock=time.clock, wait=time.wait, executor=time)
         self.assertEqual(set(time.started), {'t0', 't1'})
+
+
+class TheHold(unittest.TestCase):
+    """A11-1036: while `hold` returns words nothing is started, and the board hears of no more than is under way."""
+    def held(self, begins, ends, seconds, **more):
+        time = Time(); board = Board(time, more.pop('answers', lambda now: 1)); said, looks = [], []
+        def hold():
+            looks.append(time.now)
+            return 'exam 8' if begins <= time.now < ends else None
+        _, log = ep.run([(f't{i}', s) for i, s in enumerate(seconds)], lambda task: task[0], more.pop('width', 1), ask=board, hold=hold, say=said.append, clock=time.clock, wait=time.wait, sleep=time.sleep, executor=time)
+        return time, board, log, said, looks
+
+    def test_nothing_starts_while_held_and_the_task_under_way_finishes(self):
+        time, board, log, said, _ = self.held(50, 200, [100, 100])
+        self.assertEqual(time.started, {'t0': 0, 't1': 200})
+        self.assertEqual(log['heldSeconds'], 100)      # from the look at 100, when the place was free, to the one at 200
+        self.assertEqual([line.split(' ', 2)[2] for line in said], ['nothing more is started until a full pass or an exam ends: exam 8', 'it has ended: going on'])
+
+    def test_the_ask_is_for_what_is_under_way_and_at_least_one_then_for_all_that_is_left(self):
+        _, board, _, _, _ = self.held(0, 100, [10, 10, 10])
+        self.assertEqual(board.asks[:2], [(0, 0, 1), (60, 0, 1)])
+        self.assertEqual(board.asks[2], (100, 0, 3))
+
+    def test_the_hold_asks_for_the_task_still_under_way_and_keeps_the_place_beside_it_empty(self):
+        time, board, _, _, _ = self.held(50, 300, [60, 200, 10], width=2, answers=lambda now: 2)
+        self.assertIn((60, 1, 1), board.asks)
+        self.assertEqual(time.started, {'t0': 0, 't1': 0, 't2': 300})
+
+    def test_once_held_it_looks_on_though_every_place_is_taken(self):
+        time, _, log, _, looks = self.held(0, 30, [10, 10])
+        self.assertEqual(time.started, {'t0': 30, 't1': 40})
+        self.assertEqual(sorted(set(looks)), [0, 5, 10, 15, 20, 25, 30, 40])      # and none while its one place is taken, or with nothing left to start
+        self.assertEqual(log['heldSeconds'], 30)
+
+    def test_a_higher_answer_starts_nothing_without_a_look_first(self):
+        time, _, _, _, _ = self.held(30, 150, [200, 10], answers=lambda now: 1 if now < 60 else 3)
+        self.assertEqual(time.started, {'t0': 0, 't1': 150})
+
+    def test_the_end_of_a_hold_is_seen_at_once_though_the_board_left_no_place(self):
+        time, board, _, _, _ = self.held(5, 30, [100, 10, 10], width=2, answers=lambda now: 1 if 5 <= now < 30 else 2)
+        self.assertEqual(time.started['t2'], 30)
+
+    def test_with_nothing_left_to_start_it_does_not_look_though_a_place_is_free(self):
+        *_, looks = self.held(5, 30, [10, 100], width=3, answers=lambda now: 3)
+        self.assertEqual(set(looks), {0})
+
+    def test_the_seconds_of_two_holds_add_up(self):
+        time = Time()
+        _, log = ep.run([('t0', 10), ('t1', 10)], lambda task: task[0], 1, hold=lambda: 'exam 8' if time.now < 10 or 20 <= time.now < 40 else None, say=lambda line: None, clock=time.clock, wait=time.wait, sleep=time.sleep, executor=time)
+        self.assertEqual(log['heldSeconds'], 30)
+
+    def test_without_a_board_it_is_held_and_nothing_is_asked(self):
+        time = Time()
+        _, log = ep.run([('t0', 10)], lambda task: task[0], 1, hold=lambda: 'exam 8' if time.now < 12 else None, say=lambda line: None, clock=time.clock, wait=time.wait, sleep=time.sleep, executor=time)
+        self.assertEqual((time.started, log['asks'], log['heldSeconds']), ({'t0': 15}, [], 15))
 
 
 class TheAsk(unittest.TestCase):

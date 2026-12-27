@@ -53,6 +53,7 @@ The limit is `READINGS_AT_ONCE` (2) and `SHARDS_AT_ONCE` (6) in `middleware/agre
 
 * **The first reading takes what it takes** (up to 8 shards). A second starts beside it only where at least 2 of the 6 are left, and takes no more than those. A reading of 5 or more shards therefore runs alone. **Give `SHARDS=3` to an `--only` run** so that another can read beside it.
 * **What runs alone:** a `--full` pass (it is never narrowed: it waits), `production_exam.sh read` (held-out evidence), `unexplained_split.sh`, and `follow_service.py`'s restart.
+* While a `--full` pass or `production_exam.sh read` is being read, `compare_replays.py` and `replay_pass.sh` wait for it to end before they start, and one already running finishes the recordings under way and starts no other until then (A11-1036).
 * **Each reading has its own `DEV_LOOP_HOME`.** A second one in the same home waits. From a ticket's worktree, a home of another ticket or of the Owner is refused ([replay.md](replay.md), A11-1032).
 * **A script from before two could run** (a branch without this) never reads beside another: the second slot is taken only beside a reading that wrote its line in the lock file.
 * **What the two share:** builds from one working tree take turns. A page server that a reading starts for an exam's home runs in a scope of its own and ends itself once no reading uses it. Where the other reading's server answers differently from this working tree, the reading gives its lease back and waits to be alone. Older passes are tidied only when no other reading runs. A reading that starts beside another is slowed at twice its leased memory.
@@ -79,6 +80,17 @@ It reads the saved pages asked for and the guard pages (`agreement/guard-pages.t
 * **Which pages:** `18527,18521` are ports. `worst:<n>` takes the n pages with the most misses in BEFORE (or in the last full pass, where BEFORE is none), and `cause:<name>` every page with that cause: a whole group (`unexplained, stops`) or the part before its comma.
 * **BEFORE** is the pass `--before` names, else the last full pass on the host: a `--full` pass that read and scored every build writes `~/.local/share/a11ign/dev-loop-last-full.json` (`only_pages.py remember <out dir>` names an earlier one). Both sides are scored now, by the working tree, from their readings. With neither, the run ends before it builds. The exit status says whether the reading and scoring worked, not whether the fix helped.
 * **`--record`** keeps the recordings beside `only.txt`, leaves `recordings/current` where it is, and prints the `replay_pass.sh` command that replays them.
+
+## Which comparison tells a change (A11-1024)
+
+* **A change to the predictor alone:** `python3 middleware/agreement/compare_replays.py <base> [<other>]`. A replay has no reading noise, so one difference is a change.
+* **What a replay cannot show** (the browser's side, the page server, a new browser build): two readings of each side, each with `--record`, then
+
+  ```sh
+  python3 middleware/agreement/reading_diff.py spoken --before <readings> <readings> --after <readings> <readings> --build <chromium build>
+  ```
+
+  `<readings>` is a `readings/pass-<n>` folder. It reads what a page was told: the speech records in order, what NVDA+Tab said of each stop, and the lists of the last `load` sweep (the lists of a dialog's or a state's sweep are not compared). A page is `same` (all four alike), `differs` (at some line, both readings of one side differ from both of the other), `unsteady` (anything else: it differs from itself) or `missing` (a reading does not have it). With `--before` alone it says how two readings of one code differ. It prints ports, counts, kinds and causes, never a page's words (ADR 0047).
 
 ## What a pass leaves, and what is kept (A11-904)
 

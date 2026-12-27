@@ -15,9 +15,10 @@ def behind_a_modal_dialog(snap):
     return len(children) == 1 and children[0]['role'] in DIALOG_ROLES
 
 
-def rooted_at_the_dialog(nodes, address, uid=None):
+def rooted_at_the_dialog(nodes, uid=None):
     """The nodes of the dialog `uid` (of a tree that is a dialog alone, that dialog), as a buffer of the dialog has them: the dialog is the root (NVDA gives a web dialog a tree interceptor of its own, whose root is the dialog, and lists what is in it),
-    with the document's address, which a link is "same page" or not by. A dialog that is not the root of its buffer is an embedded application with no children (`gecko_ia2.cpp`, `emu/standin.py`), and every kind would find nothing."""
+    with no address, so no link in it is "same page". NVDA 2026.3.2 decides that by the buffer's `documentURL` (`browseMode.py:309-311`), which is the value of the buffer's root object (`virtualBuffers/gecko_ia2.py:338` and `:619-623`); Chromium 160.0.8195.19 gives an address as the value of a document or a link alone
+    (`AXPlatformNodeWin::GetValueAttributeAsBstr`, `ax_platform_node_win.cc:8389-8408`), so a dialog's is empty, and `getLinkType` says nothing of a link for an empty root address (`utils/urlUtils.py:21-23`) (A11-1040). A dialog that is not the root of its buffer is an embedded application with no children (`gecko_ia2.cpp`, `emu/standin.py`), and every kind would find nothing."""
     if uid is None: dialog = next(n for n in nodes if n['ix'] == nodes[0]['childrenIx'][0])
     else: dialog = next(n for n in nodes if n['uid'] == uid)      # not by its `ix`: a tree with parts added to it is numbered anew (`with_parts`)
     inside = set(dialog.get('childrenIx', []))
@@ -26,7 +27,7 @@ def rooted_at_the_dialog(nodes, address, uid=None):
         if n['ix'] not in inside: continue
         inside.update(n.get('childrenIx', []))
         below.append(dict(n, depth=n['depth'] - dialog['depth'] + nodes[0]['depth']))
-    return [dict(dialog, url=address, depth=nodes[0]['depth']), *below]
+    return [dict(dialog, url='', depth=nodes[0]['depth']), *below]
 
 
 def dialog_with_the_focus(snap):
