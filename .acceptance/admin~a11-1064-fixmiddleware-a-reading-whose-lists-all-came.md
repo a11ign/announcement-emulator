@@ -2,7 +2,9 @@ A tree is dated by the start of its read, and its focus can be of a move made du
 
 Acceptance:
 ```bash
-set -euo pipefail
-(cd middleware/runtime && python3 -m unittest test_a11_1064_key_during_a_read test_a11_1042_start_dialog test_a11_946_focused_modal test_a11_935_focused_dialog)
-(cd middleware && npx rstest run src/format.test.ts)
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1064_key_during_a_read.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1042_start_dialog.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_946_focused_modal.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_935_focused_dialog.py -v
+pnpm --dir middleware exec rstest run src/format.test.ts
 ```
