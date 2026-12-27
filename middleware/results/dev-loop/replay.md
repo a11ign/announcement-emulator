@@ -50,15 +50,35 @@ This is the check of a fix: the pages it is for, before and after, headed **Thes
 
 ## Comparing two trees: `compare_replays.py` (A11-1006)
 
-    python3 middleware/agreement/compare_replays.py <base> [<other>] [--recordings <pass>[:<port>,<port>...]]... [--no-plans]
+    python3 middleware/agreement/compare_replays.py <base> [<other>] --recordings <pass>[:<port>,<port>...]... [--no-plans]
+    python3 middleware/agreement/compare_replays.py <base> [<other>] --changed [--recordings <pass>]
 
 This is how a base is compared with a change over recordings. No worker writes a script of its own for it.
 
 * `<base>` and `<other>` are each a commit or the folder of a checkout, uncommitted and new files included. `<other>` is the script's own checkout when it is not given.
-* `<pass>` is a folder of `$DEV_LOOP_HOME/readings`, or a path; with ports, only the recordings that hold those pages, each one whole. The default is all of `recordings/current`. A11-1001's set is `--recordings pass-42 --recordings pass-a809-1e:18686`.
+* `<pass>` is a folder of `$DEV_LOOP_HOME/readings`, or a path; with ports, only the recordings that hold those pages, each one whole. A11-1001's set is `--recordings pass-42 --recordings pass-a809-1e:18686`.
 * `--no-plans` replays with no sweep plans; else the pass's `sweep-plans.json` is used.
 * For each recording it prints `same` or `DIFFERS`, whether each side was remembered or replayed, and for a difference the units of each port (`links 31`, `speech focus 12`) and the other fields that differ. It ends with the counts. Exit status 0 all the same, 1 some differ, 2 some failed or it was refused.
 * Call it directly. It asks the board for an elastic lease of its own, only when there is something to replay, and starts with the recordings that take longest.
+
+**What to run it on (A11-1034)**: the ticket's pages, plus the pages where the change fires, then the pull request; the next full pass proves the rest. A whole pass takes over an hour and holds the host for every other ticket.
+
+* **A whole pass is refused**, before anything is read: no `--recordings` and no `--changed`; a pass named with no ports; and ports that together name every page of it, also over several `--recordings`. A reading of a few pages (its `only.txt`) is named with no ports and runs.
+* `--whole "<why>"` runs it all the same, and prints the reason before the replays and beside the counts. It is for the Owner, or a ticket that asks for a whole pass.
+* A run of named pages says how many of the recordings it replays. **A recording is replayed whole, and holds many pages**, so a few scattered pages can cost as much as a whole pass.
+* **`--changed`** picks the pages from one pass (`recordings/current`, or `--recordings <pass>` with no ports), of its newest build alone. It compares the two sides function by function (comments and docstrings are no change, and an import line only where it gives a name that was there another source; an added or removed function that no line names is left out in `runtime/`, and counts in `emu/`, `q2/` and `q3/`, which NVDA calls by names of its own), and takes the pages that hold what any changed function needs, the most units (speech records and listed items) first: **at most 24 pages, in at most 4 recordings**. It refuses where one changed part has no page, or none of the pages taken. It names the pages taken and every page left out (`agreement/changed_pages.py`).
+
+| Changed, in `runtime/predictor/` | The page holds |
+| --- | --- |
+| all of `alerts.py` | a node with the role `alert` in a tree, or an `alert` event |
+| all of `modals.py` | a `dialog` or `alertDialog` in a tree, or a report of an open dialog |
+| `Speaking.speak_live` of `speaking.py` | a `live` or an `alert` event |
+| `elements_under`, `redrawn_in`, `kinds_meeting_redrawn`, `redrawn_banner` of `scrolling.py` | a `banner` in a tree, and a tree read scrolled down |
+| every other function of `scrolling.py`; `PageStates.keep_scrolled_trees` of `page_states.py` | a tree read scrolled down |
+| `PageStates.walked_for` of `page_states.py` | a tree read scrolled down, or a dialog in a tree |
+| `keep_read_actions` of `read_again.py` | a node with the `click` action in a tree |
+
+Where one change is in no row, **nothing is picked**: each is named, the command exits 2, and the pages are yours to name. A ticket that needs a row adds it with its test. It exits 0 where nothing that runs differs, and 2 where a changed part has no page to prove it on. **What `--changed` does not prove**: a changed function that starts to act on something it ignored before can matter on pages that were not picked.
 
 **What an answer is kept by**: every file of `middleware/runtime/`, `emu/`, `q2/` and `q3/` but `test_*.py` and what Python compiled; every file of the build's bundle; the recording; the options of `replay.py`; the sweep plans file; and a format number in the script. The replay runs from a copy of exactly those files of the tree, so a folder left out of the key fails the replay instead of giving an old answer. The caller's `AE_*`, `EMU_*` and `ANNOUNCEMENT_EMULATOR_*` variables are removed. Measured durations (`ms`, `speechMs`, `sweepMs`) are zeroed.
 
