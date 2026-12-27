@@ -1,5 +1,5 @@
 """A11-1039: two ways an element a box cuts off is `off screen` to NVDA (19090). A box of one side at the edge of a box that clips it is given the other by Chromium, is then not empty and meets no part of that box
-(`page_dom.Dom.cut_at_edge`); the page and its snapshot (fixtures/a11-1039, taken in Chromium 160.0.8195.19, window 1280x720) hold such links beside the ones that stay on screen. And the page says where a box
+(`predictor/off_screen.py` `box_off_screen`); the page and its snapshot (fixtures/a11-1039, taken in Chromium 160.0.8195.19, window 1280x720) hold such links beside the ones that stay on screen. And the page says where a box
 above the focused element cuts it off whole at the frame after the focus (`cutOff`, page_script.py `LISTENER`), though it is inside the window: a carousel's clone slide. The listener is run in a real browser,
 and skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
 import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
@@ -7,7 +7,7 @@ import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import axtree, cdp, page_script
 from page_dom import Dom, shown_by_children
-from predictor.cut_off import cut_off
+from predictor.off_screen import cut_off
 from test_a11_1007_focus import Voiced, snap, to
 from test_a11_909_silent_tab import tab
 from test_node_loss import node
@@ -32,8 +32,12 @@ class BoxesOfOneSide(unittest.TestCase):
         for name in ('Flush with the top', 'Past the bottom', 'At the left edge'):
             with self.subTest(name): self.assertEqual((self.is_off(name), self.node(name).get('cutAtEdge')), (True, True))
 
-    def test_one_in_the_middle_of_it_or_at_the_edge_of_a_box_that_does_not_clip_or_of_the_document_is_on_the_screen(self):
-        for name in ('In the middle', 'Nothing clips it', 'At the edge of the document'):
+    def test_one_at_the_left_edge_of_the_document_is_off_the_screen_as_chromium_says(self):
+        """The document clips too (`ax_object.cc` `GetRelativeBounds`), and a box of no width at x=0 is given one there (`ax_tree.cc:1080-1083`): Chromium's own tree has it off the screen (A11-1048)."""
+        self.assertEqual((self.is_off('At the edge of the document'), self.node('At the edge of the document').get('cutAtEdge')), (True, None))
+
+    def test_one_in_the_middle_of_it_or_at_the_edge_of_a_box_that_does_not_clip_is_on_the_screen(self):
+        for name in ('In the middle', 'Nothing clips it'):
             with self.subTest(name): self.assertEqual((self.is_off(name), self.node(name).get('cutAtEdge')), (False, None))
 
     def test_one_in_the_middle_of_a_box_lower_on_the_page_than_it_is_tall_is_off_the_screen_as_chromium_compares_it(self):

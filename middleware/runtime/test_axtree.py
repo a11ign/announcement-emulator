@@ -320,10 +320,13 @@ class Edges(unittest.TestCase):
 
     def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
         view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}
-        self.assertTrue(page_dom.is_offscreen([440, 152, 0, 0], view, focusable=True))      # a visually hidden button of 0x0 inside the window
+        def off(box):      # of a node the focus can reach, with nothing round it
+            dom = page_dom.Dom.__new__(page_dom.Dom); dom.by_backend = {1: {'tag': 'button', 'up': None, 'bounds': box}}
+            return dom.is_offscreen(1, view, True)
+        self.assertTrue(off([440, 152, 0, 0]))      # a visually hidden button of 0x0 inside the window
         self.assertFalse(page_dom.is_offscreen([440, 152, 0, 0], view))      # a node the focus cannot reach is not told
-        self.assertFalse(page_dom.is_offscreen([868, 3500 - 3000, 20, 0], view, focusable=True))      # a box with one side is not: the fleet does not say it of such links and buttons
-        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 19], view, focusable=True))
+        self.assertFalse(off([868, 3500 - 3000, 20, 0]))      # a box with one side is not: the fleet does not say it of such links and buttons
+        self.assertFalse(off([440, 152, 0, 19]))
         self.assertFalse(page_dom.is_offscreen([440, 152, 120, 20], view))
         self.assertTrue(page_dom.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
         self.assertFalse(page_dom.is_offscreen(None, view))      # no box at all says nothing

@@ -1,10 +1,12 @@
 """A11-1030: NVDA moves some Tabs itself, to the link after the one the browser focuses (the first Tab of a page with skip links), and that link has no `focusin` of its own. So the page says, at the browser's
 `focusin`, that the next element the Tab key reaches stands wholly outside the window and that no style for the focus can move it (`nextOutside`, page_script.py `LISTENER`). The listener is run in a real browser,
-and skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
-import json, os, pathlib, shutil, subprocess, sys, threading, unittest
+and skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing.
+
+Then the rule itself (A11-1048, `predictor/off_screen.py` `box_off_screen`), on generated pages beside what Chromium says of them."""
+import json, os, pathlib, re, shutil, subprocess, sys, threading, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cdp, page_script
+import axtree, cdp, page_raw, page_script
 from predictor import off_screen, tabs
 from test_round3_tab_stops import button, tree_of
 
@@ -181,6 +183,137 @@ class TheRule(unittest.TestCase):
 
     def test_one_the_tree_after_no_longer_has_is_not_off_the_screen(self):
         self.assertFalse(told(page(), dict(page(t=200), nodes=page()['nodes'][:1])))
+
+
+# ------------------------------------------------------------------------------------------------ the rule, from every side (A11-1048)
+# Small generated pages, and what each control should say is what Chromium's own tree says of it, never a value typed here. DevTools does not give the state, so it is read where Chromium writes it out: the "linux"
+# dump of chrome://accessibility, which asks `BrowserAccessibility::IsOffscreen` (browser_accessibility.cc), as NVDA's MSAA state does. Not the "blink" dump: its `offscreen` is of unclipped bounds.
+# Each control of a page is told by its name, which must be its own.
+
+WINDOW = {'width': 800, 'height': 600}
+
+# The argument is the pages: {name: [html, id of the element to focus or null]}. For each it answers with what a conversion needs (page_raw.fetch) and the lines of Chromium's own dump.
+ASK = r"""
+const {chromium} = require('@playwright/test');
+const PAGES = JSON.parse(require('fs').readFileSync(0, 'utf8')), STYLES = JSON.parse(process.argv[1]), WINDOW = JSON.parse(process.argv[2]), PAGE_JS = process.argv[3];
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({channel: 'chromium', args: ['--force-renderer-accessibility=complete']}); } catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const context = await browser.newContext({viewport: WINDOW}), internals = await context.newPage(), out = {}, pages = {};
+  for (const [name, [html, focus]] of Object.entries(PAGES)) {
+    const page = pages[name] = await context.newPage();
+    await page.route('http://site.test/**', route => route.fulfill({contentType: 'text/html', body: route.request().url().endsWith('/frame') ? html.frame : (html.page ?? html)}));
+    await page.goto('http://site.test/' + name);
+    if (focus) await page.locator('#' + focus).focus();
+    await page.waitForTimeout(100);
+  }
+  await internals.goto('chrome://accessibility'); await internals.waitForTimeout(1000);
+  await internals.selectOption('#apiType', 'linux'); await internals.waitForTimeout(2000);
+  for (const [name, page] of Object.entries(pages)) {
+    const button = internals.locator(`button[id^=page_][id$=showOrRefreshTree][aria-label$=" for ${name}"]`);
+    await button.click();
+    const tree = internals.locator('pre', {hasText: '[document web]'}).filter({hasText: `name='${name}'`});
+    await tree.first().waitFor({timeout: 20000});
+    const session = await context.newCDPSession(page);
+    const ax = await session.send('Accessibility.getFullAXTree'), dom = await session.send('DOMSnapshot.captureSnapshot', {computedStyles: STYLES}), metrics = await session.send('Page.getLayoutMetrics');
+    const state = await session.send('Runtime.evaluate', {expression: PAGE_JS, returnByValue: true});
+    out[name] = {dump: await tree.first().textContent(), ax: ax.nodes, dom, viewport: metrics.cssVisualViewport, page: JSON.parse(state.result.value)};
+  }
+  await browser.close();
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+def ask_chromium(pages):
+    """{name: (what Chromium says, what Foresay says)} of `{name: (html, id to focus or None)}`: each a {control's name: whether it is off screen}. None where there is no Chromium to ask."""
+    out = subprocess.run([NODE, '-e', ASK, json.dumps(page_raw.STYLES), json.dumps(WINDOW), page_raw.PAGE_JS], input=json.dumps({name: [f'<title>{name}</title>{html}', focus] for name, (html, focus) in pages.items()}),
+                         capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE)
+    if out.returncode: raise RuntimeError(out.stderr)
+    got = json.loads(out.stdout)
+    if 'skip' in got: return None
+    return {name: (chromiums(page['dump']), foresays(page)) for name, page in got.items()}
+
+
+def chromiums(dump):
+    """AT-SPI's `showing` is left off a control that `BrowserAccessibility::IsOffscreen` says is off screen (ax_platform_node_auralinux.cc), which is what MSAA's STATE_SYSTEM_OFFSCREEN is made from too."""
+    found = {}
+    for node in re.split(r"[+]*(?=\[[a-z ]+\] )", dump):      # the dump's page element gives no line breaks
+        match = re.match(r"\[(?:link|push button|button)\] name='([^']*)'(.*?) actions=", node)
+        if match: found[match[1]] = 'showing' not in match[2].split()
+    return found
+
+
+def foresays(page):
+    tree = axtree.Converter().convert({'ax': page['ax'], 'dom': page['dom'], 'viewport': page['viewport'], 'page': page['page'], 'frames': {}, 'listeners': []})
+    return {n['name']: bool(n['state'].get('offscreen')) for n in tree['nodes'] if n['role'] in ('link', 'button') and n.get('name')}
+
+
+BARE = '<body style="margin:0">'
+SIZED = 'display:block;width:40px;height:20px;'
+BOX = 'position:relative;width:100px;height:50px;'
+
+
+def anchor(name, style='', inner=None): return f'<a href="#{name}" id="{name}" style="{style}" aria-label="{name}">{name if inner is None else inner}</a>'
+def placed(position, names): return ''.join(anchor(name, f'{SIZED}position:{position};{style}') for name, style in names)
+def div(style, inner): return f'<div style="{style}">{inner}</div>'
+def held_in(name, style, box_style=BOX + 'overflow:hidden'): return div(box_style, anchor(name, 'display:block;position:absolute;width:40px;height:20px;' + style))
+def dot(name, style): return f'<button aria-label="{name}" style="width:0;height:0;padding:0;border:0;position:absolute;overflow:hidden;{style}"></button>'
+
+
+SLIDES = div('position:relative;overflow:hidden;width:800px;height:200px', div('position:absolute;left:0;top:0;width:3240px;transform:translate3d(-1080px,0,0)', ''.join(
+    div('float:left;width:1080px;height:200px;position:relative', anchor(f'slide{i}', 'display:block;width:1080px;height:20px') + anchor(f'flat{i}', 'display:block;width:1080px;height:0')) for i in range(3))))
+IMAGE = '<img style="display:block;width:30px;height:30px">'
+
+RULE_PAGES = {
+    'edges': BARE + placed('absolute', [('above', 'top:-40px;left:10px'), ('below', 'top:900px;left:10px'), ('left', 'left:-60px;top:10px'), ('right', 'left:900px;top:30px'), ('inside', 'left:10px;top:60px'),
+                                        ('parttop', 'top:-10px;left:100px'), ('partright', 'left:780px;top:90px'), ('touchtop', 'top:-20px;left:200px'), ('touchright', 'left:800px;top:120px'),
+                                        ('touchbottom', 'top:600px;left:10px'), ('touchleft', 'left:-40px;top:150px')]),
+    'fixed': BARE + placed('fixed', [('fabove', 'top:-40px;left:10px'), ('fin', 'top:10px;left:10px'), ('fbelow', 'top:900px;left:10px'), ('ftouch', 'top:-20px;left:100px'), ('fright', 'left:801px;top:40px')])
+             + '<div style="height:3000px"></div>',
+    'clipped': BARE + div('overflow:hidden;width:100px;height:0', anchor('shut', 'display:block')) + div(BOX + 'overflow:hidden', anchor('open', 'display:block'))
+               + held_in('cright', 'left:200px;top:0') + held_in('ctouch', 'left:100px;top:0') + held_in('cpart', 'left:90px;top:0') + held_in('cleft', 'left:-60px;top:0') + held_in('cbelow', 'left:0;top:60px')
+               + held_in('cabove', 'left:0;top:-30px') + held_in('scrolled', 'left:0;top:200px', BOX + 'overflow:scroll') + held_in('oneway', 'left:200px;top:0', BOX + 'overflow:clip')
+               + div('position:absolute;left:-1px;top:-1px;width:1px;height:1px;overflow:hidden', anchor('onepixel', SIZED))
+               + div('position:absolute;left:-600px;top:300px;width:100px;height:20px;overflow:hidden', anchor('boxoutside', 'display:block;width:40px')),
+    'carousel': BARE + SLIDES,
+    'nosize': BARE + anchor('none', 'display:block;width:0;height:0;overflow:hidden') + anchor('emptyinline', inner='') + anchor('flat', 'display:block;width:100px;height:0') + anchor('thin', 'display:block;width:0;height:20px')
+              + anchor('around', 'display:block;width:0;height:0', IMAGE) + anchor('aroundout', 'display:block;width:0;height:0;position:absolute;left:-500px;top:10px', IMAGE)
+              + held_in('flatpast', 'left:200px;top:0;height:0') + held_in('flattop', 'left:10px;top:0;height:0') + held_in('flatmiddle', 'left:10px;top:10px;height:0'),
+    'points': '<body style="margin:0;height:3000px">' + ''.join(dot(name, style) for name, style in [('leftedge', 'left:0;top:100px'), ('pointinside', 'left:10px;top:100px'), ('topedge', 'left:100px;top:0'),
+                                                                                                       ('corner', 'left:0;top:0'), ('pointbelow', 'left:10px;top:900px')])
+              + div('position:relative;height:0;top:200px', dot('inrow', 'position:static')),
+    'floats': '<body style="margin:0;height:3000px">' + div('position:absolute;top:2000px;left:0;width:800px',
+              '<a href="#f" aria-label="roundfloats"><div><figure style="float:right;width:200px;height:100px;margin:0"></figure><h2 style="float:left;margin:0">x</h2></div></a>'),
+    'nested': BARE + div('position:relative;overflow:hidden;width:200px;height:100px', div('position:absolute;left:300px;top:0;width:100px;height:50px;overflow:hidden', anchor('nestout', 'display:block')))
+              + div('position:relative;overflow:hidden;width:200px;height:100px', div('position:absolute;left:100px;top:0;width:300px;height:50px',
+                    anchor('nestpast', SIZED + 'position:absolute;left:150px;top:0') + anchor('nestin', SIZED + 'position:absolute;left:0;top:0')))
+              + div('overflow:hidden;width:100px;height:40px', anchor('escapes', SIZED + 'position:absolute;left:200px;top:300px')),
+}
+
+
+class ChromiumSaysTheSame(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not NODE: raise unittest.SkipTest('node is not installed')
+        if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): raise unittest.SkipTest('playwright is not installed: pnpm --dir middleware install')
+        cls.read = ask_chromium({name: (html, None) for name, html in RULE_PAGES.items()})
+        if cls.read is None: raise unittest.SkipTest('no Chromium')
+
+    def same(self, page):
+        chromiums, foresays = self.read[page]
+        self.assertEqual({name: foresays.get(name) for name in chromiums}, chromiums)
+        self.assertTrue(any(chromiums.values()), 'the page has nothing off the screen')
+        return chromiums
+
+    def test_outside_each_edge_partly_inside_and_only_touching_it(self): self.assertFalse(all(self.same('edges').values()))
+    def test_a_fixed_box(self): self.assertFalse(all(self.same('fixed').values()))
+    def test_a_clipping_box_shut_open_scrolled_or_off_the_window(self): self.assertFalse(all(self.same('clipped').values()))
+    def test_the_slides_of_a_carousel(self): self.assertFalse(all(self.same('carousel').values()))
+    def test_a_box_with_no_width_or_height(self): self.assertFalse(all(self.same('nosize').values()))
+    def test_a_point_at_and_off_the_edges(self): self.assertFalse(all(self.same('points').values()))
+    def test_a_link_round_floats(self): self.same('floats')
+    def test_boxes_in_boxes(self): self.assertFalse(all(self.same('nested').values()))
 
 
 if __name__ == '__main__': unittest.main()
