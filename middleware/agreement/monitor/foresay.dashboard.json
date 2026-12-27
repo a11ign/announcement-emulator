@@ -578,7 +578,7 @@
             "uid": "victoriametrics"
           },
           "expr": "foresay_lost_total{host=~\"$computer\"}",
-          "legendFormat": "{{host}} {{what}}"
+          "legendFormat": "{{host}} {{what}} {{reason}}"
         }
       ],
       "fieldConfig": {

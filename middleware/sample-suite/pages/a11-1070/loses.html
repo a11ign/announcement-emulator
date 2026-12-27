@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A field that loses its text</title></head><body>
+<label>Code <input id="field"></label>
+<script>const field = document.getElementById("field"); field.addEventListener("input", () => { field.value = ""; });</script>
+</body></html>

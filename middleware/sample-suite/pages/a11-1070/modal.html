@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Keys cancelled outside a dialog</title></head><body>
+<label>Email <input id="field"></label>
+<div style="position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.3)"><div role="dialog" aria-label="Offer" style="background: white; margin: 40px; padding: 20px"><button>Close</button></div></div>
+<script>
+  // as a modal dialog of an old library does: every key pressed outside it is refused at the document, and goes no further
+  for (const type of ["keydown", "keypress"]) document.addEventListener(type, (event) => { if (!event.target.closest("[role=dialog]")) { event.preventDefault(); event.stopPropagation(); } });
+</script>
+</body></html>

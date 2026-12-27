@@ -23,7 +23,7 @@ Each figure but an exam's score has the label `host`. Figures are sent every 15 
 | figure | what |
 |---|---|
 | `foresay_copies_running{chromium}` | copies of the browser running |
-| `foresay_pages_total{result,chromium}` | pages `read` and `failed` (every Playwright status but `passed`), counted once their copy is kept |
+| `foresay_pages_total{result,chromium}` | pages `read` and `failed`, counted once their copy is kept. A page is `read` where its test passed, or failed only the check of its text field (`toHaveValue`, `toContainText`): typing is the walk's last step, so the page was read. The Playwright report still shows the failed test |
 | `foresay_page_seconds_total{chromium}`, `foresay_page_longest_seconds` | time on pages |
 | `foresay_copy_memory_bytes` | peak memory of the largest copy of the reading |
 | `foresay_readings{state}` | readings `running` and `waiting` |
@@ -32,7 +32,7 @@ Each figure but an exam's score has the label `host`. Figures are sent every 15 
 | `foresay_figure_valid{chromium}` | 0 where pages were lost |
 | `foresay_pass_open` | 1 while a reading runs, 0 once it has ended |
 | `foresay_errors_total{kind}` | failures |
-| `foresay_lost_total{what}` | figures and lines that could not be sent, told once the address answers again |
+| `foresay_lost_total{what,reason}` | figures and lines lost, told once the address answers again. `reason` is `not-sent` (the address refused, failed or did not answer in time), `word-refused` (a name or value the gate does not allow) or `unreadable` (an event that could not be read) |
 
 A line for each failure (`unit` `foresay`, `level` `error`, `event` the kind), for example `list-empty page=18171 list=landmarks chromium=160.0.8195.19 pass=owner-13`:
 
@@ -45,6 +45,10 @@ A line for each failure (`unit` `foresay`, `level` `error`, `event` the kind), f
 | `page-failed` | a page failed for another reason |
 | `reading-discarded` | a reading was spoiled or refused, or a pass that had started a copy failed or was killed. One line a pass, with the first reason |
 | `copy-stopped-answering` | a living copy gave no sign for 5 minutes, or a copy ended and its reporter never said it had |
+
+## What was lost
+
+Each loss is a line of `~/.local/share/a11ign/foresay-monitor/sender.log`: the time, `what`, `reason`, the count, and the event's kind with the names of the refused words (`word-refused`), the exception's class (`unreadable`), or its class and the HTTP status (`not-sent`). It holds no value of an event and no exception's message. Past 256 KB it is renamed to `sender.log.1`. It stays on the computer: it is not the journal.
 
 ## An exam's score
 

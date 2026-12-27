@@ -76,7 +76,7 @@ class Pass(Scoped):
                     self.assertTrue(self.sender_holds_its_lock(), 'the sender is still waiting for its answer')
                     with open(os.path.join(self.home, 'reading.lock'), 'a', encoding='utf-8') as f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)      # it holds none of the pass's descriptors
                 self.wait_for('the sender to end', self.sender_is_done, 60)
-        with open(self.state('state.json'), encoding='utf-8') as f: self.assertGreater(json.load(f)['lost']['figure'], 0)
+        with open(self.state('state.json'), encoding='utf-8') as f: self.assertGreater(json.load(f)['lost']['figure not-sent'], 0)
 
 
 if __name__ == '__main__': unittest.main()

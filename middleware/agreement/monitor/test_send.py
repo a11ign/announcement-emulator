@@ -235,8 +235,24 @@ class Privacy(Reading):
         sender = self.sender(); sender.round(); sender.round()
         sent = b''.join(store.unsnappy(body) if path.startswith('/api/v1/write') else body for path, body in self.store.bodies)
         for words in (*secret, 'example.org', 'private'): self.assertNotIn(words.encode(), sent)
-        self.assertGreater(self.latest('foresay_lost_total', what='line'), 0)
-        self.assertGreater(self.latest('foresay_lost_total', what='figure'), 0)
+        for what in gate.WHAT: self.assertGreater(self.latest('foresay_lost_total', what=what, reason='word-refused'), 0)
+        log = read(os.path.join(self.home, 'sender.log'))
+        for words in (*secret, 'example.org', 'private'): self.assertNotIn(words, log)
+        for said in ('event=page words=result', 'event=list-empty words=list', 'event=reading-discarded words=reason', 'words=chromium'): self.assertIn(said, log)
+
+    def test_an_event_that_cannot_be_read_is_logged_with_no_word_of_it(self):
+        speech = 'heading, level 1, private words'
+        self.started(); self.copy()
+        self.event(speech, at=3.0)      # no handler: not an event of this sender
+        self.event('page', run='r1', chromium=CHROMIUM, page=1, result='read', seconds=speech, errors=[])      # a ValueError quotes the value
+        write(os.path.join(self.home, 'passes', 'p1', 'events.jsonl'), json.dumps({'e': speech}) + '\n' + speech + '\n', 'a')
+        self.done()
+        self.sender().round(); self.sender().round()
+        log = read(os.path.join(self.home, 'sender.log'))
+        self.assertNotIn('private', log)
+        self.assertIn('what=line reason=unreadable count=1 event=page error=ValueError', log)
+        self.assertIn('event=unknown error=NoTime', log)
+        self.assertNotIn(b'private', b''.join(body for _, body in self.store.bodies))
 
 
 class Lost(Reading):
@@ -246,12 +262,91 @@ class Lost(Reading):
             with self.subTest(name), mock.patch.object(send, 'REQUEST_SECONDS', 0.2):
                 self.store.samples.clear()
                 before = send.Sender(self.home, self.store.config(), self.proc).state['lost']
+                line, figure = before.get('line not-sent', 0), before.get('figure not-sent', 0)
                 self.started(); self.copy(); self.page(result='failed', errors=['page-failed']); self.done()
                 send.Sender(self.home, self.store.config(metrics=url, logs=url), self.proc, lambda: T).round()
                 self.sender().round()
-                self.assertEqual(self.latest('foresay_lost_total', what='line'), before['line'] + 1)
-                self.assertGreater(self.latest('foresay_lost_total', what='figure'), before['figure'] + 10)
+                self.assertEqual(self.latest('foresay_lost_total', what='line', reason='not-sent'), line + 1)
+                self.assertGreater(self.latest('foresay_lost_total', what='figure', reason='not-sent'), figure + 10)
+                for reason in ('word-refused', 'unreadable'): self.assertEqual(self.latest('foresay_lost_total', what='line', reason=reason), 0, reason)
+                error = 'ConnectionRefusedError' if name == 'nobody' else 'TimeoutError'
+                self.assertIn(f'what=line reason=not-sent count=1 error={error}\n', read(os.path.join(self.home, 'sender.log')))
                 self.event('pass-end', 9.0, status=0); self.sender().round()
+
+
+class Reasons(Reading):
+    def lost(self):
+        return {(what, reason): self.latest('foresay_lost_total', what=what, reason=reason) for what in gate.WHAT for reason in gate.LOSSES if self.latest('foresay_lost_total', what=what, reason=reason)}
+
+    def log(self): return [line.split(' ', 1)[1] for line in read(os.path.join(self.home, 'sender.log')).splitlines()]
+
+    def rounds(self):
+        sender = self.sender(); sender.round(); sender.round()
+
+    def test_with_nothing_lost_every_pair_is_sent_as_0_and_nothing_is_logged(self):
+        self.started(); self.rounds()
+        for what in gate.WHAT:
+            for reason in gate.LOSSES: self.assertEqual(self.latest('foresay_lost_total', what=what, reason=reason), 0, (what, reason))
+        self.assertFalse(os.path.exists(os.path.join(self.home, 'sender.log')))
+
+    def test_a_word_refused_for_a_line(self):
+        self.started(); self.copy(); self.page(page='/private', result='failed', errors=['page-failed']); self.done()
+        self.rounds()
+        self.assertEqual(self.lost(), {('line', 'word-refused'): 1})
+        self.assertEqual(self.log(), ['what=line reason=word-refused count=1 event=page-failed words=page'])
+
+    def test_a_kind_that_is_not_known_is_not_logged_as_it_came(self):
+        self.started(); self.copy(); self.page(errors=['private words']); self.done()
+        self.rounds()
+        self.assertEqual(self.log(), ['what=line reason=word-refused count=1 event=unknown words=kind'])
+
+    def test_a_word_refused_for_a_figure(self):
+        self.started(); self.copy(); self.page(result='private'); self.done()
+        self.event('figure', 9.0, source='pass', rows=[{'chromium': CHROMIUM, 'set': 'A private set', 'misses': 1}], valid={})
+        self.rounds()
+        self.assertEqual(self.lost(), {('figure', 'word-refused'): 2})
+        self.assertCountEqual(self.log(), ['what=figure reason=word-refused count=1 event=page words=result', 'what=figure reason=word-refused count=1 event=figure figure=foresay_misses words=set'])
+
+    def test_a_figure_whose_name_is_not_on_the_list_is_not_logged_by_it(self):
+        self.started(); sender = self.sender(); sender.scores.append(('private', {}, 1.0, 1)); sender.round()
+        self.assertEqual(self.log(), ['what=figure reason=word-refused count=1 event=figure figure=unknown words='])
+
+    def test_a_handler_that_raises_and_a_line_that_is_no_event_are_unreadable(self):
+        path = os.path.join(self.home, 'passes', 'p1', 'events.jsonl')
+        for case, line, said in (('a handler', json.dumps({'e': 'tree', 't': T}), 'event=tree error=KeyError'), ('not JSON', '{"e": "page"', 'event=unknown error=JSONDecodeError'),
+                                 ('not an object', '[1]', 'event=unknown error=NotAnObject'), ('no time', '{"e": "page"}', 'event=page error=NoTime'),
+                                 ('a time that is no number', '{"e": "copy-end", "t": "now"}', 'event=copy-end error=NoTime'), ('too large', '{"e": "page", "t": 1, "run": "r", "seconds": 1%s, "result": "read"}' % ('0' * 400), 'event=page error=OverflowError')):
+            with self.subTest(case), tempfile.TemporaryDirectory() as home:
+                self.home, path = home, os.path.join(home, 'passes', 'p1', 'events.jsonl')
+                self.store.samples.clear()
+                write(path, line + '\n'); self.rounds()
+                self.assertEqual(self.lost(), {('line', 'unreadable'): 1})
+                self.assertEqual(self.log(), [f'what=line reason=unreadable count=1 {said}'])
+
+    def test_an_http_status_is_logged(self):
+        self.started(); self.copy(); self.page(result='failed', errors=['page-failed']); self.done()
+        refusal = send.urllib.error.HTTPError('http://h', 503, 'private', {}, None)
+        with mock.patch.object(send, 'post', side_effect=refusal): self.sender().round()
+        self.assertIn('what=line reason=not-sent count=1 error=HTTPError status=503', self.log())
+
+    def test_a_state_of_a_sender_before_loads_and_its_counts_with_no_reason_are_dropped(self):
+        write(os.path.join(self.home, 'state.json'), json.dumps({'lost': {'figure': 3, 'line': 2}, 'errors': {'page-failed': 4}}))
+        self.rounds()
+        self.assertEqual((self.lost(), self.latest('foresay_errors_total', kind='page-failed')), ({}, 4))
+
+    def test_the_log_is_renamed_past_its_bound_and_one_that_cannot_be_written_is_ignored(self):
+        path = os.path.join(self.home, 'sender.log')
+        write(path, 'x' * send.LOG_BYTES)
+        sender = self.sender()
+        sender.lose('line', 'unreadable')
+        self.assertFalse(os.path.exists(path + '.1'), 'at the bound it is not past it')
+        write(path + '.1', 'older')
+        sender.lose('line', 'unreadable')
+        self.assertGreater(os.path.getsize(path + '.1'), send.LOG_BYTES)
+        self.assertEqual(len(self.log()), 1)
+        os.remove(path); os.mkdir(path)
+        sender.lose('line', 'unreadable')
+        self.assertEqual(sender.state['lost']['line unreadable'], 3)
 
 
 class Silence(Reading):

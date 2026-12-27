@@ -4,7 +4,9 @@ import re
 
 KINDS = ('browser-crashed', 'browser-not-started', 'page-timed-out', 'memory-limit', 'list-empty', 'page-failed', 'reading-discarded', 'copy-stopped-answering')
 LISTS = ('headings', 'links', 'graphics', 'landmarks', 'formFields', 'lists', 'frames')
-REASONS = ('memory-limit', 'runtime-failed', 'pass-failed', 'pass-killed')
+REASONS = ('memory-limit', 'runtime-failed', 'pass-failed', 'pass-killed')      # of a reading discarded
+LOSSES = ('not-sent', 'word-refused', 'unreadable')                             # of a figure or a line lost
+WHAT = ('figure', 'line')
 FIGURES = ('foresay_copies_running', 'foresay_pages_total', 'foresay_page_seconds_total', 'foresay_page_longest_seconds', 'foresay_copy_memory_bytes', 'foresay_readings', 'foresay_info',
            'foresay_figure_percent', 'foresay_coverage_percent', 'foresay_misses', 'foresay_figure_valid', 'foresay_pass_open', 'foresay_errors_total', 'foresay_lost_total')
 
@@ -14,10 +16,15 @@ def one_of(*values): return '|'.join(re.escape(v) for v in values)
 
 VALUES = {name: re.compile(pattern) for name, pattern in {
     'host': r'[A-Za-z0-9.-]{1,63}', 'chromium': r'\d{1,4}(\.\d{1,5}){3}|unknown', 'page': r'\d{1,5}', 'pass': r'[A-Za-z0-9._-]{1,40}', 'set': r'[a-z0-9][a-z0-9-]{0,60}',
-    'version': r'\d+\.\d+\.\d+(-[a-z0-9.]{1,20})?|unknown', 'commit': r'[0-9a-f]{4,40}|unknown', 'kind': one_of(*KINDS), 'list': one_of(*LISTS), 'reason': one_of(*REASONS),
-    'result': one_of('read', 'failed'), 'state': one_of('waiting', 'running'), 'what': one_of('figure', 'line'), 'source': one_of('pass', 'exam')}.items()}
+    'version': r'\d+\.\d+\.\d+(-[a-z0-9.]{1,20})?|unknown', 'commit': r'[0-9a-f]{4,40}|unknown', 'kind': one_of(*KINDS), 'list': one_of(*LISTS), 'reason': one_of(*REASONS, *LOSSES),
+    'result': one_of('read', 'failed'), 'state': one_of('waiting', 'running'), 'what': one_of(*WHAT), 'source': one_of('pass', 'exam')}.items()}
+
+
+def refused(words):
+    """The names of `words` that are not on the list, or whose value does not match."""
+    return [name for name, value in words.items() if not (name in VALUES and isinstance(value, str) and VALUES[name].fullmatch(value))]
 
 
 def allows(words):
     """Whether every name of `words` is on the list and its value matches."""
-    return all(name in VALUES and isinstance(value, str) and VALUES[name].fullmatch(value) for name, value in words.items())
+    return not refused(words)
