@@ -21,6 +21,7 @@ NOT_GROUPED = 'not-grouped'
 NOT_KNOWN = 'not known'
 NOTHING_NAMED = 'git names no earlier fix'
 NO_TICKETS = 'No list of open tickets was given: nothing is marked.'
+COMPARE_ON_PAGES = '- To compare two trees, `middleware/agreement/compare_replays.py <base> --recordings <pass>:{ports}`, and the ports where the change fires; never on a whole pass.'      # A11-1034
 
 
 class Refused(Exception):
@@ -325,7 +326,7 @@ def body(group, table):
     ports = ','.join(str(port) for port in sorted({u['port'] for u in group['units'] if u['port']}))
     covered = [mark(c) for c in group['covered']]
     without = sum(not u['port'] for u in group['units'])
-    pages = [f'- Read only these pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.'] if ports else []
+    pages = [f'- Read only these pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.', COMPARE_ON_PAGES.format(ports=ports)] if ports else []
     if without: pages.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them. No full pass.')
     return '\n'.join([
         f"# fix(middleware): {group['title']}", '',
