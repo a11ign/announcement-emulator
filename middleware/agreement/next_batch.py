@@ -366,8 +366,14 @@ def says_rule(text, rule):
     return re.search(said, text, re.IGNORECASE) is not None
 
 
-def rule_entry(rule, units, tickets, earlier, lost):
-    units = sorted(({**u, 'coveredBy': covered_by(tickets, u), 'lost': lost.get((mg.key_of(u), rule))} for u in units), key=lambda u: (not u['onEvery'], mg.order_of(u)))
+def agreed_before(unit, rule, lost, batch):
+    """The builds of the unit that agreed in the pass before, with what the batch says of it, or None. `lost`: {(unit key, build)}."""
+    builds = [build for build in unit['builds'] if (mg.key_of(unit), build) in lost]
+    return {'builds': builds, 'pull': pull_line(unit, rule, batch)} if builds else None
+
+
+def rule_entry(rule, units, tickets, earlier, lost, batch):
+    units = sorted(({**u, 'coveredBy': covered_by(tickets, u), 'lost': agreed_before(u, rule, lost, batch)} for u in units), key=lambda u: (not u['onEvery'], mg.order_of(u)))
     line = re.compile(rf"^[\s>*-]*Rule: `?{re.escape(rule)}`?[ \t]*$", re.MULTILINE)
     holds = sorted(t.key for t in tickets if line.search(t.everything))
     return {'id': rule, 'units': units, 'earlier': earlier.get(rule, []), 'by': dict(collections.Counter(key for u in units for key in u['coveredBy'])),
@@ -382,12 +388,12 @@ def rule_order(entry):
     return entry['id'] == rules.NO_RULE, not entry['earlier'], -distinct(entry['units']), entry['id']
 
 
-def rules_missed(sources, tickets, earlier, lost):
+def rules_missed(sources, tickets, earlier, lost, batch):
     """The entries of the rules that hold a miss, in order. `sources`: (table, name, the table before it)."""
     by_rule = collections.defaultdict(list)
     for table_of_source, source, before in sources:
         for rule, unit in missed_by_rule(table_of_source, source, before): by_rule[rule].append(unit)
-    return sorted((rule_entry(rule, units, tickets, earlier, lost) for rule, units in by_rule.items()), key=rule_order)
+    return sorted((rule_entry(rule, units, tickets, earlier, lost, batch) for rule, units in by_rule.items()), key=rule_order)
 
 
 def pages_of(units): return len({page_of(u) for u in units})
@@ -435,9 +441,21 @@ def captures_lines(units):
 def marks_of(unit):
     """What a text says of a unit beside its reference, in brackets so that `named_units` passes over it."""
     marks = [] if unit['onEvery'] else [f"missed on {', '.join(unit['builds'])} only"]
-    if unit['lost']: marks.append('agreed in the pass before' if unit['lost'] == NOT_TOLD else f"agreed in the pass before; {unit['lost']}")
+    lost = unit['lost']
+    if lost:
+        which = '' if lost['builds'] == unit['builds'] else f" on {', '.join(lost['builds'])}"
+        marks.append(f'agreed in the pass before{which}' + ('' if lost['pull'] == NOT_TOLD else f"; {lost['pull']}"))
     if unit['coveredBy']: marks.append(f"on {', '.join(unit['coveredBy'])}")
     return '; '.join(marks)
+
+
+def in_runs(indexes):
+    """`0, 2-5`: three or more that follow one another are a range, which `mg.named_units` reads."""
+    runs = []
+    for i in sorted(indexes):
+        if runs and i == runs[-1][-1] + 1: runs[-1].append(i)
+        else: runs.append([i])
+    return ', '.join(f'{run[0]}-{run[-1]}' if len(run) > 2 else ', '.join(map(str, run)) for run in runs)
 
 
 def reference_lines(units, exam):
@@ -446,7 +464,7 @@ def reference_lines(units, exam):
     for unit in units: pages[page_of(unit), unit['source']][unit['channel'], marks_of(unit)].append(unit['i'])
     lines = []
     for (page, source), groups in pages.items():
-        named = ', '.join(f"{channel} {', '.join(map(str, indexes))}" + (f' ({marks})' if marks else '') for (channel, marks), indexes in groups.items())
+        named = ', '.join(f"{channel} {in_runs(indexes)}" + (f' ({marks})' if marks else '') for (channel, marks), indexes in groups.items())
         lines.append(f'- {page} {named}' + (f' (of {source})' if exam and source == exam.name else ''))
     return lines
 
@@ -484,6 +502,7 @@ def problem_lines(entry, told):
     return ['## Problem', '', f"{distinct(units)} units on {pages_of(units)} pages miss. Units on pages: {counts}.",
             'A unit is placed by its symptom, what differs between the two texts, and not by an established cause: first confirm in the source that this rule decides it. '
             'A unit it does not decide is named in the closing note and gets no special case.',
+            *([f'A unit marked as missed on one build only {VARIES[len("on one build: it "):]}.'] if not all(u['onEvery'] for u in units) else []),
             *([as_foresay_was(exam)] if units_of_exam(units, exam) else []), '']
 
 
@@ -495,7 +514,8 @@ def test_lines(units, exam):
     if of_exam: lines.append(f"- {distinct(of_exam)} of the units are on pages of {exam.name}, which are not in the development set: read them from a scratch checkout with `results/{exam.name} snapshots={exam.name}` "
                              "added to `middleware/results/dev-loop/rounds.txt` and the exam's fleet records unpacked, and commit neither.")
     if without: lines.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them.')
-    return ['## How to test', '', *lines, '- Make small generated pages that exercise the rule from every side. No full pass.', '- The fix commit carries the `Rule:` line at the head of this text.', '']
+    return ['## How to test', '', *lines, '- Make small generated pages that exercise the rule from every side. No full pass.', '- The rule gets a unit test that fails without it.',
+            '- A unit where the boxes saw a different page is not fixed by a rule: say so in the closing note.', '- The fix commit carries the `Rule:` line at the head of this text.', '']
 
 
 def capture_section(units, with_words, told):
@@ -520,7 +540,7 @@ def description(entry, with_words, told):
         *([f'{without} units have no words here, for the length of this text: read them in the table of units.'] if without else []), '',
         *capture_section(units, with_words, told), *test_lines(units, told.exam),
         '## Done when', '',
-        'Foresay follows the rule for every page and generated pages cover it; each unit above agrees, or the closing note says why it cannot; no unit that agrees is lost on the pages read.', '',
+        'Foresay follows the rule for every page and generated pages cover it; each unit above agrees on both builds, or the closing note says why it cannot; no unit that agrees is lost on the pages read.', '',
         '## Time budget', '', '3 hours.', ''])
 
 
@@ -657,11 +677,12 @@ def report(out_dir, before_dir, tickets_file, to=None, exam_named=None):
     pulls = pulls_between(passes['before']['commit'], passes['now']['commit'])
     batch = [said_by(pull) for pull in pulls if pull.moves]
     lost, won, apart = changes(before, now)
+    lost_at = {(key, build) for key, builds in lost.items() for build in builds}
     lost = [{**u, 'coveredBy': covered_by(tickets, u)} for u in changed_units(lost, now, before, batch)]
     won = changed_units(won, before, None, batch)
     sources = sources_of(passes, before, now, exam)
     columns = [(source, build) for (_, builds), source, _ in sources for build in builds]
-    entries = rules_missed(sources, tickets, rules.fixed_before(REPOSITORY), {(mg.key_of(u), u['rule']): u['pull'] for u in lost})
+    entries = rules_missed(sources, tickets, rules.fixed_before(REPOSITORY), lost_at, batch)
     told = Told(rules.read_rules(), passes, exam)
     texts, left = ticket_texts(entries, told)
     found = {'passes': passes, 'figures': {build: {side: figures[side].get(build) and {k: figures[side][build].get(k) for k in ('rate', 'agreed', 'units', 'allUnits')} for side in ('before', 'now')}

@@ -36,6 +36,11 @@ class Table(unittest.TestCase):
         self.assertIn('middleware/docs/rules.md', text); self.assertIn('`Rule: <id>`', text); self.assertIn('No branch for one page', text)
 
 
+class SeemsAbout(unittest.TestCase):
+    def test_an_id_of_one_word_points_only_in_backticks_and_one_of_two_as_it_is_written(self):
+        self.assertEqual([nb.says_rule(text, rule) for text, rule in (('the name is wrong', 'name'), ('the `name` rule', 'name'), ('Off screen again', 'off-screen'))], [False, True, True])
+
+
 class Placed(unittest.TestCase):
     def of(self, boxes, foresay, channel='stops', same=True):
         return rules.rule_of({'fleet_text_1': boxes, 'foresay_text': foresay, 'channel': channel, 'same_control': same, 'fleet_says_off_screen': 'off screen' in (boxes or ''), 'foresay_says_off_screen': 'off screen' in (foresay or '')})

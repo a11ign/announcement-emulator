@@ -308,6 +308,34 @@ class Report(Host):
         self.assertIn('- 18001 stops 0 (agreed in the pass before; #7 changed this rule), stops 1 (missed on 160.0.8195.19 only; agreed in the pass before; #7 changed this rule)\n', first['description'])
         self.assertIn('`middleware/agreement/compare_replays.py <base> --recordings <pass>:18001`, and the ports where the change fires; never on a whole pass', first['description'])
 
+    def test_a_unit_lost_on_one_build_and_already_missed_on_the_other_says_which_agreed(self):
+        before = [row(0, 'thing 0, link', 'thing 0, link', 'agree', build=A), row(0, 'thing 0, link', 'clickable, thing 0, link', build=B)]
+        found = self.reported(before, missed(0))
+        self.assertIn(f'- 18001 stops 0 (agreed in the pass before on {A})\n', found['tickets'][0]['description'])
+
+    def test_a_lost_unit_raises_the_priority_of_a_rule_never_fixed_before(self):
+        rows = both(0, 'thing, link', 'thing, link, heading')
+        self.assertEqual(self.reported(rows, rows)['tickets'][0]['priority'], 'medium')
+        self.assertEqual(self.reported(both(0, 'thing, link', 'thing, link', 'agree'), rows)['tickets'][0]['priority'], 'high')
+
+    def test_a_row_outside_the_figure_is_counted_on_no_rule(self):
+        rows = [{**r, 'in_figure': False} for r in missed(0)]
+        found = self.reported(rows, rows)
+        self.assertEqual((found['rules'], found['tickets']), ([], []))
+
+    def test_indexes_that_follow_one_another_are_a_range_that_reads_back(self):
+        rows = [r for i in (0, 1, 2, 3, 5, 6) for r in missed(i)]
+        text = self.reported(rows, rows)['tickets'][0]['description']
+        self.assertIn('- 18001 stops 0-3, 5, 6\n', text)
+        self.assertEqual(nb.mg.named_units(text.split('## Units')[1].split('## Their words')[0]), {(18001, 'stops', i) for i in (0, 1, 2, 3, 5, 6)})
+
+    def test_a_text_tells_how_to_treat_a_unit_missed_on_one_build(self):
+        rows = missed(0)
+        self.assertNotIn('may vary between readings', self.reported(rows, rows)['tickets'][0]['description'])
+        one = [row(0, 'thing 0, link', 'clickable, thing 0, link', build=A), row(0, 'thing 0, link', 'thing 0, link', 'agree', build=B)]
+        text = self.reported(one, one)['tickets'][0]['description']
+        for said in ('may vary between readings', 'unit test that fails without it', 'saw a different page', 'agrees on both builds'): self.assertIn(said, text)
+
     def test_a_unit_whose_fleet_text_changed_is_not_lost(self):
         found = self.reported([*agreed(0), *agreed(1)], [*both(0, 'another, link', 'thing 0, link'), *agreed(1), *agreed(2)])
         self.assertEqual((found['lost'], found['notComparable']), ([], {A: 2, B: 2}))
