@@ -200,7 +200,7 @@ class NoBrowser(unittest.TestCase):
         text = (ROOT / 'middleware/bundle/build.sh').read_text()
         for gone in ('chrome-for-testing', 'CFT_DIR', 'apt-get download', 'dpkg-deb'): self.assertNotIn(gone, text)
         self.assertLess(text.index('check_no_browser.py'), text.index('mktar.py'))
-        self.assertIn('"chromiumTables": "$CHROME"', text)
+        self.assertIn('"chromiumTables": "$TABLE_BUILDS"', text)
 
 
 class WritePins(unittest.TestCase):

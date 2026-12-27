@@ -90,8 +90,8 @@ against the quoted 220. The 51 may be another release; **this row's numbers are 
 **How it is built** (the code is `emu/`):
 - **Layer 0, driver:** a live Chrome 155 launched with the allowlisted companion extension, keys sent over the DevTools protocol (`Input.dispatchKeyEvent`), the tree and `getFocus()` re-read after each key
   that can change them.
-- **Layer 2, Windows mapping** (`standin.py`): maps a `chrome.automation` node to what Chromium's `AXPlatformNodeWin` gives NVDA. The role tables are **generated** from Chromium 155.0.8059.84
-  `ax_platform_node_win.cc` (`gen_tables.py`), the IA2 constants from `ia2_api_all.idl`, and the leaf, hypertext, state and attribute rules are ported with the C++ line cited. It is also presented
+- **Layer 2, Windows mapping** (`standin.py`): maps a `chrome.automation` node to what Chromium's `AXPlatformNodeWin` gives NVDA. The role tables are **generated** from Chromium's
+  `ax_platform_node_win.cc` (`gen_tables.py`; `tables.json` records the builds they are proven for), the IA2 constants from `ia2_api_all.idl`, and the leaf, hypertext, state and attribute rules are ported with the C++ line cited. It is also presented
   as an IAccessible/IAccessible2 object (`objlayer.py`) so that NVDA's own `NVDAObjects.IAccessible` Chrome classes instantiate unmodified.
 - **Layer 3, buffer builder:** a port of `gecko_ia2.cpp` `fillVBuf` and `vbufBase/storage.cpp` (markup, offsets, `getLineOffsets`, `findNodeByAttributes`, `nextNodeInTree`).
 - **Layer 4, NVDA unmodified:** `ChromeVBuf`, `virtualBuffers`, `textInfos`, `cursorManager`, `browseMode`, `speech`, `speechDictHandler` and `characterProcessing` with the pinned `nvda-cldr` data.
@@ -753,7 +753,7 @@ The 16: the two ICO `Back to top, same page, link`; the four Sheffield `You are 
   W3C ARIA examples (`84b921a0`), the six Chromium files the tables are generated from (tag `155.0.8059.84`), Chrome for Testing 155.0.8059.84, the Chrome libraries as `.deb`s unpacked under `libs/root`,
   and Python 3.13.16 with its virtualenv. A clean build from this script, with the repository's code, runs the Q2 suite to the same 215 of 227 (*measured* 2026-10-21, `emu/results-final.txt`).
 - **Q1:** `q1/run.mjs allow <out.json>` launches the browser with the extension and the allowlist switch and writes what the extension heard; the negative control is `run.mjs noallow`.
-- **Q2:** `cd emu && $EMU_DOWNLOADS/q2/venv/bin/python run_cases.py` runs each in-scope test in its own process (`--one <test>` runs one; `classify.py` prints what the others need; `gen_tables.py`
+- **Q2:** `cd emu && $EMU_DOWNLOADS/q2/venv/bin/python run_cases.py` runs each in-scope test in its own process (`--one <test>` runs one; `classify.py` prints what the others need; `gen_tables.py remake <build>`
   regenerates the role tables from the Chromium and NVDA sources).
 - **Q3:** `q3/emulate.py <url> <out.json> [--history h.json]` is one page; `q3/run_all.py` is a directory of fleet records; `q3/measure.py` measures; `q3/attribute.py` joins two runs; `q3/fleet_capture.mjs`
   and `q3/control_capture.py` ask the fleet for a capture of an address of ours (they change nothing on a worker); `q3/firstlinks.py` and `q3/make_history.py` build the history guess.
