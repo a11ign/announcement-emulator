@@ -78,6 +78,9 @@ class NamelessRadios(unittest.TestCase):
     def test_a_checkbox_with_the_radio_role_joins_no_group(self):
         self.assertEqual(places(radio(), ('input', {'type': 'checkbox', 'role': 'radio'}), radio()), [(1, 2), (None, None), (2, 2)])
 
+    def test_an_element_that_is_no_input_joins_no_group(self):
+        self.assertEqual(places(radio(), ('div', {'type': 'radio'}), radio()), [(1, 2), (None, None), (2, 2)])
+
 
 class RadiosInShadowTrees(unittest.TestCase):
     def test_nameless_radios_of_two_shadow_trees_are_two_groups(self):
