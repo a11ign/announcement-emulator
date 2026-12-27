@@ -1,9 +1,12 @@
-"""A11-740: where two readings of the same pages differ, and why. Counts, classes and the name of a cause only: the table of units holds third parties' words, and nothing of them is printed (ADR 0047).
+"""A11-740: where two readings of the same pages differ, and why. Counts, classes and the name of a cause only: what is read holds third parties' words, and nothing of them is printed (ADR 0047).
 
     python3 reading_diff.py units <out A> <out B> [--build <chromium build>]
         for each page that moved, its units in each class on each side, and the units that changed class (from -> to, and how many of them have other words on one side)
     python3 reading_diff.py causes <out A> <readings A> <out B> <readings B> [--build <chromium build>]
         the same pages, each with the one cause the records of the two readings give for it (CAUSES)
+    python3 reading_diff.py spoken --before <readings> <readings> [--after <readings> <readings>] --build <build>
+        A11-1024: every page of the readings told `same`, `unsteady` or `differs` by the lines it was told (told_lines), from two readings of each side. A comparison of one reading with one other cannot tell a change from a
+        page that differs from itself; a predictor-only change has `compare_replays.py`, which has no such noise
 
 `<out X>` is a `dev_loop.sh` out dir (its `units/units.jsonl` is every unit with its class, `in_figure` and the two sides' words), `<readings X>` the readings folder of the same pass
 (`<readings>/<build>/batches/*/records-<i>.json`, what the runtimes sent, kept by `dev_loop.sh --record`; of a replay, `<out>/replay-work`). Scoring is deterministic, so an out dir that is gone is made again from the readings with
@@ -88,14 +91,19 @@ def units_report(a, b):
 
 # ---- what the runtimes sent, for the pages that moved
 
-def read_records(readings, build):
-    """{port: the records of its page} of a readings folder, from every worker's `records-<i>.json` of the build. A record of a page names its address, and a worker's page of the same port is one page."""
+def read_records(readings, build, unplaced=None):
+    """{port: the records of its page} of a readings folder, from every worker's `records-<i>.json` of the build. A record of a page names its address, and a worker's page of the same port is one page.
+    A record that names another address, or none (a saved page that went on to its site's own `https` address), belongs to the port that the other records of its `page` in the same file name. Into `unplaced`, where it
+    is given, goes each (file, page) that told speech and has no record with a port: it is nobody's here."""
     pages = collections.defaultdict(list)
     for path in sorted(glob.glob(os.path.join(readings, build, 'batches', '*', 'records-*.json')) + glob.glob(os.path.join(readings, build, 'pages-*', 'records-*.json'))):      # a replay keeps them in `<out>/replay-work/<build>/pages-*`
         with open(path, encoding='utf-8') as f: records = json.load(f)
-        for record in records:
-            found = PORT.search(record.get('url') or '')
-            if found: pages[int(found.group(1))].append(record)
+        found = [PORT.search(record.get('url') or '') for record in records]
+        port_of_page = {record['page']: int(port.group(1)) for record, port in zip(records, found) if port and record.get('page') is not None}
+        for record, port in zip(records, found):
+            number = int(port.group(1)) if port else port_of_page.get(record.get('page'))
+            if number is not None: pages[number].append(record)
+            elif unplaced is not None and record.get('kind') == 'speech': unplaced.add((path, record.get('page')))
     return pages
 
 
@@ -179,8 +187,8 @@ def diagnosis(a, b):
     if 'drain' in errors: return 'drain limit', ''
     if lost_for_want_of_a_node(a) != lost_for_want_of_a_node(b): return 'lost snapshot', ''
     if lost_as_ignored(a) != lost_as_ignored(b): return 'other', 'ignored element'      # in one reading the browser called the element ignored and in the other it did not
+    if nodes_of(a) != nodes_of(b): return 'other', 'page behaviour'      # the moves went to other elements, whether or not they said other words: the page's own timers or ads moved the focus, and the test walked another page
     if words_of(a) != words_of(b):
-        if nodes_of(a) != nodes_of(b): return 'other', 'page behaviour'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
         return ('event order' if sorted(map(str, words_of(a))) == sorted(map(str, words_of(b))) else 'settle / await / late focus'), ''
     if geometry_of(a) != geometry_of(b): return 'other', 'tree in force'      # the trees around a move were read at other moments of the page's own scroll
     return ('tree content', '') if page_facts_differ(a, b) else ('other', '')
@@ -211,6 +219,103 @@ def causes_report(units_a, units_b, records_a, records_b):
     return lines
 
 
+# ---- A11-1024: two readings of each side, by the lines told
+
+VERDICTS = ('same', 'unsteady', 'differs', 'missing')
+SWEPT = 'load sweep'      # the kind that says a `load` sweep was made at all, so that a reading without one is not alike with a page whose lists are empty
+
+
+def told_lines(records):
+    """{kind: the lines in the order told} of a page's records, or {} for records that told nothing: the speech of each cause, the causes as they followed each other (`order`), what NVDA+Tab said of each stop (`repeat`),
+    and the lists of the last `load` sweep by their names."""
+    told = collections.defaultdict(list)
+    for record in of_kind(records, 'speech'):
+        told[record.get('cause')].append(record.get('text'))
+        told['order'].append(record.get('cause'))
+        if record.get('repeatFocus') is not None: told['repeat'].append(record['repeatFocus'])
+    swept = [sweep for sweep in of_kind(records, 'sweep') if sweep.get('trigger') == 'load']
+    if swept:
+        told[SWEPT] = ['made']
+        told.update(swept[-1].get('lists') or {})
+    return dict(told)
+
+
+def lines_differing(x, y):
+    """How many lines two readings of one kind differ by: the lines the one holds and the other does not, or, where they hold the same lines in another order, the places that hold another line."""
+    cx, cy = collections.Counter(x), collections.Counter(y)
+    return max(sum((cx - cy).values()), sum((cy - cx).values())) or sum(p != q for p, q in zip(x, y))
+
+
+def lines_changed(before, after):
+    """How many lines of one kind tell the two sides apart, from two readings of each: a line that both readings of one side hold another number of times than both of the other. A line that comes and goes within a side
+    tells nothing. Where no line does, two sides that each read alike and not like the other differ in the order."""
+    counts = [collections.Counter(lines) for lines in before + after]
+    changed = sum(1 for line in set().union(*counts) if not {c[line] for c in counts[:2]} & {c[line] for c in counts[2:]})
+    if changed or before[0] != before[1] or after[0] != after[1]: return changed
+    return lines_differing(before[0], after[0])
+
+
+def by_kind(readings, count):
+    """{kind: count(the kind's lines in each reading)} of the kinds where that is not 0."""
+    kinds = sorted(set().union(*readings), key=str)
+    found = {kind: count([reading.get(kind, []) for reading in readings]) for kind in kinds}
+    return {kind: number for kind, number in found.items() if number}
+
+
+def judge(sides):
+    """The verdict of one page. `sides` is [(the side's name, the records of its two readings)], `before` first and `after` where there is one: (the verdict, the lines the report prints under it)."""
+    told = [[told_lines(records) for records in readings] for _, readings in sides]
+    absent = [f'{name} {n}' for (name, _), readings in zip(sides, told) for n, reading in enumerate(readings, 1) if not reading]
+    if absent: return 'missing', [f'not in: {", ".join(absent)}']
+    every = [reading for readings in told for reading in readings]
+    if all(reading == every[0] for reading in every): return 'same', []
+    lines = []; verdict = 'unsteady'
+    if len(sides) == 2:
+        changed = by_kind(every, lambda of_readings: lines_changed(of_readings[:2], of_readings[2:]))
+        if changed:
+            verdict = 'differs'
+            lines.append(difference_line(f'{sides[0][0]} against {sides[1][0]}', changed, sides[0][1][0], sides[1][1][0]))
+    for (name, records), readings in zip(sides, told):
+        within = by_kind(readings, lambda of_readings: lines_differing(*of_readings))
+        if within: lines.append(difference_line(f'{name} 1 against 2', within, *records))
+    return verdict, lines
+
+
+def difference_line(name, kinds, records_a, records_b):
+    cause, detail = diagnosis(records_a, records_b)
+    counted = ', '.join(f'{kind} {number}' for kind, number in kinds.items())
+    return f'{name}: {counted}; cause: {cause} ({detail})' if detail else f'{name}: {counted}; cause: {cause}'
+
+
+def spoken_report(sides, unplaced=()):
+    """The lines `spoken` prints. `sides` is [(name, [{port: records} of one reading, of the other])], `unplaced` what read_records could give to no port."""
+    ports = sorted(set().union(*(reading for _, readings in sides for reading in readings)))
+    verdicts = collections.Counter(); lines = []
+    for port in ports:
+        verdict, why = judge([(name, [reading.get(port, []) for reading in readings]) for name, readings in sides])
+        verdicts[verdict] += 1
+        lines.append(f'page {port}: {verdict}')
+        lines += [f'    {line}' for line in why]
+    lines += [f'not compared: page {page} of {path}, which told speech under no saved page\'s address' for path, page in sorted(unplaced, key=str)]
+    lines.append(f'{len(ports)} pages: ' + ', '.join(f'{verdicts[verdict]} {verdict}' for verdict in VERDICTS))
+    return lines
+
+
+def read_sides(before, after, build):
+    """(the sides of `spoken` from their readings folders, the pages of theirs that no port could be given to). The run ends on a folder given twice, which would read as two readings that agree, and on a folder with no
+    record of a page under the build, which would pass for readings in which every page is missing, or for none that differs."""
+    given = [os.path.realpath(folder) for folder in before + (after or [])]
+    if len(set(given)) < len(given): sys.exit('reading_diff.py: a readings folder is given twice: each side takes two readings of its own')
+    sides = []; unplaced = set()
+    for name, folders in (('before', before), ('after', after)):
+        if not folders: continue
+        readings = [read_records(folder, build, unplaced) for folder in folders]
+        for folder, reading in zip(folders, readings):
+            if not reading: sys.exit(f'reading_diff.py: no record of a page under {folder} for the build {build}')
+        sides.append((name, readings))
+    return sides, unplaced
+
+
 # ---- the command
 
 def main(argv):
@@ -218,7 +323,11 @@ def main(argv):
     sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('units'); p.add_argument('out_a'); p.add_argument('out_b'); p.add_argument('--build')
     p = sub.add_parser('causes'); p.add_argument('out_a'); p.add_argument('readings_a'); p.add_argument('out_b'); p.add_argument('readings_b'); p.add_argument('--build', required=True)
+    p = sub.add_parser('spoken'); p.add_argument('--before', nargs=2, required=True, metavar='READINGS'); p.add_argument('--after', nargs=2, metavar='READINGS'); p.add_argument('--build', required=True)
     args = ap.parse_args(argv)
+    if args.command == 'spoken':
+        print('\n'.join(spoken_report(*read_sides(args.before, args.after, args.build))))
+        return 0
     a, b = read_units(args.out_a, args.build), read_units(args.out_b, args.build)
     lines = units_report(a, b)
     if args.command == 'causes': lines += ['', 'cause of each page:'] + causes_report(a, b, read_records(args.readings_a, args.build), read_records(args.readings_b, args.build))

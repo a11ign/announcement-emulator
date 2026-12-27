@@ -81,6 +81,17 @@ It reads the saved pages asked for and the guard pages (`agreement/guard-pages.t
 * **BEFORE** is the pass `--before` names, else the last full pass on the host: a `--full` pass that read and scored every build writes `~/.local/share/a11ign/dev-loop-last-full.json` (`only_pages.py remember <out dir>` names an earlier one). Both sides are scored now, by the working tree, from their readings. With neither, the run ends before it builds. The exit status says whether the reading and scoring worked, not whether the fix helped.
 * **`--record`** keeps the recordings beside `only.txt`, leaves `recordings/current` where it is, and prints the `replay_pass.sh` command that replays them.
 
+## Which comparison tells a change (A11-1024)
+
+* **A change to the predictor alone:** `python3 middleware/agreement/compare_replays.py <base> [<other>]`. A replay has no reading noise, so one difference is a change.
+* **What a replay cannot show** (the browser's side, the page server, a new browser build): two readings of each side, each with `--record`, then
+
+  ```sh
+  python3 middleware/agreement/reading_diff.py spoken --before <readings> <readings> --after <readings> <readings> --build <chromium build>
+  ```
+
+  `<readings>` is a `readings/pass-<n>` folder. It reads what a page was told: the speech records in order, what NVDA+Tab said of each stop, and the lists of the last `load` sweep (the lists of a dialog's or a state's sweep are not compared). A page is `same` (all four alike), `differs` (at some line, both readings of one side differ from both of the other), `unsteady` (anything else: it differs from itself) or `missing` (a reading does not have it). With `--before` alone it says how two readings of one code differ. It prints ports, counts, kinds and causes, never a page's words (ADR 0047).
+
 ## What a pass leaves, and what is kept (A11-904)
 
 At its end a pass (not a `--score-only` run) tidies the older passes of its home. A pass is a `readings/pass-<n>` with the out folders in the home whose `pass.json` names it, or either one alone. These are kept whole:
