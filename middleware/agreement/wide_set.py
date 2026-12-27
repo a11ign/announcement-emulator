@@ -9,7 +9,6 @@ import argparse, collections, glob, hashlib, json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ.setdefault('EXAM', 'wide-set-1')
 import production_exam as exam       # noqa: E402
 
 SEED = 'wide-set-1:'
@@ -117,14 +116,13 @@ def page_refusal(page, gate_kept, logins, live_checks, copy_checks):
 
 def passing(home):
     """(the pages that passed every check, {kind of refusal: count}) of a batch's home. A page the check files do not hold is an error: a missing check is no pass."""
-    load = lambda name: exam.load(os.path.join(home, name))
-    gated = load('frozen-pages-real.json')['sample']
+    def load(name): return exam.load(os.path.join(home, name))
+    selection, gated = load('selection-raw.json'), load('frozen-pages-real.json')['sample']
     gate_kept, logins, live_checks, copy_checks = set(load('check.json')['kept']), load('logins.json'), load('check-live.json'), load('check-copy.json')
     missing = sum(p['address'] not in logins or p['live'] not in live_checks or p['address'] not in copy_checks for p in gated if p['live'] in gate_kept)
     if missing: raise ValueError(f'{missing} pages the gate kept were not checked')
-    refused = collections.Counter(earlier_refusal(r['why']) for r in [*load('dropped.json'), *load('selection-raw.json')['rejected']])
-    selected = len(load('selection-raw.json')['sample'])
-    if selected != len(gated): refused['frozen gate'] += selected - len(gated)
+    refused = collections.Counter(earlier_refusal(r['why']) for r in [*load('dropped.json'), *selection['rejected']])
+    if len(selection['sample']) != len(gated): refused['frozen gate'] += len(selection['sample']) - len(gated)
     kept = []
     for page in gated:
         why = page_refusal(page, gate_kept, logins, live_checks, copy_checks)
@@ -160,6 +158,10 @@ def earlier_batches(results, batch):
     return kept, [builder for s in others for builder in collections.Counter(s['learning']['builder']).elements()]
 
 
+def sha256_of(path):
+    with open(path, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()
+
+
 def seal(home, folder, sealed, names):
     """The sealed pages' list, snapshots and HARs, in a folder only its owner opens. Returns the list's SHA-256. The folder is there only once it holds everything, and a failure names no page."""
     partial = folder + '.partial'
@@ -173,7 +175,7 @@ def seal(home, folder, sealed, names):
             shutil.copytree(os.path.join(home, 'snapshots', name), os.path.join(partial, 'snapshots', name))
             shutil.copy2(os.path.join(home, 'hars', f'{name}.har'), os.path.join(partial, 'hars', f'{name}.har'))
         exam.write_json(os.path.join(partial, SEALED_LIST), {'sample': sealed})
-        with open(os.path.join(partial, SEALED_LIST), 'rb') as f: digest = hashlib.sha256(f.read()).hexdigest()
+        digest = sha256_of(os.path.join(partial, SEALED_LIST))
         os.rename(partial, folder)
     except (OSError, KeyError, shutil.Error) as e:
         shutil.rmtree(partial, ignore_errors=True)
@@ -195,9 +197,8 @@ def split_command(a):
     # the learning addresses stay on the host: beside the public candidates, they would show which pages are sealed
     learn = os.path.join(a.home, f'learn-{a.batch}.json')
     exam.write_json(learn, {'sample': listed})
-    with open(learn, 'rb') as f: learned = hashlib.sha256(f.read()).hexdigest()
     exam.write_json(os.path.join(a.results, f'split-{a.batch}.json'),
-                    {'learning': counts(learning, builders), 'sealed': counts(sealed, builders), 'refused': refused, 'learningListSha256': learned, 'sealedListSha256': digest})
+                    {'learning': counts(learning, builders), 'sealed': counts(sealed, builders), 'refused': refused, 'learningListSha256': sha256_of(learn), 'sealedListSha256': digest})
     path = os.path.join(a.home, 'frozen-pages-real.json')
     exam.write_json(path, {**exam.load(path), 'sample': learning})
     print(f'{len(learning)} learning pages, {len(sealed)} sealed')
