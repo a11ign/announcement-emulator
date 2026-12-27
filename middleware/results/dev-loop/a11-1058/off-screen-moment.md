@@ -53,7 +53,7 @@ Both builds, the first reading. Each agrees with the fleet unless the table says
 | 18145 stop 102 | still | off screen |
 | 18608 stop 64 | still | off screen |
 | 18117 stop 0 | still (the next element's boxes, after NVDA's own Tab) | off screen |
-| 18688 field 0 | | off screen, where the fleet says on screen: a miss on `main` too |
+| 18688 field 0 | | off screen, where the fleet says on screen: a miss on `main` too, cause not established |
 
 18608 is answered off screen as the fleet says, with no change to which elements count as children: the walk over the reading answers it.
 
@@ -64,3 +64,10 @@ Ten pages (18117, 18506, 18539, 18540, 18608, 18633, 18102, 18145, 18688, 19090)
 * The first reading: 13 units that `main` misses the branch agrees on, and 6 that `main` agrees on the branch misses.
 * One of the 6 was a defect (18506 stop 0: a link NVDA's own Tab focused, of which the page read nothing outside the window, was answered from a tree) and was fixed.
 * 18506, 18540, 18633 and 19090 were then read again on both sides: **no unit that `main` agrees on was lost**, and 18506 stop 1 was gained in both builds.
+
+## The side by side reading, second list
+
+Twenty pages (18104, 18115, 18130, 18144, 18146, 18160, 18501, 18509, 18516, 18600, 18626, 18657, 18660, 18663, 18705, 19046, 19049, 19093, 19096, 19115), both builds.
+
+* 4 units that `main` misses the branch agrees on (18115 stop 0 on 159, 18144 stop 0 on both, 18660 stop 12 on 160).
+* 4 that `main` agrees on the branch misses in the first reading: 18663 stop 23 (both builds) and stop 55 (159), and 18130 stop 13 (160, not an `off screen` miss).
