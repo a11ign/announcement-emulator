@@ -50,14 +50,17 @@ def keep_read_actions(before, snap):
     stale = [place for place, node in enumerate(snap['nodes'])
              if identity(node) in old and is_click(node) != is_click(old[identity(node)])
              and (not loading or (is_click(node) and brought(old[identity(node)])))]
-    if not stale: return
+    read = lambda was: {'defaultActionVerb': was['defaultActionVerb'], **({BROUGHT_BY_THE_SCROLL: True} if brought(was) else {})}
+    keep_unless_rendered_again(before, snap, {place: read(old[identity(snap['nodes'][place])]) for place in stale})
+
+
+def keep_unless_rendered_again(before, snap, kept):
+    """Give each node of `snap` that `kept`, {place in the list: fields}, names those fields, unless NVDA's buffer of `before` renders it again. The list of nodes is left as it was, and another put in its place."""
+    if not kept: return
     fresh = rendered_again(before, snap)
     nodes = list(snap['nodes'])
-    for place in stale:
-        which = identity(nodes[place])
-        if which in fresh: continue
-        mark = {BROUGHT_BY_THE_SCROLL: True} if brought(old[which]) else {}
-        nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb'], **mark}
+    for place, fields in kept.items():
+        if identity(nodes[place]) not in fresh: nodes[place] = {**nodes[place], **fields}
     snap['nodes'] = nodes
 
 
@@ -67,13 +70,8 @@ def keep_read_words(before, snap):
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     if not before['nodes'][0].get('docLoaded', True): return
     old = by_identity(before)
-    stale = {place: kept for place, node in enumerate(snap['nodes']) if identity(node) in old and (kept := unread_words(old[identity(node)], node))}
-    if not stale: return
-    fresh = rendered_again(before, snap)
-    nodes = list(snap['nodes'])
-    for place, kept in stale.items():
-        if identity(nodes[place]) not in fresh: nodes[place] = {**nodes[place], BUFFERED: kept}
-    snap['nodes'] = nodes
+    stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
+    keep_unless_rendered_again(before, snap, {place: {BUFFERED: words} for place, words in stale.items()})
 
 
 def unread_words(was, node):
