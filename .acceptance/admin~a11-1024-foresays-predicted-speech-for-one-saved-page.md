@@ -1,6 +1,6 @@
 # A11-1024 step 1: each page has its own speech state
 
-One NVDA reads every page of a worker. The language it last said is now held for each page, and a document rebuilt with its focus on the document is rebuilt as a loaded page, unheard. A page's lines no longer depend on the page read before it.
+One NVDA reads every page of a worker. The language, list level and table cell it last said are now held for each page, and a document rebuilt with its focus on the document is rebuilt as a loaded page, unheard. A page's lines no longer depend on the page read before it.
 
 The block runs the new tests and those whose stand-ins the change touches; the ones that boot NVDA run where the NVDA 2026.3.2 downloads are, and are skipped elsewhere.
 

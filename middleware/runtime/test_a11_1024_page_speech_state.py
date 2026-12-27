@@ -1,6 +1,6 @@
 """A11-1024: what a page says does not depend on the page its worker read before it.
 
-NVDA says a language where it differs from the one it last said, and what it has said of the elements round the focus is not said again. One NVDA reads every page of a worker, so both passed from page to page.
+NVDA says a language where it differs from the one it last said, and what it has said of the elements round the focus is not said again, and the list level it last said decides where the next one is said. One NVDA reads every page of a worker, so all of it passed from page to page.
 
 Run through NVDA's source where it is installed, over small trees made here."""
 import json, os, pathlib, subprocess, sys, types, unittest
@@ -8,6 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from predictor.speaking import Speaking
+from predictor.speech_state import REMEMBERED
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +48,10 @@ def field(name, lang, *before, **kw): return tree(name, lang, *before, node('tex
 def german_field(**kw): return field('Feld', 'de-DE', words(('Guten Tag', 'de-DE')), **kw)
 def links(**kw): return tree('Links', 'en-US', node('genericContainer', node('link', node('staticText', name='One'), name='One', url='http://links.test/one', state={'focusable': True}), defaultActionVerb='click'), **kw)
 
+def levelled(title, level, **kw):
+    item = node('listItem', node('staticText', name=title + ' item'), name=title + ' item', hierarchicalLevel=level, posInSet=1, setSize=2, state={'focusable': True})
+    return tree(title, 'en-US', node('list', item, state={'focusable': True}), **kw)
+
 class Worker:
     'One runtime from its start: NVDA has said no language yet.'
     def __init__(self):
@@ -85,6 +90,13 @@ def typed(between):
     worker.type(1, german_field(focus='Search'))
     return worker.said(1, 'typed')
 
+def item_line(another_between):
+    worker = Worker()
+    worker.read(1, levelled('Top', 1))
+    if another_between: worker.read(2, levelled('Deep', 2)); worker.focus(2, levelled('Deep', 2, focus='Deep item'))
+    worker.focus(1, levelled('Top', 1, focus='Top item'))
+    return worker.said(1, 'focus')
+
 def first_stop(keys_after_the_load):
     worker = Worker()
     worker.read(1, field('Form', 'en-US')); worker.focus(1, field('Form', 'en-US', focus='Search'))
@@ -95,7 +107,7 @@ def first_stop(keys_after_the_load):
     return {'load': worker.said(2, 'load'), 'stop': worker.said(2, 'focus'), 'typed': worker.said(1, 'typed')}
 
 out = {'english': loads(english(), english(), german(), english()), 'mixed': [loads(mixed())[0], loads(english(), mixed())[1], loads(german(), mixed())[1]],
-       'typed': [typed(False), typed(True)], 'stops': [first_stop(False), first_stop(True)]}
+       'typed': [typed(False), typed(True)], 'items': [item_line(False), item_line(True)], 'stops': [first_stop(False), first_stop(True)]}
 import driver
 out['buffers'] = len(driver.L.buffers)
 modules = Worker().predictor.nvda
@@ -119,7 +131,9 @@ def speaking(state, press=lambda *_: None):
 
 class WithNvdaStoodIn(unittest.TestCase):
     def setUp(self):
-        self.state = types.SimpleNamespace(lastReportedLanguage='de'); self.page = types.SimpleNamespace(uid=1, url='http://x/', language='en', spoke_load=False, focus_uid=None)
+        remembered = dict.fromkeys(REMEMBERED)
+        self.state = types.SimpleNamespace(**{**remembered, 'lastReportedLanguage': 'de'})
+        self.page = types.SimpleNamespace(uid=1, url='http://x/', remembered={**remembered, 'lastReportedLanguage': 'en', 'oldTreeLevel': 2}, spoke_load=False, focus_uid=None)
 
     def test_nvda_tab_starts_from_the_language_the_action_left(self):
         heard_from = []
@@ -133,12 +147,20 @@ class WithNvdaStoodIn(unittest.TestCase):
         def press(*_): heard_from.append(self.state.lastReportedLanguage); self.state.lastReportedLanguage = 'fr'
         it, modules = speaking(self.state, press)
         with mock.patch.dict(sys.modules, modules): it.repeat_focus(self.page)
-        self.assertEqual((heard_from, self.page.language), (['en'], 'fr'))
+        self.assertEqual((heard_from, self.page.remembered['lastReportedLanguage']), (['en'], 'fr'))
 
-    def test_what_is_not_heard_changes_no_language(self):
-        it, modules = speaking(self.state)
-        with mock.patch.dict(sys.modules, modules): it.muted(lambda: setattr(self.state, 'lastReportedLanguage', 'fr'))
-        self.assertEqual(self.state.lastReportedLanguage, 'de')
+    def test_a_pages_words_go_on_from_the_table_cell_said_for_that_page_and_leave_their_own_to_it(self):
+        cell = ('oldTableID', 'oldRowNumber', 'oldRowSpan', 'oldColumnNumber', 'oldColumnSpan')
+        it, modules = speaking(self.state); heard_from = []
+        self.page.remembered.update(dict.fromkeys(cell, 3)); vars(self.state).update(dict.fromkeys(cell, 7))
+        def action(): heard_from.extend(getattr(self.state, name) for name in cell); vars(self.state).update(dict.fromkeys(cell, 5))
+        with mock.patch.dict(sys.modules, modules): it.speak('focus', 0, self.page, None, action)
+        self.assertEqual((heard_from, [self.page.remembered[name] for name in cell]), ([3] * len(cell), [5] * len(cell)))
+
+    def test_what_is_not_heard_changes_nothing_remembered(self):
+        it, modules = speaking(self.state); before = dict(vars(self.state))
+        with mock.patch.dict(sys.modules, modules): it.muted(lambda: vars(self.state).update(dict.fromkeys(REMEMBERED, 9)))
+        self.assertEqual(vars(self.state), before)
 
     def rebuilt(self):
         """What is loaded, unheard, as the document of a page whose focus is on the document is built again."""
@@ -180,6 +202,11 @@ class EachPageItsOwnSpeechState(unittest.TestCase):
         alone, between = self.found['typed']
         self.assertEqual(len(alone), 1)
         self.assertEqual(between, alone)
+
+    def test_a_list_item_says_its_level_in_the_same_place_after_a_page_of_another_level(self):
+        alone, between = self.found['items']
+        self.assertEqual(between, alone)
+        self.assertTrue(alone[0].endswith('level 1'), alone[0])
 
     def test_keys_told_after_the_next_pages_load_leave_its_first_stop_as_it_was(self):
         before, after = self.found['stops']

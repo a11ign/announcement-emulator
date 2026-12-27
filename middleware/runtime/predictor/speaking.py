@@ -3,15 +3,15 @@ import contextlib
 from . import clock
 from .trees import by_uid, focus_node, address_of
 from .nvda import phrase, SnapshotSession
-from .language import start_from_language, last_said_language
+from .speech_state import start_from, remembered_now
 
 
 @contextlib.contextmanager
-def in_the_language_of(page):
-    """What NVDA says for `page` in here is said from the language it last said for that page, whatever it said for another, or swept, meanwhile."""
-    start_from_language(page.language)
+def going_on_with(page):
+    """What NVDA says for `page` in here goes on from what it last said for that page, whatever it said for another, or swept, meanwhile."""
+    start_from(page.remembered)
     try: yield
-    finally: page.language = last_said_language()
+    finally: page.remembered = remembered_now()
 
 
 class Speaking:
@@ -29,11 +29,11 @@ class Speaking:
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
         `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
         start = len(self.driver.SPY.sequences); t0 = clock.time.perf_counter()
-        with in_the_language_of(page):
+        with going_on_with(page):
             action(); self.driver._flush()
             ms = (clock.time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
             utterances = self.spoken_since(start, placeholder)
-        repeated = self.repeat_focus(page, placeholder) if report and self.report_focus else None      # after the block above: it starts from the language the action left
+        repeated = self.repeat_focus(page, placeholder) if report and self.report_focus else None      # after the block above: it goes on from what the action left
         if not utterances and not (stop_if_silent and repeated): return None
         text = utterances[0] if len(utterances) == 1 else ' | '.join(utterances)
         import shapes
@@ -46,7 +46,7 @@ class Speaking:
     def repeat_focus(self, page, placeholder=None):
         """NVDA+Tab on the focus, as the worker presses it; what it said is not part of the run's speech."""
         start = len(self.driver.SPY.sequences)
-        with in_the_language_of(page):
+        with going_on_with(page):
             self.driver.press(self.doc.b, 'nvda+tab'); self.driver._flush()
         phrases = self.spoken_since(start, placeholder)
         del self.driver.SPY.sequences[start:]
@@ -54,11 +54,11 @@ class Speaking:
 
     # ---- documents
     def muted(self, action):
-        """Run something NVDA would say and discard what it said: the state of a buffer that is being built again must be what it was, and nobody is to hear it. What is not heard changes no language."""
-        start = len(self.driver.SPY.sequences); language = last_said_language()
+        """Run something NVDA would say and discard what it said: the state of a buffer that is being built again must be what it was, and nobody is to hear it. What is not heard changes nothing NVDA remembers saying."""
+        start = len(self.driver.SPY.sequences); remembered = remembered_now()
         action(); self.driver._flush()
         del self.driver.SPY.sequences[start:]
-        start_from_language(language)
+        if remembered is not None: start_from(remembered)
 
     def document_for(self, page, snap, at_root=False):
         """The NVDA document for this page's snapshot: the one in use when it is the same page, else a new one, built without a sound, with the focus where the page last had it

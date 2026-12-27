@@ -13,7 +13,7 @@ import atexit, json, os, queue, signal, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the predictor's modules are imported from it
 from predictor.nvda import SweepSession, boot_nvda
-from predictor.language import start_from_language
+from predictor.speech_state import start_from
 from predictor.trees import with_parts, without_elements
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
@@ -129,7 +129,7 @@ def walk_mark(mark):
 
 def read_through_of(snap, modules, time_for_the_reading):
     """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`)."""
-    start_from_language()      # NVDA's own, whichever tree was read before
+    start_from()      # NVDA's own, whichever tree was read before
     session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
