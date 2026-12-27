@@ -43,7 +43,7 @@ def sweep_snapshot(snap, modules):
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
     on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
-    Elements that a walk does not meet are not in a list that was walked that way, and a walk up meets the banner as a scroll redrew it (`as_walked`).
+    Elements that a walk does not meet are not in a list that was walked that way, a walk up meets the banner as a scroll redrew it, and the landmarks are walked with the line breaks of content not rendered yet (`as_walked`).
     Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
     deadline = time.time() + SWEEP_GUARD
@@ -77,7 +77,7 @@ def planned_sweep(snap, modules, deadline, plan):
     return {'plan': held, 'readThrough': reading, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': errors}
 
 
-WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'formField': 'formFields'}      # the list each walk makes, for the kinds a sweep walks up from the page's end (q3/sweep.py `walk_sweep`)
+WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'formField': 'formFields', 'list': 'lists', 'landmark': 'landmarks'}      # the list each walk makes, for the kinds `as_walked` sweeps again (q3/sweep.py `walk_sweep`)
 
 
 UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
@@ -88,10 +88,10 @@ NOT_DRAWN_BY = {('link', 'fromTop'), ('graphic', 'tail')}
 
 
 def meets_redrawn_banner(banner, kind, forward):
-    """Whether the walk of `kind` that the mark `forward` tells of meets the redrawn `banner`: a walk up from the end (`tail`), and for form fields also `fromHere`, the mark theirs carries (18128). Never `fromTop`:
-    Control+Home has taken the page back to its top."""
+    """Whether the walk of `kind` that the mark `forward` tells of meets the redrawn `banner`: a walk up from the end (`tail`), and for form fields and lists also `fromHere`, the mark theirs carries (18128, 19065).
+    Never `fromTop`: Control+Home has taken the page back to its top."""
     if banner is None or kind not in banner['kinds']: return False
-    return forward == 'tail' or (kind == 'formField' and forward == 'fromHere')
+    return forward == 'tail' or (kind in ('formField', 'list') and forward == 'fromHere')
 
 
 def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
@@ -105,9 +105,9 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
     lists, again_marks, errors = dict(structure), {}, list(errors)
     banner = snap.get('redrawnBanner')
 
-    def walk(tree, kind):
+    def walk(tree, kind, read=read_through_of):
         """The list and the mark of `kind` from a sweep of `tree`, from a read-through of its own, as `planned_sweep` is."""
-        _, _, walker, _ = read_through_of(tree, modules, deadline - time.time())
+        _, _, walker, _ = read(tree, modules, deadline - time.time())
         again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
         errors.extend([error for error in walker.errors if error not in errors])
         return again[WALK_LISTS[kind]], next(swept_mark for swept_mark in swept if swept_mark['type'] == kind)
@@ -126,6 +126,8 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
             back, _ = walk(without_elements(met, not_drawn), kind)
             found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
         lists[WALK_LISTS[kind]] = found
+    if snap.get('hiddenLineBreaks'):
+        lists['landmarks'], again_marks['landmark'] = walk(with_hidden_line_breaks(snap), 'landmark', read=at_the_end_of)
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
 
 
@@ -175,6 +177,30 @@ def with_top_links_shown(snap):
     shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
     not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if not any('location' in node for node in found['nodes'])]
     return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
+
+
+def at_the_end_of(snap, modules, time_for_the_reading):
+    """What `read_through_of` answers, with the caret put at the end of the page and nothing read. For the walk of the landmarks over a tree with its `hiddenLineBreaks`: on the fleet the read-through has had the page rendered
+    by the time it gets to them, so it meets no blank line there, and one stops Foresay's (18602). The walk before the landmarks' own, of the headings, goes from the end of the page whatever was read."""
+    session = SweepSession(snap)
+    start_from()
+    doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+    walker = modules.sweep.Walker(doc, modules.driver)
+    walker.perform('control+end')
+    return session, doc, walker, {'stop': None, 'steps': 0}
+
+
+def with_hidden_line_breaks(snap):
+    """The tree with the line breaks of content not rendered yet (`hiddenLineBreaks` of axtree.py `Converter.hidden_line_breaks`) in it, each under its node and before the sibling it goes before (predictor/trees.py
+    `with_parts`); the tree it is made from is not changed. They may be those of another tree of the document, read at its top: one whose place this tree does not have, or whose text it holds, is left out."""
+    at = {node['uid']: node for node in snap['nodes']}
+    parts = {}
+    for found in snap['hiddenLineBreaks']:
+        under, before, node = at.get(found['parent']), at.get(found['before']), found['node']
+        if under is None or node['uid'] in at: continue
+        if found['before'] is not None and (before is None or before['ix'] not in under.get('childrenIx', ())): continue
+        parts.setdefault(under['ix'], []).append((before and before['ix'], {node['ix']: node}, node['ix']))
+    return with_parts(snap, parts)
 
 
 def go_where_the_read_through_ends(walker, sweep, deadline):

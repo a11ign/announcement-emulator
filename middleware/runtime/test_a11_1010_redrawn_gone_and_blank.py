@@ -1,7 +1,7 @@
 """A11-1010: three causes of units Foresay missed.
 The header a scroll redraws (18128): a walk up from the page's end meets it, so the lists of those walks come from a sweep of the tree with that banner in it (`redrawn_banner`, `as_walked`).
 An element the page took away (18139) is not added back from a tree read before the one swept (`removed_by_the_page`).
-A text of white space with no box (18602) is no node (axtree.py `is_white_space_without_box`).
+A text of white space with no box (18602) is no node (axtree.py `is_white_space_without_box`; the walk of the landmarks has those with a line feed back, A11-1043).
 The trees and pages are the tests' own."""
 import sys, types, unittest
 from unittest import mock
@@ -73,8 +73,9 @@ class TheBannerAScrollRedraws(unittest.TestCase):
         """18627."""
         self.assertIsNone(redrawn((el(10, 'banner', 0, LOGO), *BODY), (COMPACT, *BODY)))
 
-    def test_a_banner_that_only_loses_elements_is_not_swapped(self):
-        self.assertIsNone(redrawn((TALL, *BODY), (el(10, 'banner', 0, LOGO), *BODY)))
+    def test_a_banner_that_only_loses_elements_is_met_by_no_graphics_walk(self):
+        """The form field and list walks do meet it (`test_a11_1043_shrunk_banner.py`)."""
+        self.assertEqual(redrawn((TALL, *BODY), (el(10, 'banner', 0, LOGO), *BODY))['kinds'], ['formField'])
 
     def test_another_element_that_is_redrawn_is_no_banner(self):
         self.assertIsNone(redrawn((el(10, 'navigation', 0, LOGO, ENGLISH), *BODY), (el(10, 'navigation', 0, LOGO, MORE), *BODY)))
