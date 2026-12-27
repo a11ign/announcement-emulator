@@ -108,7 +108,7 @@ class PinnedCheckout(unittest.TestCase):
         self.old = commit(self.upstream, 'old')
 
     def checkout(self, revision):
-        return subprocess.run(['sh', str(ROOT / 'emu' / 'pinned_checkout.sh'), str(self.folder), str(self.upstream), revision], capture_output=True, text=True)
+        return subprocess.run(['sh', str(ROOT / 'emu' / 'pinned_checkout.sh'), str(self.folder), self.upstream.as_uri(), revision], capture_output=True, text=True)
 
     def test_a_folder_that_is_not_there_is_cloned_at_the_revision(self):
         commit(self.upstream, 'newer')
@@ -124,6 +124,40 @@ class PinnedCheckout(unittest.TestCase):
         again = self.checkout(new)
         self.assertEqual((again.returncode, again.stdout, again.stderr), (0, '', ''))
         self.assertEqual((self.folder / 'file').read_text(encoding='utf-8'), 'mine')
+
+    def clone(self, *options):
+        """A clone with history, as setup.sh made one before this script; the upstream then gets three commits it lacks."""
+        commit(self.upstream, 'second')
+        git(self.upstream, 'config', 'uploadpack.allowFilter', 'true')
+        subprocess.run(['git', 'clone', '-q', *options, self.upstream.as_uri(), str(self.folder)], check=True, capture_output=True)
+        return [commit(self.upstream, text) for text in ('third', 'fourth', 'fifth')][-1]
+
+    def history(self, revision): return int(git(self.folder, 'rev-list', '--count', revision))
+
+    def test_only_the_pinned_commit_is_fetched_and_the_history_there_is_stays(self):
+        for options in ((), ('--filter=blob:none',)):      # setup.sh's own clones were partial
+            with self.subTest(options=options):
+                self.setUp()
+                new = self.clone(*options)
+                self.assertEqual(self.checkout(new).returncode, 0)
+                self.assertEqual((git(self.folder, 'rev-parse', 'HEAD'), self.history(new), self.history('origin/HEAD')), (new, 1, 2))
+
+    def test_a_new_folder_gets_the_revision_without_its_history(self):
+        commit(self.upstream, 'second')
+        new = commit(self.upstream, 'third')
+        self.assertEqual(self.checkout(new).returncode, 0)
+        self.assertEqual(self.history(new), 1)
+
+    def test_a_folder_of_files_that_is_no_checkout_is_left_as_it_is(self):
+        self.folder.mkdir(); (self.folder / 'file').write_text('mine', encoding='utf-8')
+        self.assertNotEqual(self.checkout(self.old).returncode, 0)
+        self.assertEqual([p.name for p in self.folder.iterdir()], ['file'])
+
+    def test_an_empty_folder_and_a_run_cut_off_before_its_checkout_are_completed(self):
+        self.folder.mkdir()
+        self.assertNotEqual(self.checkout('0' * 40).returncode, 0)      # the fetch fails: .git is left with nothing checked out
+        self.assertEqual(self.checkout(self.old).returncode, 0)
+        self.assertEqual(git(self.folder, 'rev-parse', 'HEAD'), self.old)
 
     def test_a_local_change_in_the_way_stops_it_and_is_kept(self):
         self.checkout(self.old)
