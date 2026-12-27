@@ -3,7 +3,8 @@
     python3 copy_limit.py run --workers <n> --each-mib <MiB> -- <command>...
 
 The command runs in a systemd scope of its own, beside the caller's, with `MemoryMax` of <MiB> for each worker, no swap and `OOMPolicy=continue`, under pass_scope.py, so that it ends when this process does, and so
-with the pass that holds it. The session bus is disabled for it, so that its browser cannot leave. The limits are read back inside the scope before the command starts.
+with the pass that holds it. The session bus is disabled for it, so that its browser cannot leave. It is not given the board's memory folder for browser profiles: a profile
+made there is one the runtime does not find. The limits are read back inside the scope before the command starts.
 
 Over the limit the kernel ends one process, normally a page's tab. The corpus walk's test says so for its page (sample-suite/tests/corpus/memory.ts). A process ended that no test accounts for (a runtime, the
 browser) leaves the run not to be trusted: the page that was open then is named in $COPY_LIMIT_OVER and the command is run again, and its test reports that page without opening it. Where several pages were open,
@@ -22,6 +23,9 @@ MIB = 1024 * 1024
 REFUSE_AT = 3
 BUS = 'DBUS_SESSION_BUS_ADDRESS'
 NO_BUS = 'disabled:'
+# A11-1057: where this is set, the preload a ticket worker's session loads into every Node process (NODE_OPTIONS, HEY-487) makes Playwright's browser profile under it, and not under the temporary folder the runtime
+# looks for the browser in (own_browser.py): no speech was predicted for any page
+MEMORY_FOLDER = 'ATOMAUT_MEMORY_FOLDER'
 RESULTS = (os.path.join('test-results', 'report.json'), os.path.join('test-results', 'announcement-emulator', 'run.json'))
 
 
@@ -80,6 +84,7 @@ def attempt(workers, each_mib, over, command, env):
         notes, status_file = os.path.join(folder, 'notes'), os.path.join(folder, 'status.json')
         os.mkdir(notes)
         given = {**env, 'COPY_LIMIT_NOTES': notes, 'COPY_LIMIT_OVER': json.dumps(over), 'WORKERS': str(workers)}
+        given.pop(MEMORY_FOLDER, None)
         given.setdefault('COPY_LIMIT_BUS', env.get(BUS, ''))
         done = subprocess.run(scope_command(limit, status_file, command, given), env=systemd_env(given), check=False, close_fds=False)
         status = json.loads(read(status_file)) if os.path.exists(status_file) else None
