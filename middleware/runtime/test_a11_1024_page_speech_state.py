@@ -109,18 +109,52 @@ out['swept'] = [swept(german()), swept(english())]
 print(json.dumps(out))"""
 
 
-class NvdaTabAfterAnAction(unittest.TestCase):
+def speaking(state, press=lambda *_: None):
+    """A `Speaking` over stand-ins: `state` is NVDA's speech state, and `press` what NVDA+Tab does."""
+    it = Speaking()
+    it.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None, press=press)
+    it.doc = types.SimpleNamespace(b=None); it.stats = {'speechMs': 0.0}; it.report_focus = True; it.records = []; it.emit_record = lambda record: None
+    return it, {'speech.speech': types.SimpleNamespace(_speechState=state), 'shapes': types.SimpleNamespace(shape_of=lambda text: ())}
+
+
+class WithNvdaStoodIn(unittest.TestCase):
+    def setUp(self):
+        self.state = types.SimpleNamespace(lastReportedLanguage='de'); self.page = types.SimpleNamespace(uid=1, url='http://x/', language='en', spoke_load=False, focus_uid=None)
+
     def test_nvda_tab_starts_from_the_language_the_action_left(self):
-        state = types.SimpleNamespace(lastReportedLanguage='de'); heard_from = []
-        it = Speaking()
-        spy = types.SimpleNamespace(sequences=[])
-        def say(*_): spy.sequences.append(['Link'])
-        def action(): state.lastReportedLanguage = 'fr'; say()
-        it.driver = types.SimpleNamespace(SPY=spy, _flush=lambda: None, press=lambda *_: (heard_from.append(state.lastReportedLanguage), say()))
-        it.doc = types.SimpleNamespace(b=None); it.stats = {'speechMs': 0.0}; it.report_focus = True; it.records = []; it.emit_record = lambda record: None
-        with mock.patch.dict(sys.modules, {'speech.speech': types.SimpleNamespace(_speechState=state), 'shapes': types.SimpleNamespace(shape_of=lambda text: ())}):
-            it.speak('focus', 0, types.SimpleNamespace(uid=1, url='http://x/', language='en'), None, action, report=True)
+        heard_from = []
+        it, modules = speaking(self.state, press=lambda *_: heard_from.append(self.state.lastReportedLanguage))
+        def action(): self.state.lastReportedLanguage = 'fr'; it.driver.SPY.sequences.append(['Link'])
+        with mock.patch.dict(sys.modules, modules): it.speak('focus', 0, self.page, None, action, report=True)
         self.assertEqual(heard_from, ['fr'])
+
+    def test_nvda_tab_alone_is_said_from_the_pages_language_and_leaves_its_own_to_the_page(self):
+        heard_from = []
+        def press(*_): heard_from.append(self.state.lastReportedLanguage); self.state.lastReportedLanguage = 'fr'
+        it, modules = speaking(self.state, press)
+        with mock.patch.dict(sys.modules, modules): it.repeat_focus(self.page)
+        self.assertEqual((heard_from, self.page.language), (['en'], 'fr'))
+
+    def test_what_is_not_heard_changes_no_language(self):
+        it, modules = speaking(self.state)
+        with mock.patch.dict(sys.modules, modules): it.muted(lambda: setattr(self.state, 'lastReportedLanguage', 'fr'))
+        self.assertEqual(self.state.lastReportedLanguage, 'de')
+
+    def rebuilt(self):
+        """What is loaded, unheard, as the document of a page whose focus is on the document is built again."""
+        it, modules = speaking(self.state); loaded = []
+        it.doc = None; it.doc_page = None; it.load_speech = loaded.append
+        it.live = types.SimpleNamespace(LiveDoc=lambda session: types.SimpleNamespace(b=types.SimpleNamespace()))
+        snap = {'focusIx': 0, 'sel': None, 'nodes': [{'ix': 0, 'uid': 0, 'role': 'rootWebArea'}]}
+        with mock.patch.dict(sys.modules, modules): it.document_for(self.page, snap)
+        return len(loaded)
+
+    def test_a_page_whose_load_was_not_told_is_not_loaded_unheard(self):
+        self.assertEqual(self.rebuilt(), 0)
+
+    def test_a_page_whose_load_was_told_is(self):
+        self.page.spoke_load = True
+        self.assertEqual(self.rebuilt(), 1)
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
