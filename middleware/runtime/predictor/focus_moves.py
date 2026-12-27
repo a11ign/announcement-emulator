@@ -4,8 +4,7 @@ from .nvda import placeholder_to_keep
 from .keys import tabbed_to, typed_after
 from .names import normal, redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
 from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus
-from .off_screen import stays_off_screen, focus_geometry
-from .cut_off import cut_off
+from .off_screen import off_screen_at_stop, focus_geometry
 from .tabs import takes_no_focus
 from .page import SETTLE_MS
 
@@ -65,7 +64,7 @@ class FocusMoves:
         stale_before = event['t'] if name is not None and normal(node.get('name')) else None      # which of the later trees take `name` (`named_while_focused`)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
-        offscreen = judged is not None and (cut_off(page.trees, node, judged) or stays_off_screen(page.trees, node, judged))
+        offscreen = judged is not None and off_screen_at_stop(page.trees, node, judged)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
         tree_at = None if snap is page.last else snap['t']
