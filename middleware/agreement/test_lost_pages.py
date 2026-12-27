@@ -4,6 +4,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import dev_loop as dl
 
 A, B = '160.0.8195.19', '159.0.8154.6'

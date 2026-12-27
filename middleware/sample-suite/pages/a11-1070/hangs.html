@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A page that stops answering</title></head><body>
+<label>Code <input id="field"></label>
+<script>
+  // the page answers until what was noted of its keys is read, and never after
+  Object.defineProperty(KeyboardEvent.prototype, "defaultPrevented", { get() { for (;;) {} } });
+</script>
+</body></html>

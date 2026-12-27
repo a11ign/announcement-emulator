@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Enter cancelled at keypress</title></head><body>
+<label>Note <textarea id="field"></textarea></label>
+<script>document.addEventListener("keypress", (event) => { if (event.key === "Enter") event.preventDefault(); });</script>
+</body></html>

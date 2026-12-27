@@ -2,6 +2,7 @@
 import contextlib, io, json, os, subprocess, tempfile, unittest
 from unittest import mock
 
+import quiet_monitoring  # noqa: F401
 import miss_groups as mg
 
 A, B = '160.0.8195.19', '159.0.8154.6'

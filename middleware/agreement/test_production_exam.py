@@ -3,6 +3,7 @@ import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 import production_exam as pe
 import reading_turn
 import round2_records as records

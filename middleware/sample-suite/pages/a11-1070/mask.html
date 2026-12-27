@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A mask that writes the value itself</title></head><body>
+<label>Code <input id="field"></label>
+<script>const field = document.getElementById("field"); field.addEventListener("keydown", (event) => { event.preventDefault(); field.value += event.key; });</script>
+</body></html>

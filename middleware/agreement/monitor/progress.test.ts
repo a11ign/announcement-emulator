@@ -20,6 +20,32 @@ test("each failure has its kind, and a page that passed has none", () => {
   assert.deepEqual(kindsOf({ status: "interrupted", errors: [] }, false), ["page-failed"]);
 });
 
+// as Playwright words a failed check, colour codes and all
+const check = (matcher: string) => `Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22m${matcher}\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('input')`;
+
+test("a test that fails only the check of its text field has read its page", () => {
+  for (const matcher of ["toHaveValue", "toContainText"]) assert.deepEqual(kindsOf(failed(check(matcher)), false), [], matcher);
+  const beside = (message: string) => ({ status: "failed" as const, errors: [{ message: check("toHaveValue") }, { message }] });
+  assert.deepEqual(kindsOf(beside("page.goto: Page crashed"), false), ["browser-crashed"]);
+  assert.deepEqual(kindsOf(beside("expect(received).toBe(expected)"), false), ["page-failed"]);
+  assert.deepEqual(kindsOf(failed(check("toBeVisible")), false), ["page-failed"]);
+  assert.deepEqual(kindsOf(failed("Error: page text says expect(locator).toHaveValue("), false), ["page-failed"]);
+  assert.deepEqual(kindsOf({ status: "failed", errors: [] }, false), ["page-failed"]);
+  assert.deepEqual(kindsOf(failed(check("toHaveValue"), "interrupted"), false), ["page-failed"]);
+  assert.deepEqual(kindsOf(failed(check("toHaveValue"), "timedOut"), false), ["page-timed-out"]);
+  assert.deepEqual(kindsOf(failed(check("toHaveValue")), true), ["memory-limit"]);
+});
+
+test("such a page is written as read", () => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-progress-"));
+  const held = process.env.FORESAY_EVENTS;
+  process.env.FORESAY_EVENTS = folder;
+  new ProgressReporter().onTestEnd({ title: "keyboard walk of http://10.0.0.1:18515/" }, { status: "failed", duration: 1000, errors: [{ message: check("toHaveValue") }], attachments: [] } as unknown as TestResult);
+  if (held === undefined) delete process.env.FORESAY_EVENTS; else process.env.FORESAY_EVENTS = held;
+  const written = JSON.parse(readFileSync(join(folder, `reporter-${process.pid}.jsonl`), "utf8")) as Record<string, unknown>;
+  assert.deepEqual([written.result, written.errors], ["read", []]);
+});
+
 const PHRASES = { lists: ["main landmark, list, with 4 items, Home, link"], frames: ["main landmark, video, frame"] };
 const full = { headings: ["h"], links: ["l"], graphics: ["g"], landmarks: ["m"], formFields: ["f"], ...PHRASES };
 const census = { heading: 1, link: 1, graphic: 1, landmark: 1 };

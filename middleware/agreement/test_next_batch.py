@@ -2,6 +2,7 @@
 import contextlib, fcntl, io, json, os, shutil, signal, subprocess, tempfile, time, unittest
 from unittest import mock
 
+import quiet_monitoring  # noqa: F401
 import next_batch as nb
 import reading_turn
 

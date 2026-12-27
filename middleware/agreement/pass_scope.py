@@ -65,8 +65,19 @@ def signal_all(pids, sig):
         except ProcessLookupError: pass      # it ended since the list was read
 
 
+def close_all_but(keep):
+    """Closes every descriptor above the three standard ones but those of `keep`."""
+    low = 3
+    for held in sorted(keep):
+        os.closerange(low, held)
+        low = held + 1
+    os.closerange(low, os.sysconf('SC_OPEN_MAX'))
+
+
 def watch(group, ends):
-    """The watcher: it outlives everything but the end of a process of `ends`, and takes the whole group with it then."""
+    """The watcher: it outlives everything but the end of a process of `ends`, and takes the whole group with it then. It keeps none of the pass's descriptors but its output: the reading lock is one, and the
+    watcher goes on for a moment after the pass has ended, when the next reading must find its turn free (A11-1070)."""
+    close_all_but(ends)
     os.setsid()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(sig, signal.SIG_IGN)
     try:

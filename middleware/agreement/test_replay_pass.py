@@ -6,6 +6,7 @@ import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, unitte
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 import bundle_store
 import replay_pass as rp
 import only_pages as op

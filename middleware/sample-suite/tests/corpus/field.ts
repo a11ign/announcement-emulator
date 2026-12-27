@@ -108,11 +108,57 @@ export async function expectTyped(field: Locator, typed: string): Promise<void> 
   else await expect(field).toContainText(pattern);
 }
 
-/** Types `typed` where the focus is, which `reachField` has put on `field`, and checks what became of it: a read-only field keeps the value it had, any other holds what was typed. */
+type Pressed = { type: string; key: string; cancelled: boolean };
+
+/** The characters of `typed` whose `keydown` and `keypress` were not cancelled. */
+function charactersTaken(typed: string, pressed: Pressed[]): string {
+  const characters = [...typed];
+  const cancelled = new Set<number>();
+  let at = -1;
+  for (const { type, key, cancelled: isCancelled } of pressed) {
+    // a `keypress` is of the key whose `keydown` came last; a character that has no key of its own gives neither
+    if (type === "keydown") {
+      const next = characters.indexOf(key === "Enter" ? "\n" : key, at + 1);
+      if (next < 0) continue;
+      at = next;
+    }
+    if (isCancelled) cancelled.add(at);
+  }
+  return characters.filter((_, place) => !cancelled.has(place)).join("");
+}
+
+/** Types `typed` where the focus is, and gives the characters of it that the page did not cancel: a `keydown` or `keypress` that is `defaultPrevented` once its dispatch has ended enters no text in a browser, whoever
+ * presses the key (a modal dialog that refuses every key outside it). The events are noted at the capture of the field's own window, which a page's `stopPropagation` further down cannot keep them from, and are read
+ * once all is typed. Where the notes cannot be read (the page went elsewhere, or no longer answers), every character is given. */
+async function typeNotingCancelled(field: Locator, typed: string): Promise<string> {
+  const notes = await field.evaluateHandle((element) => {
+    const view = element.ownerDocument.defaultView!;
+    const events: KeyboardEvent[] = [];
+    const note = (event: KeyboardEvent) => { if (event.isTrusted) events.push(event); };
+    view.addEventListener("keydown", note, true);
+    view.addEventListener("keypress", note, true);
+    return { events, stop: () => { view.removeEventListener("keydown", note, true); view.removeEventListener("keypress", note, true); } };
+  }, undefined, { timeout: FIELD_CLICK_MS });
+  await field.page().keyboard.type(typed);
+  // `evaluate` has no time limit of its own, and a page that no longer answers would hold the test until its own ran out
+  let giveUp: NodeJS.Timeout | undefined;
+  const pressed = await Promise.race([
+    notes.evaluate(({ events, stop }) => {
+      stop();
+      return events.map((event) => ({ type: event.type, key: event.key, cancelled: event.defaultPrevented }));
+    }).catch(() => []),
+    new Promise<never[]>((resolve) => { giveUp = setTimeout(() => resolve([]), FIELD_CLICK_MS); }),
+  ]);
+  clearTimeout(giveUp);
+  void notes.dispose().catch(() => {});
+  return charactersTaken(typed, pressed);
+}
+
+/** Types `typed` where the focus is, which `reachField` has put on `field`, and checks what became of it: a read-only field keeps the value it had, any other holds what was typed, less the keys the page cancelled. */
 export async function typeInto(field: Locator, typed: string): Promise<void> {
   const readOnlyValue = await readOnlyValueOf(field);
-  await field.page().keyboard.type(typed);
-  if (readOnlyValue === null) await expectTyped(field, typed);
+  const taken = await typeNotingCancelled(field, typed);
+  if (readOnlyValue === null) await expectTyped(field, taken);
   else await expect(field).toHaveValue(readOnlyValue);
 }
 

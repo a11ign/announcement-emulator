@@ -1,25 +1,31 @@
 """A11-1062: the one process of a computer that sends what its readings report (start.py starts it). It reads the events of every pass, keeps the figures, and every 15 s sends them and a line for each failure to
 the address of the settings (README.md). It ends when no pass is left. No pass ever waits for it, and what cannot be sent is dropped, counted and told (`foresay_lost_total`) once the address answers again."""
-import datetime, fcntl, http.client, json, os, shutil, sys, time, urllib.request
+import datetime, fcntl, http.client, json, os, shutil, sys, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from monitor import events, gate, remote_write, settings, start, waiting      # noqa: E402
 
 EVERY_SECONDS = 15
-REQUEST_SECONDS = 5
+REQUEST_SECONDS = 10        # the limit the fleet's sender allows the same door; a reading of 2026-12-27 lost a line at 5
 SILENT_SECONDS = 300          # a copy that lives and has given no sign for this long has stopped answering (progress.ts gives one every 60 s)
 UNSTARTED_SECONDS = 120       # a pass folder in which no pass ever said it started
 GIVEN_BACK = (0, 3, 75, 76, 77)      # read, scored with a lost page, or a turn or lease given back
 MIB = 1024 * 1024
+LOG_BYTES = 256 * 1024        # past this the log is renamed to sender.log.1, in place of the one before
 
 
 def post(url, body, headers):
     with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method='POST'), timeout=REQUEST_SECONDS): pass
 
 
+def error_name(error):
+    """The class of what stopped a request: urllib wraps a refused or unmade connection in a URLError, whose reason says which."""
+    return type(error.reason if type(error) is urllib.error.URLError else error).__name__
+
+
 def fresh_state():
-    return {'pages': {}, 'seconds': {}, 'errors': {}, 'lost': {'figure': 0, 'line': 0}, 'chromiums': [], 'longest': 0, 'memory': 0, 'open': False, 'passes': {}}
+    return {'pages': {}, 'seconds': {}, 'errors': {}, 'lost': {}, 'chromiums': [], 'longest': 0, 'memory': 0, 'open': False, 'passes': {}}
 
 
 def fresh_pass():
@@ -33,6 +39,9 @@ def fresh_run(chromium='unknown'):
 def add(counts, key, amount=1): counts[key] = counts.get(key, 0) + amount
 
 
+LOST_KEYS = {f'{what} {reason}': (what, reason) for what in gate.WHAT for reason in gate.LOSSES}
+
+
 class Sender:
     """What the events of the passes under `home` add up to. `gather` reads them; `send` sends what is due."""
 
@@ -43,8 +52,10 @@ class Sender:
 
     def load(self):
         try:
-            with open(os.path.join(self.home, 'state.json'), encoding='utf-8') as f: return {**fresh_state(), **json.load(f)}
+            with open(os.path.join(self.home, 'state.json'), encoding='utf-8') as f: state = {**fresh_state(), **json.load(f)}
         except (OSError, ValueError): return fresh_state()
+        state['lost'] = {key: count for key, count in state['lost'].items() if key in LOST_KEYS}      # a count with no reason, of a sender before, is dropped
+        return state
 
     def save(self):
         path = os.path.join(self.home, 'state.json')
@@ -87,15 +98,20 @@ class Sender:
             held['offsets'][name] = offset + len(whole)
             for line in whole.splitlines():
                 try: event = json.loads(line)
-                except ValueError: continue
-                if isinstance(event, dict) and isinstance(event.get('t'), (int, float)): found.append(event)
+                except (ValueError, RecursionError) as e: self.lose('line', 'unreadable', event='unknown', error=type(e).__name__); continue
+                if not isinstance(event, dict): self.lose('line', 'unreadable', event='unknown', error='NotAnObject')
+                elif not isinstance(event.get('t'), (int, float)): self.lose('line', 'unreadable', event=self.known(event.get('e')), error='NoTime')
+                else: found.append(event)
         return found
 
+    def handler(self, name): return getattr(self, 'on_' + str(name).replace('-', '_'), None)
+
     def apply(self, held, event):
-        handler = getattr(self, 'on_' + str(event.get('e')).replace('-', '_'), None)
+        handler = self.handler(event.get('e'))
         if not handler: return
         try: handler(held, event)
-        except (KeyError, TypeError, ValueError, AttributeError): add(self.state['lost'], 'line')      # an event that cannot be read is what was lost
+        except (KeyError, TypeError, ValueError, AttributeError, ArithmeticError) as e:      # an event that cannot be read is what was lost
+            self.lose('line', 'unreadable', event=self.known(event.get('e')), error=type(e).__name__)
 
     def run_of(self, held, event):
         run = held['runs'].setdefault(str(event.get('run')), fresh_run())
@@ -162,7 +178,8 @@ class Sender:
 
     def count_page(self, held, run, event):
         result, chromium = event['result'], run['chromium']
-        if not gate.allows({'result': result, 'chromium': chromium}): add(self.state['lost'], 'figure'); return
+        refused = gate.refused({'result': result, 'chromium': chromium})
+        if refused: self.lose('figure', 'word-refused', event='page', words=refused); return
         add(self.state['pages'], f'{chromium} {result}')
         add(self.state['seconds'], chromium, float(event['seconds']))
         self.state['longest'] = max(self.state['longest'], float(event['seconds']))
@@ -176,7 +193,8 @@ class Sender:
     def line(self, held, kind, at, **words):
         """One line for a failure, and its count. A word that is not known is left out; one that does not pass the gate drops the line."""
         words = {name: str(value) for name, value in {**words, 'pass': held['label']}.items() if value is not None}
-        if not gate.allows({'kind': kind, **words}): add(self.state['lost'], 'line'); return
+        refused = gate.refused({'kind': kind, **words})
+        if refused: self.lose('line', 'word-refused', event=self.known(kind), words=refused); return
         add(self.state['errors'], kind)
         message = ' '.join([kind, *(f'{name}={value}' for name, value in words.items())])
         stamp = datetime.datetime.fromtimestamp(at, datetime.timezone.utc).isoformat(timespec='milliseconds')
@@ -203,6 +221,23 @@ class Sender:
             self.discard(held, 'pass-killed' if held['status'] is None else 'pass-failed', self.now())
         del self.state['passes'][os.path.basename(folder)]
         shutil.rmtree(folder, ignore_errors=True)
+
+    # ---- what was lost
+
+    def known(self, kind):
+        """An event's or a line's kind where it is one of this sender's, so that the log takes no word it was given."""
+        return kind if isinstance(kind, str) and (kind in gate.KINDS or self.handler(kind)) else 'unknown'
+
+    def lose(self, what, reason, count=1, **said):
+        """Counts what was lost under its reason, and says it in the log of this computer. `said` holds kinds, names and exception classes, never a value of an event."""
+        add(self.state['lost'], f'{what} {reason}', count)
+        stamp = datetime.datetime.fromtimestamp(self.now(), datetime.timezone.utc).isoformat(timespec='milliseconds')
+        words = {'what': what, 'reason': reason, 'count': count, **said}
+        path = os.path.join(self.home, 'sender.log')
+        try:
+            if os.path.exists(path) and os.path.getsize(path) > LOG_BYTES: os.replace(path, path + '.1')
+            with open(path, 'a', encoding='utf-8') as f: f.write(' '.join([stamp, *(f'{name}={",".join(value) if isinstance(value, list) else value}' for name, value in words.items())]) + '\n')
+        except OSError: pass
 
     # ---- the figures of now
 
@@ -233,7 +268,7 @@ class Sender:
         if readings: figure('foresay_pass_open', 1)
         elif state['open'] and not self.config['alwaysReading']: figure('foresay_pass_open', 0)
         for kind in gate.KINDS: figure('foresay_errors_total', state['errors'].get(kind, 0), kind=kind)
-        for what, count in state['lost'].items(): figure('foresay_lost_total', count, what=what)
+        for key, (what, reason) in LOST_KEYS.items(): figure('foresay_lost_total', state['lost'].get(key, 0), what=what, reason=reason)
         return out
 
     # ---- sending
@@ -245,14 +280,17 @@ class Sender:
         for name, labels, value, at in samples + scores:
             # an exam's score is one figure however often and wherever it is recorded, so it names no computer
             named = labels if labels.get('source') == 'exam' else {**labels, 'host': host}
-            if name in gate.FIGURES and gate.allows(labels): passing.append((name, named, value, at))
-            else: add(self.state['lost'], 'figure')
+            known, refused = name in gate.FIGURES, gate.refused(labels)
+            if known and not refused: passing.append((name, named, value, at))
+            else: self.lose('figure', 'word-refused', event='figure', figure=name if known else 'unknown', words=refused)
         self.deliver('figure', len(passing), self.config['metrics'], remote_write.request(passing), remote_write.HEADERS)
         if lines: self.deliver('line', len(lines), self.config['logs'], ''.join(json.dumps(line) + '\n' for line in lines).encode(), {'Content-Type': 'application/stream+json'})
 
     def deliver(self, what, count, url, body, headers):
         try: post(url, body, headers)
-        except (OSError, ValueError, http.client.HTTPException): add(self.state['lost'], what, count)
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            status = {'status': e.code} if isinstance(e, urllib.error.HTTPError) else {}
+            self.lose(what, 'not-sent', count, error=error_name(e), **status)
 
     def round(self):
         self.gather()
