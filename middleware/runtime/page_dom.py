@@ -1,6 +1,7 @@
 """The page's elements (`Dom`), read from a DOMSnapshot, and what their boxes and styles say: off the screen, clipped, required, `aria-hidden` (axtree.py)."""
 import collections, re, unicodedata
 
+# `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
 from predictor.off_screen import is_point_box, is_offscreen, shown_by_children, clips, overflows, element_off_screen, cut_at_edge, node_shown_by_children
 from page_raw import NATIVE_CLICK_TAGS, STYLES, document_language
 

@@ -1,6 +1,6 @@
 # The special cases of `off screen`, in one module (A11-1048, step 2)
 
-All that decides `off screen` is in `middleware/runtime/predictor/off_screen.py`, whose head states the rule. It has two parts. **What** Chromium calls off screen is `ax_tree.cc:995-1143`, which Foresay approximates over the DOM's boxes. **When** NVDA reads it is at NVDA+Tab (`source/globalCommands.py:2966`, `states.py:62`), after the scroll on focus (`element.cc:9048/9232`), and Foresay reads its trees at other times.
+The rule that decides `off screen` is in `middleware/runtime/predictor/off_screen.py`, whose head states it; the boxes and `clippedBy` it is asked of are filled in by `page_dom.py` and `axtree.py`. It has two parts. **What** Chromium calls off screen is `ax_tree.cc:995-1143`, which Foresay approximates over the DOM's boxes. **When** NVDA reads it is at NVDA+Tab (`source/globalCommands.py:2966`, `states.py:62`), after the scroll on focus (`element.cc:9048/9232`), and Foresay reads its trees at other times.
 
 No special case was removed but `cut_off.py` as a module of its own. Short file names are [rules.md](../../../docs/rules.md)'s; `element.cc` is `third_party/blink/renderer/core/dom/element.cc`.
 
@@ -8,7 +8,7 @@ No special case was removed but `cut_off.py` as a module of its own. Short file 
 
 | Case | Stands for |
 | --- | --- |
-| `is_offscreen` | `ax_tree.cc:1066-1100`, against the window alone; above and left of it counts as inside (`element.cc:9048/9232`) |
+| `is_offscreen` | `ax_tree.cc:1066-1100`, against the window alone, for a node the focus cannot reach |
 | `element_off_screen`, `left_outside` | `ax_tree.cc:1029-1100` |
 | `widened_by_clipper`, `sides_given`, `cut_at_edge` | `ax_tree.cc:1066-1083` |
 | `shown_by_children` | `ax_tree.cc:1006-1022` |

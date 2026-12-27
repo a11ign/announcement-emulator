@@ -1,4 +1,4 @@
-"""The predictor (predictor.py): `off screen`, all that decides it (A11-1048; docs/rules.md `off-screen`).
+"""The predictor (predictor.py): the rule of `off screen`, what decides it (A11-1048; docs/rules.md `off-screen`). The boxes it asks of are `page_dom.Dom`'s, which runs this module on the capture side too.
 
 *When* NVDA reads it: a Tab stop's words are NVDA+Tab's, so the state is the one the browser has when NVDA+Tab is pressed, after it has scrolled to the element and the page's handlers have run. No other reason
 says it (NVDA `source/controlTypes/processAndLabelStates.py:62`; `source/IAccessibleHandler/__init__.py:227` takes it from MSAA's STATE_SYSTEM_OFFSCREEN).

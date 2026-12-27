@@ -1,6 +1,6 @@
 # `off screen` is decided in one module (A11-1048, step 2 of 2)
 
-All that decides `off screen` is now in `middleware/runtime/predictor/off_screen.py`, with each case's source line. The commands fail where a generated page differs from what Chromium's own tree says other than in the places the test names (it needs Playwright's Chromium), where another module of the predictor decides from the tree's `offscreen`, `clippedBy` or a focus note, or on a row of the table without a source location.
+The rule that decides `off screen` is now in `middleware/runtime/predictor/off_screen.py`, with each case's source line. The commands fail where a generated page differs from what Chromium's own tree says other than in the places the test names (it needs Playwright's Chromium), where another module of the predictor reads the tree's `offscreen`, `clippedBy` or one of the focus notes the grep names (`tabs.py` turns the page's `nextOutside` into `targetOutside`, and asks the rule), or on a row of the table without a source location.
 
 Acceptance:
 
