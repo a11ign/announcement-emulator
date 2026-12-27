@@ -74,6 +74,6 @@ Short names used below:
 
 ## The misses
 
-The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md).
+The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md). Those still missed on 2026-12-27 are split again, by mechanism, in [causes.md](../results/dev-loop/a11-1066/causes.md) (A11-1066).
 
 The last column is the misses on each rule as units: owner-12 on Chromium 160 / 159 / exam 8 on 160 / 159. A miss is placed by what differs between the two texts, which is its symptom and not an established cause. Pages, the method and what is counted as `no rule found` are in [misses.md](../results/dev-loop/a11-1048/misses.md).
