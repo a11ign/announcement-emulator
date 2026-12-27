@@ -51,6 +51,6 @@ The same control on both sides, one of them saying `off screen`:
 
 ## The next rules
 
-"Off screen" is step 2 of this ticket. The approximated rules with the most misses after it, filed one ticket each: `name` (34 units over the four columns), `stop-order` (30), `clickable` (8). The other approximated rules with a miss are smaller and wait in this order: `link-words` (4), `frame-listed` (2).
+"Off screen" is step 2 of this ticket. The approximated rules with the most misses after it, one ticket each, filed by hand by the Owner: `name` (34 units over the four columns), `stop-order` (30), `clickable` (8). The other approximated rules with a miss are smaller and wait in this order: `link-words` (4), `frame-listed` (2).
 
-`link-listed` (69 units) is larger than any of them, and the other `*-listed` rules are marked **copies** too: the element search and the walk are written again. Most of those units are ones a side does not have, so their cause is not told by this count.
+`link-listed` (69 units) is larger than any of them, and the other `*-listed` rules are marked **copies** too: the element search and the walk are written again. Most of those units are ones a side does not have, so their cause is not told by this count. The element lists are already A11-1053.

@@ -53,6 +53,21 @@ class CheckOfTheTable(unittest.TestCase):
             broken = TABLE.replace(row, row.replace(cited, 'somewhere'))
             self.assertEqual(faults(broken), [f'link-listed: no file and line for {column}'])
 
+    def test_none_is_refused_for_a_row_that_is_not_in_the_list(self):
+        row = next(line for line in TABLE.splitlines() if line.startswith('| link-listed |'))
+        broken = TABLE.replace(row, row.replace('`win.cc:8248/8248`', 'none: Chromium decides nothing of it'))
+        self.assertEqual(faults(broken), ['link-listed: no file and line for Chromium'])
+
+    def test_none_needs_a_reason(self):
+        row = next(line for line in TABLE.splitlines() if line.startswith('| typed |'))
+        broken = TABLE.replace(row, row.replace("none: the keys are the test's own", 'none:'))
+        self.assertEqual(faults(broken), ['typed: no file and line for Chromium'])
+
+    def test_no_row_may_say_none_for_nvda(self):
+        row = next(line for line in TABLE.splitlines() if line.startswith('| typed |'))
+        broken = TABLE.replace(row, row.replace('`speech.py:1473`', 'none: a reason'))
+        self.assertEqual(faults(broken), ['typed: no file and line for NVDA'])
+
     def test_a_fourth_word_for_foresay_fails(self):
         row = next(line for line in TABLE.splitlines() if line.startswith('| link-listed |'))
         self.assertIn('not one of', faults(TABLE.replace(row, row.replace('| copies |', '| mostly |')))[0])

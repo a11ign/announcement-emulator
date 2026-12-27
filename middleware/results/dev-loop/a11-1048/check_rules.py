@@ -3,13 +3,15 @@
 
     check_rules.py [<rules.md>]
 
-A cell names a file and line (`gecko.py:404`, Chromium's as `win.cc:8248/8248` for 159/160), or begins `none:` where only the other has the rule. It reads the
-table's form; it does not open the sources."""
+A cell names a file and line (`gecko.py:404`, Chromium's as `win.cc:8248/8248` for 159/160). Only the Chromium cell of a rule named in `WITHOUT_CHROMIUM` may say
+`none: <why>` in its place: a rule Chromium decides nothing of. It reads the table's form; it does not open the sources."""
 import pathlib, re, sys
 
 NVDA = re.compile(r'`[\w./]+\.(py|cpp):\d+`')
 CHROMIUM = re.compile(r'`[\w./]+\.cc:\d+/\d+`')
+NONE_WITH_A_REASON = re.compile(r'none: \S')
 FORESAY = ('runs', 'copies', 'approximates')
+WITHOUT_CHROMIUM = ('typed',)      # the characters are the test's own keys
 
 
 def faults(text):
@@ -22,8 +24,8 @@ def faults(text):
         if len(cells) != 8:
             found.append(f'{cells[0]}: {len(cells)} columns, not 8'); continue
         rule, _, _, nvda, chromium, foresay, _, _ = cells
-        if not (NVDA.search(nvda) or nvda.startswith('none:')): found.append(f'{rule}: no file and line for NVDA')
-        if not (CHROMIUM.search(chromium) or chromium.startswith('none:')): found.append(f'{rule}: no file and line for Chromium')
+        if not NVDA.search(nvda): found.append(f'{rule}: no file and line for NVDA')
+        if not (CHROMIUM.search(chromium) or (rule in WITHOUT_CHROMIUM and NONE_WITH_A_REASON.match(chromium))): found.append(f'{rule}: no file and line for Chromium')
         if foresay not in FORESAY: found.append(f'{rule}: Foresay is {foresay!r}, not one of {", ".join(FORESAY)}')
     return found
 
