@@ -152,7 +152,7 @@ class Turn(Holders):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, DEV_LOOP_COPIES=copies)), asked)
 
     def test_a_reading_with_dev_loop_copies_waits_to_be_alone(self):
-        self.holding(shards=2)
+        self.holding(how='written', shards=2)      # another reading would start beside this one
         done = self.run_it(self.only(DEV_LOOP_COPIES='8'))
         self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
 

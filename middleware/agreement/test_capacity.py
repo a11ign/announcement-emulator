@@ -1,5 +1,5 @@
 """A11-1057: the measurement of 8, 12 and 16 copies (capacity.py). The readings are stand-ins: no browser is started."""
-import contextlib, io, json, os, sys, tempfile, time, unittest
+import contextlib, io, json, os, signal, sys, tempfile, time, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -140,6 +140,18 @@ class Reading(unittest.TestCase):
     def test_a_reading_is_named_apart_from_one_of_an_earlier_measurement_in_a_folder_of_the_same_name(self):
         d, _ = self.read_with('echo "$2"')
         with open(os.path.join(d, '12-1.log')) as f: self.assertRegex(f.read(), rf'^{os.path.basename(d)}-12-1-\d+\n$')
+
+    def test_a_hangup_and_a_termination_end_the_script_so_that_its_reading_is_ended(self):
+        with mock.patch.object(capacity, 'page_count', lambda *_: 24), mock.patch.object(capacity, 'run'):
+            for number in (signal.SIGTERM, signal.SIGHUP):
+                previous = signal.getsignal(number)
+                self.addCleanup(signal.signal, number, previous)
+                signal.signal(number, signal.SIG_DFL)
+                capacity.main(['run', 'out', '--only', '1', '--before', 'b'])
+                handler = signal.getsignal(number)
+                signal.signal(number, previous)
+                with self.subTest(number), self.assertRaises(SystemExit) as ended: handler(number, None)
+                self.assertEqual(ended.exception.code, 128 + number)
 
     def test_fewer_pages_than_the_most_copies_are_not_measured(self):
         with mock.patch.object(capacity, 'page_count', lambda *_: 15), mock.patch.object(capacity, 'run') as ran, self.assertRaises(SystemExit) as refused:
