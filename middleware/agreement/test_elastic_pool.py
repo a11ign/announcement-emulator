@@ -131,6 +131,19 @@ class TheHold(unittest.TestCase):
         time, _, _, _, _ = self.held(30, 150, [200, 10], answers=lambda now: 1 if now < 60 else 3)
         self.assertEqual(time.started, {'t0': 0, 't1': 150})
 
+    def test_the_end_of_a_hold_is_seen_at_once_though_the_board_left_no_place(self):
+        time, board, _, _, _ = self.held(5, 30, [100, 10, 10], width=2, answers=lambda now: 1 if 5 <= now < 30 else 2)
+        self.assertEqual(time.started['t2'], 30)
+
+    def test_with_nothing_left_to_start_it_does_not_look_though_a_place_is_free(self):
+        *_, looks = self.held(5, 30, [10, 100], width=3, answers=lambda now: 3)
+        self.assertEqual(set(looks), {0})
+
+    def test_the_seconds_of_two_holds_add_up(self):
+        time = Time()
+        _, log = ep.run([('t0', 10), ('t1', 10)], lambda task: task[0], 1, hold=lambda: 'exam 8' if time.now < 10 or 20 <= time.now < 40 else None, say=lambda line: None, clock=time.clock, wait=time.wait, sleep=time.sleep, executor=time)
+        self.assertEqual(log['heldSeconds'], 30)
+
     def test_without_a_board_it_is_held_and_nothing_is_asked(self):
         time = Time()
         _, log = ep.run([('t0', 10)], lambda task: task[0], 1, hold=lambda: 'exam 8' if time.now < 12 else None, say=lambda line: None, clock=time.clock, wait=time.wait, sleep=time.sleep, executor=time)

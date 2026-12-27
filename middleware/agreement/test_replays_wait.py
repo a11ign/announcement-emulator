@@ -1,9 +1,11 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_replays_wait.py'   (from the repository root)
 
 A11-1036: replays wait while a full pass or an exam is being read. The readings are stand-ins that hold the real lock of a made-up HOME with a reading's command line; no NVDA, no browser, no real `atomaut`."""
-import os, select, signal, subprocess, sys, time, unittest
+import contextlib, io, os, select, signal, subprocess, sys, time, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reading_turn
 import tidy_passes
 from test_compare_replays import Host, write
 
@@ -102,7 +104,7 @@ class ANewReplay(Held):
 
     def goes_on(self):
         out, err = self.finished(self.start())
-        self.assertNotIn(WAITING, err)
+        self.assertNotIn(WAITING, err); self.assertNotIn(ENDED, err)
         self.assertIn('2 same, 0 different, 0 failed', out)
 
     def test_an_only_reading_holds_nothing_up(self):
@@ -153,6 +155,14 @@ class ANewReplay(Held):
         running.kill(); running.wait()
         self.assertTrue(select.select([running.stderr], [], [], LONG)[0], 'the wait lives on')
         self.assertEqual(running.stderr.read(), '')      # the end of the pipe: nothing holds it
+
+
+class WhatTheWaitSays(unittest.TestCase):
+    def test_the_holder_is_named_again_only_when_it_is_another(self):
+        looks = iter([(1, 'the first build'), (1, 'the first build, a minute on'), (2, 'the second build'), None])
+        with mock.patch.object(reading_turn, 'read_alone', lambda: next(looks)), mock.patch.object(reading_turn.time, 'sleep'), contextlib.redirect_stderr(io.StringIO()) as said:
+            reading_turn.wait_while_alone('who')
+        self.assertEqual(said.getvalue().splitlines(), [f'who: {WAITING}: the first build', f'who: {WAITING}: the second build', f'who: {ENDED}'])
 
 
 class AReplayUnderWay(Held):
