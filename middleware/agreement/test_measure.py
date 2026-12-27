@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 The measure of question 5, on records made up for the purpose. Needs NVDA's source (shapes.py reads its vocabularies from it); skipped without it."""
-import base64, json, os, random, sys, tempfile, time, unittest
+import io, contextlib, base64, json, os, random, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu')); sys.path.insert(0, os.path.join(HERE, 'units'))
@@ -215,6 +215,20 @@ class Measure(unittest.TestCase):
             self.assertEqual(sorted((r['channel'], r['i']) for r in rows), sorted(units))
             self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('over-memory', False, None)})
         self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
+
+    def test_the_command_reads_the_marks_from_the_reports_it_is_given(self):
+        a = 'https://x.test/p'
+        def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
+        report = {'suites': [{'specs': [{'title': f'keyboard walk of {a}', 'tests': [{'results': [{'status': 'failed', 'attachments': [
+            attachment('predicted-nvda-speech.json', prediction()), attachment('test-memory.json', {'overLimit': {'mb': 2304}})]}]}]}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            def write(name, value):
+                with open(os.path.join(d, name), 'w') as f: json.dump(value, f)
+                return os.path.join(d, name)
+            for k in (1, 2): write(f'{measure.slug(a)}.f{k}.json', fleet_record())
+            args = ['--fleet', d, '--passive', write('report.json', report), '--pages', write('pages.json', {'sample': [{'url': a}]}), '--out', os.path.join(d, 'out')]
+            with contextlib.redirect_stdout(io.StringIO()): measure.main(args)
+            with open(os.path.join(d, 'out', 'agreement.json')) as f: self.assertEqual(json.load(f)['status'][a]['status'], 'not read, over its memory limit')
 
     def test_the_pages_over_their_limit_are_read_from_the_memory_reports_of_a_playwright_report(self):
         def spec(address, memory):
