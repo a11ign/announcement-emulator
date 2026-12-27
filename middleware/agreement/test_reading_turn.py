@@ -4,6 +4,7 @@ A11-947: a reading waits for its turn before it asks for a lease. The lock's hol
 import fcntl, glob, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
+import quiet_monitoring  # noqa: F401
 from test_dev_loop import kernel_says, path_without_atomaut, write_fake
 from test_dev_loop_ends import Loop
 from test_pass_scope import ENDINGS, HERE, IN_A_SCOPE, alive, lines, read

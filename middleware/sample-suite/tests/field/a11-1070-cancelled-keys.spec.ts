@@ -52,3 +52,12 @@ test("a field in a frame is read by the frame's own events", async ({ page }) =>
 test("a field that loses its text with no key cancelled still fails", async ({ page }) => {
   await expect(typeAsTheWalk(page, "loses")).rejects.toThrow(/toHaveValue/);
 });
+
+test("a cancelled Enter is the new line's, not the character's before it", async ({ page }) => {
+  await typeAsTheWalk(page, "enter", "12\n3");
+  await expect(page.locator("#field")).toHaveValue("123");
+});
+
+test("a page that stops answering once it is typed into fails, and is not waited for without end", async ({ page }) => {
+  await expect(typeAsTheWalk(page, "hangs")).rejects.toThrow(/locator\.evaluate: Timeout/);
+});

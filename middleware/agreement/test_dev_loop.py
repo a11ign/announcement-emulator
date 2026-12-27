@@ -3,6 +3,7 @@ import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unitt
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 import dev_loop as dl
 

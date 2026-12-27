@@ -6,6 +6,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+import quiet_monitoring  # noqa: E402,F401
 import copy_limit, dev_loop, pass_scope                       # noqa: E402
 from monitor import events, gate, remote_write, send, settings, start, store, waiting      # noqa: E402
 

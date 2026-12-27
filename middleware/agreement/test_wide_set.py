@@ -1,6 +1,7 @@
 """A11-1052: the wide set. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_wide_set.py'   (from the repository root)"""
 import contextlib, hashlib, io, json, os, random, subprocess, tempfile, unittest
 
+import quiet_monitoring  # noqa: F401
 import test_production_exam_5 as five
 import wide_set
 

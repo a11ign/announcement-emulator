@@ -10,7 +10,7 @@ PACKAGE = os.path.join(HERE, '..', '..', 'package.json')
 STATE_HOME = os.path.join('~', '.local', 'share', 'a11ign', 'foresay-monitor')
 
 
-def state_home(): return os.path.expanduser(STATE_HOME)
+def state_home(): return os.environ.get('FORESAY_MONITOR_HOME') or os.path.expanduser(STATE_HOME)      # the second: a test's own folder
 
 
 def tree():

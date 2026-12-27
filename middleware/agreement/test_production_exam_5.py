@@ -4,6 +4,7 @@ import json, os, subprocess, sys, tempfile, unittest
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 import production_exam as pe
 import exam_interval as interval
 import capture_fleet

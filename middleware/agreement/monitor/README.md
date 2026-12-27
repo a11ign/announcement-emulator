@@ -58,9 +58,13 @@ Each loss is a line of `~/.local/share/a11ign/foresay-monitor/sender.log`: the t
 
 No page address, page text, speech or error message (ADR 0047). A page is named by the port of a saved page, else by its place in the set. Each label and word must be on the list in `gate.py` and match its pattern; anything else is dropped and counted as lost.
 
+## A test never reports
+
+A test that names a reading's scripts imports `../quiet_monitoring.py`, which gives what it starts a settings file that is not there and a folder of passes and state of its own (`FORESAY_MONITOR_HOME`); `test_quiet.py` fails for a module that does not. `python3 middleware/agreement/monitor/quiet_suite.py` runs the whole suite in a home folder whose settings name a stand-in store and fails where that store is sent anything.
+
 ## A reading is never slowed or failed
 
-A reading only appends short lines to files under `~/.local/share/a11ign/foresay-monitor/passes/`. One sender for the computer, in a scope of its own, sends them, with a limit of 5 s on each request. What cannot be sent is dropped and counted, not sent later.
+A reading only appends short lines to files under `~/.local/share/a11ign/foresay-monitor/passes/`. One sender for the computer, in a scope of its own, sends them, with a limit of 10 s on each request. What cannot be sent is dropped and counted, not sent later.
 
 **Red:** a computer whose last `foresay_pass_open` is 1 and is more than 600 s old is red on the dashboard: it, its network or its sender stopped while reading.
 

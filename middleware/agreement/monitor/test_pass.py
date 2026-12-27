@@ -6,6 +6,7 @@ import fcntl, json, os, sys, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+import quiet_monitoring  # noqa: E402,F401
 from monitor import store                                   # noqa: E402
 from test_pass_scope import Scoped, read, write             # noqa: E402
 
@@ -20,7 +21,7 @@ exit 1
 class Pass(Scoped):
     def run_pass(self, settings, caller=''):
         """(seconds it took, its status, its result), started with a lock held on a descriptor, as the exam's shell holds its reading locks."""
-        env = {'HOME': self.home, 'FORESAY_MONITOR': os.path.join(self.home, 'monitor.json'), 'FORESAY_EVENTS': '', 'PASS_SCOPE_MAIN': '', 'PASS_SCOPE_CALLER': caller, 'FORESAY_MONITOR_EVERY': '0.2'}
+        env = {'HOME': self.home, 'FORESAY_MONITOR': os.path.join(self.home, 'monitor.json'), 'FORESAY_EVENTS': '', 'PASS_SCOPE_MAIN': '', 'PASS_SCOPE_CALLER': caller, 'FORESAY_MONITOR_HOME': self.state(), 'FORESAY_MONITOR_EVERY': '0.2'}
         if settings is None:
             if os.path.exists(env['FORESAY_MONITOR']): os.remove(env['FORESAY_MONITOR'])
         else: write(env['FORESAY_MONITOR'], json.dumps(settings))
@@ -70,7 +71,7 @@ class Pass(Scoped):
             with self.subTest(name):
                 took, dead_status, dead_result = self.run_pass({'name': 'box1', 'address': 'http://127.0.0.1', 'metrics': url, 'logs': url})
                 self.assertEqual((dead_status, dead_result), (status, result), self.output())
-                # a pass that waited for one request would take its whole limit longer (send.REQUEST_SECONDS, 5 s): the margin is for a busy host
+                # a pass that waited for one request would take its whole limit longer (send.REQUEST_SECONDS, 10 s): the margin is for a busy host
                 self.assertLess(took - without, 3.0)
                 if name == 'silent':
                     self.assertTrue(self.sender_holds_its_lock(), 'the sender is still waiting for its answer')

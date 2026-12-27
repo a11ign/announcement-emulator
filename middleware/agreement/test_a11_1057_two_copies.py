@@ -9,6 +9,7 @@ import base64, json, os, shutil, socket, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import measure                                   # noqa: E402
 from test_pass_scope import WHY_NOT, write       # noqa: E402
 
