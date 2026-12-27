@@ -1,12 +1,12 @@
-# The wide set, step 1: the rule, the split, batch a and the first ten pages (A11-1052)
+# The wide set, steps 1 and 2: the rule, the splits, the captures and their counts (A11-1052)
 
-No figure is made from these pages. The block checks what can be checked without the host's saved pages: the split, the sealing, the start of a capture, the parts, the registrations, and that no committed
+No figure is made from these pages. The block checks what can be checked without the host's saved pages: the split, the sealing, the start of a capture, the parts, the registrations, which pages count as read, the table of failed captures, and that no committed
 file of the set names a learning or sealed address.
 
 Acceptance:
 
 ```bash
-python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_wide_set.py'
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_wide*.py'
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam*.py'
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_frozen_join.py'
 ```
