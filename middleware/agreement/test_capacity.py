@@ -219,6 +219,19 @@ class Reading(unittest.TestCase):
         _, broke = self.read_with('echo broke; exit 1')
         self.assertEqual((refused['ended'], capacity.failed({**refused, 'others': 0}), broke['ended'], capacity.failed({**broke, 'others': 0})), (capacity.NO_MEMORY, False, None, True))
 
+    def test_a_unit_is_running_in_any_state_but_at_rest_and_none_is_where_none_was_named(self):
+        self.assertFalse(capacity.spoiling())
+        for state, running in (('activating', True), ('active', True), ('deactivating', True), ('inactive', False), ('failed', False)):
+            told = subprocess.CompletedProcess([], 0, stdout=state + '\n')
+            with self.subTest(state), mock.patch.object(capacity, 'SPOILED_BY', 'fstrim.service'), mock.patch.object(capacity.subprocess, 'run', lambda *args, **how: told):
+                self.assertEqual(capacity.spoiling(), running)
+
+    def test_a_reading_the_named_unit_ran_beside_is_ended_and_not_counted(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(capacity, 'SPOILED_BY', 'fstrim.service'), mock.patch.object(capacity, 'spoiling', lambda: True), mock.patch.object(capacity, 'SAMPLE_SECONDS', 0.05):
+            _, ended, _ = capacity.watched(['sleep', '30'], dict(os.environ), os.path.join(folder, 'log'), time.time() + 60)
+        self.assertEqual(ended, 'fstrim.service ran during it')
+        self.assertFalse(capacity.counted({'others': 0, 'ended': ended, 'seconds': 60}))
+
     def test_the_groups_are_read_between_the_hosts_samples(self):
         looks = []
         with mock.patch.object(capacity, 'GROUP_SECONDS', 0.02), mock.patch.object(capacity.OWN, 'seconds', lambda *_: looks.append(1) or 0):
@@ -289,6 +302,9 @@ class Reading(unittest.TestCase):
                 capacity.main(self.ARGS)
                 capacity.main([*self.ARGS, '--quiet-cores', '3'])
             self.assertEqual(seen, [1.5, 3.0])
+            with mock.patch.object(capacity, 'SPOILED_BY', None), mock.patch.object(capacity, 'run', lambda *args: seen.append(capacity.SPOILED_BY)):
+                capacity.main([*self.ARGS, '--spoiled-by', 'fstrim.service'])
+            self.assertEqual(seen[-1], 'fstrim.service')
             capacity.QUIET_CORES = 1.5
             with open(os.path.join(folder, 'runs.json'), 'w', encoding='utf-8') as f:
                 json.dump({'pages': 48, 'quietCores': 3, 'runs': [{'size': 8, 'number': 1, 'ended': None, 'seconds': 60, 'others': 2.5, 'readings': None, 'over': []}]}, f)
@@ -353,6 +369,12 @@ class Order(unittest.TestCase):
 
     def test_a_difference_of_a_whole_core_is_too_much(self):
         self.assertEqual(self.measured(others=[0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.5]), [8, 12, 16, 16, 12, 8, 16])
+
+    def test_nothing_is_started_while_the_named_unit_runs(self):
+        looks = iter([True, True])
+        with mock.patch.object(capacity, 'spoiling', lambda: next(looks, False)):
+            self.assertEqual(self.measured()[:1], [8])
+        self.assertEqual(self.events[:6], ['quiet wait', 'sleep 60', 'quiet wait', 'sleep 60', 'quiet wait', 'board'])
 
     def test_each_size_is_read_once_first_and_the_second_round_turns_back(self):
         self.assertEqual(self.measured(), [8, 12, 16, 16, 12, 8])

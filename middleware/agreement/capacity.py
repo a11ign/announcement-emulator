@@ -11,6 +11,7 @@ A first round reads 8, 12 and 16 copies once each, and a second, begun only when
 can give now. Readings are made until each size has two that count, or until --until: nothing is started after it, and a reading still running then is ended. There is no count of attempts.
 A reading counts where the others used at most QUIET_CORES cores during it (1.5, or what --quiet-cores says, which runs.json keeps) and its pages were all read, or it was ended for lack of memory, which is that size's answer. After FAILURES readings of a size that failed for another
 reason on a quiet host, it is given up: that is a fault and not a busy host.
+No reading is started while the unit --spoiled-by names is running, and one during which it runs is ended and not counted: the host's daily trim keeps the drive busy and is in none of the processor's figures.
 Sizes are compared only where the others used much the same beside each: once both rounds are whole, a size is read again for as long as no counted reading of each size is within COMPARABLE_CORES of the others' (odd_one_out).
 
 The host is quiet when what is not the measurement's uses at most QUIET_CORES cores on average. That is waited for over BEFORE_SECONDS with nothing held, the board is asked whether it can give the size's memory, and then one
@@ -44,6 +45,7 @@ LEAST_JOBS = 2      # the fewest dev_loop.sh takes a lease of for --only
 BEFORE_SECONDS = 30
 FAILURES = 3
 QUIET_CORES = 1.5
+SPOILED_BY = None      # --spoiled-by: a system unit beside which nothing is measured
 COMPARABLE_CORES = 1      # two readings are compared where what the others used beside them differs by less
 KIB_PER_GIB = 1024 * 1024
 BUSY_FIELDS = (0, 1, 2, 5, 6, 7)      # of /proc/stat's cpu line: user, nice, system, irq, softirq, steal (not idle or iowait)
@@ -211,6 +213,13 @@ def quiet_host(deadline):
     return None
 
 
+def spoiling():
+    """Whether the unit SPOILED_BY names is running now."""
+    if not SPOILED_BY: return False
+    told = subprocess.run(['systemctl', 'show', SPOILED_BY, '--property=ActiveState', '--value'], capture_output=True, text=True, check=True, timeout=60)
+    return told.stdout.strip() not in ('inactive', 'failed')
+
+
 # ---- one reading
 
 def seconds_of(stamp): return calendar.timegm(time.strptime(stamp, '%Y-%m-%dT%H:%M:%SZ'))
@@ -279,6 +288,7 @@ def watched(command, env, log, deadline):
                 if copies_from is None and STARTED_LINE in read(log): copies_from = len(samples) - 1
                 if copies_from is not None and short_of_memory(samples[copies_from:]): ended = f'under {FLOOR_GIB} GB {MEMORY_SHORT} {FLOOR_SECONDS} s'
                 elif time.time() >= deadline: ended = TIME_OVER
+                elif spoiling(): ended = f'{SPOILED_BY} ran during it'
                 elif copies_from is None and time.time() - began >= START_SECONDS: ended = NOT_STARTED
         finally:
             if child.poll() is None: end(child)      # also where this script is being ended: the reading is in a process group of its own, which no signal to this one reaches
@@ -388,6 +398,10 @@ def run(folder, only, before, pages, until):
 
     keep()
     while (wanted := still_wanted(runs)) and (host := quiet_host(until)) is not None:
+        if spoiling():
+            print(f'capacity.py: {SPOILED_BY} is running: waiting, with nothing held', flush=True)
+            pause(BOARD_SECONDS, until)
+            continue
         room = board_room()
         size = next((size for size in wanted if room >= reading_turn.PEAKS_MIB[size]), None)
         if size is None:
@@ -526,10 +540,11 @@ def page_count(only, before):
 
 
 def main(argv):
-    global QUIET_CORES
+    global QUIET_CORES, SPOILED_BY
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     r = sub.add_parser('run'); r.add_argument('out'); r.add_argument('--only', required=True); r.add_argument('--before', required=True); r.add_argument('--until', type=seconds_of, required=True)
     r.add_argument('--quiet-cores', type=float, default=QUIET_CORES)
+    r.add_argument('--spoiled-by')
     sub.add_parser('table').add_argument('out')
     a = ap.parse_args(argv)
     QUIET_CORES = a.quiet_cores if a.command == 'run' else load(os.path.join(a.out, 'runs.json')).get('quietCores', QUIET_CORES)
@@ -537,6 +552,7 @@ def main(argv):
     if a.command == 'table':
         write_table(a.out)
         return 0
+    SPOILED_BY = a.spoiled_by
     pages = page_count(a.only, a.before)
     common = math.lcm(*SIZES)
     if not pages or pages % common: sys.exit(f'capacity.py: {pages} pages do not divide evenly among {", ".join(map(str, SIZES))} copies: give a multiple of {common}, or a size is no faster only for its last, part-filled round')
