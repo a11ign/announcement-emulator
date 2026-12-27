@@ -5,14 +5,15 @@
     python3 page_ports.py keep <home> <bind> <port>                                       (in a scope of its own) starts the home's server and leaves a keeper that stops it once no reading holds <home>/readers.lock
     python3 page_ports.py check <bind> <borrowed file>                                  exits 1 where a borrowed server is no longer the process it was
 
-A server that holds the home's recorded ports is borrowed only where it answers every recorded request of every page the pass reads as this working tree would (frozen_pages.py decides at serve time what a page gets,
-so equal files are not enough). Anything else is waited for, DEV_LOOP_PORT_WAIT seconds in all for a home, and named. The bind address is printed as `capture-host` (ADR 0047)."""
+A server that holds the home's recorded ports is borrowed where it answers every recorded request of every page the pass reads as this working tree would (frozen_pages.py decides at serve time what a page gets,
+so equal files are not enough), and, being the standing server (A11-1059), where it does not: the first difference is then named. Anything else is waited for, DEV_LOOP_PORT_WAIT seconds in all for a home, and named. The bind address is printed as `capture-host` (ADR 0047)."""
 import concurrent.futures, contextlib, errno, fcntl, functools, http.client, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dev_loop                # noqa: E402
 import frozen_pages as fp      # noqa: E402
+import snapshot_homes          # noqa: E402
 
 SERVER_NAME = fp.fc.SERVER_NAME
 SCRIPT = os.path.join(HERE, 'frozen_pages.sh')
@@ -22,7 +23,7 @@ LOOK_SECONDS = 5
 ANSWER_SECONDS = 10
 THREADS = 4
 READERS = 'readers.lock'
-STARTING = 'start.lock'
+STARTING = snapshot_homes.STARTING
 KEPT = 'kept.pid'      # the PID of the server that a reading started, beside frozen_pages.sh's serve.pid
 DIFFERS = 3
 EVERY_ADDRESS = ('0.0.0.0', '*', '[::]')
@@ -188,6 +189,12 @@ class Holder:
 
     def identities(self): return {str(port): identity_of(self.bind, port) for port in sorted(self.needed)}
 
+    def standing(self, home):
+        """The identities of the holder found to differ, where it is the standing server of `home` and still the process that was compared; else None."""
+        compared, pid = self.differed[0], snapshot_homes.standing_pid(home)
+        if compared != self.identities() or any(identity[0] != pid for identity in compared.values()): return None
+        return compared
+
     def look(self):
         """({port: identity}, None) where the holder can be borrowed, else (None, why not)."""
         free = [port for port in sorted(self.needed) if not is_held(self.bind, port)]
@@ -232,14 +239,6 @@ def is_a_readings(home):
     return same and server_pid_alive(home)
 
 
-@contextlib.contextmanager
-def starting(home):
-    """One reading at a time looks at the home's ports and starts its server: two that both found them free would write one serve.pid."""
-    with open(os.path.join(home, STARTING), 'a', encoding='utf-8') as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        yield
-
-
 def server_pid_alive(home):
     try:
         with open(os.path.join(home, 'serve.pid'), encoding='utf-8') as f: pid = int(f.read())
@@ -265,7 +264,7 @@ def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS
     holder = Holder(bind, needed, seconds)
     deadline, said = time.monotonic() + wait, None
     while True:
-        with starting(home):
+        with snapshot_homes.starting(home):
             held = [port for port in block if is_held(bind, port)]
             if not held:
                 if start_own(home, bind, block[0], log): return 'own', {}
@@ -277,6 +276,11 @@ def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS
             say(bind, f'{name} is borrowed, and left running: it answers as this working tree does, and {holder_of(bind, min(needed))}')
             return 'borrowed', identities
         found = f'{name}: {holder_of(bind, held[0])}: {why}'
+        # A11-1059: the standing server is read as it is, as the first home's always was (A11-722): no wait would free its ports
+        standing = holder.answered_differently(why) and holder.standing(home)
+        if standing:
+            say(bind, f'{name} is borrowed, and left running: it is the standing server, though {why}, and {holder_of(bind, min(needed))}')
+            return 'borrowed', standing
         if holder.answered_differently(why) and is_a_readings(home): raise Differs(found)
         left = deadline - time.monotonic()
         if left <= 0: raise Refused(f'the wait of {wait:g} s ran out: {found}')

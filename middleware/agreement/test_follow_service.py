@@ -9,6 +9,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import follow_service as follow
+import test_page_ports as ports
 import test_frozen_pages_service as service
 
 REPO = service.REPO
@@ -48,11 +49,17 @@ def stub(folder, name, body):
 
 
 class Following(unittest.TestCase):
+    HOME = 'home'
+    SERVE_OPTIONS = ''
+
+    def add_homes(self): pass
+
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
-        self.source, self.checkout, self.home, self.bin = (self.path(n) for n in ('source', 'checkout', 'home', 'bin'))
+        self.source, self.checkout, self.home, self.bin = (self.path(n) for n in ('source', 'checkout', self.HOME, 'bin'))
         for folder in (self.source, self.home, self.bin): os.makedirs(folder)
         make_source(self.source)
+        self.add_homes()
         subprocess.run(['git', 'clone', '--quiet', self.source, self.checkout], check=True)
         service.make_snapshots(self.home)
         with open(self.path('service.env'), 'w') as f: f.write(f'FROZEN_HOME={self.home}\nFROZEN_BIND=127.0.0.1\nFROZEN_BASE_PORT=0\n')
@@ -75,7 +82,7 @@ class Following(unittest.TestCase):
 echo "$@" >> "{self.root}/systemctl.log"
 [ "$2" = restart ] || exit 0
 [ ! -f "{self.root}/server.pid" ] || kill "$(cat "{self.root}/server.pid")" 2>/dev/null || true
-"{sys.executable}" "{server}" serve "{self.home}/snapshots" --bind 127.0.0.1 --base-port 0 --out "{self.home}/serve.json" > "{self.root}/server.log" 2>&1 < /dev/null &
+"{sys.executable}" "{server}" serve "{self.home}/snapshots" --bind 127.0.0.1 --base-port 0 --out "{self.home}/serve.json" {self.SERVE_OPTIONS.format(checkout=self.checkout)} > "{self.root}/server.log" 2>&1 < /dev/null &
 echo $! > "{self.root}/server.pid"
 ''')
         # what `fleet` and `journalctl` answer is a file of each, and a missing file is a command that fails
@@ -241,7 +248,7 @@ class Moving(Following):
         self.assertEqual((code, self.head()), (0, target), said)
 
     def test_a_server_that_does_not_come_up_is_put_back_and_its_commit_is_not_tried_again_until_main_moves(self):
-        bad = edit(self.source, 'frozen_pages.py', 'def serve(root, bind, base_port, out):\n', "def serve(root, bind, base_port, out):\n    raise SystemExit('broken')\n")
+        bad = edit(self.source, 'frozen_pages.py', '    first = Home(root, out, base_port)\n', "    raise SystemExit('broken')\n    first = Home(root, out, base_port)\n")
         with mock.patch.object(follow, 'START_SECONDS', 5):
             code, said = self.call()
         self.assertEqual(code, 1, said)
@@ -254,6 +261,71 @@ class Moving(Following):
         fixed = edit(self.source, 'frozen_pages.py', "    raise SystemExit('broken')\n", '')
         code, said = self.call()
         self.assertEqual((code, self.head()), (0, fixed), said)
+
+
+class MovingEveryHome(Following):
+    """A11-1059: a service that serves a home rounds.txt names beside its own."""
+    HOME = os.path.join('.local', 'share', 'a11ign', 'frozen-pages')
+    SERVE_OPTIONS = '--rounds "{checkout}/middleware/results/dev-loop/rounds.txt" --retry-seconds 0.2'
+    ADDRESS = service.fixtures.PAGE + '?home=exam'
+    BREAKS_THE_EXAM = f"ONE_STATE_PAGES = {{\n    {ADDRESS!r}: {{'removed_inline_scripts': ('no script holds this',)}},"
+
+    def add_homes(self):
+        self.exam = self.path('.local', 'share', 'a11ign', 'exam')
+        archive = self.path('exam.har'); service.fp.write_json(archive, service.fixtures.har())
+        service.fp.build(archive, os.path.join(self.exam, 'snapshots', 'page-000'), self.ADDRESS)
+        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'pages': [{'address': self.ADDRESS, 'port': ports.free_block(1)}]})
+        rounds = os.path.join(self.source, 'middleware', 'results', 'dev-loop', 'rounds.txt')
+        os.makedirs(os.path.dirname(rounds))
+        with open(rounds, 'w') as f: f.write('results/exam snapshots=exam\n')
+        git(self.source, 'add', '-A'); git(self.source, 'commit', '--quiet', '-m', 'the rounds')
+
+    def setUp(self):
+        super().setUp()
+        self.wait(lambda: self.exam_server().get('standing'), 'the exam home being served')
+
+    def exam_server(self):
+        try:
+            with open(os.path.join(self.exam, 'serve.json')) as f: return json.load(f).get('server') or {}
+        except (OSError, ValueError): return {}
+
+    def edit_rounds(self, text):
+        with open(os.path.join(self.source, 'middleware', 'results', 'dev-loop', 'rounds.txt'), 'w') as f: f.write(text)
+        git(self.source, 'commit', '--quiet', '-am', 'the rounds changed')
+        return git(self.source, 'rev-parse', 'HEAD')
+
+    def test_a_changed_rounds_file_restarts_the_server(self):
+        target = self.edit_rounds('# a note\nresults/exam snapshots=exam\n')
+        code, said = self.call()
+        self.assertEqual((code, self.restarts(), self.exam_server()['commit']), (0, 1, target), said)
+        self.assertIn('middleware/results/dev-loop/rounds.txt', said)
+
+    def test_a_home_the_new_rounds_file_no_longer_names_is_not_waited_for(self):
+        target = self.edit_rounds('results/none\n')
+        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual((code, self.restarts(), self.head()), (0, 1, target), said)
+
+    def test_code_that_would_lose_another_home_stops_nothing(self):
+        edit(self.source, 'frozen_pages.py', 'ONE_STATE_PAGES = {', self.BREAKS_THE_EXAM)
+        code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('nothing was stopped', said)
+        self.assert_nothing_moved()
+
+    def test_a_home_that_is_down_already_does_not_hold_the_service_back(self):
+        with open(os.path.join(self.exam, 'serve.json')) as f: listed = json.load(f)
+        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'pages': listed['pages']})      # as if it had never started: no server says it serves it
+        target = edit(self.source, 'frozen_pages.py', 'ONE_STATE_PAGES = {', self.BREAKS_THE_EXAM)
+        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual((code, self.head()), (0, target), said)
+
+    def test_a_server_that_does_not_bring_another_home_up_is_put_back(self):
+        edit(self.source, 'frozen_pages.py', 'if self.base_port is None: return', "if self.base_port is None: raise ValueError('broken')\n        if self.base_port is None: return")
+        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('from exam within 10 s', said)
+        self.assertIn(f'went back to {self.first[:8]}', said)
+        self.assertEqual((self.restarts(), self.head(), self.exam_server()['commit']), (2, self.first, self.first))
 
 
 class Installed(service.Hosted):
@@ -274,6 +346,9 @@ class Installed(service.Hosted):
     def test_the_follower_and_its_drop_in_are_installed_and_removed(self):
         said = self.install(FROZEN_FOLLOW_AFTER='control.service')
         self.assertEqual(self.written(), ['control.service.d/stub.conf', 'stub-follow.service', 'stub.service'])
+        with open(os.path.join(self.units, 'stub.service')) as f: unit = f.read()
+        self.assertIn(' --rounds ../results/dev-loop/rounds.txt\n', unit)
+        self.assertNotRegex(unit.split('[Unit]')[1], '@[A-Z_]+@')      # the follower of before this change renders it, and knows no new name
         self.assertIn('stub-follow.service runs after each control.service', said)
         with open(os.path.join(self.units, 'control.service.d', 'stub.conf')) as f: drop_in = f.read()
         self.assertIn('OnSuccess=stub-follow.service\nOnFailure=stub-follow.service\n', drop_in)

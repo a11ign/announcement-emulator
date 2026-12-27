@@ -107,6 +107,34 @@ class Refusals(Hosted):
         self.assertEqual(self.run_script('serving').returncode, 1)
 
 
+class AHomeTheServiceStandsIn(Hosted):
+    """A11-1059: a home rounds.txt names, which the service serves beside its own: its serve.json says that the standing server, still running, serves it."""
+    def setUp(self):
+        super().setUp()
+        self.service_home(os.path.join(self.root, 'first')); make_snapshots(self.home)
+        self.pages = os.path.join(self.home, 'dev.json'); open(self.pages, 'w').write('[]')
+
+    def served_by_a_server(self, pid, **facts):
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'server': {'pid': pid, **facts}})
+
+    def test_record_refuses_it_and_it_counts_as_served(self):
+        self.served_by_a_server(os.getpid(), standing=True); self.systemd(True)
+        self.assertEqual(self.run_script('serving').returncode, 0)
+        self.assertEqual(self.run_script('record', self.pages).returncode, REFUSED)
+        self.assertTrue(os.path.isdir(os.path.join(self.home, 'snapshots', 'page-000')))
+
+    def test_it_is_not_served_where_the_service_is_down_or_its_server_is_a_readings_or_gone(self):
+        ended = subprocess.Popen(['true']); ended.wait()
+        for active, pid, facts in ((False, os.getpid(), {'standing': True}), (True, os.getpid(), {}), (True, ended.pid, {'standing': True})):
+            self.served_by_a_server(pid, **facts); self.systemd(active)
+            self.assertEqual(self.run_script('serving').returncode, 1, (active, pid, facts))
+
+    def test_record_leaves_no_recorded_ports_of_the_old_snapshots(self):
+        self.served_by_a_server(os.getpid()); self.systemd(False)
+        self.run_script('record', self.pages)      # fails past the deletion: the temp home has no project to record with
+        self.assertFalse(os.path.exists(os.path.join(self.home, 'serve.json')))
+
+
 class Own(Hosted):
     def test_own_refuses_the_services_home_but_not_another(self):
         self.service_home(); self.systemd(True); make_snapshots(self.home)

@@ -6,6 +6,7 @@
 #     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate and the local half of the join check (frozen_join.py, about a minute a page); writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
 #     middleware/agreement/frozen_pages.sh serving                            exit 0 when the shared server (a user service on the agents host, A11-722) serves this FROZEN_HOME, else 1
+#     middleware/agreement/frozen_pages.sh check-pages                        asks for every development page once, at FROZEN_BIND, else the address $FROZEN_HOME/serve.json has: exit 1 where one does not answer (A11-1059)
 #     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main, and its follower, which then keeps it on main by itself (A11-941)
 #     middleware/agreement/frozen_pages.sh service-uninstall
 #     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300, but not one dev_loop.sh reads: results/dev-loop/README.md lists the ports to leave alone, A11-873)
@@ -54,7 +55,9 @@ service_active() {
 }
 service_home() { [ -f "$SERVICE_ENV" ] && sed -n 's/^FROZEN_HOME=//p' "$SERVICE_ENV" | tail -1; }
 service_home_is_this() { [ -n "$(service_home)" ] && [ "$(realpath -m "$(service_home)")" = "$(realpath -m "$HOME_DIR")" ]; }
-serving() { service_active && service_home_is_this; }
+# a home rounds.txt names, which the service serves beside its own (A11-1059)
+service_stands_in_this() { python3 "$HERE/snapshot_homes.py" standing "$HOME_DIR"; }
+serving() { service_active && { service_home_is_this || service_stands_in_this; }; }
 
 first_project() { set -- $BUILDS; echo "$HOME_DIR/projects/${1%%=*}"; }
 
@@ -64,7 +67,7 @@ browse() { project="$(first_project)"; [ -d "$project/node_modules/@playwright" 
 record() {
   dev="$(realpath "${1:?the development pages file}")"; shift
   ! serving || refuse "record would delete the pages the shared server serves from $HOME_DIR; record into a FROZEN_HOME of your own ($SERVICE_REFUSAL)"
-  rm -rf "${HOME_DIR:?}/hars" "${HOME_DIR:?}/snapshots"
+  rm -rf "${HOME_DIR:?}/hars" "${HOME_DIR:?}/snapshots" "${HOME_DIR:?}/serve.json"      # new snapshots: the recorded ports were the old ones'
   stamp "recording"; browse record "$dev" "$HOME_DIR/hars" "$@"
   stamp "snapshots"; python3 "$HERE/frozen_pages.py" build-all "$HOME_DIR/hars" "$HOME_DIR/snapshots"
 }
@@ -283,13 +286,14 @@ service_uninstall() {
   echo "$SERVICE is removed (its checkout and $HOME_DIR stay)"
 }
 
-command="${1:?record, serve-start, gate, serve-stop, collect, join, read, score, serving, service-install or service-uninstall}"; shift
+command="${1:?record, serve-start, gate, serve-stop, collect, join, read, score, serving, check-pages, service-install or service-uninstall}"; shift
 mkdir -p "$HOME_DIR"
 case "$command" in
   record) record "$@" ;;
   serve-start) serve_start "$@" ;;
   serve-stop) serve_stop "$@" ;;
   serving) serving ;;
+  check-pages) FROZEN_HOME="$HOME_DIR" python3 "$HERE/check_pages.py" ;;
   service-install) service_install "$@" ;;
   service-uninstall) service_uninstall ;;
   gate) gate "$@" ;;

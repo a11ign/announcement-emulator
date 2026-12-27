@@ -4,7 +4,7 @@ command (frozen-pages-follow.conf.in), so it has no timer of its own.
     python3 follow_service.py run <options>            move the service to the ref where what the server runs has changed and nothing uses it; else say what it waits for
     python3 follow_service.py write-units <options>    render the service's unit, this follower's and the drop-in (`frozen_pages.sh service-install`)
 
-The server is restarted only for a change of a file it loaded (serve.json's `server.files`) or of the unit template. Any other commit moves the checkout alone. It never restarts while a fleet job is queued or running, a box is leased,
+The server is restarted only for a change of a file it loaded (serve.json's `server.files`, which names rounds.txt too) or of the unit template; it must then serve again every home it served before (A11-1059). Any other commit moves the checkout alone. It never restarts while a fleet job is queued or running, a box is leased,
 a reading holds a slot of the reading lock, or the service answered a request in the quiet window; an answer it cannot read counts as in use."""
 import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import reading_turn      # noqa: E402
 import served_by      # noqa: E402
+import snapshot_homes      # noqa: E402
 
 CHECKOUT = os.path.abspath(os.path.join(HERE, '..', '..'))
 STUCK_AFTER = datetime.timedelta(hours=24)
@@ -83,10 +84,30 @@ def service_env(o):
     with open(o.env_file, encoding='utf-8') as f: return dict(line.rstrip('\n').split('=', 1) for line in f if '=' in line)
 
 
-def serve_json(o): return os.path.join(service_env(o)['FROZEN_HOME'], 'serve.json')
+def homes(o):
+    """The service's own home, then those the checkout's rounds.txt names beside it (A11-1059)."""
+    first = service_env(o)['FROZEN_HOME']
+    try: extra = snapshot_homes.extra_homes(os.path.join(o.checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt'), first)
+    except FileNotFoundError: extra = []
+    return [first, *extra]
 
 
-def served_now(o): return served_by.load_if_there(serve_json(o), {})
+def served_in(home): return served_by.load_if_there(os.path.join(home, 'serve.json'), {})
+
+
+def is_running(data): return bool(data.get('server')) and served_by.is_alive(data['server']['pid'])
+
+
+def served_now(o):
+    """What the running server says, in the first home it serves; where none runs, what the service's own home last said."""
+    said = [served_in(home) for home in homes(o)]
+    return next((data for data in said if is_running(data)), said[0])
+
+
+def homes_up(o):
+    """The homes the running server serves now."""
+    pid = (served_now(o).get('server') or {}).get('pid')
+    return [home for home in homes(o) if is_running(served_in(home)) and served_in(home)['server']['pid'] == pid]
 
 
 def blob_at(o, commit, path):
@@ -170,11 +191,12 @@ def wait_for(o, current, target, found):
 def why_refused(o, target):
     """Builds every page's answers with the code of `target`, from a copy of it, so that a repair that no longer fits its snapshot fails before anything stops. Why that code cannot serve them, or None. Failed where no copy can
     be made, which says nothing of the code."""
-    home = service_env(o)['FROZEN_HOME']
+    checked = homes_up(o) or homes(o)[:1]      # a home that is already down does not hold the service back
     with tempfile.TemporaryDirectory() as copy:
         run('git', 'clone', '--quiet', '--shared', '--no-checkout', o.checkout, copy)
         run('git', '-C', copy, 'checkout', '--quiet', '--detach', target)
-        try: run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        try:
+            for home in checked: run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
         except Failed as e: return str(e)
     return None
 
@@ -186,23 +208,29 @@ def answers(url):
     except OSError: return False
 
 
-def wait_until_serving(o, commit, started_before):
+def serves(home, commit, started_before):
+    data = served_in(home); server = data.get('server') or {}
+    return server.get('commit') == commit and server.get('startedAt') != started_before and is_running(data) and answers(data['pages'][0]['url'])
+
+
+def wait_until_serving(o, commit, started_before, expected):
     deadline = time.monotonic() + START_SECONDS
-    while time.monotonic() < deadline:
-        data = served_now(o); server = data.get('server') or {}
-        if server.get('commit') == commit and server.get('startedAt') != started_before and answers(data['pages'][0]['url']): return
+    while True:
+        down = [home for home in expected if not serves(home, commit, started_before)]
+        if not down: return
+        if time.monotonic() >= deadline: raise Failed(f'the server did not serve {commit[:8]} from {", ".join(map(os.path.basename, down))} within {START_SECONDS} s')
         time.sleep(0.5)
-    raise Failed(f'the server did not serve {commit[:8]} within {START_SECONDS} s')
 
 
-def restart_on(o, commit):
-    """The checkout at `commit`, its unit, and the server restarted and answering."""
+def restart_on(o, commit, up_before):
+    """The checkout at `commit`, its unit, and the server restarted and answering from every home of `up_before` that the commit still names."""
     started_before = (served_now(o).get('server') or {}).get('startedAt')
     git(o, 'checkout', '--quiet', '--detach', commit)
     write_units(o, os.path.join(o.checkout, os.path.relpath(HERE, CHECKOUT)))
     systemctl('daemon-reload')
     systemctl('restart', os.path.basename(o.unit))
-    wait_until_serving(o, commit, started_before)
+    named = homes(o)
+    wait_until_serving(o, commit, started_before, [home for home in up_before if home in named] or named[:1])
 
 
 def record_failure(o, target, why):
@@ -218,9 +246,10 @@ def move(o, current, target):
         if not taken: return wait_for(o, current, target, ['a reading holds the reading lock'])
         found = uses(o, OUTSIDE)      # again: the checks of the new code take a while
         if found: return wait_for(o, current, target, found)
-        try: restart_on(o, target)
+        up_before = homes_up(o)
+        try: restart_on(o, target, up_before)
         except Failed as e:
-            try: restart_on(o, current)
+            try: restart_on(o, current, up_before)
             except Failed as back: return record_failure(o, target, f'{e}; going back to {current[:8]} failed too: {back}')
             return record_failure(o, target, f'{e}; went back to {current[:8]}')
     write_state(o, {})
