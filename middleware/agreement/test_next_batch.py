@@ -11,7 +11,8 @@ ROUND = 'made-up'
 
 def row(i, boxes, foresay, verdict='miss', build=A, port=18001, channel='stops', address=None):
     return {'round': ROUND, 'build': build, 'reading': 'devtools-linux', 'address': address or f'http://capture-host:{port}/', 'port': port, 'channel': channel, 'i': i,
-            'fleet_text_1': boxes, 'foresay_text': foresay, 'same_control': True, 'verdict': verdict, 'class': 'unexplained, stops'}
+            'fleet_text_1': boxes, 'foresay_text': foresay, 'same_control': True, 'verdict': verdict, 'class': 'unexplained, stops', 'in_figure': True,
+            'fleet_says_off_screen': 'off screen' in (boxes or ''), 'foresay_says_off_screen': 'off screen' in (foresay or '')}
 
 
 def both(i, boxes, foresay, verdict='miss', **kw): return [row(i, boxes, foresay, verdict, build=build, **kw) for build in (A, B)]
@@ -297,21 +298,19 @@ class Report(Host):
         self.text = read(os.path.join(self.d, 'to', 'next-batch.md'))
         return json.loads(read(os.path.join(self.d, 'to', 'next-batch.json')))
 
-    def test_a_unit_newly_lost_on_both_builds_and_on_one_is_in_the_first_text(self):
+    def test_a_unit_newly_lost_is_marked_in_its_rules_text_and_listed_in_the_report(self):
         now = [*missed(0), row(1, 'thing 1, link', 'clickable, thing 1, link', build=A), row(1, 'thing 1, link', 'thing 1, link', 'agree', build=B)]
+        self.merge(7, 'fix(middleware): say clickable as the boxes do\n\nRule: clickable', {'emu/objlayer.py': 'b\n'})
         found = self.reported([*agreed(0), *agreed(1)], now)
-        self.assertEqual([(u['i'], u['builds'], u['onBoth']) for u in found['lost']], [(0, [A, B], True), (1, [A], False)])
-        first = found['tickets'][0]
+        self.assertEqual([(u['i'], u['builds'], u['onBoth'], u['rule']) for u in found['lost']], [(0, [A, B], True, 'clickable'), (1, [A], False, 'clickable')])
+        first, = found['tickets']
         self.assertEqual((first['priority'], first['repo']), ('high', 'announcement-emulator'))
-        self.assertIn('2 units that agreed', first['title'])
-        self.assertIn('Miss group: foresay-only/clickable', first['description'])
+        self.assertIn('- 18001 stops 0 (agreed in the pass before; #7 changed this rule), stops 1 (missed on 160.0.8195.19 only; agreed in the pass before; #7 changed this rule)\n', first['description'])
         self.assertIn('`middleware/agreement/compare_replays.py <base> --recordings <pass>:18001`, and the ports where the change fires; never on a whole pass', first['description'])
-        self.assertRegex(first['description'], r'18001 stops 1 [\s\S]*it may vary between readings')
-        self.assertEqual(len(found['tickets']), 1)      # the group's unit is in the first text: none is left for another
 
     def test_a_unit_whose_fleet_text_changed_is_not_lost(self):
         found = self.reported([*agreed(0), *agreed(1)], [*both(0, 'another, link', 'thing 0, link'), *agreed(1), *agreed(2)])
-        self.assertEqual((found['lost'], found['notComparable'], found['tickets'][0]['priority']), ([], {A: 2, B: 2}, 'medium'))
+        self.assertEqual((found['lost'], found['notComparable']), ([], {A: 2, B: 2}))
 
     def test_a_unit_won_is_listed(self):
         found = self.reported([*missed(0)], [*agreed(0)])
@@ -320,30 +319,27 @@ class Report(Host):
 
     def test_the_figures_stand_beside_their_coverage(self):
         self.reported(agreed(0), agreed(0))
-        self.assertIn(f'- {A}: before 99.00% (99 of 100; coverage 100 of 125 = 80.0%); now 99.00% (99 of 100; coverage 100 of 125 = 80.0%)', self.text)
+        self.assertIn(f'- {A}: before 99.00% (99 of 100; coverage 100 of 125 = 80.0%); now 99.00% (99 of 100; coverage 100 of 125 = 80.0%)\n', self.text)
+        self.assertIn('No exam with a committed figure for each build was found', self.text)
 
-    def test_a_group_on_an_open_ticket_gets_no_text(self):
+    def test_a_rule_whose_units_are_all_on_open_tickets_gets_no_text(self):
         rows = [*missed(0), *missed(1)]
         found = self.reported(rows, rows, [ticket('A11-1', text='18001 stops 0, 1')])
-        self.assertEqual((found['tickets'], found['groups'][0]['covered'], found['groups'][0]['by']), ([], 2, {'A11-1': 2}))
-        self.assertIn('every unit on an open ticket: foresay-only/clickable', self.text)
+        self.assertEqual((found['tickets'], found['rules'][0]['covered'], found['rules'][0]['by']), ([], 2, {'A11-1': 2}))
+        self.assertIn('no text, on open tickets (A11-1): clickable (2 units)', self.text)
 
-    def test_a_group_covered_in_part_gets_a_text_for_the_rest_that_names_the_ticket(self):
+    def test_a_rule_covered_in_part_keeps_all_its_units_and_marks_them(self):
         rows = [*missed(0), *missed(1)]
         text = self.reported(rows, rows, [ticket('A11-1', text='18001 stops 0')])['tickets'][0]['description']
-        self.assertIn('1 are on open tickets (A11-1: 1)', text)
-        self.assertIn('18001 stops 1 ', text)
-        self.assertNotIn('18001 stops 0 ', text)
+        self.assertIn('- 18001 stops 0 (on A11-1), stops 1\n', text)
 
-    def test_a_ticket_that_covers_a_unit_of_the_group_is_not_also_said_to_mention_the_page(self):
-        rows = [*missed(0), *missed(1)]
-        found = self.reported(rows, rows, [ticket('A11-1', text='18001 stops 0'), ticket('A11-2', text='guard page 18001')])
-        self.assertEqual(found['groups'][0]['alsoMentions'], ['A11-2'])
-
-    def test_the_line_of_a_group_covers_no_unit(self):
+    def test_an_open_ticket_with_the_rules_line_stops_a_second_text_and_one_that_only_says_it_does_not(self):
         rows = missed(0)
-        found = self.reported(rows, rows, [ticket('A11-1', text='Miss group: foresay-only/clickable')])
-        self.assertEqual((len(found['tickets']), found['groups'][0]['holdsLine']), (1, ['A11-1']))
+        found = self.reported(rows, rows, [ticket('A11-1', text='- Rule: `clickable`')])
+        self.assertEqual((found['tickets'], found['rules'][0]['holdsLine']), ([], ['A11-1']))
+        found = self.reported(rows, rows, [ticket('A11-2', title='the `clickable` word')])
+        self.assertEqual((len(found['tickets']), found['rules'][0]['holdsLine'], found['rules'][0]['mayBeAbout']), (1, [], ['A11-2']))
+        self.assertIn('may be about it: A11-2', self.text)
 
     def test_a_port_in_a_title_covers_the_page_unless_the_ticket_names_units_of_it(self):
         rows = missed(0)
@@ -351,31 +347,20 @@ class Report(Host):
         found = self.reported(rows, rows, [ticket('A11-1', title='the page on 18001', text='18001 stops 5')])
         self.assertEqual(len(found['tickets']), 1)
 
-    def test_a_port_in_a_text_alone_covers_nothing_and_is_told(self):
-        rows = missed(0)
-        found = self.reported(rows, rows, [ticket('A11-1', text='guard page 18001')])
-        self.assertEqual(len(found['tickets']), 1)
-        self.assertIn('also mentions the page: A11-1', self.text)
-
-    def test_a_lost_unit_on_an_open_ticket_is_left_out_of_the_first_text(self):
-        found = self.reported([*agreed(0), *agreed(1)], [*missed(0), *missed(1)], [ticket('A11-1', text='18001 stops 0')])
-        self.assertIn('1 more units were lost and are on an open ticket', found['tickets'][0]['description'])
-        self.assertNotIn('18001 stops 0 ', found['tickets'][0]['description'])
-
     def test_the_pull_request_beside_a_unit_is_the_strongest_that_can_be_told(self):
         self.merge(7, 'chore: names it', {'middleware/results/x/note.json': '18001 stops 0\n'})
-        self.merge(8, 'fix(middleware): say clickable as the boxes do', {'emu/a.py': 'x\n'})
+        self.merge(8, 'fix(middleware): say it as the boxes do\n\nRule: clickable', {'emu/a.py': 'x\n'})
         self.merge(9, 'chore: names the page', {'emu/b.py': '# seen on 18002\n'})
         now = [*missed(0), *missed(1), *both(2, 'thing 2, link', 'thing 2, visited, link', port=18002), *both(3, 'thing 3, link', 'thing 3, visited, link', port=18003)]
         found = self.reported([*agreed(0), *agreed(1), *agreed(2, port=18002), *agreed(3, port=18003)], now)
-        self.assertEqual([u['pull'] for u in found['lost']], ['#7 names this unit', '#8 changed this symptom', '#9 names this page', 'not told'])
+        self.assertEqual([u['pull'] for u in found['lost']], ['#7 names this unit', '#8 changed this rule', '#9 names this page', 'not told'])
 
-    def test_a_symptom_is_told_by_a_fix_commit_alone_and_by_a_squashed_one_as_by_a_merged_one(self):
-        self.merge(7, 'chore: clickable', {'emu/a.py': 'x\n'})
-        self.commit('fix(middleware): visited links (#9)', {'emu/b.py': 'x\n'}); self.head = self.git('rev-parse', 'HEAD')
-        now = [*missed(0), *both(1, 'thing 1, link', 'thing 1, visited, link'), *both(2, 'one, link', 'two, link')]
+    def test_a_rule_is_told_as_changed_by_its_line_in_a_fix_commit_or_by_a_ticket_of_its_history(self):
+        self.merge(7, 'chore: links\n\nRule: link-words', {'emu/a.py': 'x\n'})      # no fix commit
+        self.commit('fix(middleware): visited links (A11-866) (#9)', {'emu/b.py': 'x\n'}); self.head = self.git('rev-parse', 'HEAD')
+        now = [*missed(0), *both(1, 'thing 1, link', 'thing 1, visited, link')]
         found = self.reported([{**r, 'verdict': 'agree'} for r in now], now)
-        self.assertEqual([(u['rule'], u['pull']) for u in found['lost']], [('clickable', 'not told'), ('visited', '#9 changed this symptom'), ('not-grouped', 'not told')])
+        self.assertEqual([(u['rule'], u['pull']) for u in found['lost']], [('clickable', 'not told'), ('link-words', '#9 changed this rule')])
 
     def test_a_pull_request_that_cannot_move_a_figure_is_not_named_beside_a_unit(self):
         self.a_batch()
@@ -383,38 +368,29 @@ class Report(Host):
         found = self.reported(agreed(0, port=18002), both(0, 'thing 0, link', 'thing 0, visited, link', port=18002))
         self.assertEqual(found['lost'][0]['pull'], 'not told')
 
-    def test_at_most_four_texts_the_lost_units_first_then_the_largest_groups(self):
-        phrases = ('clickable', 'visited', 'unavailable', 'same page', 'off screen')
-        groups = [row_ for n, phrase in enumerate(phrases) for k in range(5 - n) for row_ in both(10 * n + k, 'thing, link', f'{phrase}, thing, link', port=18010 + n)]
-        found = self.reported([*groups, *agreed(99)], [*groups, *missed(99)])
-        self.assertEqual([t['description'].split('\n')[0] for t in found['tickets']], ['Miss group: foresay-only/clickable', 'Miss group: foresay-only/clickable', 'Miss group: foresay-only/visited', 'Miss group: foresay-only/unavailable'])
-        self.assertTrue(any('past the 4: foresay-only/same-page' in line for line in found['leftOut']))
+    def test_at_most_four_texts_one_a_rule_fixed_before_first_then_the_most_units(self):
+        saying = lambda said, n, port: [r for i in range(n) for r in both(i, 'thing, link', said, port=port)]
+        rows = [*saying('thing, link, busy', 5, 18010), *saying('thing, link, unavailable', 4, 18011), *saying('thing, link, heading', 3, 18012),      # stop-states, field-unavailable: fixed before
+                *saying('thing, link, region', 2, 18013), *saying('clickable, thing, link', 1, 18014)]
+        found = self.reported(rows, rows)
+        order = ['stop-states', 'field-unavailable', 'landmark-words', 'clickable', 'heading-level']
+        self.assertEqual([r['id'] for r in found['rules']], order)
+        self.assertEqual([t['description'].split('\n')[0] for t in found['tickets']], [f'Rule: {rule}' for rule in order[:4]])
+        self.assertIn('no text, past the 4: heading-level (3 units)', found['leftOut'])
 
-    def test_a_long_text_leaves_out_whole_pages_of_fewest_units_and_says_how_many(self):
+    def test_a_long_text_references_every_unit_and_cuts_only_words_of_whole_pages_first(self):
         rows = [r for port, n in ((18001, 30), (18002, 1), (18003, 2)) for i in range(n) for r in both(i, f'{"word " * 50}{i}', 'x', port=port)]
         found = self.reported(rows, rows)
         text = found['tickets'][0]['description']
         self.assertLessEqual(len(text), 7000)
         self.assertIn('## Done when', text); self.assertIn('## Time budget', text)
-        self.assertNotIn('18002 stops', text)
+        self.assertEqual(len(nb.mg.named_units(text)), 33)
+        self.assertNotIn('- 18002 stops 0 (http', text)
+        self.assertIn('- 18001 stops 0 (http', text)
         self.assertIn('[cut: 251 letters in all]', text)
-        kept = len([line for line in text.splitlines() if line.startswith('- 1800') and ' stops ' in line])
-        self.assertIn(f'{33 - kept} more units are left out of this text', text)
-        self.assertTrue(any(line.startswith(f'{33 - kept} units left out of') for line in found['leftOut']))
-
-    def test_a_whole_page_is_left_out_before_a_unit_of_a_larger_one(self):
-        rows = [r for port, n in ((18001, 1), (18002, 30)) for i in range(n) for r in both(i, f'{"word " * 50}{i}', 'x', port=port)]
-        text = self.reported(rows, rows)['tickets'][0]['description']
-        self.assertNotIn('18001 stops', text)
-        self.assertIn('18002 stops 0 ', text)
-
-    def test_a_lost_unit_the_first_text_has_no_room_for_stays_in_its_group(self):
-        now = [r for port in range(18001, 18031) for r in both(0, f'{"word " * 50}', 'x', port=port)]
-        found = self.reported([{**r, 'verdict': 'agree'} for r in now], now)
-        first, *others = [t['description'] for t in found['tickets']]
-        cut_off = [port for port in range(18001, 18031) if f'{port} stops 0 ' not in first]
-        self.assertTrue(cut_off and others)
-        self.assertTrue(all(any(f'{port} stops 0 ' in text for text in others) for port in cut_off[:3]))
+        kept = text.count('  - boxes: ')
+        self.assertIn(f'{33 - kept} units have no words here', text)
+        self.assertIn(f'{33 - kept} units of name are named without their words, for the length of the text', found['leftOut'])
 
     def test_the_raw_captures_are_the_archive_members_or_the_hosts_files(self):
         address, folder = 'http://capture-host:18001/', os.path.join(self.repository, 'middleware', 'results', ROUND)
@@ -427,6 +403,52 @@ class Report(Host):
         self.assertIn(f'Members of middleware/results/{ROUND}/fleet-records.tar.gz:\n- 18001: a.f1.json\n', text)
         self.assertIn(f'In {os.path.join(self.home, ".local", "share", "a11ign", "fleet-records", "again", "")}:\n- 18001: a.f2.json\n', text)
         self.assertNotIn('old.f1.json', text)
+
+    def an_exam(self, number, rows, builds=(A, B), table=True):
+        name = f'production-exam-{number}'
+        for build in builds:
+            write(os.path.join(self.repository, 'middleware', 'results', name, 'held-out', build, 'devtools-linux', 'rates.json'), json.dumps({'headline': {'agreed': 90 + number, 'units': 100}}))
+        write(os.path.join(self.repository, 'middleware', 'results', name, 'coverage.json'), json.dumps({'readings': {build: {'all': 200} for build in builds}}))
+        write(os.path.join(self.repository, 'middleware', 'results', name, 'freeze-readings.json'), json.dumps({'foresayCommit': '5b8ba230ed70ee50fd9c4b0bf138a4ec9f1a3823'}))
+        if table: write(os.path.join(self.home, '.local', 'share', 'a11ign', name, 'units', 'units.jsonl'), ''.join(json.dumps({**r, 'round': 'frozen'}) + '\n' for r in rows))
+        self.git('add', '-A'); self.git('commit', '-q', '-m', f'exam {number}'); self.git('update-ref', 'refs/remotes/origin/main', 'HEAD'); self.head = self.git('rev-parse', 'HEAD')
+
+    def test_the_last_exam_stands_beside_the_development_figure_and_its_misses_are_counted_by_rule(self):
+        self.a_batch()
+        self.an_exam(2, []); self.an_exam(10, [*missed(0, port=19001), *missed(1, port=19001), *missed(0)]); self.an_exam(11, [], builds=(A,))
+        write(os.path.join(self.repository, 'middleware', 'results', 'production-exam-12-a11-765', 'held-out', A, 'devtools-linux', 'rates.json'), '{}')
+        self.git('add', '-A'); self.git('commit', '-q', '-m', 'suffix'); self.head = self.git('rev-parse', 'HEAD')
+        found = self.reported([*agreed(0)], [*missed(0)])
+        self.assertIn(f'; on unseen pages (production-exam-10, Foresay at 5b8ba230ed) 100.00% (100 of 100; coverage 100 of 200 = 50.0%)\n', self.text)
+        self.assertEqual(self.text.count('on unseen pages (production-exam-10'), 2)
+        self.assertIn('are as Foresay was at `5b8ba230ed`; a unit may be fixed since', self.text)
+        counts = found['rules'][0]['counts']
+        self.assertEqual({column: (v['units'], v['pages']) for column, v in counts.items()},
+                         {f'now, {A}': (1, 1), f'now, {B}': (1, 1), f'production-exam-10, {A}': (2, 1), f'production-exam-10, {B}': (2, 1)})      # 18001 is in both: the pass's row
+        self.assertIn('| clickable | 1 on 1 | 1 on 1 | 2 on 1 | 2 on 1 | approximates |', self.text)
+        self.assertIn('| all | 1 on 1 | 1 on 1 | 2 on 1 | 2 on 1 |', self.text)
+        text = found['tickets'][0]['description']
+        self.assertIn('- 19001 stops 0, 1 (of production-exam-10)\n', text)
+        self.assertIn('results/production-exam-10 snapshots=production-exam-10', text)
+        self.assertIn('--only 18001`', text)
+        self.assertIn(os.path.join(self.home, '.local', 'share', 'a11ign', 'production-exam-10', 'units', 'units.jsonl'), text)
+
+    def test_an_exam_without_its_table_is_said_and_the_pass_is_counted_alone(self):
+        self.a_batch(); self.an_exam(3, [], table=False)
+        found = self.reported([*missed(0)], [*missed(0)])
+        self.assertIn('The table of units of production-exam-3 cannot be read on this host', self.text)
+        self.assertEqual(list(found['rules'][0]['counts']), [f'now, {A}', f'now, {B}'])
+        self.assertIn('cannot be read on this host', self.said)
+
+    def test_a_named_exam_is_taken_and_one_that_does_not_exist_is_refused_before_a_pass(self):
+        self.a_batch(); self.an_exam(3, missed(0, port=19003)); self.an_exam(4, [])
+        now = self.a_pass('next', self.head, agreed(0))
+        tickets = os.path.join(self.d, 'tickets.json')
+        status, _, why = self.run_command('report', now, '--before', self.before, '--tickets', tickets, '--to', os.path.join(self.d, 'to'), '--exam', 'production-exam-3')
+        self.assertEqual(status, 0, why)
+        self.assertEqual(json.loads(read(os.path.join(self.d, 'to', 'next-batch.json')))['exam']['name'], 'production-exam-3')
+        status, _, why = self.run_command('start', os.path.join(self.d, 'out'), '--tickets', tickets, '--exam', 'production-exam-9')
+        self.assertEqual(status, 2); self.assertIn('no exam production-exam-9', why); self.assertFalse(os.path.exists(self.asked))
 
     def test_the_command_prints_no_text_of_a_page(self):
         self.reported(agreed(0), missed(0))
