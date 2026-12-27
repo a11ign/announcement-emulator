@@ -44,6 +44,16 @@ class Failures(unittest.TestCase):
             self.assertIn(f'| a | `walk` | 1 | 1 | 0 | {READER} | 0.30.7 |', out.getvalue())
             self.assertNotIn('192.0.2.1', out.getvalue())
 
+    def test_a_mixed_jobs_failure_counts_for_the_batch_that_lists_the_page(self):
+        with tempfile.TemporaryDirectory() as root:
+            homes = {name: os.path.join(root, name) for name in ('a', 'b')}
+            for name, page in (('a', 'p1'), ('b', 'p2')):
+                a_job(homes[name], 'own', [(page, 1, None)])
+                with open(os.path.join(homes[name], 'frozen-pages-real.json'), 'w', encoding='utf-8') as f: json.dump({'sample': [{'url': page}]}, f)
+            mixed = a_job(root, 'mixed', [('p2', 1, 'walk'), ('p1', 1, None)])
+            rows = wide_failures.table(homes, [mixed]).splitlines()[2:]
+            self.assertEqual(rows, [f'| b | `walk` | 1 | 1 | 0 | {READER} | 0.30.7 |'])
+
     def test_a_batch_with_no_fetched_job_fails_rather_than_report_no_failure(self):
         with tempfile.TemporaryDirectory() as root:
             said = io.StringIO()

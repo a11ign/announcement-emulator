@@ -1,6 +1,9 @@
 """A11-1052 (the ticket's decision, 2026-12-27): each batch's failed captures by fault, not by page. Nothing here prints an address.
 
-    python3 wide_failures.py <batch>=<batch home> ...      a markdown table from every fetched job under <batch home>/jobs: captures, pages, pages with both passes of one job failed, reader, worker release
+    python3 wide_failures.py <batch>=<batch home> ... [mixed=<job folder> ...]
+
+A markdown table from every fetched job under <batch home>/jobs: captures, pages, pages with both passes of one job failed, reader, worker release. A `mixed` job holds pages of several batches: each of its captures
+counts for the batch whose frozen-pages-real.json lists the page.
 """
 import collections, glob, json, os, sys
 
@@ -26,14 +29,18 @@ def reader_of(records):
     return '; '.join(sorted(named)) or NOT_NAMED
 
 
-def failures(job_dirs):
+def listed_pages(home):
+    return {page['url'] for page in load(os.path.join(home, 'frozen-pages-real.json'))['sample']}
+
+
+def failures(job_dirs, mixed_dirs=(), pages_of_batch=frozenset()):
     """{(fault, reader, worker release): (failed captures, pages, pages both of whose passes failed in one job)}."""
     captures, pages, passes = collections.Counter(), collections.defaultdict(set), collections.defaultdict(set)
-    for job_dir in job_dirs:
+    for job_dir in [*job_dirs, *mixed_dirs]:
         manifest, found = captures_of(job_dir)
         reader, release = reader_of(record for _, record in found), manifest['pins']['pins']['worker']
         for capture, record in found:
-            if capture['status'] != 'failed': continue
+            if capture['status'] != 'failed' or (job_dir in mixed_dirs and capture['page'] not in pages_of_batch): continue
             key = ((record.get('capture') or {}).get('fault') or NOT_NAMED, reader, release)
             captures[key] += 1
             pages[key].add(capture['page'])
@@ -44,25 +51,31 @@ def failures(job_dirs):
     return {key: (n, len(pages[key]), len(both[key])) for key, n in captures.items()}
 
 
-def table(batches):
-    """`batches` is {name: [job folders]}."""
+def table(batches, mixed_dirs=()):
+    """`batches` is {name: batch home}."""
     rows = ['| batch | fault | captures | pages | pages with both passes failed | reader | worker |', '|---|---|---|---|---|---|---|']
-    for name, job_dirs in batches.items():
-        for (fault, reader, release), counted in sorted(failures(job_dirs).items()):
+    for name, home in batches.items():
+        pages = listed_pages(home) if mixed_dirs else frozenset()
+        for (fault, reader, release), counted in sorted(failures(jobs_of(home), mixed_dirs, pages).items()):
             rows.append(f"| {name} | `{fault}` | {' | '.join(map(str, counted))} | {reader} | {release} |")
     return '\n'.join(rows)
+
+
+def jobs_of(home):
+    return sorted(glob.glob(os.path.join(home, 'jobs', '*')))
 
 
 def main(argv):
     if not argv or not all('=' in a for a in argv):
         print(__doc__, file=sys.stderr)
         return 2
-    batches = {name: sorted(glob.glob(os.path.join(home, 'jobs', '*'))) for name, home in (a.split('=', 1) for a in argv)}
-    empty = [name for name, job_dirs in batches.items() if not job_dirs]
+    named = [a.split('=', 1) for a in argv]
+    batches = {name: home for name, home in named if name != 'mixed'}
+    empty = [name for name, home in batches.items() if not jobs_of(home)]
     if empty:
         print(f"wide_failures.py: no fetched job for batch {', '.join(empty)}", file=sys.stderr)
         return 1
-    print(table(batches))
+    print(table(batches, [folder for name, folder in named if name == 'mixed']))
     return 0
 
 
