@@ -61,6 +61,12 @@ class WordsNoEventTellsOf(unittest.TestCase):
     def test_another_element_in_its_place_has_its_own_words(self):
         self.assertEqual(said(keep(field(description='d', backendId=7), field(description='D', backendId=8)), 'description'), ('D', 'D'))
 
+    def test_one_the_page_stops_hiding_with_aria_hidden_is_new_to_the_buffer(self):
+        self.assertEqual(said(keep(field(description='d', ariaHidden=True), field(description='D')), 'description'), ('D', 'D'))
+
+    def test_one_that_stays_aria_hidden_is_not_rendered(self):
+        self.assertEqual(said(keep(field(description='d', ariaHidden=True), field(description='D', ariaHidden=True)), 'description'), ('d', 'D'))
+
     def test_a_second_change_does_not_move_what_the_buffer_read(self):
         self.assertEqual(said(keep(field(description='a'), field(description='b'), field(description='c')), 'description'), ('a', 'c'))
 

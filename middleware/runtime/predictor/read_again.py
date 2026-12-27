@@ -152,7 +152,7 @@ def by_identity(snap): return {identity(node): node for node in snap['nodes']}
 def rendered_again(before, snap):
     """The nodes of `snap`, by `identity`, that NVDA's buffer of `before` renders again, or for the first time: those an event names, those new to it, and those it does not reuse when it renders their parent."""
     old, now, was_in, is_in = by_identity(before), by_identity(snap), platform_places(before), platform_places(snap)
-    new = now.keys() - old.keys()
+    new = now.keys() - old.keys() | {which for which, node in now.items() if which in old and old[which].get('ariaHidden') and not node.get('ariaHidden')}      # what `aria-hidden` kept out of the buffer is new to it (`without_aria_hidden`)
     moved = {which for which, (parent, _) in is_in.items() if which not in new and was_in.get(which, (None,))[0] != parent}      # hidden and shown again elsewhere, with all it holds (1474-1483)
     invalid = with_invalid_parents(new | moved | changed_nodes(before, snap), old, now, is_in)
     fresh, whole = set(), set()      # `whole`: those of which everything below is rendered again too
