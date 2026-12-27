@@ -138,7 +138,6 @@ def said(needs): return ', or '.join(' and '.join(HOLDS[thing] for thing in alte
 
 ROW = re.compile(rb'\{"k": ?"(snap|page|ready)"')
 PAGE = re.compile(rb'"page": ?(\d+)')
-DRAINED = b'{"k":"drained"'      # replay.py's own
 URL = re.compile(rb'"url": ?"((?:[^"\\]|\\.)*)"')
 SCROLL_DEPTH = re.compile(rb'"pageY": ?([0-9.]+)')
 IN_A_TREE = {'alert-node': re.compile(rb'"role": ?"alert"'), 'dialog-node': re.compile(rb'"role": ?"(?:dialog|alertDialog)"'), 'banner': re.compile(rb'"role": ?"banner"'),
@@ -173,22 +172,28 @@ def read_row(kind, line):
     return body.get('page'), body.get('url'), held_by_an_event(body), body
 
 
+def runtime_replay():
+    """The runtime's `replay.py`, imported where it is used: it sets up the runtime's own imports, which only a scan's process wants."""
+    sys.path.append(os.path.join(HERE, '..', 'runtime'))
+    import replay
+    return replay
+
+
 def replayed_ports(rows, drained):
     """The ports a replay of a recording reaches: None for all, else those of `replay.py`'s cut, for one with no drain (A11-970)."""
     if drained: return None
-    sys.path.append(os.path.join(HERE, '..', 'runtime'))
-    from replay import whole_pages      # imported here: it sets up the runtime's own imports, which only a scan's process wants
-    found = whole_pages(rows)
+    found = runtime_replay().whole_pages(rows)
     return None if found is None else set(found[1]['ports'])
 
 
 def held_in(lines):
     """{port: what its page holds} of the rows of a recording. A page's port is that of the first address with its number, and a browser reached again (`ready`) numbers its pages from the start (replay.py `whole_pages`)."""
     ports, holds, reached, rows, drained = {}, collections.defaultdict(set), 0, [], False
+    drain = runtime_replay().DRAINED
     for line in lines:
         row = ROW.match(line)
         if row is None:
-            drained = drained or line.startswith(DRAINED)
+            drained = drained or line.startswith(drain)
             continue
         if row.group(1) == b'ready':
             reached += 1

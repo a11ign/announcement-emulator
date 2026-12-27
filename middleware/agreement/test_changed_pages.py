@@ -155,6 +155,11 @@ class Picks(Host):
                 self.assertIn(f'{root}/added.py Facade.accName', self.refused())
                 self.change(f'{root}/added.py', None, None)
 
+    def test_a_function_of_a_stand_in_that_is_renamed_counts_under_both_names(self):
+        self.change('emu/objlayer.py', source('Facade.accName'), source('Facade.accTitle'))
+        err = self.refused()
+        for name in ('accName', 'accTitle'): self.assertIn(f'emu/objlayer.py Facade.{name}', err)
+
     def test_a_change_that_no_page_holds_is_refused_though_another_has_its_pages(self):
         shutil.rmtree(os.path.join(self.pass_, BUILD))
         self.pages({19008: PAGES[19008]})
@@ -282,7 +287,7 @@ class Picks(Host):
         self.assertEqual(self.taken(self.assertEnds(0, self.changed())), [19010])
 
     def test_a_page_keeps_the_port_of_its_first_address(self):
-        rows = [b'{"k":"page","body":{"e":"live","url":"http://h:1/","page":0}}', b'{"k":"page","body":{"e":"alert","url":"http://h:2/","page":0}}']
+        rows = [b'{"k":"page","body":{"e":"live","url":"http://h:1/","page":0}}', b'{"k":"page","body":{"e":"alert","url":"http://h:2/","page":0}}', b'{"k":"page","body":{"e":"live","url":"http://h:3/"}}']      # the last is of no page
         self.assertEqual(dict(cp.held_in(rows)), {1: {'live-event', 'alert-event'}})
 
     def test_a_browser_reached_again_numbers_its_pages_from_the_start(self):
