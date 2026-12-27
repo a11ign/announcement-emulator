@@ -35,6 +35,22 @@ Each copy runs in a systemd scope with `MemoryMax` = 2304 MB for each worker and
 
 `agreement/test_a11_1057_two_copies.py` reads a generated page that keeps allocating (it stops at 1.5 GB) beside a second copy, with real scopes and a real Chromium, under 800 MB. With the limit: the growing page is reported as not read, the page after it is read, the other copy finishes. With `MemoryMax` taken out: the growing page is read and passes, and the test fails (`('grows.html', 'passed') != ('grows.html', 'failed')`).
 
-## No page is lost
+## No page is lost to the limit
 
-PENDING
+The five pages with the largest tabs, read with `dev_loop.sh --only 18116,18634,18112,18519,18704` (6 guard pages beside them) in both builds, 2026-12-27 14:07Z to 14:23Z, 2 shards.
+
+**No process was killed and no page was over its limit** (`copies.log`: 0 kills in all 4 copies; `pass.json`).
+
+| | 160.0.8195.19 | 159.0.8154.6 |
+|---|---|---|
+| Largest whole copy, the probe's figure (RSS), MB | 1638 (18634) | 1602 (18634) |
+
+The four copies' groups held at most 1673, 1609, 1526 and 1419 MB (`memory.peak`), against a limit of 2304 MB. The largest group is 35 MB above the largest probe figure. Added to the 1652 MB of the full passes, that stays far under 2304 MB, so `COPY_MIB` is unchanged.
+
+Units read, before (pass owner-12, `ce16e1a4af`) and after:
+
+* 18116, 18519, 18634, 18704: the same number of units in both builds.
+* 18112: the same in 160 (346 of 347); 346 to 344 in 159, two form fields (one reading).
+* Guard page 18510: the same in 160; 130 to 105 in 159, 25 Tab stops out of order (one reading). Every other guard page was unchanged.
+
+The two differences are not the limit: nothing was killed. `main` took four prediction changes between the two readings (A11-1053 to A11-1056), and each side is one reading, so which of the two moved them was not determined.
