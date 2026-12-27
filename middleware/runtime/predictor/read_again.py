@@ -9,7 +9,7 @@ NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'lay
 SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
 RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'invalidState', 'hierarchicalLevel', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'roleDescription',
                    'placeholder', 'autoComplete', 'liveStatus', 'liveAtomic', 'liveRelevant', 'liveBusy')      # what a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422)
-BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought (`brought_by_the_scroll`)
+BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
 
@@ -36,21 +36,24 @@ def keep_read_actions(before, snap):
     nothing when a click listener is added to an element or taken from it (`browser_accessibility_manager_win.cc`, `DEFAULT_ACTION_VERB_CHANGED` is unused), so NVDA goes on saying `clickable`, or not, as it last read the node,
     until something else has it render the node again (`rendered_again`; A11-883). `before` holds what was kept the time before. The list of nodes of `snap` is left as it was, and another put in its place: it is the
     reader's too (page_reader.py `_tree_of`), whose next tree is the browser's.
-    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909). Not so of a node that holds most
-    of the page, which keeps what that tree said of it: a script framework's own listener on the box it draws the page in (`#app`, 18710), of which the fleet's NVDA says no `clickable`. And so does a node that was below
-    the window there and gains its listener once the page is scrolled down to it: the page adds it as the node comes into view (a carousel, 18663), and NVDA's buffer was built before any scroll (A11-998)."""
+    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909), on the box that holds most of
+    the page too (18710, 18141: captured again with the buffer rebuilt, A11-1027). Not so of a node that was below the window there and gains its listener once the page is scrolled down to it: the page adds it as the node
+    comes into view (a carousel, 18663), and NVDA's buffer was built before any scroll (A11-998). Unless a node below the scrolled window gains one too: no scroll had been there, so the load added them all, and NVDA hears
+    it (18538, A11-1027)."""
     loading = not before['nodes'][0].get('docLoaded', True)
     old = by_identity(before)
+    by_the_load = added_below_the_window(old, snap)
+    brought = lambda was: was.get(BROUGHT_BY_THE_SCROLL) or (not by_the_load and reached_by_the_scroll(before, was, snap))
     stale = [place for place, node in enumerate(snap['nodes'])
              if identity(node) in old and is_click(node) != is_click(old[identity(node)])
-             and (not loading or (is_click(node) and (holds_most_of_the_page(snap['nodes'], place) or brought_by_the_scroll(before, old[identity(node)], snap))))]
+             and (not loading or (is_click(node) and brought(old[identity(node)])))]
     if not stale: return
     fresh = rendered_again(before, snap)
     nodes = list(snap['nodes'])
     for place in stale:
         which = identity(nodes[place])
         if which in fresh: continue
-        mark = {BROUGHT_BY_THE_SCROLL: True} if brought_by_the_scroll(before, old[which], snap) else {}
+        mark = {BROUGHT_BY_THE_SCROLL: True} if brought(old[which]) else {}
         nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb'], **mark}
     snap['nodes'] = nodes
 
@@ -58,9 +61,25 @@ def keep_read_actions(before, snap):
 def window_bottom(snap): return scrolled_to(snap) + (snap.get('viewport') or {}).get('clientHeight', 0)
 
 
-def brought_by_the_scroll(before, was, snap):
-    """Whether the node that `was` in `before` was below the window there and `snap` is of the page scrolled down to it, or it was found so before (a later tree of a loading page would otherwise forget it)."""
-    if was.get(BROUGHT_BY_THE_SCROLL): return True
+def added_below_the_window(old, snap):
+    """Whether a node of the page's own document that is below its window says `click` and did not in `old`, the tree before by `identity`: a listener that no scroll of the page brought. Not one found before to be the
+    scroll's, which says `click` anew at each read."""
+    bottom = window_bottom(snap)
+    was_without = lambda node: identity(node) in old and not is_click(old[identity(node)]) and not old[identity(node)].get(BROUGHT_BY_THE_SCROLL)
+    return any(is_click(node) and node.get('location', {}).get('top', 0) >= bottom and was_without(node) for node in of_the_page(snap['nodes']))
+
+
+def of_the_page(nodes):
+    """Those of the tree's nodes, listed depth first, that no frame holds: a frame's are placed in its own document's coordinates, which the page's window says nothing of."""
+    frame_depth = None
+    for node in nodes:
+        if frame_depth is not None and node['depth'] > frame_depth: continue
+        frame_depth = node['depth'] if node['role'] == 'iframe' else None
+        yield node
+
+
+def reached_by_the_scroll(before, was, snap):
+    """Whether the node that `was` in `before` was below the window there and `snap` is of the page scrolled down to it."""
     top = was.get('location', {}).get('top')
     return top is not None and window_bottom(before) <= top < window_bottom(snap)
 
@@ -88,13 +107,6 @@ def no_key_read_yet(state):
     """Whether no tree of the state was read for a key, so that the next such read is the test's first: a quick test's first Tab can be merged into the read of the load, and a `late` state may be opened after it. From
     either, a state that a later key set is the page's to say (A11-954)."""
     return 'late' not in state and not state.get('key_read')
-
-
-def holds_most_of_the_page(nodes, place):
-    """Whether more than half of the tree's nodes, listed depth first, are under the one at `place`."""
-    end = place + 1
-    while end < len(nodes) and nodes[end]['depth'] > nodes[place]['depth']: end += 1
-    return 2 * (end - place - 1) > len(nodes)
 
 
 def is_click(node): return node.get('defaultActionVerb') == 'click'      # the one action NVDA speaks of (`virtualBuffers/gecko_ia2.py:148-149`)
