@@ -4,7 +4,7 @@
  * runs (A11-1053). It changes nothing the page sees, an older browser does not know the name and ignores it, and Chromium adds a second `--disable-blink-features` of the team's own to this one.
  * When the measured Edge is 160 or later, check what NVDA says there and remove this (runtime/test_a11_1053_whitespace_alt.py fails then, to say so).
  */
-const KEEPS_WHITESPACE_ALT_IMAGES = "--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty";
+export const KEEPS_WHITESPACE_ALT_IMAGES = "--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty";
 
 /**
  * The flags the emulator's browser needs: `--force-renderer-accessibility`, and `--remote-debugging-port`, the second door to the browser that cdp.py reads the trees and the keys through (Playwright keeps its own, a pipe).

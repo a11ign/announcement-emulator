@@ -21,7 +21,9 @@ import { withAnnouncements } from "@a11ign/foresay";
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }, { sweeps: true }));
 ```
 
-`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, four launch arguments (`--force-renderer-accessibility`, `--remote-debugging-port=0`, `--foresay-browser=<a mark of the run's own>` and `--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty`, so that Chromium 160 and later keep an image whose `alt` is white space, as the measured Edge does) and, where it has none of its own, the window size (`viewport` below). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
+`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, four launch arguments (`--force-renderer-accessibility`, `--remote-debugging-port=0`, `--foresay-browser=<a mark of the run's own>` and `--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty`, see below) and, where it has none of its own, the window size (`viewport` below). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
+
+On Chromium 160 and later, Foresay answers for an image whose `alt` is white space only as Edge 156, the measured browser, does: it launches the browser with that rule of 160 switched off, so a person on 160 itself hears the newer rule. A browser Foresay did not start (`connect`, `connectOverCDP`) does not get the switch, and Foresay does not read it.
 
 | option | default | |
 |---|---|---|
