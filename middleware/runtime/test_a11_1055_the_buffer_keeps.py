@@ -38,6 +38,11 @@ class WordsNoEventTellsOf(unittest.TestCase):
             self.assertEqual(said(keep(field(), field(**{key: value})), key), (None, value), key)
             self.assertEqual(said(keep(field(**{key: value}), field()), key), (value, None), key)
 
+    def test_what_the_buffer_lacks_is_no_field_of_its_node_and_the_mark_is_not_one_either(self):
+        held = read_again.as_buffered(keep(field(), field(description='D'))['nodes'][1])
+        self.assertNotIn('description', held)
+        self.assertNotIn(read_again.BUFFERED, held)
+
     def test_the_source_of_a_description_is_kept_with_it(self):
         snap = keep(field(description='d', descriptionFrom='title'), field(description='D', descriptionFrom='ariaDescription'))
         self.assertEqual(said(snap, 'descriptionFrom'), ('title', 'ariaDescription'))
