@@ -1,7 +1,7 @@
 """Stage 2 stand-in for NVDAHelper.localLib (the 13 VBuf_* calls) for the announcement-emulator spike (#5661).
 
 Layer 2 (Windows mapping): chrome.automation node -> what Chromium's AXPlatformNodeWin hands NVDA over IAccessible/IAccessible2.
-    Role / state tables are GENERATED from Chromium 155.0.8059.84 ax_platform_node_win.cc (gen_tables.py); the rules for
+    Role / state tables are GENERATED from Chromium's ax_platform_node_win.cc (gen_tables.py, which records in tables.json the builds they are proven for); the rules for
     leaf, hypertext, value and state are ported from the same file / ax_node.cc / ax_platform_node_base.cc, with the C++ line
     each came from in the comment.
 Layer 3 (buffer builder): a port of NVDA's nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp fillVBuf and

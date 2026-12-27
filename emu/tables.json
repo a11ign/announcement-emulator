@@ -1,6 +1,7 @@
 {
  "builds": {
   "153.0.8010.12": {
+   "nvda": "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42",
    "ported": {
     "ComputeIA2Role": "f9a1dc7bf0cf9740d655d0e4ce8d8626d95b1cd40d870b0d50e002bcd5d563f9",
     "ComputeIA2State": "88272b2baa65abd484b418d9c7c7b8ae77bf2f3eeeb1535cfad2e0b19118ff27",
@@ -10,6 +11,7 @@
    "tables": "f18dd1ca20f630d7a91e80a7b5f5af8f626b6293e5dafd5ca8ec45be153bf61d"
   },
   "155.0.8059.84": {
+   "nvda": "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42",
    "ported": {
     "ComputeIA2Role": "f9a1dc7bf0cf9740d655d0e4ce8d8626d95b1cd40d870b0d50e002bcd5d563f9",
     "ComputeIA2State": "88272b2baa65abd484b418d9c7c7b8ae77bf2f3eeeb1535cfad2e0b19118ff27",
@@ -19,6 +21,7 @@
    "tables": "f18dd1ca20f630d7a91e80a7b5f5af8f626b6293e5dafd5ca8ec45be153bf61d"
   },
   "156.0.8078.4": {
+   "nvda": "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42",
    "ported": {
     "ComputeIA2Role": "f9a1dc7bf0cf9740d655d0e4ce8d8626d95b1cd40d870b0d50e002bcd5d563f9",
     "ComputeIA2State": "88272b2baa65abd484b418d9c7c7b8ae77bf2f3eeeb1535cfad2e0b19118ff27",
@@ -28,6 +31,7 @@
    "tables": "f18dd1ca20f630d7a91e80a7b5f5af8f626b6293e5dafd5ca8ec45be153bf61d"
   },
   "159.0.8154.6": {
+   "nvda": "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42",
    "ported": {
     "ComputeIA2Role": "f9a1dc7bf0cf9740d655d0e4ce8d8626d95b1cd40d870b0d50e002bcd5d563f9",
     "ComputeIA2State": "88272b2baa65abd484b418d9c7c7b8ae77bf2f3eeeb1535cfad2e0b19118ff27",
@@ -37,6 +41,7 @@
    "tables": "f18dd1ca20f630d7a91e80a7b5f5af8f626b6293e5dafd5ca8ec45be153bf61d"
   },
   "160.0.8195.19": {
+   "nvda": "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42",
    "ported": {
     "ComputeIA2Role": "f9a1dc7bf0cf9740d655d0e4ce8d8626d95b1cd40d870b0d50e002bcd5d563f9",
     "ComputeIA2State": "88272b2baa65abd484b418d9c7c7b8ae77bf2f3eeeb1535cfad2e0b19118ff27",

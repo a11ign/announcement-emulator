@@ -20,12 +20,13 @@ def default_builds(script):
 
 def needed_builds():
     listed = [b['chromium'] for b in json.loads(LISTED.read_text())['builds']]
-    return listed + [b for name in READERS for b in default_builds((REPO / 'middleware/agreement' / name).read_text())]
+    pinned = re.search(r'^CHROME=([\d.]+)', (REPO / 'pins.env').read_text(), re.M).group(1)      # build.sh's full layout holds its sources
+    return listed + [pinned] + [b for name in READERS for b in default_builds((REPO / 'middleware/agreement' / name).read_text())]
 
 
 class TheRecord(unittest.TestCase):
     def test_every_listed_and_read_build_has_its_tables_proven(self):
-        self.assertEqual(gt.problems(json.loads(gt.TABLES.read_text()), needed_builds()), [])
+        self.assertEqual(gt.problems(json.loads(gt.TABLES.read_text()), needed_builds(), gt.nvda_rev()), [])
 
     def test_the_file_is_as_the_command_writes_it(self):
         self.assertEqual(gt.TABLES.read_text(), gt.serialized(json.loads(gt.TABLES.read_text())))
@@ -64,6 +65,7 @@ const long IA2_STATE_EDITABLE = 0x8;
 """
 OLEACC = 'ROLE_SYSTEM_PUSHBUTTON = 43\nSTATE_SYSTEM_CHECKED = 0x10\nOTHER = 1\n'
 OLD, NEW = '1.0.0.1', '2.0.0.1'
+REV = 'abc'
 
 
 class Add(unittest.TestCase):
@@ -71,13 +73,13 @@ class Add(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         self.path = pathlib.Path(folder.name) / 'tables.json'
         self.path.write_text(gt.serialized(gt.generate(CC, IDL, OLEACC)))
-        self.assertEqual(gt.add(OLD, CC, IDL, OLEACC, self.path), [])
+        self.assertEqual(gt.add(OLD, CC, IDL, OLEACC, REV, self.path), [])
 
     def doc(self): return json.loads(self.path.read_text())
 
     def refused(self, cc, idl=IDL, oleacc=OLEACC):
         before = self.path.read_text()
-        differences = gt.add(NEW, cc, idl, oleacc, self.path)
+        differences = gt.add(NEW, cc, idl, oleacc, REV, self.path)
         self.assertEqual(self.path.read_text(), before)
         return differences
 
@@ -89,14 +91,14 @@ class Add(unittest.TestCase):
         self.assertEqual((t['ia2_state'], t['ole']), ({'IA2_STATE_EDITABLE': 8}, {'ROLE_SYSTEM_PUSHBUTTON': 43, 'STATE_SYSTEM_CHECKED': 16}))
 
     def test_a_build_with_equal_sources_is_recorded_beside_the_tables(self):
-        self.assertEqual(gt.add(NEW, CC, IDL, OLEACC, self.path), [])
+        self.assertEqual(gt.add(NEW, CC, IDL, OLEACC, REV, self.path), [])
         self.assertEqual(sorted(self.doc()['builds']), [OLD, NEW])
         self.assertEqual(gt.tables_of(self.doc()), gt.generate(CC, IDL, OLEACC))
         self.assertEqual(sorted(self.doc()['builds'][NEW]['ported']), sorted(gt.PORTED))
-        self.assertEqual(gt.problems(self.doc(), [OLD, NEW]), [])
+        self.assertEqual(gt.problems(self.doc(), [OLD, NEW], REV), [])
 
     def test_comments_and_spacing_are_not_differences(self):
-        self.assertEqual(gt.add(NEW, CC.replace('  return IA2_STATE_EDITABLE;  // why', '  /* another\n     reason */\n  return\n      IA2_STATE_EDITABLE ;'), IDL, OLEACC, self.path), [])
+        self.assertEqual(gt.add(NEW, CC.replace('  return IA2_STATE_EDITABLE;  // why', '  /* another\n     reason */\n  return\n      IA2_STATE_EDITABLE ;'), IDL, OLEACC, REV, self.path), [])
 
     def test_a_changed_role_writes_nothing_and_is_named(self):
         differences = self.refused(CC.replace('return ROLE_SYSTEM_PUSHBUTTON;', 'return ROLE_SYSTEM_LINK;'))
@@ -110,36 +112,46 @@ class Add(unittest.TestCase):
         self.assertEqual(self.refused(CC, IDL.replace('0x40', '0x41')), ['table ia2_role: IA2_ROLE_HEADING: 64 in tables.json, 65 in this build'])
 
     def test_a_build_recorded_again_is_not_compared_with_itself(self):
-        self.assertEqual(gt.add(OLD, CC.replace('return 0;', 'return 1;'), IDL, OLEACC, self.path), [])
+        self.assertEqual(gt.add(OLD, CC.replace('return 0;', 'return 1;'), IDL, OLEACC, REV, self.path), [])
+
+    def test_remake_writes_the_new_tables_and_leaves_every_other_build_to_be_added_again(self):
+        self.assertEqual(gt.add(NEW, CC, IDL, OLEACC, REV, self.path), [])
+        gt.remake(NEW, CC, IDL, OLEACC.replace('43', '44'), 'def', self.path)
+        self.assertEqual(self.doc()['ole']['ROLE_SYSTEM_PUSHBUTTON'], 44)
+        self.assertEqual(list(self.doc()['builds']), [NEW])
+        self.assertEqual(gt.problems(self.doc(), [NEW], 'def'), [])
 
     def test_a_source_without_a_ported_function_is_an_error(self):
-        with self.assertRaisesRegex(ValueError, 'MSAAState'): gt.add(NEW, CC.replace('MSAAState', 'Renamed'), IDL, OLEACC, self.path)
+        with self.assertRaisesRegex(ValueError, 'MSAAState'): gt.add(NEW, CC.replace('MSAAState', 'Renamed'), IDL, OLEACC, REV, self.path)
 
 
 class Problems(unittest.TestCase):
     def record(self):
         doc = {'msaa': {'button': 'x'}}
-        entry = {'tables': gt.sha(gt.serialized(doc)), 'ported': {name: 'a' for name in gt.PORTED}}
+        entry = {'tables': gt.sha(gt.serialized(doc)), 'ported': {name: 'a' for name in gt.PORTED}, 'nvda': REV}
         return {**doc, 'builds': {OLD: entry, NEW: json.loads(json.dumps(entry))}}
 
     def test_a_whole_record_has_none(self):
-        self.assertEqual(gt.problems(self.record(), [OLD, NEW]), [])
+        self.assertEqual(gt.problems(self.record(), [OLD, NEW], REV), [])
 
     def test_a_build_without_an_entry_is_named_with_the_command(self):
-        self.assertEqual(gt.problems(self.record(), [OLD, '3.0.0.1']), ['Chromium 3.0.0.1 has no tables proven for it: run `python3 emu/gen_tables.py add 3.0.0.1`'])
+        self.assertEqual(gt.problems(self.record(), [OLD, '3.0.0.1'], REV), ['Chromium 3.0.0.1 has no tables proven for it: run `python3 emu/gen_tables.py add 3.0.0.1`'])
 
     def test_tables_edited_by_hand_are_no_longer_proven(self):
-        found = gt.problems({**self.record(), 'msaa': {'button': 'y'}}, [OLD])
+        found = gt.problems({**self.record(), 'msaa': {'button': 'y'}}, [OLD], REV)
         self.assertEqual([p.split(' was proven')[0] for p in found], [f'Chromium {OLD}', f'Chromium {NEW}'])
+
+    def test_a_build_proven_with_another_nvda_is_named(self):
+        self.assertEqual([p.split(':')[0] for p in gt.problems(self.record(), [], 'def')], [f'Chromium {b} was proven with another NVDA than pins.env NVDA_REV' for b in (OLD, NEW)])
 
     def test_two_builds_with_different_functions_are_named(self):
         doc = self.record(); doc['builds'][NEW]['ported']['MSAAState'] = 'b'
-        self.assertEqual(gt.problems(doc, []), [f'the builds do not have one AXPlatformNodeWin::MSAAState(): {OLD} a, {NEW} b'])
+        self.assertEqual(gt.problems(doc, [], REV), [f'the builds do not have one AXPlatformNodeWin::MSAAState(): {OLD} a, {NEW} b'])
 
     def test_an_entry_that_lacks_a_function_is_named(self):
         doc = self.record()
         for entry in doc['builds'].values(): del entry['ported']['MSAARole']
-        self.assertEqual(len(gt.problems(doc, [])), 1)
+        self.assertEqual(len(gt.problems(doc, [], REV)), 1)
 
 
 if __name__ == '__main__': unittest.main()

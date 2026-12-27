@@ -1,4 +1,4 @@
-# The role and state tables are proven for each Chromium that Foresay runs (A11-1056, step 1 of 2)
+# The role and state tables are proven for each listed Chromium build and each the reading scripts run (A11-1056, step 1 of 2)
 
 `python3 emu/gen_tables.py add <build>` reads that build's Chromium source and records the build in `emu/tables.json` only when its tables and the four ported functions are those already there. A test fails on a listed or read build with no record, `compare_builds.py --list` refuses one, and the bundle's `bundle.json` lists the builds. No speech changes: the five builds' tables are the committed ones.
 

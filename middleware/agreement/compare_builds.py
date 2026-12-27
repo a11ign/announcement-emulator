@@ -164,7 +164,7 @@ def update_list(path, figures, dates, playwright):
     dates = dict(x.split('=', 1) for x in dates); playwright = {k: v.split(',') for k, v in (x.split('=', 1) for x in playwright)}
     missing = [b for b in figures if b not in dates or b not in playwright]
     if missing: sys.exit(f'compare_builds.py: --list needs --dates and --playwright for {missing}')
-    unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures)
+    unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures, gen_tables.nvda_rev())
     if unproven: sys.exit('\n'.join(['compare_builds.py: --list adds no build without its tables:', *unproven]))
     with open(path) as f: listing = json.load(f)
     with open(path, 'w') as f: json.dump(fill_list(listing, figures, dates, playwright), f, indent=2); f.write('\n')

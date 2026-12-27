@@ -1,12 +1,15 @@
 """Role/state tables for the stand-in, generated from the real sources (not from memory), and the proof that they are each Chromium build's (A11-1056):
 
     python3 emu/gen_tables.py add <chromium build>
+    python3 emu/gen_tables.py remake <chromium build>
 
 It downloads, from that build's tag, Chromium's ui/accessibility/platform/ax_platform_node_win.cc (MSAARole, ComputeIA2Role) and third_party/iaccessible2/ia2_api_all.idl (IA2_ROLE_*, IA2_STATE_* values), and
 from NVDA's pinned commit (pins.env NVDA_REV) source/oleacc.py (ROLE_SYSTEM_*, STATE_SYSTEM_* values). When the tables it generates are the ones in emu/tables.json, and the Chromium functions the stand-in
 follows (PORTED) are those of the builds recorded there, it records the build under `builds`. Otherwise it writes nothing, prints what differs and exits 1.
 
-middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded."""
+`remake` is for a change of this generator or of NVDA_REV: it writes that build's tables over the file's and records that build alone, so every other one has to be added again.
+
+middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded, or was recorded with another NVDA_REV."""
 import ast, base64, hashlib, json, pathlib, re, sys, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -106,7 +109,21 @@ def table_differences(committed, generated):
     return out
 
 
-def add(build, cc, idl, oleacc, path=TABLES):
+def nvda_rev():
+    return re.search(r'^NVDA_REV=(\w+)', (REPO / 'pins.env').read_text(), re.M).group(1)
+
+
+def record(generated, ported, rev):
+    return {'tables': sha(serialized(generated)), 'ported': ported, 'nvda': rev}
+
+
+def remake(build, cc, idl, oleacc, rev, path=TABLES):
+    """Writes `build`'s tables to `path`, with that build as the only one recorded."""
+    generated = generate(cc, idl, oleacc)
+    pathlib.Path(path).write_text(serialized({**generated, 'builds': {build: record(generated, ported_hashes(cc), rev)}}))
+
+
+def add(build, cc, idl, oleacc, rev, path=TABLES):
     """Records `build` in `path` and returns []; or, where its tables or a ported function differ, writes nothing and returns each difference."""
     doc = json.loads(pathlib.Path(path).read_text())
     builds, generated, ported = doc.get('builds', {}), generate(cc, idl, oleacc), ported_hashes(cc)
@@ -115,17 +132,18 @@ def add(build, cc, idl, oleacc, path=TABLES):
         others = sorted(other for other, entry in builds.items() if other != build and entry['ported'].get(name) != ported[name])
         if others: differences.append(f'function AXPlatformNodeWin::{name}() differs from that of {", ".join(others)}')
     if differences: return differences
-    builds[build] = {'tables': sha(serialized(generated)), 'ported': ported}
+    builds[build] = record(generated, ported, rev)
     pathlib.Path(path).write_text(serialized({**generated, 'builds': builds}))
     return []
 
 
-def problems(doc, needed):
-    """What is wrong with the record of builds in `doc` (the content of tables.json), given the builds `needed`: [] when every one has its proof."""
+def problems(doc, needed, rev):
+    """What is wrong with the record of builds in `doc` (the content of tables.json), given the builds `needed` and the pinned NVDA commit `rev`: [] when every one has its proof."""
     builds = doc.get('builds', {})
     out = [f'Chromium {b} has no tables proven for it: run `python3 emu/gen_tables.py add {b}`' for b in sorted(set(needed) - set(builds))]
     current = sha(serialized(tables_of(doc)))
     out += [f'Chromium {b} was proven for other tables than tables.json holds (was it edited by hand?)' for b, e in sorted(builds.items()) if e['tables'] != current]
+    out += [f'Chromium {b} was proven with another NVDA than pins.env NVDA_REV: run `python3 emu/gen_tables.py remake {b}`, then add the others' for b, e in sorted(builds.items()) if e.get('nvda') != rev]
     for name in PORTED:
         hashes = {b: e['ported'].get(name, 'none') for b, e in sorted(builds.items())}
         if len(set(hashes.values())) > 1 or 'none' in hashes.values():
@@ -137,19 +155,23 @@ def download(url):
     with urllib.request.urlopen(url, timeout=60) as response: return response.read()
 
 
-def sources(build):
+def sources(build, rev):
     """The text of the three sources of `build`: (ax_platform_node_win.cc, ia2_api_all.idl, oleacc.py)."""
     chromium = [base64.b64decode(download(f'https://chromium.googlesource.com/chromium/src/+/refs/tags/{build}/{p}?format=TEXT')).decode() for p in CHROMIUM_SOURCES]
-    rev = re.search(r'^NVDA_REV=(\w+)', (REPO / 'pins.env').read_text(), re.M).group(1)
     return (*chromium, download(f'https://raw.githubusercontent.com/nvaccess/nvda/{rev}/source/oleacc.py').decode('utf-8-sig'))
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] != 'add' or not re.fullmatch(r'\d+\.\d+\.\d+\.\d+', argv[1]):
-        print('usage: python3 emu/gen_tables.py add <chromium build, such as 160.0.8195.19>', file=sys.stderr)
+    if len(argv) != 2 or argv[0] not in ('add', 'remake') or not re.fullmatch(r'\d+\.\d+\.\d+\.\d+', argv[1]):
+        print('usage: python3 emu/gen_tables.py add|remake <chromium build, such as 160.0.8195.19>', file=sys.stderr)
         return 2
-    build = argv[1]
-    differences = add(build, *sources(build))
+    command, build = argv
+    rev = nvda_rev()
+    if command == 'remake':
+        remake(build, *sources(build, rev), rev)
+        print(f'{TABLES.relative_to(REPO)} is made again from Chromium {build}, the only build it records: add the others')
+        return 0
+    differences = add(build, *sources(build, rev), rev)
     if differences:
         print(f'Chromium {build} is NOT added, and nothing was written:', *differences, sep='\n  ')
         return 1
