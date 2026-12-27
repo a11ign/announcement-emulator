@@ -206,6 +206,12 @@ class ReadAgain(Reading):
         self.assertEqual((self.latest('foresay_pages_total', result='read', chromium=CHROMIUM), self.latest('foresay_pages_total', result='failed', chromium=CHROMIUM)), (1, 1))
         self.assertEqual(self.messages(), [f'memory-limit chromium={CHROMIUM} pass=owner-13', f'page-failed page=18515 chromium={CHROMIUM} pass=owner-13'])
 
+    def test_a_page_of_a_dropped_run_that_is_read_after_the_drop_is_not_counted(self):
+        self.started(); self.copy(); self.done(kept=False, killed=True)
+        sender = self.sender(); sender.round()
+        self.page(at=7.0); sender.round()
+        self.assertEqual(self.latest('foresay_pages_total', result='read', chromium=CHROMIUM), 0)
+
     def test_a_pass_that_dies_before_its_run_is_settled_still_sends_its_pages(self):
         self.started(); self.copy(); self.page()
         sender = self.sender(); sender.round()
