@@ -8,4 +8,7 @@ Acceptance:
 ```bash
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_wide_set.py'
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam*.py'
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_frozen_join.py'
 ```
+
+The last command holds the page checks' pool, resume and lone second read (the ticket's decision of 2026-12-27). Its browser case is skipped where no project with `@playwright/test` is on the machine.
