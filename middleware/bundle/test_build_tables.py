@@ -1,7 +1,8 @@
 """python3 -m unittest discover -s middleware/bundle -t middleware/bundle   (from the repository root)
 
 Every Chromium build that is listed or read has its tables proven (A11-1056): emu/tables.json records it (`python3 emu/gen_tables.py add <build>`). No network: `add` is run on small made-up sources."""
-import json, pathlib, re, sys, tempfile, unittest
+import contextlib, io, json, pathlib, re, sys, tempfile, unittest
+from unittest import mock
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.append(str(REPO / 'emu'))
@@ -35,10 +36,16 @@ class TheRecord(unittest.TestCase):
         self.assertEqual(default_builds('x\nBUILDS="${DEV_LOOP_BUILDS:-1.0.0.1=1.2 2.0.0.1=1.3}"\n'), ['1.0.0.1', '2.0.0.1'])
         with self.assertRaises(ValueError): default_builds('BUILDS="1.0.0.1=1.2"\n')
         self.assertLessEqual({b['chromium'] for b in json.loads(LISTED.read_text())['builds']}, set(needed_builds()))
+        self.assertIn(re.search(r'^CHROME=(\S+)', (REPO / 'pins.env').read_text(), re.M).group(1), needed_builds())
 
 
-CC = """int AXPlatformNodeWin::MSAARole() {
+CC = """void AXPlatformNodeWin::Caller() {
+  Use(AXPlatformNodeWin::MSAARole());
+}
+int AXPlatformNodeWin::MSAARole() {
   switch (GetRole()) {
+    case ax::mojom::Role::kNone:
+      break;
     case ax::mojom::Role::kButton:
       return ROLE_SYSTEM_PUSHBUTTON;
     case ax::mojom::Role::kCheckBox:
@@ -123,6 +130,32 @@ class Add(unittest.TestCase):
 
     def test_a_source_without_a_ported_function_is_an_error(self):
         with self.assertRaisesRegex(ValueError, 'MSAAState'): gt.add(NEW, CC.replace('MSAAState', 'Renamed'), IDL, OLEACC, REV, self.path)
+
+
+class CommandLine(unittest.TestCase):
+    """`main`, with the download and the two writers stood in for."""
+    def run_main(self, *argv, differences=()):
+        with mock.patch.object(gt, 'sources', return_value=('cc', 'idl', 'ole')), mock.patch.object(gt, 'add', return_value=list(differences)) as add, mock.patch.object(gt, 'remake') as remake:
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said): code = gt.main(list(argv))
+        return code, said.getvalue(), add.call_args, remake.call_args
+
+    def test_add_exits_0_and_1_with_each_difference(self):
+        code, _, add, remake = self.run_main('add', NEW)
+        self.assertEqual((code, add.args[:4], remake), (0, (NEW, 'cc', 'idl', 'ole'), None))
+        code, said, _, _ = self.run_main('add', NEW, differences=['table msaa: x', 'function y'])
+        self.assertEqual(code, 1)
+        self.assertIn('nothing was written:\n  table msaa: x\n  function y', said)
+
+    def test_remake_writes_and_does_not_add(self):
+        code, _, add, remake = self.run_main('remake', NEW)
+        self.assertEqual((code, add, remake.args[:4]), (0, None, (NEW, 'cc', 'idl', 'ole')))
+
+    def test_another_command_or_a_tag_that_is_no_build_is_usage(self):
+        for argv in (['make', NEW], ['add', 'main'], ['add'], []):
+            code, said, add, remake = self.run_main(*argv)
+            self.assertEqual((code, add, remake), (2, None, None), argv)
+            self.assertIn('usage', said)
 
 
 class Problems(unittest.TestCase):

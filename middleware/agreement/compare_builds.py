@@ -12,8 +12,6 @@ import argparse, collections, json, os, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import compare_sources as cs        # noqa: E402
-sys.path.append(os.path.join(HERE, '..', '..', 'emu'))      # appended: a name there must not shadow one here
-import gen_tables                   # noqa: E402
 
 # a reading's name in the work directory, and the key it has in the list and in the figure directory
 FIGURE_KEY = {'ext-linux': 'extension-linux', 'devtools-linux': 'devtools-linux', 'devtools-macos': 'devtools-macos', 'devtools-ubuntu-ci': 'devtools-ubuntu-ci'}
@@ -164,6 +162,9 @@ def update_list(path, figures, dates, playwright):
     dates = dict(x.split('=', 1) for x in dates); playwright = {k: v.split(',') for k, v in (x.split('=', 1) for x in playwright)}
     missing = [b for b in figures if b not in dates or b not in playwright]
     if missing: sys.exit(f'compare_builds.py: --list needs --dates and --playwright for {missing}')
+    # imported here: round.py imports this module, and the frozen-pages server runs from a checkout that need not hold emu/
+    sys.path.append(os.path.join(HERE, '..', '..', 'emu'))      # appended: a name there must not shadow one here
+    import gen_tables
     unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures, gen_tables.nvda_rev())
     if unproven: sys.exit('\n'.join(['compare_builds.py: --list adds no build without its tables:', *unproven]))
     with open(path) as f: listing = json.load(f)
