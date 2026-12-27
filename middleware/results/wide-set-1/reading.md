@@ -12,3 +12,5 @@ EXAM=wide-set-1 FROZEN_HOME=$H DEV_LOOP_BUILDS=160.0.8195.19=1.66.0 sh agreement
 ```
 
 **`$H/frozen-pages.json` holds the learning pages only, and nothing writes it yet.** `frozen-gate.json` names its pages by `capture-host`, as the records do, but it still lists the sealed pages. Keep the entries of its `sample` whose `live` is a `live` of `frozen-pages-real.json`, which `wide_set.py split` cut to the learning pages. It stays on the host: it lists learning pages by port.
+
+**Every stage that opens a browser** (A11-1052's Decisions, 2026-12-27) runs with `TMPDIR` set to a folder of its own under `/dev/shm` (`mktemp -d`), removed when the stage ends, so that the browser's throwaway profile is in memory. Recordings and results stay on the drive.
