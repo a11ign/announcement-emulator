@@ -17,7 +17,7 @@ const {chromium} = require('@playwright/test');
 const LISTENER = process.argv[1], CASE = process.argv[2];
 const BELOW = 'position:absolute;left:10px;top:3000px';
 const TWO = {inside: '', past_the_right: 'position:absolute;left:5000px;top:10px', fixed_below: 'position:fixed;left:10px;top:3000px', no_size: BELOW + ';width:0;height:0;overflow:hidden',
-  cut: 'display:block;margin-top:50px'};
+  cut: 'display:block;margin-top:50px', cut_in_a_shadow_tree: 'display:block;margin-top:50px'};
 const STYLE = {smooth: 'html{scroll-behavior:smooth}', glides: '@keyframes on{to{color:red}} #two{animation:on 60s}', cut: '#box{position:absolute;top:3000px;height:30px;width:200px;overflow:clip}'};
 const PAGE = `<body style="margin:0;height:6000px;width:6000px"><style>${STYLE[CASE] || ''}</style>
   <a href="#a" id="one">one</a><div id="box"><a href="#b" id="two" style="${CASE in TWO ? TWO[CASE] : BELOW}">two</a></div><a href="#c" id="three" style="position:absolute;left:10px;top:20px">three</a></body>`;
@@ -33,6 +33,9 @@ const PAGE = `<body style="margin:0;height:6000px;width:6000px"><style>${STYLE[C
   // the page's own handler scrolls a little as `#two` takes the focus, which leaves it where it was: in the window, or out of it
   if (CASE === 'nudged_inside') await page.evaluate(() => { const two = document.getElementById('two'); two.style.cssText = 'position:absolute;left:10px;top:500px'; two.addEventListener('focus', () => scrollBy(0, 10)); });
   if (CASE === 'left_outside') await page.evaluate(() => document.getElementById('two').addEventListener('focus', () => scrollTo(0, 10)));
+  // `#two` is slotted into a box of its host's shadow tree, which cuts it off
+  if (CASE === 'cut_in_a_shadow_tree') await page.evaluate(() => { const host = document.getElementById('box'); host.style.cssText = 'position:absolute;top:3000px';
+    host.attachShadow({mode: 'open'}).innerHTML = '<div style="display:flow-root;height:30px;width:200px;overflow:clip"><slot></slot></div>'; });
   await page.keyboard.press('Tab'); await page.waitForTimeout(100);
   if (CASE === 'clicked') { await page.waitForTimeout(400); await page.click('#two'); }      // the click scrolls to it first, well after the Tab
   else if (CASE === 'backward') { await page.locator('#three').focus(); await page.evaluate(() => scrollTo(0, 5000)); await page.keyboard.press('Shift+Tab'); }      // back to `#two`, above the window
@@ -75,7 +78,7 @@ class WhatTheWindowScrolledIn(unittest.TestCase):
         self.not_told('fixed_below', 'left_outside')
 
     def test_one_of_no_size_or_cut_off_by_a_box_is_not(self):
-        self.not_told('no_size', 'cut')
+        self.not_told('no_size', 'cut', 'cut_in_a_shadow_tree')
 
     def test_nothing_is_told_under_smooth_scroll_or_of_one_that_glides(self):
         self.not_told('smooth', 'glides')

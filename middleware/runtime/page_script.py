@@ -156,7 +156,7 @@ LISTENER = r"""(() => {
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
   // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
   // changes none. No listener of its own: the runtime's one for `focusin` is enough. (Two more once seemed to lose 18104's framed video its focus; the frame was lost without them too, having been made before this script was set to run in it: `_check_frames`, A11-984.)
-  const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
+  const above = el => { const out = []; for (let n = el; (n = n.assignedSlot || n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
   let noted = null;      // element -> its inline transform at the last Tab
   const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
   // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
