@@ -168,7 +168,7 @@ class Reading(unittest.TestCase):
                          ['sh', os.path.join(HERE, 'dev_loop.sh'), '/o', '--only', '18100,18106', '--before', '/b', '--record', '--no-build', '--pass', 'n', '--wait', '7200'])
 
     def test_a_reading_is_ended_with_what_it_started_when_memory_stays_short_or_the_time_is_over(self):
-        for name, asked, why in (('memory', {'floor': 10 ** 6}, 'GB of memory available for'), ('time', {'limit': 0.2}, 'the time of the measurement was over')):
+        for name, asked, why in (('memory', {'floor': 10 ** 6}, 'GB of memory available for'), ('time', {'limit': 2}, 'the time of the measurement was over')):
             with self.subTest(name):
                 began = time.monotonic()
                 d, got = self.read_with('echo "== 1 reading in 160"; sleep 30 & echo $! > "$1.child"; wait', **asked)
@@ -203,7 +203,9 @@ class Reading(unittest.TestCase):
     def ended(self, note):
         with open(note) as f: pid = int(f.read())
         for _ in range(100):
-            if not os.path.exists(f'/proc/{pid}') or ' Z ' in capacity.read(f'/proc/{pid}/stat'): return
+            try:
+                if ' Z ' in capacity.read(f'/proc/{pid}/stat'): return
+            except (FileNotFoundError, ProcessLookupError): return
             time.sleep(0.05)
         self.fail('what the reading started is still running')
 
