@@ -1,13 +1,13 @@
-# A11-1027, step 2: the page says whether the focused element stood outside the window
+# A11-1027, step 1: `clickable` of a listener the load added
 
-At the frame after a focus move the page tells of an element that stands wholly outside the window, and the runtime puts `outsideWindow` on that `focusin`. A node so told, off the screen in the trees of the move, says `off screen` though a block beside it slid on or a tree was read in the middle of a scroll (18146, 18705). Without the note nothing changes.
+A listener is taken for one a loading scroll brought only where no node below the scrolled window gained one in the same pair of trees (18538). The exception that left a listener on the box holding most of the page unheard (A11-909) is removed: 18710 and 18141 were captured again with NVDA's buffer rebuilt, and 18710 says `clickable` of that box.
 
-The block runs the rule's tests and the listener in a real browser. The browser tests skip without Playwright and a Chromium; CI's sample-suite job runs them and fails on a skip.
+The block runs the rules' tests. They use trees of their own and need no NVDA; the one test of the listed modules that boots NVDA skips without it.
 
 Acceptance:
 
 ```bash
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1027_outside_window.py' -v
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_931_off_screen.py' -v
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_791_off_screen.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1027_clickable.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_998_clickable.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_909_loading_and_frames.py' -v
 ```
