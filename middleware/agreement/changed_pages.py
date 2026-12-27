@@ -18,8 +18,9 @@ from bundle_store import file_hash      # noqa: E402
 
 PAGES_AT_MOST = 24
 RECORDINGS_AT_MOST = 4      # a recording is replayed whole, so 24 scattered pages could cost as much as a whole pass
-FORMAT = 1      # raised when what is kept of a recording changes
-PREDICTOR = 'middleware/runtime/predictor/'
+FORMAT = 2      # raised when what is kept of a recording changes
+RUNTIME = 'middleware/runtime/'
+PREDICTOR = f'{RUNTIME}predictor/'
 
 HOLDS = {      # what a page can hold, as the output says it
     'alert-node': 'a node with the role alert in a tree', 'alert-event': 'an alert event', 'live-event': 'a live region event', 'dialog-node': 'a dialog in a tree', 'dialog-event': 'a report of an open dialog',
@@ -56,9 +57,15 @@ def without_docstrings(tree):
     return tree
 
 
+def sources_of(node):
+    """(the name an import line binds, what it binds it to), for each."""
+    if isinstance(node, ast.Import): return [(a.asname or a.name.split('.')[0], a.name if a.asname else a.name.split('.')[0]) for a in node.names]
+    return [(a.asname or a.name, f"{'.' * node.level}{node.module or ''} {a.name}") for a in node.names]
+
+
 def parts_of(source):
-    """({function: its syntax tree}, the other statements that run) of a file's text, with no docstring and no import line."""
-    functions, rest = collections.defaultdict(list), []
+    """({function: its syntax tree}, the other statements that run, {name: what imports bind it to}) of a file's text, with no docstring."""
+    functions, rest, imports = collections.defaultdict(list), [], collections.defaultdict(set)
 
     def walk(body, prefix):
         for node in body:
@@ -66,9 +73,11 @@ def parts_of(source):
             elif isinstance(node, ast.ClassDef):
                 rest.append((prefix + node.name, [ast.dump(part) for part in (*node.bases, *node.keywords, *node.decorator_list)]))
                 walk(node.body, f'{prefix}{node.name}.')
-            elif not isinstance(node, (ast.Import, ast.ImportFrom, ast.Pass)): rest.append((prefix, ast.dump(node)))
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                for name, what in sources_of(node): imports[prefix + name].add(what)
+            elif not isinstance(node, ast.Pass): rest.append((prefix, ast.dump(node)))
     walk(without_docstrings(ast.parse(source)).body, '')
-    return dict(functions), rest
+    return dict(functions), rest, dict(imports)
 
 
 def text_of(side, path):
@@ -81,16 +90,22 @@ def named_in(side, name):
     return any(word.search(text_of(side, path)) for path in side.hashes if path.endswith('.py'))
 
 
+def called_unnamed(path, function):
+    """Whether something may call `function` though no line of ours names it: in the stand-ins for NVDA and Windows (emu/, q2/, q3/) NVDA does, by names of its own."""
+    return not path.startswith(RUNTIME) or DISPATCHED.fullmatch(function) is not None
+
+
 def changes_in(path, base, other):
     if not path.endswith('.py'): return [Change(path, None, 'not Python')]
-    try: (one, one_rest), (two, two_rest) = parts_of(text_of(base, path)), parts_of(text_of(other, path))
+    try: (one, one_rest, one_imports), (two, two_rest, two_imports) = parts_of(text_of(base, path)), parts_of(text_of(other, path))
     except (SyntaxError, UnicodeDecodeError): return [Change(path, None, 'does not parse')]
     found = [] if one_rest == two_rest else [Change(path, None, 'outside a function')]
+    if any(one_imports[name] != two_imports[name] for name in one_imports.keys() & two_imports.keys()): found.append(Change(path, None, 'an import gives a name another source'))      # a new or a gone name is told by the code that uses it
     for name in sorted({*one, *two}):
         if one.get(name) == two.get(name): continue
         if name not in one or name not in two:
             last, without = name.rsplit('.', 1)[-1], base if name not in one else other
-            if not DISPATCHED.fullmatch(last) and not named_in(without, last): continue      # only changed functions can call it, and those are judged themselves
+            if not called_unnamed(path, last) and not named_in(without, last): continue      # only changed functions can call it, and those are judged themselves
         found.append(Change(path, name, None))
     return found
 
@@ -123,6 +138,7 @@ def said(needs): return ', or '.join(' and '.join(HOLDS[thing] for thing in alte
 
 ROW = re.compile(rb'\{"k": ?"(snap|page|ready)"')
 PAGE = re.compile(rb'"page": ?(\d+)')
+DRAINED = b'{"k":"drained"'      # replay.py's own
 URL = re.compile(rb'"url": ?"((?:[^"\\]|\\.)*)"')
 SCROLL_DEPTH = re.compile(rb'"pageY": ?([0-9.]+)')
 IN_A_TREE = {'alert-node': re.compile(rb'"role": ?"alert"'), 'dialog-node': re.compile(rb'"role": ?"(?:dialog|alertDialog)"'), 'banner': re.compile(rb'"role": ?"banner"'),
@@ -148,31 +164,46 @@ def held_by_an_event(body):
 
 
 def read_row(kind, line):
-    """(the page's number, its address, what the row holds) of a `snap` or a `page` row. A tree is not parsed."""
+    """(the page's number, its address, what the row holds, the row's body as `whole_pages` reads it) of a `snap` or a `page` row. A tree is not parsed."""
     if kind == b'snap':
         page, url = PAGE.search(line), URL.search(line)
-        return page and int(page.group(1)), url and json.loads(b'"' + url.group(1) + b'"'), held_by_a_tree(line)
+        number, address = page and int(page.group(1)), url and json.loads(b'"' + url.group(1) + b'"')
+        return number, address, held_by_a_tree(line), {'page': number, 'url': address}
     body = json.loads(line)['body']
-    return body.get('page'), body.get('url'), held_by_an_event(body)
+    return body.get('page'), body.get('url'), held_by_an_event(body), body
+
+
+def replayed_ports(rows, drained):
+    """The ports a replay of a recording reaches: None for all, else those of `replay.py`'s cut, for one with no drain (A11-970)."""
+    if drained: return None
+    sys.path.append(os.path.join(HERE, '..', 'runtime'))
+    from replay import whole_pages      # imported here: it sets up the runtime's own imports, which only a scan's process wants
+    found = whole_pages(rows)
+    return None if found is None else set(found[1]['ports'])
 
 
 def held_in(lines):
     """{port: what its page holds} of the rows of a recording. A page's port is that of the first address with its number, and a browser reached again (`ready`) numbers its pages from the start (replay.py `whole_pages`)."""
-    ports, holds, reached = {}, collections.defaultdict(set), 0
+    ports, holds, reached, rows, drained = {}, collections.defaultdict(set), 0, [], False
     for line in lines:
         row = ROW.match(line)
-        if row is None: continue
+        if row is None:
+            drained = drained or line.startswith(DRAINED)
+            continue
         if row.group(1) == b'ready':
             reached += 1
+            rows.append({'k': 'ready'})
             continue
-        number, url, found = read_row(row.group(1), line)
+        number, url, found, body = read_row(row.group(1), line)
         if number is None: continue
+        rows.append({'k': row.group(1).decode(), 'body': body})
         which = reached, number
         holds[which] |= found
         if which not in ports and port_of(url): ports[which] = port_of(url)
     pages = collections.defaultdict(set)
     for which, port in ports.items(): pages[port] |= holds[which]
-    return pages
+    reached_by_a_replay = replayed_ports(rows, drained)
+    return pages if reached_by_a_replay is None else {port: found for port, found in pages.items() if port in reached_by_a_replay}
 
 
 def units_of(records):
@@ -235,20 +266,35 @@ def newest_build(recordings):
     return build, [recording for recording in recordings if recording.build == build]
 
 
-def choose(found, needs, build, pages):
+def holds_one(page, needs): return any(set(alternative) <= set(page['has']) for alternative in needs)
+
+
+def holders_of(found, pages, held, build):
+    """{change: the ports of `held` it can reach}; refused where a change has none, since a run of the others would look like its proof."""
+    holders = {}
+    for change in found:
+        need = need_of(change)
+        holders[change] = sorted(int(port) for each in pages.values() for port, page in each.items() if int(port) in held and holds_one(page, need))
+        if not holders[change]: raise SystemExit(f'--changed: no page of build {build} has {said(need)}: there is nothing to prove {told(change)} on')
+    return holders
+
+
+def choose(found, needs, build, pages, name_the_pages):
     """The `Choice` among `pages` ({recording: its pages}): those that hold what a change needs, the most units first, PAGES_AT_MOST of them in no more than RECORDINGS_AT_MOST recordings."""
     held = {int(port): (page['units'], recording) for recording, each in pages.items() for port, page in each.items()
-            if int(port) in recording.ports and any(set(alternative) <= set(page['has']) for alternative in needs)}
-    if not held: raise SystemExit(f'--changed: no page of build {build} has {said(needs)}: there is nothing to prove this change on')
+            if int(port) in recording.ports and holds_one(page, needs)}
+    holders = holders_of(found, pages, held, build)
     taken, recordings, over, fifth = [], [], [], []
     for port, (units, recording) in sorted(held.items(), key=lambda item: (-item[1][0], item[0])):
         if len(taken) == PAGES_AT_MOST: over.append(port)
         elif recording not in recordings and len(recordings) == RECORDINGS_AT_MOST: fifth.append(port)
         else:
-            taken.append(f'{port} ({units})')
+            taken.append(port)
             if recording not in recordings: recordings.append(recording)
+    for change, ports in holders.items():
+        if set(ports).isdisjoint(taken): raise SystemExit(f"--changed: the pages with the most units leave none that {told(change)} reaches, of {', '.join(map(str, ports))}\n{name_the_pages}")
     lines = [f"--changed: {', '.join(map(told, found))}; {len(held)} pages of build {build} have {said(needs)}",
-             f"{len(taken)} taken, most units first, in {len(recordings)} recordings: {', '.join(taken)}"]
+             f"{len(taken)} taken, most units first, in {len(recordings)} recordings: {', '.join(f'{port} ({held[port][0]})' for port in taken)}"]
     for limit, left in ((f'over the {PAGES_AT_MOST} pages', over), ('in a fifth recording', fifth)):
         if left: lines.append(f"left out, {limit}: {', '.join(map(str, left))}")
     return Choice(recordings, [*lines, 'The next full pass proves the rest.'])

@@ -345,6 +345,13 @@ class WholePass(Host):
         self.assertIn('1 pages asked for, in 1 of the 2 recordings\n', done.stdout)
         self.assertNotIn('whole pass', done.stdout)
 
+    def test_a_broken_batch_that_no_named_page_is_in_stops_nothing(self):
+        os.remove(self.only)
+        self.recording(18003, 1)
+        self.rows(os.path.join(self.pass_, BUILD, 'batches', 'pages-18003', 'recording-9.jsonl.gz'), [{'k': 'meta'}, {'k': 'ready', 'body': {'t': 9}}])
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_named_pages_that_are_in_every_recording_are_told_and_not_refused(self):
         other = self.recording(18003, 1)
         done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001,18002'], capture_output=True, text=True, env=self.environ())

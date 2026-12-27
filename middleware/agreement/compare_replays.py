@@ -10,7 +10,7 @@ are replayed, each one whole. A whole pass, asked for or by no --recordings at a
 Call it directly: it asks the board for its own lease, and only when there is something to replay. What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
 """
-import argparse, collections, contextlib, difflib, fcntl, gzip, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
+import argparse, collections, contextlib, difflib, fcntl, glob, gzip, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -302,7 +302,12 @@ def recordings_of(specs):
 
 # ---- how much is asked for (A11-1034)
 
-def pages_of(recordings): return {port for recording in recordings for port in recording.ports}
+def size_of_pass(readings):
+    """(the ports of every page of a pass, how many recordings it has). No recording is read: one that belongs to no worker stops only a run that replays its batch."""
+    index = rp.read_index(readings)
+    batches = [batch for build in index['builds'] for batch in rp.batches_of(readings, build)]
+    ports = {port for batch in batches for each in rp.pages_of_workers(batch, index.get('bind')).values() for port in each}
+    return ports, sum(len(glob.glob(os.path.join(batch, 'recording-*.jsonl.gz'))) for batch in batches)
 
 
 def name_the_pages(readings):
@@ -325,10 +330,9 @@ def refuse_a_whole_pass(specs):
     """Refuses no `--recordings`, and a pass whose every page is asked for, unless it is a reading of a few pages (only.txt, A11-876). Before a tree is copied, a file hashed or a lease asked for."""
     for readings, ports in passes_asked_for(specs).items():
         if specs and os.path.exists(os.path.join(readings, rp.ONLY)): continue
-        recordings = recordings_named_by(readings)
-        pages = pages_of(recordings)
+        pages, recordings = size_of_pass(readings)
         if specs and ports is not None and not pages <= ports: continue
-        raise Refused(f'this is a whole pass ({len(pages)} pages, {len(recordings)} recordings), which takes over an hour and holds the host for every other ticket.\n'
+        raise Refused(f'this is a whole pass ({len(pages)} pages, {recordings} recordings), which takes over an hour and holds the host for every other ticket.\n'
                       f'{name_the_pages(readings)}\nor let the tool pick them: --changed\nThe next full pass proves the rest. If all of it is needed: --whole "<why>"')
 
 
@@ -337,7 +341,7 @@ def how_much(specs, recordings):
     asked = passes_asked_for(specs)
     pages = sum(len(ports) for ports in asked.values() if ports)
     if not specs or not pages: return []
-    every = sum(len(recordings_named_by(readings)) for readings in asked)
+    every = sum(size_of_pass(readings)[1] for readings in asked)
     said = f'{pages} pages asked for, in {len(recordings)} of the {every} recordings'
     return [said + (': as long as a whole pass' if len(recordings) == every else '')]
 
@@ -349,19 +353,18 @@ def refuse_options(a):
     if len(a.recordings or []) > 1 or any(named(spec)[1] for spec in a.recordings or []): raise Refused('--changed picks the pages itself, from one pass: give --recordings <pass>, with no ports')
 
 
-def changed_choice(a, sides, store):
-    """(the `Choice` of `--changed`, the hashes of the recordings read), None where no code that runs differs, or False where there is something to read and no lease yet."""
-    found = changed_pages.changes(sides['base'], sides['other'])
-    if not found: return None
-    readings = named(a.recordings[0] if a.recordings else current_pass())[0]
-    needs = changed_pages.needs_of(found, name_the_pages(readings))
+def changed_choice(spec, found, store):
+    """(the `Choice` of `--changed` for the changes `found`, the hashes of the recordings read), or None where there is a recording to read and no lease yet."""
+    readings = named(spec)[0]
+    name = name_the_pages(readings)
+    needs = changed_pages.needs_of(found, name)
     build, recordings = changed_pages.newest_build(recordings_named_by(readings))
     pages, hashes = changed_pages.look_up(store, recordings)
     missing = [recording for recording in recordings if recording not in pages]
     if missing:
-        if lease_to_ask(os.environ): return False
+        if lease_to_ask(os.environ): return None
         pages.update(changed_pages.read_missing(store, missing, hashes, lease_width()))
-    return changed_pages.choose(found, needs, build, {recording: pages[recording] for recording in recordings}), set(hashes.values())
+    return changed_pages.choose(found, needs, build, {recording: pages[recording] for recording in recordings}, name), set(hashes.values())
 
 
 def has_its_own_clock(path):
@@ -442,23 +445,24 @@ def compare(a, work, store, started):
     sides = {name: export(spec, os.path.join(work, name)) for name, spec in (('base', a.base), ('other', a.other or REPO))}
     used, whole = set(), [] if a.whole is None else [f'whole pass: {a.whole.strip()}']
     if a.changed:
-        chosen = changed_choice(a, sides, store)
-        if chosen is None:
-            print('--changed: nothing that runs differs (comments, docstrings and import lines are not counted): nothing to replay')
+        found = changed_pages.changes(sides['base'], sides['other'])
+        if not found:
+            print('--changed: nothing that runs differs (comments, docstrings and import lines that give no name another source are not counted): nothing to replay')
             return 0
-        if chosen is False: return None
+        chosen = changed_choice(a.recordings[0] if a.recordings else current_pass(), found, store)
+        if chosen is None: return None
         choice, used = chosen
-        recordings, before = choice.recordings, choice.lines
+        recordings, said_first = choice.recordings, choice.lines
     else:
         recordings = recordings_of(a.recordings)
-        before = whole + how_much(a.recordings, recordings)
+        said_first = whole + how_much(a.recordings, recordings)
     old = [name_of(r) for r in recordings if not has_its_own_clock(r.path)]
     if old: raise Refused('recorded without the runtime\'s own clock, so a replay is not twice the same: ' + '; '.join(old))
     with bundle_store.held() as bundles:      # until the last replay has ended
         planned = plan_the_run(recordings, sides, not a.no_plans, work, bundles)
         answers, missing = look_up(store, planned, sides)
         if missing and lease_to_ask(os.environ): return None
-        for line in before: print(line, flush=True)
+        for line in said_first: print(line, flush=True)
         if missing:
             print(f'== {len(missing)} answers to replay, {len(answers)} remembered', flush=True)
             answers.update(replay_missing(store, missing))

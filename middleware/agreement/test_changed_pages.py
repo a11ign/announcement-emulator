@@ -140,7 +140,42 @@ class Picks(Host):
                 self.assertIn(told, self.refused())
                 self.change(PREDICTOR + file, None, None)
 
-    def test_a_comment_a_docstring_or_an_import_line_is_no_change(self):
+    def test_an_import_that_gives_a_name_another_source_counts(self):
+        for before, after in (('from .a import f\n', 'from .b import f\n'), ('from .a import f, g\n', 'from .a import g as f, g\n'), ('import a as x\n', 'import b as x\n'),
+                              ('class C:\n    from .a import f\n', 'class C:\n    from .b import f\n')):
+            with self.subTest(after):
+                self.change('middleware/runtime/sweeper.py', before, after)
+                self.assertIn('middleware/runtime/sweeper.py (an import gives a name another source)', self.refused())
+
+    def test_a_function_of_a_stand_in_counts_though_no_line_names_it(self):
+        for root in ('emu', 'q2', 'q3'):
+            with self.subTest(root):
+                self.change(f'{root}/added.py', None, source('Facade.accName'))
+                self.assertIn(f'{root}/added.py Facade.accName', self.refused())
+                self.change(f'{root}/added.py', None, None)
+
+    def test_a_change_that_no_page_holds_is_refused_though_another_has_its_pages(self):
+        shutil.rmtree(os.path.join(self.pass_, BUILD))
+        self.pages({19008: PAGES[19008]})
+        self.function('scrolling.py', 'needs_a_scroll'); self.function('alerts.py', 'Alerts.note_alert')
+        self.assertIn(f'there is nothing to prove {PREDICTOR}alerts.py Alerts.note_alert on', self.refused())
+
+    def test_a_change_whose_pages_the_24_of_most_units_leave_out_is_refused_by_their_ports(self):
+        shutil.rmtree(os.path.join(self.pass_, BUILD))
+        pages = {port: [('snap', SCROLLED)] for port in range(19031, 19061)}
+        pages[19002] = PAGES[19002]
+        self.pages(pages)
+        self.function('scrolling.py', 'needs_a_scroll'); self.function('alerts.py', 'Alerts.note_alert')
+        err = self.refused()
+        self.assertIn(f'leave none that {PREDICTOR}alerts.py Alerts.note_alert reaches, of 19002\nName the pages: --recordings pass-1:', err)
+
+    def test_a_recording_with_no_drain_offers_only_the_pages_its_replay_reaches(self):
+        def row(kind, page, port, **body): return json.dumps({'k': kind, 'body': {'page': page, 'url': f'http://h:{port}/', 't': 1, **body}}, separators=(',', ':')).encode()
+        rows = [b'{"k":"ready","body":{}}', row('page', 0, 1, e='live'), row('page', 0, 1, e='closed'), row('page', 1, 2, e='alert')]
+        self.assertEqual(dict(cp.held_in(rows)), {1: {'live-event'}})
+        self.assertEqual(dict(cp.held_in([*rows, b'{"k":"drained","id":1}'])), {1: {'live-event'}, 2: {'alert-event'}})
+
+    def test_a_comment_a_docstring_or_an_added_import_line_is_no_change(self):
         self.change(PREDICTOR + 'speaking.py', '"""One."""\nimport os\nclass S:\n    """One."""\n    def f(self):\n        """One."""\n        return 1\n',
                     '"""Two."""\nimport os, sys\nclass S:\n    """Two."""\n    def f(self):      # a comment\n        """Two."""\n        return 1\n')
         status, out, err = self.changed()
