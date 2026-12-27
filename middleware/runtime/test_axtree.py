@@ -316,14 +316,11 @@ class Edges(unittest.TestCase):
         self.assertEqual(node_facts.role_of({'chromeRole': {'value': 9999}, 'role': {'value': 'gridcell'}}), 'unknown')
         self.assertEqual(node_facts.role_of({}), 'unknown')
 
-    def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
+    def test_a_box_the_focus_cannot_reach_is_off_screen_only_outside_the_window(self):
         view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}
-        self.assertTrue(page_dom.is_offscreen([440, 152, 0, 0], view, focusable=True))      # a visually hidden button of 0x0 inside the window
-        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 0], view))      # a node the focus cannot reach is not told
-        self.assertFalse(page_dom.is_offscreen([868, 3500 - 3000, 20, 0], view, focusable=True))      # a box with one side is not: the fleet does not say it of such links and buttons
-        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 19], view, focusable=True))
+        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 0], view))
         self.assertFalse(page_dom.is_offscreen([440, 152, 120, 20], view))
-        self.assertTrue(page_dom.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
+        self.assertTrue(page_dom.is_offscreen([440, -42, 120, 27], view))
         self.assertFalse(page_dom.is_offscreen(None, view))      # no box at all says nothing
 
     def test_summaries_of_details_of_one_name_are_one_group_in_their_document(self):

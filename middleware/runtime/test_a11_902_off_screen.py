@@ -26,13 +26,12 @@ class OffScreen(unittest.TestCase):
     def test_an_inline_link_round_a_block_of_floats_is_on_the_screen_where_they_are(self):
         self.assertFalse(is_off(self.tree, 'Harbour at dawn'))
 
-    def test_such_a_link_below_the_window_is_off_it_and_is_not_a_point(self):
+    def test_such_a_link_below_the_window_is_off_it(self):
         self.assertTrue(is_off(self.tree, 'Lighthouse'))
-        self.assertFalse(off_screen.is_point(named(self.tree, 'Lighthouse')))
 
-    def test_an_empty_button_of_no_size_is_still_off_the_screen_and_a_point(self):
-        self.assertTrue(is_off(self.tree, 'Empty'))
-        self.assertTrue(off_screen.is_point(named(self.tree, 'Empty')))
+    def test_an_empty_button_of_no_size_at_the_windows_left_edge_is_given_a_width_and_is_on_the_screen(self):
+        """The strip of `ax_tree.cc:1066-1083`: what shares nothing with the window is put 1 pixel wide at its edge, so it is no point, and with no height it is not off screen."""
+        self.assertEqual((named(self.tree, 'Empty')['location']['left'], is_off(self.tree, 'Empty')), (0, False))
 
     def test_an_inline_link_whose_box_clips_what_it_holds_is_not_judged_by_what_is_clipped(self):
         """Of the box this rule judges it by: `shown_by_children` (A11-865), which runs after, reads the tree's children and is left as it is."""
@@ -65,8 +64,7 @@ class OffScreen(unittest.TestCase):
         self.assertEqual((named(self.tree, 'In the drawer').get('clippedShut'), off_screen.out_of_view(named(self.tree, 'In the drawer'))), (True, True))
 
     def test_an_svg_of_no_size_is_not_judged_by_what_it_clips_away(self):
-        self.assertTrue(is_off(self.tree, 'Sprite'))
-        self.assertTrue(off_screen.is_point(named(self.tree, 'Sprite')))
+        self.assertEqual(page_dom.Dom(recorded()['dom']).screen_box(named(self.tree, 'Sprite')['backendId'], True)[2:], [0, 0])
 
     def test_a_fixed_box_in_a_frame_is_not_judged_by_the_pages_scroll(self):
         self.assertFalse(is_off(self.tree, 'Framed'))

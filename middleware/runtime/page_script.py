@@ -27,7 +27,8 @@ LISTENER = r"""(() => {
   const onScroll = () => { last.scroll = Date.now(); };
   const onKeydown = e => {
     if (!e.isTrusted) return;
-    last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; noteTransforms(); noteScroll(); }      // the trigger's guess for a dialog (`triggerAt`)
+    take('next-key');      // the state this stop ended in, read before the page hears the key
+    last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
     send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
   };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
@@ -68,40 +69,17 @@ LISTENER = r"""(() => {
     if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
     try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
-  // Whether the element that took the focus stands wholly outside the window at the next frame, by when the browser has scrolled to it (A11-1027). Only the page can say so: a tree read later may show it after the
-  // focus has left, or the page scrolled on. An element the focus has left by then, one of no size (predictor/off_screen.py `is_point`) and one of a frame are not told of. The window's own `requestAnimationFrame`,
-  // taken before a page's script can replace it.
-  // A scroll that `scroll-behavior: smooth` draws out is still under way then, so nothing is told where the document or a box above the element asks for one.
-  const atNextFrame = window === window.top && typeof window.requestAnimationFrame === 'function' && window.requestAnimationFrame.bind(window);
-  const scrollsSmoothly = el => [document.documentElement, document.body, ...above(el)].some(n => n && getComputedStyle(n).scrollBehavior === 'smooth');
-  const beyondWindow = (at, dx, dy) => at.right + dx <= 0 || at.bottom + dy <= 0 || at.left + dx >= innerWidth || at.top + dy >= innerHeight;      // moved by `dx`, `dy`
-  const standsOutside = el => {
-    const at = el.getBoundingClientRect();
-    return at.width > 0 && at.height > 0 && beyondWindow(at, 0, 0);
-  };
-  const lookWhileFocused = (el, look) => atNextFrame && atNextFrame(() => {
-    try { if (el.getRootNode().activeElement === el) look(); } catch (x) {}      // not known: the trees are left to say it
-  });
-  const lookOutside = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && standsOutside(el)) send({e: 'outside', seq}); });
-  // Whether a box above it cuts the focused element off whole at that frame, though part of it may be inside the window (A11-1039, a carousel's clone slide): `clippedAway`, asked after the browser's own scroll.
-  // Nothing is told while it or a box above it glides (`getAnimations`, as for `carriedAway`): it may be on its way in.
-  const glides = el => [el, ...above(el)].some(n => n.getAnimations().length);
-  const lookCut = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && !glides(el) && clippedAway(el, above(el))) send({e: 'cut', seq}); });
   const byTab = () => last.tab === last.key && Date.now() - last.tab <= TRIGGER_WINDOW;
   const byForwardTab = () => byTab() && !last.backward;
-  // Whether the window scrolled the element in as the Tab gave it the focus: Chromium scrolls a focused element into view (element.cc `UpdateSelectionOnFocus`), and judges `offscreen` against the page as scrolled when
-  // NVDA asks (ax_tree.cc). No tree need be read before the next Tab has scrolled back (A11-1045). The place at the Tab is noted on `keydown`: by `focusin` the browser has scrolled already. It was wholly outside the
-  // window there and is inside it at the next frame. Nothing is told under smooth scroll, of one that glides, or of one a box above it cuts off.
-  let tabbedFrom = null;
-  const noteScroll = () => { tabbedFrom = {x: scrollX, y: scrollY}; };
-  const scrolledIn = el => {
+  const beyondWindow = at => at.right <= 0 || at.bottom <= 0 || at.left >= innerWidth || at.top >= innerHeight;
+  const standsOutside = el => {
     const at = el.getBoundingClientRect();
-    return at.width > 0 && at.height > 0 && !beyondWindow(at, 0, 0) && beyondWindow(at, scrollX - tabbedFrom.x, scrollY - tabbedFrom.y);
+    return at.width > 0 && at.height > 0 && beyondWindow(at);
   };
-  const lookScrolled = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && !glides(el) && scrolledIn(el) && !clippedAway(el, above(el))) send({e: 'scrolled', seq}); });
+  const scrollsSmoothly = el => { for (let n = el; n; n = n.assignedSlot || n.parentElement || hostOf(n)) if (getComputedStyle(n).scrollBehavior === 'smooth') return true; return false; };
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
-  // next element the Tab key reaches in document order is looked at too (A11-1030), and told of, with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it. A sheet or a selector
-  // that cannot be read throws, and then nothing is told: not known is never "outside".
+  // reading also holds the next element the Tab key reaches in document order (A11-1030), with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it: no
+  // reading can show a style the element does not have yet. A sheet or a selector that cannot be read throws, and then nothing is read: not known is never "outside".
   const TABBABLE = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
   const nextTabbable = el => [...document.querySelectorAll(TABBABLE)].find(n => el.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_FOLLOWING && n.tabIndex >= 0 && !n.disabled && !n.closest('[inert]') && visible(n) && n.getClientRects().length);
   const MOVES = /^(--.*|all|position|display|top|right|bottom|left|inset.*|transform|translate|scale|rotate|clip|clip-path|width|height|inline-size|block-size|margin.*|animation-name)$/;
@@ -128,15 +106,99 @@ LISTENER = r"""(() => {
     const at = el.getBoundingClientRect();
     return fixed >= 0 || at.bottom + scrollY <= 0 || (at.right + scrollX <= 0 && getComputedStyle(document.documentElement).direction === 'ltr');
   };
-  const lookAtTheNext = (el, seq) => lookWhileFocused(el, () => {
-    const next = nextTabbable(el);
-    if (!next || scrollsSmoothly(next) || !standsOutside(next)) return;      // the sheets are read only for one that is outside
-    const boxes = [next];
-    while (boxes[boxes.length - 1].parentElement) boxes.push(boxes[boxes.length - 1].parentElement);
-    if (!outOfReach(next, boxes)) return;
-    if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusStyleCanMove(sheet.cssRules, boxes, null))) return;
-    send({e: 'nextOutside', seq, names: names(next)});
-  });
+  const theNext = el => {
+    try {
+      const next = nextTabbable(el);
+      if (!next || scrollsSmoothly(next) || !standsOutside(next)) return null;      // the sheets are read only for one that is outside
+      const boxes = [next];
+      while (boxes[boxes.length - 1].parentElement) boxes.push(boxes[boxes.length - 1].parentElement);
+      if (!outOfReach(next, boxes)) return null;
+      if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusStyleCanMove(sheet.cssRules, boxes, null))) return null;
+      return {names: names(next), elements: boxesFor(next).elements};
+    } catch (x) { return null; }
+  };
+  // The reading (predictor/off_screen.py): NVDA says `off screen` for NVDA+Tab alone, and the fleet presses that once the scroll has been still for 100 ms. So the page reads the boxes Chromium's walk needs at that
+  // same point, and reports them; it decides nothing. "Still" is the fleet's own rule, copied from screenreader-worker `src/clean-capture.ts` `SCROLL_SETTLE_EXPRESSION` (ADR 0045: not imported): the scroll and the
+  // focused element's box sampled once a frame, neither changed for STILL_MS, with LIMIT_MS as the last guard and a timer behind it for a window that paints no frames. The test's next key ends the wait first, and
+  // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
+  const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
+  const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change'];      // as page_raw.py STYLES names them
+  const MOST_HELD = 500;      // the most nodes read of what an element with an empty side holds
+  const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
+  const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
+  // One element or text as the walk asks of it: its box where it is on its document's page, as DOMSnapshot says it, or none where it has no layout box.
+  const boxOf = n => {
+    const view = n.ownerDocument.defaultView;
+    let measured = n;
+    if (n.nodeType === 3) { measured = n.ownerDocument.createRange(); measured.selectNodeContents(n); }
+    if (!measured.getClientRects().length) return null;
+    const at = measured.getBoundingClientRect();
+    return [at.x + view.scrollX, at.y + view.scrollY, at.width, at.height];
+  };
+  const readOf = n => {
+    if (n.nodeType === 3) return {tag: '#text', box: boxOf(n)};
+    const style = n.ownerDocument.defaultView.getComputedStyle(n), attrs = {};
+    for (const name of ['popover', 'aria-hidden']) if (n.hasAttribute(name)) attrs[name] = n.getAttribute(name);
+    return {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n)};
+  };
+  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`).
+  // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
+  const boxesFor = el => {
+    const elements = [], add = (n, up) => { const read = {...readOf(n), up: null, children: []}; const view = n.ownerDocument.defaultView; if (view === view.top) read.main = true;      // of the top document, as `page_dom.Dom.is_pinned` asks
+       elements.push(read); if (up !== null) elements[up].children.push(elements.length - 1); return elements.length - 1; };
+    const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (elements.length > MOST_HELD || (child.nodeType !== 1 && child.nodeType !== 3)) continue; const i = add(child, at); elements[i].up = at; hold(child, i); } };
+    add(el, null);
+    const own = elements[0].box;
+    if (!own || !(own[2] > 0 && own[3] > 0)) hold(el, 0);
+    let level = elements.map((_, i) => i), at = 0, node = el, frame = null;
+    for (;;) {
+      for (let n = flatParent(node); n; n = flatParent(n)) { const i = add(n, null); elements[at].up = i; level.push(i); at = i; }
+      const view = node.ownerDocument.defaultView;
+      if (view === view.top) break;
+      const holder = view.frameElement;      // null across sites
+      if (!holder) { frame = 'other'; break; }
+      const owner = add(holder, null);
+      for (const i of level) elements[i].frame = [owner, view.scrollX, view.scrollY];
+      level = [owner]; at = owner; node = holder;
+    }
+    return {elements, frame};
+  };
+  const viewportOf = () => {
+    let view = window;
+    while (view !== view.top && view.frameElement) view = view.parent;
+    const page = view.document, root = page.compatMode === 'CSS1Compat' ? page.documentElement : page.body || page.documentElement;
+    return {pageX: view.scrollX, pageY: view.scrollY, clientWidth: root.clientWidth, clientHeight: root.clientHeight, windowWidth: view.innerWidth, windowHeight: view.innerHeight};      // the window with its scroll bars, which Chromium's root box holds
+  };
+  let waiting = null;      // the reading that waits for the page to be still
+  const holdsFocus = el => el.getRootNode().activeElement === el;
+  const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
+  const take = ended => {
+    const w = waiting;
+    if (!w) return;
+    waiting = null;
+    try {
+      if (!holdsFocus(w.el)) return;      // the focus has moved on without a key: that focus was no stop
+      const began = clock(), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
+      send({e: 'reading', stop: w.stop, ended, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
+    } catch (x) {}      // not known: the trees are left to say it
+  };
+  const sample = w => {
+    if (waiting !== w) return;
+    const began = clock(), place = placeOf(w.el), now = clock();
+    w.cost += now - began;
+    if (place !== w.place) { w.place = place; w.changed = now; }
+    if (now - w.changed >= STILL_MS) return take('still');
+    frameWait(() => sample(w));
+  };
+  window.__aeReading = () => waiting !== null;      // whether a reading is still to come: an agreement run's walk presses no Tab before it has ended (sample-suite `tests/corpus/walk.ts`)
+  const read = (el, stop) => {
+    try {
+      const now = clock(), w = waiting = {el, stop, since: now, changed: now, place: placeOf(el), cost: 0, forward: byForwardTab()};
+      later(() => { if (waiting === w) take('limit'); }, LIMIT_MS);      // a timer, so that a window which paints no frames has its reading
+      if (frameWait) frameWait(() => sample(w));
+    } catch (x) { waiting = null; }      // the move is told whatever the reading does
+  };
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
@@ -145,41 +207,9 @@ LISTENER = r"""(() => {
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
-    if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
-    lookOutside(el, focusSeq);
-    lookCut(el, focusSeq);
-    if (byTab()) lookScrolled(el, focusSeq);
-    if (byForwardTab()) lookAtTheNext(el, focusSeq);
-  };
-  // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
-  // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
-  // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
-  // changes none. No listener of its own: the runtime's one for `focusin` is enough. (Two more once seemed to lose 18104's framed video its focus; the frame was lost without them too, having been made before this script was set to run in it: `_check_frames`, A11-984.)
-  const above = el => { const out = []; for (let n = el; (n = n.assignedSlot || n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
-  let noted = null;      // element -> its inline transform at the last Tab
-  const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
-  // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
-  // (axtree.py `passes_by`).
-  const clippedAway = (el, boxes) => {
-    const at = el.getBoundingClientRect();
-    if (!(at.width > 0 && at.height > 0)) return false;
-    let position = getComputedStyle(el).position;
-    return boxes.some(n => {
-      const style = getComputedStyle(n);
-      if (position === 'fixed' || (position === 'absolute' && style.position === 'static' && style.transform === 'none')) return false;
-      position = style.position;
-      if (style.display === 'inline' || style.display === 'contents') return false;
-      const box = n.getBoundingClientRect();
-      return (style.overflowX !== 'visible' && (at.right <= box.left || at.left >= box.right)) || (style.overflowY !== 'visible' && (at.bottom <= box.top || at.top >= box.bottom));
-    });
-  };
-  const carriedAway = el => {
-    try {
-      if (!noted) return false;
-      const boxes = above(el);
-      return boxes.some(n => (n.style?.transform || '') !== (noted.get(n) || '') && !n.getAnimations().length) && clippedAway(el, boxes);
-    } catch (x) { return false; }      // not known: the trees are left to say it
+    const stop = `${documentId}:${focusSeq}`;      // what the reading is paired with
+    send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
+    read(el, stop);
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
   // document. The frame's own window hears the focus: told as a move to its document when, a moment later, no element of the frame has it. A frame that holds a control hears the window first, with the body still the active

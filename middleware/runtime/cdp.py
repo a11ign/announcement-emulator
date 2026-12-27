@@ -61,7 +61,6 @@ def browser_build(version):
     return found.group(1) if found else None
 
 
-FOCUS_NOTES = {'carried': 'carriedAway', 'outside': 'outsideWindow', 'nextOutside': 'nextOutside', 'cut': 'cutOff', 'scrolled': 'scrolledTo'}      # a note of the page's on an earlier `focusin` of it (LISTENER): the field it sets on that event, to the note's `names` where it has them, else True
 
 class Cdp(FrameListening, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
@@ -147,7 +146,6 @@ class Cdp(FrameListening, Devtools):
             if event.get('e') == 'heard': self.heard_answers.add(event.get('n')); return      # an answer to `_check_heard`, not an event of the page's
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
-            if event.get('e') in FOCUS_NOTES: self._note_on_focusin(session, event.get('seq'), FOCUS_NOTES[event['e']], event.get('names', True)); return      # a note on a `focusin` before it
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
             target = self.target_of.get(frame['page'] if frame else session)
@@ -155,6 +153,7 @@ class Cdp(FrameListening, Devtools):
             self._note_focus(frame['page'] if frame else session, session if frame else None, event)
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
+            if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
 
@@ -200,12 +199,6 @@ class Cdp(FrameListening, Devtools):
         entry = {'event': event, 'ready': not pending}
         with self.out: self.outbox.append(entry); self._flush()
         return entry
-
-    def _note_on_focusin(self, session, seq, field, value):
-        """`field` (`FOCUS_NOTES`) on the `focusin` that waits for its `Resolution`. One that has been handed on already is left as it was: what the note says of it is not known, never the opposite."""
-        with self.out:
-            for entry in self.outbox:
-                if not entry['ready'] and entry.get('session') == session and entry['event'].get('seq') == seq: entry['event'][field] = value
 
     def _release(self, entry):
         with self.out: entry['ready'] = True; self._flush()

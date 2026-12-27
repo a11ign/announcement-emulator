@@ -19,25 +19,16 @@ def read(t, scrolled_to, offscreen):
     return dict(tree_of(link, t=t), viewport={'pageX': 0, 'pageY': scrolled_to})
 
 
-def stays(*trees): return off_screen.stays_off_screen(list(trees), trees[0]['nodes'][1], MOVE)
+def stays(*trees): return off_screen.off_screen_at_stop(list(trees), trees[0]['nodes'][1], MOVE)
 
 
 class OffScreenAfterTheKeysHaveScrolledOn(unittest.TestCase):
     before = read(1, WHERE_IT_WAS, True)
     back = (read(1000, WHERE_IT_WAS, True), read(1300, WHERE_IT_WAS, True))      # the next Tabs have scrolled the page back
 
-    def test_a_node_a_tree_showed_on_screen_before_the_page_scrolled_back_was_reached(self):
-        self.assertFalse(stays(self.before, read(500, SCROLLED_TO_IT, False), *self.back))
-
-    def test_a_tree_read_at_once_shows_it_too(self):
-        self.assertFalse(stays(self.before, read(110, SCROLLED_TO_IT, False), *self.back))
-
     def test_a_node_no_tree_shows_on_screen_stays_off_it(self):
         self.assertTrue(stays(self.before, *self.back))
         self.assertTrue(stays(self.before, read(500, SCROLLED_TO_IT, True), *self.back))
-
-    def test_the_tree_being_read_as_the_focus_moved_shows_it_too(self):
-        self.assertFalse(stays(self.before, dict(read(90, SCROLLED_TO_IT, False), ms=200), *self.back))
 
     def test_a_tree_from_before_the_move_says_nothing_of_it(self):
         self.assertTrue(stays(read(0, SCROLLED_TO_IT, False), self.before, *self.back))
