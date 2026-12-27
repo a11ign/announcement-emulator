@@ -5,7 +5,7 @@
 import urllib.parse
 
 OVER_MEMORY = 'not read, over its memory limit'      # A11-1057: the page was over the limit its copy is held to (copy_limit.sh)
-CONTRADICTS = 'not read, its lists contradict its own page'      # A11-1064: read twice, and neither time a reading of its own page (own_page.py)
+CONTRADICTS = 'not read, its lists contradict its own page'      # A11-1064: no reading of its own page, after the repeat where its pass makes one (own_page.py)
 LOST = ('not comparable', 'no passive reading', OVER_MEMORY, CONTRADICTS)
 COMPARED = 'comparable'
 NO_FLEET_READING = 'no fleet reading'

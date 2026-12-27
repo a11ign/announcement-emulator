@@ -184,7 +184,8 @@ repeat_contradicted() {
   python3 "$HERE/own_page.py" again "$5/report.json" "$3" "$again"
   if [ -f "$again" ]; then
     stamp "reading again in $2: its lists contradict its own page"
-    read_one "$1" "$2" "$again" "$4/repeat" 1 "$4/repeat.log"
+    # in a process of its own, so that a repeat that is not kept (read_one ends it) does not end the reading it was for: its pages keep their first, which the measure names as not read
+    sh "$0" read-one "$1" "$2" "$again" "$4/repeat" 1 "$4/repeat.log" || { stamp "the repeat in $2 was not kept"; rm -rf "${4:?}/repeat"; }
   fi
   python3 "$HERE/own_page.py" replace "$5" "$4/repeat"
   python3 "$HERE/own_page.py" say "$5/repeated.json"

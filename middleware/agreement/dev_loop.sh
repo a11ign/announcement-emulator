@@ -478,25 +478,39 @@ read_corpus() {
     done
   fi
   (cd "$project" && rm -rf test-results playwright-report)
-  joined="$batches/joined"
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" merge "$joined" $kept || exit 1
-  repeat_contradicted || return 1
-  mkdir -p "$project/test-results/announcement-emulator" && cp "$joined/report.json" "$project/test-results/report.json" && cp "$joined/announcement-emulator/run.json" "$project/test-results/announcement-emulator/run.json" || return 1
+  python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
+  repeat_contradicted
+}
+
+# whether every worker of the run summary `$1` ran in the build being read
+ran_in_build() {
+  node -e 'const w = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build" "$1"
 }
 
 # A11-1064: the pages of the joined reading whose lists contradict their own page (own_page.py) are read once more, as one more batch with one worker, a browser and a runtime of its own. Each takes its first
 # reading's place, and the batch is kept under a name that sorts after the others, so that a replay, which takes a page's last test, uses it too.
 repeat_contradicted() {
-  again="$batches/repeat.json"
+  again="$batches/repeat.json"; joined="$batches/joined"; report="$project/test-results/report.json"; summary="$project/test-results/announcement-emulator/run.json"
+  mkdir -p "$joined" || return 1
+  # aside, since the repeat is a run in the same project
+  [ ! -f "$report" ] || cp "$report" "$joined/report.json" || return 1
+  [ ! -f "$summary" ] || cp "$summary" "$joined/run.json" || return 1
   python3 "$HERE/own_page.py" again "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
   if [ -f "$again" ]; then
     stamp "reading again in $build: its lists contradict its own page" | tee -a "$OUT/read-$build.log"
-    read_batch "$again" "$project" 1 "$OUT/read-$build.log" || return 1
-    kept="$kept ${again%.json}"
+    # a repeat that cannot be trusted is dropped, not the reading it was for: its pages keep their first, which the measure names as not read
+    if read_batch "$again" "$project" 1 "$OUT/read-$build.log" && python3 "$HERE/dev_loop.py" whole "${again%.json}/run.json" >&2 && ran_in_build "${again%.json}/run.json"; then
+      kept="$kept ${again%.json}"
+    else
+      echo "dev_loop.sh: the repeat in $build was not kept" >&2; rm -rf "${batches:?}/repeat"
+    fi
     (cd "$project" && rm -rf test-results playwright-report)
   fi
   python3 "$HERE/own_page.py" replace "$joined" "${again%.json}" || return 1
+  mkdir -p "${summary%/*}" || return 1
+  [ ! -f "$joined/report.json" ] || cp "$joined/report.json" "$report" || return 1
+  [ ! -f "$joined/run.json" ] || cp "$joined/run.json" "$summary"
 }
 
 # ---- the fleet's step plan of each page (A11-805, A11-809): the runtime sweeps a page it names a second time under that plan, and the measure compares a list the fleet stopped on `budget` with that walk. Without it such a list leaves the
@@ -576,7 +590,7 @@ read_pages() {
     [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
     [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
+    if ! ran_in_build "$project/test-results/announcement-emulator/run.json"; then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored

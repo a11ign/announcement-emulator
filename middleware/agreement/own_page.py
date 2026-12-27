@@ -94,16 +94,10 @@ def pages_to_repeat(report, pages):
     return [page for page in listed if page.get('address', page.get('url')) in failed]
 
 
-def replaced(report, second):
-    """`report` with the tests of each page of `second` that was to be read again in the place of its own, and [{address, reasons, valid}] of those pages. A page the second reading has no prediction of keeps its first."""
-    failed = failures(report)
-    again = {address: spec for address, spec in specs(second) if prediction_in(spec)}
-    repeated = []
-    for address, spec in specs(report):
-        if address not in failed: continue
-        if address in again: spec['tests'] = again[address]['tests']
-        repeated.append({'address': address, 'reasons': failed[address], 'valid': address in again and not contradicts(prediction_in(again[address]))})
-    return report, repeated
+def repeats(report, second):
+    """[{address, reasons, valid}] of the pages of `report` that were to be read again, `second` being what the repeat read. A page it has no prediction of is not valid."""
+    again = {address: prediction_in(spec) for address, spec in specs(second)}
+    return [{'address': address, 'reasons': reasons, 'valid': bool(again.get(address)) and not contradicts(again[address])} for address, reasons in failures(report).items()]
 
 
 def said(repeated):
@@ -130,14 +124,17 @@ def run_of(folder):
 
 
 def replace_command(joined, repeat):
-    """The joined reading with its repeated pages replaced, the workers of the repeat in its run summary, and `repeated.json`, which is empty where nothing was repeated."""
+    """The joined reading with each page of the repeat in the place of its first (dev_loop.py `merge_runs`, as a replay joins them), and `repeated.json`, which is empty where nothing was to be read again. A repeat that
+    was not kept leaves no folder, and its pages keep their first reading."""
+    import dev_loop      # here and not above: it imports what reads the fleet's records and scores, which the check does not (and which imports this module)
     report_file, run_file = os.path.join(joined, 'report.json'), run_of(joined)
-    repeated = []
-    if os.path.isfile(os.path.join(repeat, 'report.json')):
-        report, repeated = replaced(load(report_file), load(os.path.join(repeat, 'report.json')))
-        run = load(run_file); run['workers'] = run.get('workers', []) + load(run_of(repeat)).get('workers', [])
+    first = load(report_file)
+    there = os.path.isfile(os.path.join(repeat, 'report.json'))
+    second = load(os.path.join(repeat, 'report.json')) if there else {}
+    write(os.path.join(joined, 'repeated.json'), repeats(first, second))
+    if there:
+        report, run = dev_loop.merge_runs([first, second], [load(run_file), load(run_of(repeat))])
         write(report_file, report); write(run_file, run)
-    write(os.path.join(joined, 'repeated.json'), repeated)
 
 
 def main(argv):

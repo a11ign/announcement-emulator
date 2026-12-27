@@ -5,6 +5,7 @@ import base64, contextlib, inspect, io, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', 'runtime'))
+import dev_loop as dl
 import measure, own_page
 from test_a11_935_focused_dialog import QUIET
 from test_a11_946_focused_modal import APageWithAFocusedModal, key
@@ -116,14 +117,25 @@ class TheRepeatedReading(unittest.TestCase):
 
     def test_the_second_test_takes_the_place_of_the_first_whether_it_is_valid_or_not(self):
         for second, valid in ((GOOD, True), ({**BAD, 'sweeps': [{**BAD['sweeps'][0], 'nearlyEmpty': {'treeNodes': 9}}]}, False)):
-            joined, repeated = own_page.replaced(report(spec(ONE, BAD), spec(TWO, GOOD)), report(spec(ONE, second)))
-            self.assertEqual({a: own_page.prediction_in(s) for a, s in own_page.specs(joined)}, {ONE: second, TWO: GOOD})
-            self.assertEqual(repeated, [{'address': ONE, 'reasons': own_page.contradicts(BAD), 'valid': valid}])
+            first, again = report(spec(ONE, BAD), spec(TWO, GOOD)), report(spec(ONE, second))
+            joined, run = dl.merge_runs([first, again], [{'tests': 2, 'lostEvents': 1, 'workers': [1]}, {'tests': 1, 'lostEvents': 2, 'workers': [2]}])
+            self.assertEqual([(a, own_page.prediction_in(s)) for a, s in own_page.specs(joined)], [(TWO, GOOD), (ONE, second)])
+            self.assertEqual((run['tests'], run['lostEvents'], run['workers']), (3, 3, [1, 2]))
+            self.assertEqual(own_page.repeats(first, again), [{'address': ONE, 'reasons': own_page.contradicts(BAD), 'valid': valid}])
 
     def test_a_page_the_second_reading_left_nothing_of_keeps_its_first_and_is_not_valid(self):
-        joined, repeated = own_page.replaced(report(spec(ONE, BAD)), report())
-        self.assertEqual(own_page.failures(joined), {ONE: own_page.contradicts(BAD)})
-        self.assertFalse(repeated[0]['valid'])
+        nothing = {'title': f'keyboard walk of {ONE}', 'tests': [{'results': []}]}
+        for again in (report(), report(nothing)):
+            joined, _ = dl.merge_runs([report(spec(ONE, BAD)), again], [{'workers': []}, {'workers': []}])
+            self.assertEqual(own_page.failures(joined), {ONE: own_page.contradicts(BAD)})
+            self.assertFalse(own_page.repeats(report(spec(ONE, BAD)), again)[0]['valid'])
+
+    def test_a_repeat_that_was_not_kept_leaves_the_first_reading_and_is_still_said(self):
+        with tempfile.TemporaryDirectory() as d:
+            own_page.write(os.path.join(d, 'report.json'), report(spec(ONE, BAD))); own_page.write(os.path.join(d, 'run.json'), {'workers': [1]})
+            own_page.replace_command(d, os.path.join(d, 'repeat'))
+            self.assertEqual([(r['address'], r['valid']) for r in own_page.load(os.path.join(d, 'repeated.json'))], [(ONE, False)])
+            self.assertEqual((own_page.load(os.path.join(d, 'report.json')), own_page.load(os.path.join(d, 'run.json'))), (report(spec(ONE, BAD)), {'workers': [1]}))
 
     def test_the_pass_says_how_many_were_read_again_and_names_those_not_read(self):
         self.assertEqual(own_page.said([]), ['Readings repeated: 0'])

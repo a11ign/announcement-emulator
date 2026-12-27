@@ -21,11 +21,13 @@ listed = json.load(open(os.environ['CORPUS_PAGES']))
 listed = listed if isinstance(listed, list) else listed['sample']
 with open({log!r}, 'a') as f: f.write(json.dumps([os.path.basename(os.getcwd()), [p['address'] for p in listed]]) + '\\n')
 def read(address):
+    if os.environ.get('STAND_IN_REPEAT_FAILS') and len(listed) == 1: sys.exit(1)
     if address.endswith(':18662/'): return prediction(NONE, NOTHING_THERE)
     before = sum(address in json.loads(line)[1] and json.loads(line)[0] == os.path.basename(os.getcwd()) for line in open({log!r}))
     return BAD if address.endswith(':18654/') and before <= int(os.environ.get('STAND_IN_BAD_TIMES', '1')) else GOOD
+readings = [(p['address'], read(p['address'])) for p in listed]
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
-json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [spec(p['address'], read(p['address'])) for p in listed]}}]}}, open('test-results/report.json', 'w'))
+json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [spec(*each) for each in readings]}}]}}, open('test-results/report.json', 'w'))
 json.dump({{'workers': [{{'startup': {{'chromium': os.path.basename(os.getcwd())}}}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
 json.dump({{}}, open('test-results/announcement-emulator/records-0.json', 'w'))
 '''
@@ -92,6 +94,14 @@ class DevLoop(unittest.TestCase):
             self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND, EMPTY], [BROKEN]])
             with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: self.assertIn('Not read, by name: 18654', f.read())
 
+    def test_a_repeat_that_fails_costs_its_pages_and_not_the_reading(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made, kept = self.a_pass(d, STAND_IN_REPEAT_FAILS='1')
+            self.assertEqual(sorted(readings_of(load(kept, 'report.json'))), sorted([BROKEN, SOUND, EMPTY]))
+            self.assertEqual(readings_of(load(kept, 'report.json'))[BROKEN], BAD)
+            self.assertIn('the repeat in', done.stderr)
+            with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: self.assertIn('Not read, by name: 18654', f.read())
+
     def test_a_replay_of_the_recorded_batches_takes_the_second_reading(self):
         """replay_pass.py joins the batches in name order, and the measure takes a page's last test."""
         with tempfile.TemporaryDirectory() as d:
@@ -99,7 +109,7 @@ class DevLoop(unittest.TestCase):
             batches = sorted(glob.glob(os.path.join(kept, 'batches', '*', '')))
             self.assertEqual([os.path.basename(os.path.normpath(b)) for b in batches], ['pages-000', 'repeat'])
             report, _ = loop.merge_runs([load(b, 'report.json') for b in batches], [load(b, 'run.json') for b in batches])
-        self.assertEqual(measure.passive_predictions(report)[BROKEN]['sweeps'], GOOD['sweeps'])
+        self.assertEqual([own_page.prediction_in(s) for a, s in own_page.specs(report) if a == BROKEN], [GOOD])
 
 
 class ProductionExam(unittest.TestCase):
@@ -128,6 +138,13 @@ class ProductionExam(unittest.TestCase):
             self.assertEqual([r['address'] for r in load(kept, 'repeated.json')], ['http://capture-host:18654/'])
             self.assertEqual(readings_of(load(kept, 'report.json')), {'http://capture-host:18654/': GOOD, 'http://capture-host:18515/': GOOD})
             self.assertEqual(len(load(kept, 'run.json')['workers']), 2)
+
+    def test_a_repeat_that_fails_costs_its_pages_and_not_the_exam_s_reading(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, _, kept = self.read(d, STAND_IN_REPEAT_FAILS='1')
+            self.assertIn('the repeat in 160 was not kept', done.stdout)
+            self.assertIn('Not read, by name: 18654', done.stdout)
+            self.assertEqual(readings_of(load(kept, 'report.json'))['http://capture-host:18654/'], BAD)
 
     def test_the_results_take_the_repeats_of_each_reading_scored(self):
         with tempfile.TemporaryDirectory() as d:

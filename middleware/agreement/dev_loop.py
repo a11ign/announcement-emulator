@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_viewport             # noqa: E402
 import lost_pages                   # noqa: E402
+import own_page                     # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 import sweep_plans                 # noqa: E402
@@ -191,17 +192,20 @@ def snapshot_home(rounds_file, round_dir):
 
 # ---- a combined report, split by round
 
-def split_report(report, addresses):
-    """The report with only the page entries of `addresses`. A Playwright JSON report holds suites, specs and tests; a corpus test is titled `keyboard walk of <address>`, and its attachments name the page too, so the
-    entries are kept by the address the test's title ends with."""
-    wanted = set(addresses)
-    def keep(spec): return spec.get('title', '').removeprefix('keyboard walk of ') in wanted
+def narrowed(report, keep):
+    """The report with only the specs `keep` says yes to, and no suite that is left with none."""
     def narrow(suite):
         specs = [s for s in suite.get('specs', []) if keep(s)]
         suites = [n for n in (narrow(s) for s in suite.get('suites', [])) if n]
         return {**suite, 'specs': specs, 'suites': suites} if specs or suites else None
-    suites = [n for n in (narrow(s) for s in report.get('suites', [])) if n]
-    return {**report, 'suites': suites}
+    return {**report, 'suites': [n for n in (narrow(s) for s in report.get('suites', [])) if n]}
+
+
+def split_report(report, addresses):
+    """The report with only the page entries of `addresses`. A Playwright JSON report holds suites, specs and tests; a corpus test is titled `keyboard walk of <address>`, and its attachments name the page too, so the
+    entries are kept by the address the test's title ends with."""
+    wanted = set(addresses)
+    return narrowed(report, lambda spec: spec.get('title', '').removeprefix('keyboard walk of ') in wanted)
 
 
 # ---- the figure
@@ -274,9 +278,18 @@ def write_batches(pages_file, number, folder, split=sizes_of):
 SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
 
 
+def without_superseded(reports):
+    """`reports`, each without the tests of the pages that a later one has a prediction of: a page read again (own_page.py, A11-1064) has one test, its second, in a live reading and in a replay of it."""
+    later, kept = set(), []
+    for report in reversed(reports):
+        kept.append(narrowed(report, lambda spec: spec.get('title', '').removeprefix('keyboard walk of ') not in later) if later else report)
+        later |= {address for address, spec in own_page.specs(report) if own_page.prediction_in(spec)}
+    return kept[::-1]
+
+
 def merge_runs(reports, runs):
-    """The one report and run summary of several runs of the suite over different pages."""
-    report = {**reports[0], 'suites': [suite for each in reports for suite in each.get('suites', [])]}
+    """The one report and run summary of several runs of the suite, a later run's reading of a page taking the place of an earlier one's."""
+    report = {**reports[0], 'suites': [suite for each in without_superseded(reports) for suite in each.get('suites', [])]}
     run = {**runs[0], 'workers': [worker for each in runs for worker in each.get('workers', [])]}
     for key in SUMMED:
         if key in run: run[key] = sum(each.get(key) or 0 for each in runs)
