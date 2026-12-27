@@ -62,6 +62,13 @@ read_arguments "$@"
 # Under no budget yet, run once more under one: the re-exec is marked (REPLAY_PASS_BUDGETED), so that a budget tool that does not hand on the variable this script reads can never make it run itself again without end (A11-740: it did, 1,078 processes).
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
+  # While a full pass or an exam is being read (A11-1036), it waits before the lease, which would hold cores the reading needs. The recordings are those there as it starts: a pass that is waited for moves
+  # `current`, and tidies older passes, but none that a process holds open. Recordings that are not there are not waited for: they are refused below.
+  if [ -d "$RECORDINGS" ]; then
+    set -- "$@" --recordings "$(cd "$RECORDINGS" && pwd -P)"
+    exec 6< "$RECORDINGS"
+    python3 "$HERE/reading_turn.py" wait replay_pass.sh
+  fi
   for tool in agent-org atomaut; do
     # atomaut's lease is elastic (A11-989): the replay asks how many recordings may be under way and gives cores back as they run out. The older tool may not know the flag
     elastic=""; [ "$tool" != atomaut ] || elastic=--elastic
@@ -126,6 +133,11 @@ python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only
 # the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
 [ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
 # under an elastic lease the time is kept against the recordings under way on the mean, not those it started with
-if [ -f "$OUT/replay-work/lease.json" ]; then CORES="$(python3 "$HERE/replay_pass.py" mean-width "$OUT")" || CORES="${JOBS:-$(nproc)}"; fi
-[ -z "$SIZE" ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true
+HELD=0
+if [ -f "$OUT/replay-work/lease.json" ]; then
+  CORES="$(python3 "$HERE/replay_pass.py" mean-width "$OUT")" || CORES="${JOBS:-$(nproc)}"
+  HELD="$(python3 "$HERE/replay_pass.py" held-seconds "$OUT")" || HELD=1
+fi
+# a replay that was held for a full pass or an exam (A11-1036) took longer than a replay takes: its time is not kept
+[ -z "$SIZE" ] || [ "${HELD:-0}" -gt 0 ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true
 echo "replay pass: $(( (END - START) / 60 )) min $(( (END - START) % 60 )) s ($(( REPLAYED - START )) s of replay, then scoring)"

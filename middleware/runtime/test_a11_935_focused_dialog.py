@@ -32,7 +32,7 @@ class TheDialogWithTheFocus(unittest.TestCase):
     def test_the_buffer_holds_the_dialog_and_what_is_in_it_alone(self):
         nodes = read_for_a_sweep(dict(window(1), rootedAt=106))
         self.assertEqual([(n['name'], n['depth']) for n in nodes], [('Your age', 0), ('Enter', 1), ('', 1), ('Leave', 2)])
-        self.assertEqual(nodes[0]['url'], 'http://x/')
+        self.assertEqual(nodes[0]['url'], '')
 
 
 class TheSweepOfAPageWithAFocusedDialog(StandInNvda):

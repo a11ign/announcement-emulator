@@ -34,14 +34,15 @@ class Described(page_dom.Dom):
         self.by_backend = {}; self.frame_of_owner = {}; self.elements = []; self.shadowed = False
         self.add(described, None, None)
 
-    def add(self, node, up, lang):
+    def add(self, node, up, lang, form=None):
         attrs = node.get('attributes') or []
         attributes = dict(zip(attrs[0::2], attrs[1::2]))
         lang = attributes.get('lang') or lang      # the nearest lang attribute above that is not empty, as `Dom` reads it
         backend = node.get('backendNodeId')
         self.by_backend[backend] = {'backend': backend, 'tag': (node.get('nodeName') or '').lower(), 'type': node.get('nodeType'), 'attrs': attributes, 'parent': -1, 'up': up, 'lang': None, 'base': '', 'clickable': False,
-                                    'language': lang, 'children': [child.get('backendNodeId') for child in node.get('children') or []]}
-        for child in node.get('children') or []: self.add(child, backend, lang)
+                                    'language': lang, 'form': form, 'children': [child.get('backendNodeId') for child in node.get('children') or []]}      # form: the nearest <form> above, as far as the subtree holds one (those over it are the same for all of it)
+        if self.by_backend[backend]['tag'] == 'form': form = backend
+        for child in node.get('children') or []: self.add(child, backend, lang, form)
 
 
 def ax_nodes(answer): return (answer or {}).get('nodes') or []

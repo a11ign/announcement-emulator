@@ -339,7 +339,7 @@ class Edges(unittest.TestCase):
 
     def test_radio_buttons_of_one_name_in_two_documents_are_two_groups(self):
         roles = ['rootWebArea', 'radioButton', 'rootWebArea', 'radioButton']
-        nodes = [{'_dom': {'tag': 'input', 'form': None, 'attrs': {'name': 'q'}}} for _ in roles]
+        nodes = [{'_dom': {'tag': 'input', 'form': None, 'attrs': {'type': 'radio', 'name': 'q'}}} for _ in roles]
         axtree.Converter.radio_groups(nodes, roles, {1: 0, 3: 2})
         self.assertEqual([(nodes[i]['posInSet'], nodes[i]['setSize']) for i in (1, 3)], [(1, 1), (1, 1)])
 

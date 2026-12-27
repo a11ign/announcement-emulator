@@ -185,4 +185,166 @@ class TheCommand(unittest.TestCase):
             self.assertIn('     1  state quiet', out.getvalue())
 
 
+def said(text, cause='focus', repeat=None):
+    return {'kind': 'speech', 'cause': cause, 'url': URL, 'text': text, 'node': {'role': 'link', 'name': 'n'}, **({} if repeat is None else {'repeatFocus': repeat})}
+
+
+def swept(*links, trigger='load'): return sweep(URL, trigger=trigger) | {'trigger': trigger, 'lists': {'links': list(links), 'frames': []}}
+
+
+def heard(*lines): return [said(line) for line in lines]
+
+
+def verdict_of(*readings):
+    """The verdict of one page from the records of two readings, or of two of each side."""
+    sides = [('before', list(readings[:2]))] + ([('after', list(readings[2:]))] if readings[2:] else [])
+    return rd.judge(sides)[0]
+
+
+class Spoken(unittest.TestCase):
+    def test_four_alike_are_the_same(self):
+        one = heard('a', 'b') + [swept('x')]
+        self.assertEqual(verdict_of(one, one, one, one), 'same')
+
+    def test_a_line_that_both_readings_of_a_side_hold_and_neither_of_the_other_differs(self):
+        self.assertEqual(verdict_of(heard('a'), heard('a'), heard('b'), heard('b')), 'differs')
+
+    def test_a_change_is_told_beside_a_line_that_comes_and_goes(self):
+        self.assertEqual(verdict_of(heard('old', 'noise'), heard('old'), heard('new', 'noise'), heard('new')), 'differs')
+
+    def test_a_page_that_says_another_line_in_each_reading_is_unsteady(self):
+        self.assertEqual(verdict_of(heard('a', '1'), heard('a', '2'), heard('a', '3'), heard('a', '4')), 'unsteady')
+
+    def test_a_side_that_differs_from_itself_and_once_reads_as_the_other_is_unsteady(self):
+        self.assertEqual(verdict_of(heard('a'), heard('b'), heard('a'), heard('a')), 'unsteady')
+        self.assertEqual(verdict_of(heard('a'), heard('a'), heard('a'), heard('b')), 'unsteady')
+
+    def test_the_same_lines_in_another_order_differ_only_where_each_side_reads_alike(self):
+        ab, ba = heard('a', 'b'), heard('b', 'a')
+        self.assertEqual(verdict_of(ab, ab, ba, ba), 'differs')
+        self.assertEqual(verdict_of(ab, ba, ba, ba), 'unsteady')
+        self.assertEqual(verdict_of(ab, ab, ab, ba), 'unsteady')
+
+    def test_how_often_a_line_is_said_counts(self):
+        self.assertEqual(verdict_of(heard('a'), heard('a'), heard('a', 'a'), heard('a', 'a')), 'differs')
+
+    def test_what_nvda_tab_says_is_a_told_line(self):
+        x, y = [said('a', repeat='level 1')], [said('a', repeat='level 2')]
+        self.assertEqual(verdict_of(x, x, y, y), 'differs')
+
+    def test_a_cause_of_speech_is_its_own_kind(self):
+        self.assertEqual(rd.told_lines([said('a', 'live'), said('b', 'typed')]), {'live': ['a'], 'typed': ['b'], 'order': ['live', 'typed']})
+
+    def test_the_order_in_which_causes_followed_each_other_is_told(self):
+        first, second = [said('a'), said('b', 'live')], [said('b', 'live'), said('a')]
+        self.assertEqual(verdict_of(first, first, second, second), 'differs')
+        self.assertEqual(verdict_of(first, second), 'unsteady')
+
+    def test_the_lists_are_those_of_the_last_load_sweep(self):
+        records = [swept('first'), swept('second'), swept('of a state', trigger='state')]
+        self.assertEqual(rd.told_lines(records), {rd.SWEPT: ['made'], 'links': ['second'], 'frames': []})
+
+    def test_a_reading_without_the_load_sweep_is_not_alike_with_empty_lists(self):
+        empty = heard('a') + [swept()]
+        self.assertEqual(verdict_of(empty, heard('a')), 'unsteady')
+
+    def test_a_page_missing_from_a_reading_is_named_and_never_the_same(self):
+        verdict, lines = rd.judge([('before', [heard('a'), heard('a')]), ('after', [heard('a'), []])])
+        self.assertEqual((verdict, lines), ('missing', ['not in: after 2']))
+
+    def test_records_that_told_nothing_are_a_missing_page(self):
+        lost = [{'kind': 'lost', 'url': URL}]
+        self.assertEqual(verdict_of(lost, lost), 'missing')
+
+    def test_two_readings_of_one_code_are_the_same_or_unsteady(self):
+        self.assertEqual(verdict_of(heard('a'), heard('a')), 'same')
+        verdict, lines = rd.judge([('before', [heard('a'), heard('b')])])
+        self.assertEqual(verdict, 'unsteady')
+        self.assertEqual(lines, ['before 1 against 2: focus 1; cause: settle / await / late focus'])
+
+    def test_the_lines_of_either_reading_are_counted(self):
+        self.assertEqual(rd.lines_differing(['a'], ['a', 'b', 'c']), 2)
+        self.assertEqual(rd.lines_differing(['a', 'b', 'c'], ['a']), 2)
+
+    def test_a_cause_with_a_detail_is_named_with_it(self):
+        other = [focus(URL, 'another element', 'b')]
+        _, lines = rd.judge([('before', [[focus(URL, 'one element', 'a')], other])])
+        self.assertTrue(lines[0].endswith('cause: other (page behaviour)'), lines[0])
+
+    def test_a_silent_move_to_another_element_is_the_pages_and_not_the_tree_in_force(self):
+        button, document = [focus(URL, 'a button', '', repeat='button')], [focus(URL, 'the document', '', repeat='document')]
+        self.assertEqual(rd.diagnosis(button, document), ('other', 'page behaviour'))
+
+    def test_two_readings_with_no_after_side_cannot_differ(self):
+        self.assertEqual(verdict_of(heard('a'), heard('b')), 'unsteady')
+
+    def test_an_unsteady_side_is_named_with_its_kinds_and_cause(self):
+        both = heard('a') + [swept('x', 'y')]
+        _, lines = rd.judge([('before', [both, both]), ('after', [both, heard('a') + [swept('x')]])])
+        self.assertEqual(lines, ['after 1 against 2: links 1; cause: other'])
+
+    def test_a_page_that_differs_is_named_with_what_tells_the_sides_apart(self):
+        _, lines = rd.judge([('before', [heard('a'), heard('a')]), ('after', [heard('b'), heard('b')])])
+        self.assertEqual(lines, ['before against after: focus 2; cause: settle / await / late focus'])
+
+
+class SpokenCommand(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(); self.addCleanup(temporary.cleanup); self.root = temporary.name
+
+    def reading(self, name, pages):
+        """A readings folder of pages {port: lines said}."""
+        folder = os.path.join(self.root, name)
+        for port, lines in pages.items():
+            url = f'http://192.168.1.108:{port}/'
+            write_records(folder, f'pages-{port}', 0, [said(line) | {'url': url} for line in lines])
+        return folder
+
+    def run_spoken(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): self.assertEqual(rd.main(['spoken', *args, '--build', BUILD]), 0)
+        return out.getvalue().splitlines()
+
+    def test_every_page_gets_its_verdict_and_no_word_of_a_page_is_printed(self):
+        before = {18111: ['Secret words'], 18112: ['Old words'], 18113: ['One'], 18114: ['Here']}
+        after = {18111: ['Secret words'], 18112: ['New words'], 18113: ['Two']}
+        lines = self.run_spoken('--before', self.reading('b1', before), self.reading('b2', before), '--after', self.reading('a1', after), self.reading('a2', after | {18113: ['One']}))
+        self.assertEqual([line for line in lines if line.startswith('page ')], ['page 18111: same', 'page 18112: differs', 'page 18113: unsteady', 'page 18114: missing'])
+        self.assertEqual(lines[-1], '4 pages: 1 same, 1 unsteady, 1 differs, 1 missing')
+        for word in ('Secret', 'Old', 'New', 'One', 'Two', 'Here'): self.assertNotIn(word, '\n'.join(lines))
+
+    def test_before_alone_reports_two_readings_of_one_code(self):
+        lines = self.run_spoken('--before', self.reading('b1', {18111: ['a']}), self.reading('b2', {18111: ['b']}))
+        self.assertEqual(lines[0], 'page 18111: unsteady')
+        self.assertEqual(lines[-1], '1 pages: 0 same, 1 unsteady, 0 differs, 0 missing')
+
+    def test_spoken_needs_a_before_side(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ended: rd.main(['spoken', '--build', BUILD])
+        self.assertEqual(ended.exception.code, 2)
+
+    def test_a_folder_given_twice_ends_the_run(self):
+        read = self.reading('b1', {18111: ['a']})
+        with self.assertRaises(SystemExit) as ended: rd.main(['spoken', '--before', read, os.path.join(read, '.'), '--build', BUILD])
+        self.assertIn('twice', str(ended.exception.code))
+
+    def test_what_is_said_at_another_address_belongs_to_the_port_of_its_page(self):
+        here, gone = {'url': 'http://192.168.1.108:18149/', 'page': 7}, {'url': 'https://example.org/', 'page': 7}
+        for name, after_leaving in (('b1', 'one'), ('b2', 'two')): write_records(os.path.join(self.root, name), 'pages-0', 0, [said('a') | here, said(after_leaving) | gone])
+        lines = self.run_spoken('--before', os.path.join(self.root, 'b1'), os.path.join(self.root, 'b2'))
+        self.assertEqual(lines[0], 'page 18149: unsteady')
+
+    def test_speech_that_no_port_can_be_given_to_is_named(self):
+        for name in ('b1', 'b2'):
+            write_records(os.path.join(self.root, name), 'pages-0', 0, [said('a') | {'page': 1}, said('words') | {'url': 'https://example.org/', 'page': 2}, {'kind': 'observe', 'url': '', 'page': 3}])
+        lines = self.run_spoken('--before', os.path.join(self.root, 'b1'), os.path.join(self.root, 'b2'))
+        named = [line for line in lines if line.startswith('not compared: page 2 of ')]
+        self.assertEqual(len(named), 2)
+        self.assertEqual([line for line in lines if line.startswith('not compared: page 3 ')], [])
+        self.assertNotIn('words', '\n'.join(lines))
+
+    def test_a_folder_with_no_page_of_the_build_ends_the_run(self):
+        read = self.reading('b1', {18111: ['a']}); empty = os.path.join(self.root, 'none')
+        with self.assertRaises(SystemExit) as ended: rd.main(['spoken', '--before', read, empty, '--build', BUILD])
+        self.assertIn(empty, str(ended.exception.code))
+
 if __name__ == '__main__': unittest.main()
