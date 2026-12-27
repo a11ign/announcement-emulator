@@ -269,7 +269,8 @@ service_install() {
   bind="${1:?the address to bind}"; port="${2:-18100}"
   update_service_checkout
   write_service_files "$bind" "$port"
-  rm -f "${HOME_DIR:?}/serve.json.ports"; [ ! -f "$HOME_DIR/serve.json" ] || mv "$HOME_DIR/serve.json" "$HOME_DIR/serve.json.ports"      # an install by hand names the ports: the recorded ones do not hold it back (kept beside, A11-1059)
+  # an install by hand names the ports, so the recorded ones must not hold it back: they are kept beside (A11-1059)
+  [ ! -f "$HOME_DIR/serve.json" ] || mv "$HOME_DIR/serve.json" "$HOME_DIR/serve.json.ports"
   stop_own_server > /dev/null      # the migration from a server a run started with serve-start: it holds the port, and the service takes over
   systemctl --user daemon-reload
   systemctl --user enable --quiet "$SERVICE"; systemctl --user restart "$SERVICE"

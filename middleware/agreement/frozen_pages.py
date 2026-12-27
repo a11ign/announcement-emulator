@@ -727,9 +727,18 @@ def servers_for(root, bind, base_port):
     return found
 
 
+def recorded_pages(home):
+    """[(port, address)] of the home's serve.json, in port order; [] where there is none."""
+    return sorted((page['port'], page['address']) for page in snapshot_homes.serve_json(home).get('pages', []))
+
+
+def serve_in_background(servers):
+    for server in servers: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
+
+
 def recorded_base_port(home, root):
     """The first port of the home's recorded block. Raises ValueError where serve.json is missing, or where a server over `root` from that port would not give every address the port it records: no address may change."""
-    recorded = sorted((page['port'], page['address']) for page in snapshot_homes.serve_json(home).get('pages', []))
+    recorded = recorded_pages(home)
     if not recorded: raise ValueError(f'no {home}/serve.json: the ports of its pages are not known')
     first = recorded[0][0]
     check_recorded(home, root, first, recorded)
@@ -752,7 +761,7 @@ class Home:
     def bound(self, bind):
         """The home's servers, bound and not yet serving. Raises where the home cannot be served whole."""
         if self.base_port is None: return servers_for(self.root, bind, recorded_base_port(self.folder, self.root))
-        recorded = sorted((page['port'], page['address']) for page in snapshot_homes.serve_json(self.folder).get('pages', []))
+        recorded = recorded_pages(self.folder)
         # the home on the command line: with nothing recorded yet, or with ephemeral ports, there is no address to keep
         if recorded and self.base_port: check_recorded(self.folder, self.root, self.base_port, recorded)
         return servers_for(self.root, bind, self.base_port)
@@ -766,7 +775,7 @@ class Home:
         except BlockingIOError: self.say_why_not('a reading is starting a server of it')
         except Exception as e: self.say_why_not(str(e) or type(e).__name__)      # whatever one home's files hold, it does not stop the others
         else:
-            for server, _ in self.found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
+            serve_in_background(server for server, _ in self.found)
             return True
         return False
 
@@ -815,32 +824,45 @@ def ready_line(homes):
     return f'ready {len(indexes)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers'
 
 
+def serve_one_home(home, bind, server_facts_of):
+    """One home, as a run serves it: whatever stops it ends the program."""
+    home.found = servers_for(home.root, bind, home.base_port)
+    serve_in_background(server for server, _ in home.found)
+    publish(home, bind, server_facts_of())
+    return [home], []
+
+
+def serve_standing_homes(first, bind, rounds_file, server_facts_of):
+    """(the homes served, those still to be tried) of `first` and the homes `rounds_file` names."""
+    if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
+    homes = standing_homes(first, rounds_file)
+    started = [home for home in homes if home.start(bind)]
+    served = []
+    if started:
+        server_facts = server_facts_of()
+        served = [home for home in started if home.published(bind, server_facts)]
+    if not served: sys.exit('no home of saved pages can be served')
+    return served, [home for home in homes if home not in served]
+
+
 def serve(root, bind, base_port, out, rounds_file=None, retry_seconds=RETRY_SECONDS):
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
+
+    @functools.cache      # asked once the first pages are served: it reads git, and each home says the same of this process
+    def server_facts_of():
+        if rounds_file is None: return served_by.server_facts()
+        return {**served_by.server_facts(also=(rounds_file,)), 'standing': True}
+
     first = Home(root, out, base_port)
-    if rounds_file is None:      # one home, as a run serves it: whatever stops it ends the program
-        first.found = servers_for(root, bind, base_port)
-        for server, _ in first.found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
-        homes, served = [first], [first]
-    else:
-        if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
-        homes = standing_homes(first, rounds_file)
-        served = [home for home in homes if home.start(bind)]
-        if not served: sys.exit('no home of saved pages can be served')
-    server_facts = served_by.server_facts(also=() if rounds_file is None else (rounds_file,))
-    if rounds_file is not None: server_facts['standing'] = True
-    if rounds_file is None: publish(first, bind, server_facts)
-    else: served = [home for home in served if home.published(bind, server_facts)]
-    if not served: sys.exit('no home of saved pages can be served')
+    served, pending = serve_one_home(first, bind, server_facts_of) if rounds_file is None else serve_standing_homes(first, bind, rounds_file, server_facts_of)
     print(ready_line(served), flush=True)
-    pending = [home for home in homes if home not in served]
     while not stop.wait(retry_seconds if pending else None):
-        for home in [home for home in pending if home.start(bind) and home.published(bind, server_facts)]:
+        for home in [home for home in pending if home.start(bind) and home.published(bind, server_facts_of())]:
             print(f'now serving {home.name}: {len(home.found)} pages', flush=True)
             pending.remove(home); served.append(home)
     shut_down([server for home in served for server, _ in home.found])
-    for home in served: served_by.log_stop(home.folder, server_facts)
+    for home in served: served_by.log_stop(home.folder, server_facts_of())
 
 
 # ---- the fidelity gate and the pages file
