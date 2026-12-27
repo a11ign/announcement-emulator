@@ -45,8 +45,7 @@ def dialog_with_the_focus(snap):
 
 
 def takes_typing(node):
-    """Whether a key pressed on the node with the focus would reach the page as text: what the fleet's worker asks before it holds its Escape (`focusTypesIntoPage`, screenreader-worker's browse-mode-guard.ts). `node` is None where the tree has no focus."""
-    if node is None: return False
+    """Whether a key pressed on the node with the focus would reach the page as text: what the fleet's worker asks before it holds its Escape (`focusTypesIntoPage`, screenreader-worker's browse-mode-guard.ts)."""
     if node.get('state', {}).get('editable'): return True
     if 'htmlTag' not in node: return False      # a part of a native control, in a shadow root the snapshot does not hold (the spin buttons of a date field): the page's own focus is on the input, which takes none
     if node['role'] in TYPING_ROLES or node['htmlTag'] in ('textarea', 'select'): return True

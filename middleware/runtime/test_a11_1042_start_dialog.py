@@ -62,12 +62,21 @@ class TheStartDialog(APageWithAFocusedModal):
         self.see(window(2), key(4), window(5, focus=2, why=['keydown']), QUIET)
         self.assertEqual(self.loads(), [DIALOG])
 
+    def test_a_dialog_the_key_closed_leaves_the_page(self):
+        closed = window(5, focus=0, dialog=False, why=['keydown'])
+        closed['nodes'][0]['childrenIx'] = [1, 2, 7, 8, 9, 10, 11, 12]      # what the page shows in the dialog's place: a tree with less than the one before is not the load's (A11-740)
+        closed['nodes'] += [{'ix': ix, 'uid': 200 + ix, 'role': 'link', 'name': f'Deal {ix}', 'depth': 1, 'childrenIx': [], 'state': {}} for ix in range(7, 13)]
+        self.see(window(2), key(4, 'Enter'), closed, QUIET)
+        self.assertEqual(self.loads(), [['Offers', *[f'Deal {ix}' for ix in range(7, 13)]]])
+
     def test_a_focus_in_a_field_that_takes_typing_leaves_the_page(self):
         fields = {'text input': {'role': 'textField', 'htmlTag': 'input', 'inputType': 'text', 'state': {'editable': True}},
                   'number input': {'role': 'spinButton', 'htmlTag': 'input', 'inputType': 'number'},
                   'editing host': {'role': 'genericContainer', 'htmlTag': 'div', 'state': {'editable': True}},
-                  'select': {'role': 'comboBoxSelect', 'htmlTag': 'select'},
-                  'textarea': {'role': 'textField', 'htmlTag': 'textarea'},
+                  'select shown as a list': {'role': 'listBox', 'htmlTag': 'select'},
+                  'textarea with a role of its own': {'role': 'log', 'htmlTag': 'textarea'},
+                  'password input with a role of its own': {'role': 'group', 'htmlTag': 'input', 'inputType': 'password'},
+                  'application': {'role': 'application', 'htmlTag': 'div'},
                   'authored slider': {'role': 'slider', 'htmlTag': 'div'}}
         for name, field in fields.items():
             with self.subTest(name):
