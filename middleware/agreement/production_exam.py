@@ -9,7 +9,8 @@
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
-    python3 production_exam.py exam-pages <frozen-48.json> <records dir> <out dir>                          the 40 of the exam: the lost pages out, a reserve in each one's place (A11-798)
+    python3 production_exam.py exam-pages <frozen.json>    <records dir> <out dir>                          the exam's pages: the lost pages out, a reserve in each one's place (A11-798)
+    python3 production_exam.py unquoted   <file.json> <server's address> <out.json>                          a file as it is committed: no page title, no quoted reason, no server address (A11-1031)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
     python3 production_exam.py refuse-scored <score dir> <side> <build>                                      exits 1 where the score was made from a reading of that side and build (A11-926)
 
@@ -20,18 +21,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_fleet       # noqa: E402
 import frozen_pages       # noqa: E402
+import load_state       # noqa: E402
 import measure       # noqa: E402
 import round2_records as records       # noqa: E402
 import select_round_pages       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
-# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves); the sixth (A11-824) and the seventh (A11-908) freeze 56, with 16 reserves
-MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44), 'production-exam-6': (56, 44), 'production-exam-7': (56, 44)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
+# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves); the sixth (A11-824) and the seventh (A11-908) freeze 56, with 16 reserves; the eighth (A11-1031) freezes 60, the 44 of the exam and 16 reserves
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44), 'production-exam-6': (56, 44), 'production-exam-7': (56, 44), 'production-exam-8': (60, 48)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
 # the exams whose pages are taken one category after another in turn (A11-739: A11-665's category after category left out every app-like page); the earlier exams' selections stay as they were
-INTERLEAVED = ('production-exam-4', 'production-exam-5', 'production-exam-6', 'production-exam-7')
+INTERLEAVED = ('production-exam-4', 'production-exam-5', 'production-exam-6', 'production-exam-7', 'production-exam-8')
 # the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
-WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009), 'production-exam-6': (1920, 1009), 'production-exam-7': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
+WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009), 'production-exam-6': (1920, 1009), 'production-exam-7': (1920, 1009), 'production-exam-8': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
@@ -76,6 +78,31 @@ def load(path):
 def write_json(path, value):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1, ensure_ascii=False); f.write('\n')
+
+
+# ---- what is committed quotes nothing a page said (A11-1031)
+
+# the exams whose committed files hold no page title, no quoted speech and no server address (ADR 0047); the earlier exams' committed theirs
+UNQUOTED = ('production-exam-8',)
+# a reason that quotes a page, as it starts -> what is committed of it
+QUOTING = (('differ between boxes: ', 'differ between boxes: the address or the title'),
+           ('the frozen gate: the title is ', 'the frozen gate: the title is not the live one'),
+           ('the frozen gate: opened a dialog: ', 'the frozen gate: opened a dialog'),
+           ('a bot check: the title is ', 'a bot check: its title'))
+
+
+def unquoted(value, server):
+    """`value` with no `title`, no reason that quotes a page, and `capture-host` where the server's address was."""
+    if isinstance(value, dict): return {k: unquoted(v, server) for k, v in value.items() if k != 'title'}
+    if isinstance(value, list): return [unquoted(v, server) for v in value]
+    if not isinstance(value, str): return value
+    said = next((kept for start, kept in QUOTING if value.startswith(start)), value)
+    return said.replace(server, frozen_pages.fc.SERVER_NAME)
+
+
+def committed(value):
+    """`value` as this exam commits it: unquoted for the exams of `UNQUOTED`."""
+    return unquoted(value, frozen_pages.fc.SERVER_NAME) if ROUND_NAME in UNQUOTED else value
 
 
 # ---- the candidates
@@ -218,10 +245,12 @@ def differing(records_dir, addresses):
     return found
 
 
-# ---- the 40 of the exam out of the 48 captured (A11-798)
+# ---- the pages of the exam out of those captured, with reserves (A11-798)
 
-EXAM_PAGES, RESERVE, EXAM_ROLE = 40, 'reserve', 'exam'
+# the eighth exam (A11-1031) takes 44, so that 40 are still in the figure when a page leaves it after the reading
+EXAM_PAGES, RESERVE, EXAM_ROLE = {'production-exam-8': 44}.get(ROUND_NAME, 40), 'reserve', 'exam'
 NOT_CAPTURED = 'a capture of it failed twice or is missing'
+LOAD_DID_NOT_END = 'a capture of it was read before its load ended'
 
 
 def unusable(records_dir, address):
@@ -232,11 +261,18 @@ def unusable(records_dir, address):
     return None
 
 
+def unloaded(records_dir, address):
+    """Why a page's load leaves it out, or None: the measure sets aside a page of which either capture did not end its load (A11-967). A record that does not say is not one of them."""
+    paths = [os.path.join(records_dir, name) for name in records.names_of(address)]
+    if any(load_state.load_state(load(path)) == load_state.DID_NOT_END for path in paths if os.path.exists(path)): return LOAD_DID_NOT_END
+    return None
+
+
 def lost_pages(records_dir, addresses):
-    """{address: why} of the pages that cannot be in the exam: the rules of `differing`, then a missing or failed pass (the second capture of such a page is already made when this runs)."""
+    """{address: why} of the pages that cannot be in the exam: the rules of `differing`, then a missing or failed pass, then a load that did not end (the second capture of such a page is already made when this runs)."""
     out = differing(records_dir, addresses)
     for address in addresses:
-        if address not in out and (why := unusable(records_dir, address)): out[address] = why
+        if address not in out and (why := unusable(records_dir, address) or unloaded(records_dir, address)): out[address] = why
     return out
 
 
@@ -263,9 +299,8 @@ def exam_pages_command(a):
     lost = lost_pages(a.records, [p['address'] for p in selection['sample']])
     chosen, swaps = choose_exam(selection, lost)
     final = {**selection, 'sample': [{k: v for k, v in p.items() if k != 'role'} for p in chosen]}
-    write_json(os.path.join(a.out, 'held-out-pages.json'), final)
-    write_json(os.path.join(a.out, 'frozen-pages.json'), final)
-    write_json(os.path.join(a.out, 'substitutions.json'), swaps)
+    for name, value in (('held-out-pages.json', final), ('frozen-pages.json', final), ('substitutions.json', swaps)):
+        write_json(os.path.join(a.out, name), committed(value))
     print(f"{len(chosen)} pages in the exam, {len(swaps)} out or passed over: " + '; '.join(f"{s['out']} ({s['why']}) -> {s['in']}" for s in swaps))
     return 0 if chosen else 1
 
@@ -538,6 +573,7 @@ COMMANDS = {
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
+    'unquoted': (lambda a: write_json(a.out, unquoted(load(a.file), a.server)), ('file', 'server', 'out')),
     'refuse-scored': (refuse_scored_command, ('score', 'side', 'build')),
 }
 
