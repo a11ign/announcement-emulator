@@ -107,4 +107,12 @@ class LostPages(unittest.TestCase):
         self.assertEqual([row['address'] for row in saved['secondaryLostPages']], [PAGES[1]])
 
 
+class AReadingThatContradictsItsPage(unittest.TestCase):
+    def test_a_page_not_read_for_it_in_one_build_and_compared_in_the_other_is_lost(self):
+        """A11-1064: the figure is not met, by the rule there is."""
+        status = dl.lost_pages.CONTRADICTS
+        found = dl.lost_pages.lost_in_round('r', {A: {READING: {PAGES[0]: 'comparable'}}, B: {READING: {PAGES[0]: status}}})
+        self.assertEqual([(row['build'], row['status']) for row in found], [(B, status)])
+
+
 if __name__ == '__main__': unittest.main()

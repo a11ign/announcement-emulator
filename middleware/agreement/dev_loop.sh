@@ -478,8 +478,25 @@ read_corpus() {
     done
   fi
   (cd "$project" && rm -rf test-results playwright-report)
+  joined="$batches/joined"
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
+  python3 "$HERE/dev_loop.py" merge "$joined" $kept || exit 1
+  repeat_contradicted || return 1
+  mkdir -p "$project/test-results/announcement-emulator" && cp "$joined/report.json" "$project/test-results/report.json" && cp "$joined/announcement-emulator/run.json" "$project/test-results/announcement-emulator/run.json" || return 1
+}
+
+# A11-1064: the pages of the joined reading whose lists contradict their own page (own_page.py) are read once more, as one more batch with one worker, a browser and a runtime of its own. Each takes its first
+# reading's place, and the batch is kept under a name that sorts after the others, so that a replay, which takes a page's last test, uses it too.
+repeat_contradicted() {
+  again="$batches/repeat.json"
+  python3 "$HERE/own_page.py" again "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
+  if [ -f "$again" ]; then
+    stamp "reading again in $build: its lists contradict its own page" | tee -a "$OUT/read-$build.log"
+    read_batch "$again" "$project" 1 "$OUT/read-$build.log" || return 1
+    kept="$kept ${again%.json}"
+    (cd "$project" && rm -rf test-results playwright-report)
+  fi
+  python3 "$HERE/own_page.py" replace "$joined" "${again%.json}" || return 1
 }
 
 # ---- the fleet's step plan of each page (A11-805, A11-809): the runtime sweeps a page it names a second time under that plan, and the measure compares a list the fleet stopped on `budget` with that walk. Without it such a list leaves the
@@ -495,6 +512,21 @@ plan_sweeps() {
   [ ! -f "$SWEEP_PLANS_FILE" ] || export AE_SWEEP_PLANS="$SWEEP_PLANS_FILE"
 }
 
+# the pages of this build's reading that were read again (own_page.py), into the file `$1`, without this host's address
+keep_repeated() {
+  [ -f "$batches/joined/repeated.json" ] || return 0
+  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$batches/joined/repeated.json" "$BIND" "$1"
+  else cp "$batches/joined/repeated.json" "$1"; fi
+}
+
+# what each build's reading says of its repeats, added to the file `$1` of the out dir
+say_repeated() {
+  for spec in $BUILDS; do
+    [ -f "$READINGS/${spec%%=*}/repeated.json" ] || continue
+    { echo "${spec%%=*}:"; python3 "$HERE/own_page.py" say "$READINGS/${spec%%=*}/repeated.json" | sed 's/^/  /'; } | tee -a "$1"
+  done
+}
+
 # ---- what a build's reading leaves, kept under the readings folder `$1`: its report, its run summary, its times and, with --record, the batches. `$2` is which note of what served the pages goes with it (before | after)
 keep_build() {
   dest="$1/$build"; mkdir -p "$dest"
@@ -503,6 +535,7 @@ keep_build() {
   if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
   else cp "$project/test-results/report.json" "$dest/report.json"; fi
   cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+  keep_repeated "$dest/repeated.json"
   if [ -n "$RECORD" ]; then      # the next build's reading removes the batches: they are kept with this one
     mkdir -p "$dest/batches"; for batch in $kept; do mv "$batch" "$dest/batches/$(basename "$batch")"; done
   fi
@@ -621,6 +654,7 @@ read_and_score_pages() {
   printf '{ "pass": "%s", "only": "%s", "workers": %s, "readings": "%s" }\n' "${PASS:-}" "$ASKED" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$READINGS" > "$OUT/pass.json"
   stamp "scoring these pages, before and after"
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
+  say_repeated "$OUT/only-pages.txt"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
   if [ "$read_status" -eq 0 ]; then record_time "$wall"; finish; fi
@@ -650,6 +684,8 @@ if [ -n "$SCORE_ONLY" ] && [ "$READING" = "$LINUX" ]; then
 fi
 stamp "scoring"
 score
+# readings made elsewhere were not read here, so they say nothing of repeats
+[ -n "$linux_readings" ] || say_repeated "$OUT/dev-figure.txt"
 wall=$(( $(date +%s) - START ))
 # readings made elsewhere leave the Linux pass's pass.json as it is: `--only` takes its BEFORE readings from it, and they are never another platform's
 [ -n "$linux_readings" ] || printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
