@@ -56,10 +56,10 @@ class Answers:
             sampled, page.focus_sampled = page.focus_sampled, None
             if sampled != 'told': self.tell_focus_not_taken(page, e['t'])      # `told`: the tree's own focus made this stop already (`sampled_focus`)
             return True
-        if may_wait and not final and waits_for_scroll(page.trees, node, e): return SCROLLING
+        if may_wait and not final and (self.awaits_reading(page, e) or 'reading' not in e and waits_for_scroll(page.trees, node, e)): return SCROLLING
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
         wanted = self.tab_target_of(page, snap, node, e)
-        if wanted is not None and may_wait and not final and waits_for_scroll(page.trees, wanted, {'t': e['t'], 'backendNodeId': e.get('backendNodeId')}): return SCROLLING      # NVDA's Tab focused the target, and the browser scrolls to it as it does to any focused element: what it shows of the target is told after it has
+        if wanted is not None and may_wait and not final and 'reading' not in e and waits_for_scroll(page.trees, wanted, {'t': e['t'], 'backendNodeId': e.get('backendNodeId')}): return SCROLLING      # NVDA's Tab focused the target, and the browser scrolls to it as it does to any focused element: what it shows of the target is told after it has
         page.stepped_over = None
         page.held = []      # the page's own event answers for the focus the trees held back: those trees may be of a later move than this one, and the page tells each move itself
         node, replaced = self.tab_override(page, snap, node, e)

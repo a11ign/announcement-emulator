@@ -273,7 +273,7 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/reading_turn.py\\ mine|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
         stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
@@ -337,6 +337,37 @@ class OneReadingHeldBack(unittest.TestCase):
             with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '25')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at a memory limit: 3', done.stdout)
+
+    def test_dev_loop_copies_starts_that_many_shards_whatever_the_lease_and_memory_high_would_lower_them_to(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            done = self.whole_pass(d, how=HOW, args=['--only', '18527'], batches=16, DEV_LOOP_COPIES='16', ATOMAUT_BUDGET_JOBS='5')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.said(d, 'batch-size').strip(), '16 --count')
+            self.assertFalse(os.path.exists(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-pass-times.json')))      # 16 cores are not what the next pass is timed by
+        self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (DEV_LOOP_COPIES=16, on a lease of 5 jobs)')
+
+    def test_a_reading_inside_anothers_turn_takes_no_slot_and_without_one_is_refused_while_both_are_held(self):
+        for told, status in ((True, 0), (False, 2)):
+            with self.subTest(told=told), tempfile.TemporaryDirectory() as d:
+                self.a_before(d)
+                folder = os.path.join(d, '.local', 'share', 'a11ign')
+                with open(os.path.join(folder, 'dev-loop-reading.lock'), 'a') as first, open(os.path.join(folder, 'dev-loop-reading-2.lock'), 'a') as second:
+                    for f in (first, second): fcntl.flock(f, fcntl.LOCK_EX)
+                    done = self.whole_pass(d, how=HOW, args=['--only', '18527'], batches=8, DEV_LOOP_COPIES='8', ATOMAUT_BUDGET_JOBS='8', **({'DEV_LOOP_TURN_HELD': str(os.getpid())} if told else {}))
+                self.assertEqual(done.returncode, status, done.stderr)
+                self.assertEqual(self.said(d, '.local', 'share', 'a11ign', 'dev-loop-reading.lock'), '')
+                self.assertNotIn('the older passes', done.stdout)
+
+    def test_dev_loop_copies_is_8_to_16_of_a_few_pages_and_the_only_count_given(self):
+        for args, env, why in ((['--only', '18527'], {'DEV_LOOP_COPIES': '7'}, 'is 8 to 16'), (['--only', '18527'], {'DEV_LOOP_COPIES': '17'}, 'is 8 to 16'), (['--only', '18527'], {'DEV_LOOP_COPIES': 'x'}, 'is 8 to 16'),
+                               (['--full', 'why'], {'DEV_LOOP_COPIES': '12'}, 'is for --only'), (['--only', '18527'], {'DEV_LOOP_COPIES': '12', 'SHARDS': '3'}, 'give no SHARDS or WORKERS'),
+                               (['--only', '18527'], {'DEV_LOOP_COPIES': '12', 'WORKERS': '3'}, 'give no SHARDS or WORKERS')):
+            with self.subTest(args=args, env=env), tempfile.TemporaryDirectory() as d:
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, *args], capture_output=True, text=True, timeout=60, env={**kernel_says(d), **env})
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn(why, done.stderr)
+                self.assertFalse(os.path.exists(os.path.join(d, 'out')))
 
     def test_no_more_shards_are_started_than_copies_of_the_limit_fit_the_runs_memory_high(self):
         """A11-1057: each shard's scope is beside the pass's, so its MemoryHigh no longer covers them."""

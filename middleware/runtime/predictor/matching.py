@@ -102,7 +102,8 @@ def held_before(page, event):
 
 def focused_within(event):
     """`event`, told of the element inside its element that the browser says has the focus. The page script is told only the host of a closed shadow root (page_script.py); NVDA is told the element by the browser itself. An element that
-    can take the focus is left as it is: it is what has it, or what names the descendant that does (`aria-activedescendant`)."""
+    can take the focus is left as it is: it is what has it, or what names the descendant that does (`aria-activedescendant`). The page's reading of the move is of the host's boxes, so the element told in its place has
+    none, and none is waited for."""
     backend = event.get('backendNodeId')
     nodes = (event.get('focusTree') or {}).get('nodes') or []
     element = None if backend is None else next((n for n in nodes if n.get('backendId') == backend), None)
@@ -112,7 +113,8 @@ def focused_within(event):
     while below:
         node = by_ix[below.pop()]
         if node.get('state', {}).get('focused') and node.get('backendId') is not None:
-            return dict(event, backendNodeId=node['backendId'], tag=node.get('htmlTag') or event.get('tag'), id=node.get('htmlId'), axName=node.get('name', ''), axRole=node['role'])
+            of_the_host = ('reading', 'stop')
+            return dict({k: v for k, v in event.items() if k not in of_the_host}, backendNodeId=node['backendId'], tag=node.get('htmlTag') or event.get('tag'), id=node.get('htmlId'), axName=node.get('name', ''), axRole=node['role'])
         below.extend(node.get('childrenIx', []))
     return event
 

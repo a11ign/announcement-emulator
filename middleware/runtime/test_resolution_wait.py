@@ -29,6 +29,16 @@ class Waiting(unittest.TestCase):
     def element(self):
         self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})      # the element's answer (the menu root's, in the same order, is the next)
 
+    def test_the_pages_reading_is_handed_on_after_the_move_it_is_of_and_asks_no_tree(self):
+        self.focus()
+        self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'reading', 'stop': 'd:3'})}})
+        self.assertEqual(self.told, [], 'the move is still asking the browser which element it is')
+        self.element(); self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'name': {'value': 'x'}, 'chromeRole': {'value': 110}}]})
+        self.until_told()
+        self.assertEqual([event['e'] for event in self.told], ['focusin', 'reading'])
+        self.assertNotIn('reading', self.c.wanted.get('s', ()))
+
     def test_an_answered_move_says_when_each_answer_came_and_that_no_read_was_running(self):
         self.focus(); self.element()
         self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
