@@ -3,15 +3,18 @@
 //
 //   node frozen_join.mjs <pages.json> <readings.json> --memory-limit <MB>      <pages.json> is `{ pages: [{ address, url }] }`, as serve.json is
 //
-// Pages run side by side, at most $ATOMAUT_BUDGET_JOBS where it is set. @playwright/test is the one of the directory this runs IN, as for frozen_record.mjs. Linux only: the memory is read from /proc.
+// <readings.json> is written again as each page ends. A page it already holds is not read again, unless <pages.json> is the newer of the two: a stopped run goes on where it was.
+//
+// Pages run side by side, 8 where memory allows (page_answers.mjs). A page whose walk had not ended is read once more, alone: that can be the host's load and not the page. @playwright/test is the one of the directory this runs IN, as for frozen_record.mjs. Linux only: the memory is read from /proc.
 /* global window, document */      // inside page.evaluate
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { VIEWPORT, holdToServer, pooled, poolSize } from "./frozen_record.mjs";
+import { VIEWPORT, holdToServer, pooled } from "./frozen_record.mjs";
+import { pagesAtOnce, saveAnswers, savedAnswers } from "./page_answers.mjs";
 import { residentMb } from "../sample-suite/tests/corpus/resident_mb.mjs";
 
 export const TIMES = { watchMs: 45_000, longestMs: 120_000, afterReloadMs: 5_000, settleMs: 2_500, tabMs: 100, sampleMs: 500 };
@@ -147,14 +150,31 @@ async function readAlone(chromium, url, memoryLimitMb) {
   }
 }
 
-/** How many pages run at once: the board's lease where there is one. */
-export function jobsAtOnce(lease = process.env.ATOMAUT_BUDGET_JOBS) { return Number(lease) >= 1 ? Math.floor(Number(lease)) : poolSize(); }
+const sawSomething = ({ dialogs, left }) => Boolean(dialogs?.length || left?.length);
+// a dialog seen refuses the page whatever else happened, so a second reading could only lose it
+const walkDidNotEnd = (reading) => /^the walk had not ended/.test(reading.error ?? "") && !sawSomething(reading);
+// an error with nothing seen may be the stop itself, which fails the pages then in flight: such a page is read again
+const isAnswer = (reading) => !reading.error || sawSomething(reading);
+
+/** A reading of each of `pages`, in their order. `saved` holds those an earlier run ended with, by address; `read(url)` reads one page, and `keep(saved)` is called as each ends. */
+export async function readPages(pages, saved, { read, keep }, atOnce = pagesAtOnce()) {
+  const take = async ({ address, url }, again = {}) => {
+    saved[address] = { address, url, ...again, ...await read(url) };
+    keep(saved);
+  };
+  const isRead = ({ address, url }) => saved[address]?.url === url && isAnswer(saved[address]);
+  await pooled(pages.filter((page) => !isRead(page)), atOnce, (page) => take(page));
+  for (const page of pages.filter(({ address }) => walkDidNotEnd(saved[address]) && !saved[address].alone)) await take(page, { alone: true });
+  return pages.map(({ address }) => saved[address]);
+}
 
 async function main([input, out, flag, limit]) {
   if (flag !== "--memory-limit" || !(Number(limit) > 0)) throw new Error("usage: frozen_join.mjs <pages.json> <readings.json> --memory-limit <MB>");
   const { chromium } = createRequire(path.join(process.cwd(), "/"))("@playwright/test");
-  const pages = await pooled(JSON.parse(readFileSync(input, "utf8")).pages, jobsAtOnce(), async ({ address, url }) => ({ address, ...await readAlone(chromium, url, Number(limit)) }));
-  writeFileSync(out, `${JSON.stringify({ pages }, null, 1)}\n`);
+  const saved = Object.fromEntries((savedAnswers(out, input).pages ?? []).map((reading) => [reading.address, reading]));
+  const keep = (answers) => saveAnswers(out, { pages: Object.values(answers) });
+  const pages = await readPages(JSON.parse(readFileSync(input, "utf8")).pages, saved, { read: (url) => readAlone(chromium, url, Number(limit)), keep });
+  saveAnswers(out, { pages });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

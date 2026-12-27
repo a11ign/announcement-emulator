@@ -37,7 +37,8 @@ const [port, url, early, executablePath] = process.argv.slice(1);
 const told = () => new Promise(done => process.stdin.once('data', done));
 (async () => {
   let browser;
-  try { browser = await chromium.launch({executablePath: executablePath || undefined, args: ['--remote-debugging-port=' + port, '--site-per-process']}); }
+  const {KEEPS_WHITESPACE_ALT_IMAGES} = await import(process.cwd() + '/src/launch.ts');
+  try { browser = await chromium.launch({executablePath: executablePath || undefined, args: ['--remote-debugging-port=' + port, '--site-per-process', KEEPS_WHITESPACE_ALT_IMAGES]}); }
   catch (error) {
     if (!/executable doesn't exist/i.test(error.message)) throw error;      // a browser that is there and does not start is a failure: a skip reads as a pass
     console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return;

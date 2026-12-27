@@ -83,7 +83,7 @@ def tabbed_to(heard, t):
     TAB_FOCUS_MS before, no other focus move came between them (a click, a handler that sends the focus on), and no key since has changed a number without typing it."""
     keys = [e for e in heard if e['e'] == 'keydown']
     last = max((e for e in keys if e['t'] <= t), key=lambda e: e['t'], default=None)
-    if last is None or last.get('key') != 'Tab' or last.get('ctrl') or last.get('alt') or last.get('meta') or t - last['t'] > TAB_FOCUS_MS: return False
+    if last is None or not is_tab(last) or t - last['t'] > TAB_FOCUS_MS: return False
     if any(e['e'] == 'focusin' and last['t'] <= e['t'] < t for e in heard): return False
     return not any(e['t'] > t and e.get('key') in CHANGES_A_NUMBER for e in keys)
 
@@ -110,3 +110,29 @@ def typed_after(typed, event):
     if not after or after[0][1] != 'key': return None
     doc = after[0][2]
     return after[0][0] if doc is None or event.get('doc') is None or doc == event['doc'] else None
+
+
+def is_tab(key):
+    return key.get('key') == 'Tab' and not (key.get('ctrl') or key.get('alt') or key.get('meta'))
+
+
+ASKED_AFTER_MS = 100      # the soonest the fleet presses NVDA+Tab after a Tab: its walk first waits for the scroll and the focused box to hold still that long (screenreader-worker `SCROLL_STABLE_MS`, clean-capture.ts; `pressTabAndObserve`, capture-probes.ts). No record holds when NVDA+Tab was pressed
+
+
+def passed_focus_moves(heard, event):
+    """The focus moves that the focus move `event` shows to be no stop of a walk, each with the move the focus went on to. One Tab press is one stop (A11-1054), a rule of the agreement measure and not of what
+    NVDA says: Tab moves the focus once (`FocusController::AdvanceFocus`, focus_controller.cc:2109 at 159, :2124 at 160), and the fleet records what NVDA+Tab says after it, which names where the focus rests,
+    so a focus passed on before the fleet can have asked (`ASKED_AFTER_MS`) is no stop.
+    `heard`: the page's keys and focus moves, `event` among them, in any order. Only the moves of one press in the top document count: a frame's say no document, and its keys and focus moves are stamped by
+    another clock reading than the top's, so that the next press's move can be dated before its key."""
+    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=lambda e: e['t'])
+    before = [key for key in keys if key['t'] <= event['t']]
+    if not before or not is_tab(before[-1]): return []
+    start, following = before[-1]['t'], keys[len(before):]
+    until = min(following[0]['t'] if following else float('inf'), start + ASKED_AFTER_MS + 1)
+    doc = before[-1].get('doc')
+    pressed = sorted((e for e in heard if e['e'] == 'focusin' and start <= e['t'] < until and doc is not None and e.get('doc') == doc), key=lambda e: e['t'])      # in one millisecond, in the order they were heard: the page's own
+    at = next((n for n, move in enumerate(pressed) if move is event), None)
+    if at is None or len(pressed) < 2: return []
+    passed = at if at + 1 < len(pressed) else at - 1      # `event` was passed on, or else it shows that the one before it was
+    return [(pressed[passed], pressed[passed + 1])]

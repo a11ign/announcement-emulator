@@ -33,7 +33,7 @@ def write_json(path, value): return write(path, json.dumps(value))
 def tree(root, **changes):
     """A working tree with every kind of file: the capture side's, the predictor's, tests and what is installed. `changes` replace a file's text, by its path with `__` for `/`."""
     files = {'runtime/main.py': 'main', 'runtime/cdp.py': 'cdp', 'runtime/axtree.py': 'axtree', 'runtime/roles.json': '{}', 'runtime/predictor/predictor.py': 'predict', 'runtime/sweeper.py': 'sweeper', 'runtime/flags.py': 'flags',
-             'runtime/replay.py': 'replay', 'runtime/test_main.py': 'a test', 'runtime/fixtures/x.jsonl': 'a fixture', 'src/reporter.ts': 'reporter', 'src/format.test.ts': 'a test', 'sample-suite/tests/walk.spec.ts': 'walk',
+             'runtime/replay.py': 'replay', 'runtime/page_rows.py': 'cut', 'runtime/test_main.py': 'a test', 'runtime/fixtures/x.jsonl': 'a fixture', 'src/reporter.ts': 'reporter', 'src/format.test.ts': 'a test', 'sample-suite/tests/walk.spec.ts': 'walk',
              'sample-suite/node_modules/x/index.js': 'installed', 'sample-suite/package-lock.json': 'lock', 'bundle/build.sh': 'build', 'bundle/test_bundle.py': 'a test', 'pins.json': '{}', 'agreement/measure.py': 'measure',
              'results/dev-loop/rounds.txt': 'results/round-a\nresults/round-b secondary\n', 'results/round-a/held-out-pages.json': '{"sample":[]}', 'results/round-b/frozen-pages.json': '{"sample":[]}', 'results/round-b/held-out-pages.json': '{}'}
     files.update({k.replace('__', '/'): v for k, v in changes.items()})
@@ -53,7 +53,7 @@ class CaptureSide(unittest.TestCase):
 
     def test_a_change_to_the_predictor_side_or_a_test_or_what_is_installed_does_not(self):
         base = self.fingerprint()['capture']
-        for path in ('runtime__predictor__predictor.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
+        for path in ('runtime__predictor__predictor.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__page_rows.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
                      'sample-suite__package-lock.json', 'bundle__test_bundle.py', 'agreement__measure.py'):
             with self.subTest(path): self.assertEqual(self.fingerprint(**{path: 'changed'})['capture'], base)
 
