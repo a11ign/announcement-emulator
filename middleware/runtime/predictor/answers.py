@@ -1,6 +1,6 @@
 """The predictor (predictor.py): answering a page's event from a tree."""
 from .trees import focus_node, node_of_element
-from .keys import read_as_it_happened, next_focus_move, focus_has_left, typed_after
+from .keys import read_as_it_happened, next_focus_move, focus_has_left, typed_after, is_tab
 from .as_at_focus import before_typing
 from .off_screen import waits_for_scroll
 from .matching import unanswered, match_focus, acts_on_the_focus, of_another_document, held_before, focused_within, grafted_focus
@@ -95,7 +95,7 @@ class Answers:
         if event.get('key') == 'Tab': page.dialogs.tab(event['t'])      # the walk's step: the worker counts the Tab presses it sent
         page.tab_target = None
         if event.get('key') == 'Tab': page.stepped_over = None
-        if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
+        if is_tab(event):
             page.tab_at = event['t']
             self.tab_from_the_caret(page, event)
             if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'shift': bool(event.get('shift')), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}

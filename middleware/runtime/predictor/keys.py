@@ -1,6 +1,7 @@
 """The predictor (predictor.py): the keys a test presses and types."""
 from .clock import is_time
 from .trees import focus_node, is_invisible, holding
+from .page import LATE_FOCUS_MS
 
 KEY_READS = frozenset(('keydown', 'keyup'))      # why a tree was read (cdp.py `why`): the test pressed a key
 LOAD_READS = frozenset(('installed', 'loadComplete', 'pageshow', 'readystatechange'))      # why a tree was read: the document loaded, which a quick test's first key can be merged with in one read
@@ -83,7 +84,7 @@ def tabbed_to(heard, t):
     TAB_FOCUS_MS before, no other focus move came between them (a click, a handler that sends the focus on), and no key since has changed a number without typing it."""
     keys = [e for e in heard if e['e'] == 'keydown']
     last = max((e for e in keys if e['t'] <= t), key=lambda e: e['t'], default=None)
-    if last is None or last.get('key') != 'Tab' or last.get('ctrl') or last.get('alt') or last.get('meta') or t - last['t'] > TAB_FOCUS_MS: return False
+    if last is None or not is_tab(last) or t - last['t'] > TAB_FOCUS_MS: return False
     if any(e['e'] == 'focusin' and last['t'] <= e['t'] < t for e in heard): return False
     return not any(e['t'] > t and e.get('key') in CHANGES_A_NUMBER for e in keys)
 
@@ -110,3 +111,29 @@ def typed_after(typed, event):
     if not after or after[0][1] != 'key': return None
     doc = after[0][2]
     return after[0][0] if doc is None or event.get('doc') is None or doc == event['doc'] else None
+
+
+def is_tab(key):
+    return key.get('key') == 'Tab' and not (key.get('ctrl') or key.get('alt') or key.get('meta'))
+
+
+PASSED_ON_MS = 20      # a focus the page passes on from its own focus handler is there within some milliseconds (1 ms on exam 8's 19142); a script's move 135 ms after the Tab (18115) is one the fleet's NVDA+Tab did not wait for
+
+
+def passed_focus_moves(heard, event):
+    """The focus moves that the focus move `event` shows to be no stop of a walk, each with the move the focus went on to. One Tab press is one stop (A11-1054): Tab moves the focus once
+    (`FocusController::AdvanceFocus`, focus_controller.cc:2109 at 159, :2124 at 160), and the fleet asks NVDA+Tab after it, which names where the focus rests, so a focus a script passes on at once is no stop.
+    `heard`: the page's keys and focus moves, `event` among them, in any order. Only the moves of one press in the top document count: a frame's say no document, and its keys and focus moves are stamped by
+    another clock reading than the top's, so that the next press's move can be dated before its key."""
+    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=lambda e: e['t'])
+    before = [key for key in keys if key['t'] <= event['t']]
+    if not before or not is_tab(before[-1]): return []
+    start, following = before[-1]['t'], keys[len(before):]
+    until = min(following[0]['t'] if following else float('inf'), start + LATE_FOCUS_MS + 1)
+    doc = before[-1].get('doc')
+    pressed = sorted((e for e in heard if e['e'] == 'focusin' and start <= e['t'] < until and doc is not None and e.get('doc') == doc), key=lambda e: e['t'])      # in one millisecond, in the order they were heard: the page's own
+    at = next((n for n, move in enumerate(pressed) if move is event), None)
+    if at is None: return []
+    for passed, rest in ((at, at + 1), (at - 1, at)):
+        if 0 <= passed and rest < len(pressed) and pressed[rest]['t'] - pressed[passed]['t'] <= PASSED_ON_MS: return [(pressed[passed], pressed[rest])]
+    return []
