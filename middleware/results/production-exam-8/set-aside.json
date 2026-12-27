@@ -1,0 +1,46 @@
+{
+ "patterns": [
+  {
+   "id": "sweep-deadline",
+   "cause": "On one page the first pass's graphics sweep stopped on `budget` going back and `deadline` going forward, so its list is part of the page (52 units). The second pass's sweep stopped on `budget` both ways, with 60 listed.",
+   "match": [
+    {
+     "page": "http://capture-host:19094/",
+     "kind": "unfinished-sweep"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 52,
+    "159.0.8154.6": 52
+   }
+  },
+  {
+   "id": "visited-link",
+   "cause": "On one page the second pass says `visited` of one link where the first does not: one Tab stop, one unit of the graphics list and one of the links list.",
+   "match": [
+    {
+     "page": "http://capture-host:19131/",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 3,
+    "159.0.8154.6": 3
+   }
+  },
+  {
+   "id": "moved-graphic",
+   "cause": "On one page the two passes list the same unlabelled graphic at different places in the graphics list.",
+   "match": [
+    {
+     "page": "http://capture-host:19139/",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 1,
+    "159.0.8154.6": 1
+   }
+  }
+ ]
+}

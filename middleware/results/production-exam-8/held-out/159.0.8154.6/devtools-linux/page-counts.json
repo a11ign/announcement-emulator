@@ -1,0 +1,178 @@
+{
+ "http://capture-host:19041/": {
+  "agreed": 235,
+  "units": 236
+ },
+ "http://capture-host:19042/": {
+  "agreed": 253,
+  "units": 253
+ },
+ "http://capture-host:19043/": {
+  "agreed": 11,
+  "units": 14
+ },
+ "http://capture-host:19044/": {
+  "agreed": 232,
+  "units": 232
+ },
+ "http://capture-host:19045/": {
+  "agreed": 199,
+  "units": 199
+ },
+ "http://capture-host:19046/": {
+  "agreed": 260,
+  "units": 261
+ },
+ "http://capture-host:19048/": {
+  "agreed": 166,
+  "units": 167
+ },
+ "http://capture-host:19049/": {
+  "agreed": 258,
+  "units": 259
+ },
+ "http://capture-host:19050/": {
+  "agreed": 141,
+  "units": 141
+ },
+ "http://capture-host:19064/": {
+  "agreed": 152,
+  "units": 152
+ },
+ "http://capture-host:19065/": {
+  "agreed": 120,
+  "units": 125
+ },
+ "http://capture-host:19066/": {
+  "agreed": 10,
+  "units": 13
+ },
+ "http://capture-host:19067/": {
+  "agreed": 208,
+  "units": 208
+ },
+ "http://capture-host:19069/": {
+  "agreed": 296,
+  "units": 301
+ },
+ "http://capture-host:19070/": {
+  "agreed": 251,
+  "units": 263
+ },
+ "http://capture-host:19071/": {
+  "agreed": 164,
+  "units": 173
+ },
+ "http://capture-host:19072/": {
+  "agreed": 191,
+  "units": 191
+ },
+ "http://capture-host:19074/": {
+  "agreed": 229,
+  "units": 229
+ },
+ "http://capture-host:19087/": {
+  "agreed": 202,
+  "units": 203
+ },
+ "http://capture-host:19088/": {
+  "agreed": 251,
+  "units": 256
+ },
+ "http://capture-host:19090/": {
+  "agreed": 308,
+  "units": 352
+ },
+ "http://capture-host:19092/": {
+  "agreed": 269,
+  "units": 269
+ },
+ "http://capture-host:19093/": {
+  "agreed": 242,
+  "units": 243
+ },
+ "http://capture-host:19094/": {
+  "agreed": 275,
+  "units": 275
+ },
+ "http://capture-host:19095/": {
+  "agreed": 178,
+  "units": 178
+ },
+ "http://capture-host:19096/": {
+  "agreed": 287,
+  "units": 289
+ },
+ "http://capture-host:19097/": {
+  "agreed": 212,
+  "units": 214
+ },
+ "http://capture-host:19107/": {
+  "agreed": 304,
+  "units": 305
+ },
+ "http://capture-host:19109/": {
+  "agreed": 289,
+  "units": 289
+ },
+ "http://capture-host:19110/": {
+  "agreed": 46,
+  "units": 52
+ },
+ "http://capture-host:19112/": {
+  "agreed": 305,
+  "units": 306
+ },
+ "http://capture-host:19113/": {
+  "agreed": 5,
+  "units": 10
+ },
+ "http://capture-host:19115/": {
+  "agreed": 260,
+  "units": 262
+ },
+ "http://capture-host:19116/": {
+  "agreed": 307,
+  "units": 308
+ },
+ "http://capture-host:19117/": {
+  "agreed": 304,
+  "units": 304
+ },
+ "http://capture-host:19131/": {
+  "agreed": 328,
+  "units": 328
+ },
+ "http://capture-host:19132/": {
+  "agreed": 110,
+  "units": 110
+ },
+ "http://capture-host:19133/": {
+  "agreed": 131,
+  "units": 137
+ },
+ "http://capture-host:19135/": {
+  "agreed": 65,
+  "units": 65
+ },
+ "http://capture-host:19136/": {
+  "agreed": 93,
+  "units": 93
+ },
+ "http://capture-host:19138/": {
+  "agreed": 115,
+  "units": 115
+ },
+ "http://capture-host:19139/": {
+  "agreed": 114,
+  "units": 114
+ },
+ "http://capture-host:19140/": {
+  "agreed": 51,
+  "units": 52
+ },
+ "http://capture-host:19142/": {
+  "agreed": 40,
+  "units": 41
+ }
+}
