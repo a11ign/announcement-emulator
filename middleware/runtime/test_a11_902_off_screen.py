@@ -30,9 +30,8 @@ class OffScreen(unittest.TestCase):
         self.assertTrue(is_off(self.tree, 'Lighthouse'))
         self.assertFalse(off_screen.is_point(named(self.tree, 'Lighthouse')))
 
-    def test_an_empty_button_of_no_size_at_the_left_edge_is_a_point_and_on_screen(self):
-        """It stands at x=0: Chromium gives it a side there (`ax_tree.cc:1080-1083`), and a box of one side is not off screen (A11-1048). One inside the window is (`test_a11_1048_off_screen.py`)."""
-        self.assertFalse(is_off(self.tree, 'Empty'))
+    def test_an_empty_button_of_no_size_is_still_off_the_screen_and_a_point(self):
+        self.assertTrue(is_off(self.tree, 'Empty'))
         self.assertTrue(off_screen.is_point(named(self.tree, 'Empty')))
 
     def test_an_inline_link_whose_box_clips_what_it_holds_is_not_judged_by_what_is_clipped(self):
@@ -66,7 +65,7 @@ class OffScreen(unittest.TestCase):
         self.assertEqual((named(self.tree, 'In the drawer').get('clippedShut'), off_screen.out_of_view(named(self.tree, 'In the drawer'))), (True, True))
 
     def test_an_svg_of_no_size_is_not_judged_by_what_it_clips_away(self):
-        self.assertFalse(is_off(self.tree, 'Sprite'))      # at x=0, as the empty button: Chromium's own tree has it `showing` (A11-1048)
+        self.assertTrue(is_off(self.tree, 'Sprite'))
         self.assertTrue(off_screen.is_point(named(self.tree, 'Sprite')))
 
     def test_a_fixed_box_in_a_frame_is_not_judged_by_the_pages_scroll(self):

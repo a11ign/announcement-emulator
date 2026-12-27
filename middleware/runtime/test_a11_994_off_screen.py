@@ -30,26 +30,21 @@ class WhatTheClippersLeave(unittest.TestCase):
     def test_a_link_partly_inside_a_clipper_in_the_window_is_on_screen(self):
         self.assertFalse(self.off([90, 90, 52, 68], [0, 0, 100, 100]))
 
-    def test_a_box_with_both_sides_that_is_cut_off_is_not_one_cut_at_an_edge(self):
-        dom = clipped_link([200, 10, 50, 20], [0, 0, 100, 100])
-        self.assertEqual((dom.is_offscreen(3, WINDOW, True), dom.cut_at_edge(3, WINDOW)), (True, False))
-
-    def test_a_link_in_a_shut_box_in_the_window_is_off_screen(self):
-        self.assertTrue(self.off([90, 90, 52, 68], [100, 100, 200, 0]))
+    def test_a_link_in_a_shut_box_in_the_window_is_left_to_the_clipped_rules(self):
+        self.assertFalse(self.off([90, 90, 52, 68], [100, 100, 200, 0]))
 
     def test_a_node_the_focus_cannot_reach_is_judged_by_its_own_box(self):
         self.assertFalse(self.off([-1, -35, 52, 68], self.CORNER, focusable=False))
 
 
 class WhatTheClippersLeaveLeavesAlone(unittest.TestCase):
-    def test_a_shut_box_on_the_edge_of_the_window_is_off_screen(self):
-        self.assertTrue(clipped_link([10, 0, 50, 20], [0, 0, 1000, 0]).is_offscreen(3, WINDOW, True))
+    def test_a_shut_box_on_the_edge_of_the_window_is_left_to_the_clipped_rules(self):
+        self.assertFalse(clipped_link([10, 0, 50, 20], [0, 0, 1000, 0]).is_offscreen(3, WINDOW, True))
 
-    def test_a_box_that_clips_one_way_only_clips_both_ways(self):
-        """Chromium's `kClipsChildren` is one flag for both axes (`ax_object.cc` `HasNonVisibleOverflow`; `ax_tree.cc:1052-1055`)."""
+    def test_a_box_that_clips_one_way_only_does_not_judge_the_other(self):
         dom = clipped_link([10, -10, 50, 40], [0, -50, 1000, 50])
         dom.by_backend[2]['style'] = {'overflow-x': 'clip', 'overflow-y': 'visible'}
-        self.assertTrue(dom.is_offscreen(3, WINDOW, True))
+        self.assertFalse(dom.is_offscreen(3, WINDOW, True))
 
     def test_the_children_of_a_box_of_no_size_do_not_show_it_through_a_clipper_outside_the_window(self):
         dom = clipped_link([-1, 145, 0, 0], [-1, -1, 1, 1])

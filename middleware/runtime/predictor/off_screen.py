@@ -1,131 +1,138 @@
-"""The predictor (predictor.py): `off screen`, the whole rule (A11-1048; docs/rules.md `off-screen`).
+"""The predictor (predictor.py): `off screen`, all that decides it (A11-1048; docs/rules.md `off-screen`).
 
 *When* NVDA reads it: a Tab stop's words are NVDA+Tab's, so the state is the one the browser has when NVDA+Tab is pressed, after it has scrolled to the element and the page's handlers have run. No other reason
 says it (NVDA `source/controlTypes/processAndLabelStates.py:62`; `source/IAccessibleHandler/__init__.py:227` takes it from MSAA's STATE_SYSTEM_OFFSCREEN).
 
 *What* Chromium calls off screen: `ax_platform_node_win.cc:8134` sets that state from `BrowserAccessibility::IsOffscreen` (`browser_accessibility.cc:936`), which is `AXTree::RelativeToTreeBounds` with clipping
-(`ax_tree.cc:995-1143`, the same in 159 and 160). `box_off_screen` is that function over the DOM's boxes, for one tree. The rest of the module answers for *when*: Foresay's trees are read at other times than
-NVDA+Tab, and each case there says which part of the rule it stands for.
+(`ax_tree.cc:995-1143`, the same in 159 and 160): each box the element is measured from that clips cuts it down to what they share, the window last; where they share nothing the box is put as a strip of 1 pixel
+at the edge it is past and is off screen; a box of no size takes its children's, else it is off screen. A frame's boxes are composed out of the frame (`browser_accessibility.cc:869-903`).
+
+The first half below is *what*, over one DOMSnapshot's boxes (`page_dom.Dom`): an approximation of that walk, which the generated pages of `test_a11_1030_off_screen.py` hold against Chromium, with each place
+they differ named there. The second is *when*: Foresay's trees are read at other times than NVDA+Tab, and each case says which source line it stands for.
 """
 from .trees import same_view, trees_around, node_of
 
+# ------------------------------------------------------------------------------------------------ what: one tree
 
-SVG_SHAPES = ('circle', 'defs', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect', 'symbol', 'use')      # an <svg> draws with these, and Chromium's tree does not hold them: not children of it
+UNCLIPPING_DISPLAYS = ('inline', 'contents', 'table-row', 'table-row-group', 'table-header-group', 'table-footer-group')      # `overflow` does not apply to such a box
 
-
-def box_off_screen(dom, backend, viewport):
-    """(whether Chromium calls the element off screen, whether it does so for a box of one side cut off by a box above it) of one DOMSnapshot (`page_dom.Dom`) as the page is scrolled.
-
-    * A box with an empty side is where its children are (`ax_tree.cc:1006-1022`): where they give it both sides, it is on the screen.
-    * Each box it is measured from (`Dom.offset_container`) that clips what it holds cuts the box down to what they share; where they share nothing, the box is put as a strip of 1 pixel at the edge it is past,
-      and is off screen if that leaves it any size (`ax_tree.cc:1058-1100`). The window is the last of those boxes.
-    * A box that still has neither width nor height is off screen (`ax_tree.cc:1110-1138`).
-    * A frame's document is one such window, and the box is then put where the frame element is and clipped by what that is in (`browser_accessibility.cc:869-903`, 160: `871-905`).
-
-    One thing is not the tree's own: what is above or left of the window, and is not pinned to it, counts as inside, because the browser scrolls a focused element into view before NVDA+Tab (Blink
-    `Element::UpdateSelectionOnFocus`, element.cc) and the tree was read before or after that scroll."""
-    if not viewport: return False, False
-    box = dom.screen_box(backend, True)      # Blink's box of an inline element covers what it holds, where the snapshot's is a point (`Dom.screen_box`)
-    if not box: return False, False
-    window, frame = window_of(dom, backend, viewport)
-    held = None if sized(box) else box_of_children(dom, backend, window, frame is None)
-    if held:
-        if frame is None: return False, False      # where the children give it both sides it is returned before anything is asked of it (`ax_tree.cc:1018-1021`)
-        box = held      # in a frame, the box its children give is still composed out of it
-    offscreen = by_a_box = False
-    one_side = (box[2] > 0) != (box[3] > 0)
-    at = backend
-    while True:
-        ends, off, by = clipped_up(dom, at, box, window, frame is None)
-        offscreen, by_a_box = offscreen or off, by_a_box or by
-        if ends[2] <= 0 and ends[3] <= 0: return True, False
-        if frame is None: return offscreen, by_a_box and one_side
-        # out of the frame's document: the box is where the frame element is, and is clipped by what that is in (`browser_accessibility.cc:869-903`, 160: `871-905`)
-        owner, scroll_x, scroll_y = frame
-        holder = dom.get(owner).get('bounds')
-        if not holder: return offscreen, False
-        ends, at = (holder[0] + ends[0] - scroll_x, holder[1] + ends[1] - scroll_y, ends[2], ends[3]), owner
-        box, (window, frame) = ends, window_of(dom, owner, viewport)
+def is_point_box(bounds):
+    """Whether a box has neither width nor height."""
+    return bounds[2] <= 0 and bounds[3] <= 0
 
 
-def box_of_children(dom, backend, window, top):
-    """The box round what the element's children leave after clipping, of those left with both sides (`ax_tree.cc:1006-1022`), or None."""
-    held = [clipped_up(dom, child, dom.get(child)['bounds'], window, top)[0] for child in held_children(dom, backend)]
-    held = [each for each in held if sized(each)]
-    return united(held) if held else None
+def is_offscreen(bounds, viewport, focusable=False, pinned=False):
+    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or, for a node that can take the focus, is a point: a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, and nothing is known of a node the focus cannot reach, A11-740).
+    Above and left of the viewport is judged by the page's start: a box there is off the screen. A `pinned` box, which no scroll moves (`Dom.is_pinned`), is judged by the window the page is scrolled to on all four sides (A11-902).
+
+    Stands for `ax_tree.cc:1066-1100` against the window alone; above and left of it, `element.cc:9048/9232` scrolls a focused element into view."""
+    if not (bounds and viewport): return False
+    if focusable and is_point_box(bounds): return True
+    page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
+    left, top = (page_x, page_y) if pinned else (0, 0)
+    return bounds[1] + bounds[3] < top or bounds[1] > page_y + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < left or bounds[0] > page_x + viewport.get('clientWidth', 1e9)
 
 
-def held_children(dom, backend):
-    """The elements and texts with a box that Chromium's tree holds as the element's children, read from the DOM: a wrapper with no box, or an inline one of no size (`display: contents`, `<picture>`), is passed
-    through, and what the tree leaves out (hidden, `aria-hidden`, an <svg>'s shapes) is not counted."""
-    for child in dom.get(backend).get('children', ()):
-        element = dom.get(child)
-        style, box = element.get('style', {}), element.get('bounds')
-        if element.get('tag') in SVG_SHAPES or style.get('visibility') in ('hidden', 'collapse') or element.get('attrs', {}).get('aria-hidden') == 'true': continue
-        if not box or (style.get('display') == 'inline' and box[2] <= 0 and box[3] <= 0): yield from held_children(dom, child)
-        if box: yield child
+def shown_by_children(node, element, children, viewport, pinned=False):
+    """Whether a box of no width or no height is on the screen through what it holds: Blink places a node with an empty box where its children are (`AXTree::RelativeToTreeBoundsInternal`, the union of their boxes, Chromium
+    159 and 160), so a link of 0x0 around an image is where the image is, and is not off screen. A node whose children have no box either is left as `is_offscreen` says of it, and so is one whose own element
+    (`element`, of DOMSnapshot) cuts off what it holds: the visually hidden button of 0x0 with its overflow hidden (A11-740). A `pinned` node's children are judged as it is (`is_offscreen`).
+
+    Stands for `ax_tree.cc:1006-1022`."""
+    box = node.get('location')
+    if not box or (box['width'] > 0 and box['height'] > 0) or clips(element): return False
+    boxes = [b for b in (child.get('location') for child in children) if b and b['width'] > 0 and b['height'] > 0]
+    if not boxes: return False
+    left, top = min(b['left'] for b in boxes), min(b['top'] for b in boxes)
+    return not is_offscreen([left, top, max(b['left'] + b['width'] for b in boxes) - left, max(b['top'] + b['height'] for b in boxes) - top], viewport, pinned=pinned)
 
 
-def window_of(dom, backend, viewport):
-    """(the box (left, top, width, height) of the document the element is in, as far as a scroll to a focused element reaches, and the frame it is in (`page_dom.Dom`'s `frame`) or None)."""
-    frame = dom.get(backend).get('frame')
-    if frame is None:
-        page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
-        left, top = (page_x, page_y) if dom.is_pinned(backend) else (0, 0)
-        return (left, top, page_x + viewport.get('clientWidth', 1e9) - left, page_y + viewport.get('clientHeight', 1e9) - top), None
-    owner, scroll_x, scroll_y = frame
-    holder = dom.get(owner).get('bounds') or (0, 0, 0, 0)
-    return (0, 0, scroll_x + holder[2], scroll_y + holder[3]), frame
+def clips(element):
+    """Whether an element's box cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it (it does to an <svg>, which is replaced, though its box be an inline one)."""
+    style = element.get('style', {})
+    applies = element.get('tag') == 'svg' or style.get('display') not in UNCLIPPING_DISPLAYS
+    return applies and any(overflows(style))
 
 
-def united(boxes):
-    left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
-    return (left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top)
+def overflows(style):
+    """For `overflow-x` and `overflow-y`, whether the value cuts off what overflows that way."""
+    return [style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y')]
 
 
-def sized(box): return box[2] > 0 and box[3] > 0
+def clips_both_ways(element): return all(overflows(element.get('style', {})))
 
 
-def clipped_up(dom, backend, box, window, top):
-    """The box (left, top, width, height) after each box it is measured from has clipped it, whether that made it off screen, and whether a box other than the window did (`ax_tree.cc:1029-1103`). `top`: `window` is the browser's window, not a frame's document."""
-    offscreen = by_a_box = False
+def common_area(boxes):
+    """(left, top, right, bottom) of what every box (left, top, width, height) covers: empty where right <= left or bottom <= top."""
+    return (max(x for x, _, _, _ in boxes), max(y for _, y, _, _ in boxes), min(x + w for x, _, w, _ in boxes), min(y + h for _, y, _, h in boxes))
+
+
+def element_off_screen(dom, backend, viewport, focusable):
+    """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has). A point that a box above it gives a side to (`widened_by_clipper`) is judged by where it stands.
+    So is a node the focus can reach whose clipping boxes leave nothing of it in the window (`left_outside`), and one whose box has one side and stands at an edge of a box that clips it (`cut_at_edge`).
+
+    Stands for `ax_tree.cc:995-1143`."""
+    if focusable and (left_outside(dom, backend, viewport) or cut_at_edge(dom, backend)): return True
+    box = dom.screen_box(backend, focusable)
+    if focusable and box and is_point_box(box) and widened_by_clipper(dom, backend): focusable = False
+    return is_offscreen(box, viewport, focusable, dom.is_pinned(backend))
+
+def widened_by_clipper(dom, backend):
+    """Whether Chromium gives a side to the box of an element that has neither width nor height, so that it does not call it off screen for having no size (`sides_given`): a box with one side is not a point
+    (18116's links at the top of a carousel, 18659's radios past the height of their section). With both sides given, the box lies outside the clipping box and is off screen.
+
+    Stands for the strip of `ax_tree.cc:1066-1083`."""
+    across, down = sides_given(dom, backend)
+    return across != down
+
+def cut_at_edge(dom, backend):
+    """Whether Chromium gives an element's box the one side it lacks (`sides_given`): it is then not empty and still meets no part of the box that clips it, so it is off screen wherever the page is scrolled
+    (19090's links of 1080x0, flush with the top of their slide's track)."""
+    box = dom.get(backend).get('bounds')
+    if not box or (box[2] > 0) == (box[3] > 0): return False
+    across, down = sides_given(dom, backend)
+    return down if box[2] > 0 else across
+
+def sides_given(dom, backend):
+    """For the width and the height, whether Chromium would give the side to an empty box of this element (`AXTree::RelativeToTreeBoundsInternal`, Chromium 159 and 160): for each box above that clips what it
+    holds, a position at or past one of its edges is given 1 pixel there. The position is compared as Chromium compares it: measured from where that box is measured from, against the box's own size. The
+    document's own edges are left out: its width holds a scroll bar that the snapshot does not give (18608)."""
+    x, y = dom.get(backend)['bounds'][:2]
+    across = down = False
     number = dom.offset_container(backend)
-    while True:
-        if number is None: holder, outer, clipping = window, None, True
-        else:
-            element, outer = dom.get(number), dom.offset_container(number)
-            holder, clipping = element['bounds'], dom.clips_contents(number)
-        if clipping:
-            origin = window if outer is None else dom.get(outer)['bounds']      # Chromium compares the place as measured from what the clipping box is measured from, against that box's size
-            shared = shared_area(box, holder)
-            if shared: box = shared
-            else:
-                box = stripped(box, origin, holder, number is None and top)
-                if sized(box): offscreen, by_a_box = True, by_a_box or number is not None
-        if number is None: return box, offscreen, by_a_box
+    while number is not None:
+        holder, outer = dom.get(number), dom.offset_container(number)
+        if clips(holder):
+            left, top = dom.get(outer)['bounds'][:2] if outer is not None else (0, 0)
+            width, height = holder['bounds'][2:]
+            across = across or not 0 < x - left < width
+            down = down or not 0 < y - top < height
         number = outer
+    return across, down
+
+def node_shown_by_children(dom, node, backend, children, viewport):
+    """Whether the children of a node whose box has no size put it on the screen (`shown_by_children`), which they do not where the boxes that clip it leave nothing in the window."""
+    if node['state'].get('focusable') and left_outside(dom, backend, viewport): return False
+    return shown_by_children(node, dom.get(backend), children, viewport, dom.is_pinned(backend))
+
+def left_outside(dom, backend, viewport):
+    """Whether the boxes that clip the element leave nothing of it in the window: the part of its box inside them, or, where there is no such part, the part of the page they show, lies outside the window or only
+    touches its edge (18145: links behind a box of 1x1 at (-1, -1)). False for an element nothing clips, and for one with no width or height, which `is_offscreen` judges by its own box. False too where a box above it
+    has no width or height (`clippedBy` says of it) or clips one way only.
+
+    Stands for `ax_tree.cc:1029-1100`: the clipping boxes, the window last."""
+    box = dom.clipped_extent(backend)
+    found = list(dom.clippers(backend)) if box and viewport else []
+    if not found or not all(width and height and clips_both_ways(dom.get(number)) for number, (_, _, width, height) in found): return False
+    shown = common_area([bounds for _, bounds in found])
+    part = max(shown[0], box[0]), max(shown[1], box[1]), min(shown[2], box[2]), min(shown[3], box[3])
+    left, top, right, bottom = part if part[2] > part[0] and part[3] > part[1] else shown
+    page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
+    start_x, start_y = (page_x, page_y) if dom.is_pinned(backend) else (0, 0)
+    return right <= start_x or bottom <= start_y or left >= page_x + viewport.get('clientWidth', 1e9) or top >= page_y + viewport.get('clientHeight', 1e9)
 
 
-def stripped(box, origin, holder, of_the_window):
-    x, width = strip(box[0], box[2], origin[0], holder[0], holder[2], of_the_window)
-    y, height = strip(box[1], box[3], origin[1], holder[1], holder[3], of_the_window)
-    return x, y, width, height
-
-
-def strip(at, size, origin, holder_at, holder_size, of_the_window):
-    """One axis of a box that shares nothing with a box that clips it: a strip of 1 pixel at the edge it is past, else as it was. A side of no size that stands at the window's very edge is given none: the window's
-    width holds its scroll bar, which the snapshot does not give (18608)."""
-    if at - origin >= holder_size and not (of_the_window and size <= 0 and at - origin == holder_size): return holder_at + holder_size - 1, 1
-    if at - origin + size <= 0: return holder_at, 1
-    return at, size
-
-
-def shared_area(box, other):
-    """The box two boxes share, or None where either is empty or they only touch (`gfx::RectF::Intersect`)."""
-    left, top = max(box[0], other[0]), max(box[1], other[1])
-    width, height = min(box[0] + box[2], other[0] + other[2]) - left, min(box[1] + box[3], other[1] + other[3]) - top
-    return (left, top, width, height) if sized(box) and sized(other) and width > 0 and height > 0 else None
-
+# ------------------------------------------------------------------------------------------------ when: which tree NVDA+Tab saw
 
 def off_screen_at_stop(trees, node, event):
     """Whether NVDA says `off screen` of the stop `node`, moved to by `event`: the one question the predictor asks of this rule about a stop. A box of one side that a box above it cuts off is so for its shape
@@ -136,11 +143,11 @@ def off_screen_at_stop(trees, node, event):
 def cut_off(trees, node, event):
     """Whether `node` is off the screen for a box that cuts it off, whatever the page scrolled (`ax_tree.cc:1058-1100`).
 
-    A box of one side at the edge of a box that clips it (`cutAtEdge`, `box_off_screen`) that the tree still has `offscreen` (none of its children shows it) is one for its shape: no scroll changes it,
+    A box of one side at the edge of a box that clips it (`cutAtEdge`, `cut_at_edge`) that the tree still has `offscreen` (none of its children shows it) is one for its shape: no scroll changes it,
     and a tree before the move is not needed.
 
-    An element that the page saw cut off whole by a box above it at the frame after the focus (`cutOff`, page_script.py `LISTENER`; A11-1039) is off the screen where the tree after the move has it off the screen or
-    clipped too. The trees alone cannot say: one read later looks the same for an element the box had let through."""
+    An element that the page saw cut off whole by a box above it at the frame after the focus (`cutOff`, page_script.py `LISTENER`; A11-1039) is off the screen where the tree after the move has it off the screen or clipped
+    too. The trees alone cannot say: one read later looks the same for an element the box had let through."""
     if node.get('cutAtEdge') and is_off(node): return True
     if not event.get('cutOff'): return False
     _, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
