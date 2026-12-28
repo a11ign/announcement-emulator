@@ -8,7 +8,9 @@ Chromium marks an image inside a link linked: `AXNodeObject::IsLinked` asks it o
 
 ## Generated pages (`sample-suite/pages/a11-1083/`)
 
-Five pages, captured on the fleet (NVDA 2026.3.2, Edge 156, two boxes, two passes alike): fj-20261228T032702Z-0fcaa7 (svg, pseudo), fj-20261228T034708Z-1002a9 (img, canvas), fj-20261228T040803Z-25556b (role). The branch says the lists and the Tab stops as captured (`runtime/test_a11_1083_graphics.py`; `off screen` set aside, one unscrolled tree being fed). `main` missed 8 link and 1 heading entries of the svg and pseudo pages.
+Six pages, captured on the fleet (NVDA 2026.3.2, Edge 156, two boxes, two passes alike): fj-20261228T032702Z-0fcaa7 (svg, pseudo), fj-20261228T034708Z-1002a9 (img, canvas), fj-20261228T040803Z-25556b (role), fj-20261228T044344Z-170ffb (graphics that take the focus themselves). The branch says the lists and the Tab stops as captured (`runtime/test_a11_1083_graphics.py`; `off screen` set aside, one unscrolled tree being fed). `main` missed 8 link and 1 heading entries of the svg and pseudo pages.
+
+The last page showed one more cause: the tree reader gave `alt=""` as no name at all, so a focusable image with it was named from its address. Chromium says its name is explicitly empty, and `runtime/node_facts.py` now does. `test_image_prompt.py` expected such an image among the graphics; it is taken out. The readings of the named pages below were made after this change.
 
 ## The named and guard pages
 
