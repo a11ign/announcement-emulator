@@ -74,6 +74,17 @@ class TwoBatches(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'batch b holds no scored reading'):
             wide_misses.report(self.homes)
 
+    def test_a_home_whose_files_disagree_stops_the_count_without_naming_the_page(self):
+        learn = os.path.join(self.homes['a'], 'learn-a.json')
+        units = os.path.join(self.homes['b'], 'units', 'units.jsonl')
+        with open(units, 'a', encoding='utf-8') as f: f.write(json.dumps(unit(19999)) + '\n')
+        with self.assertRaises(SystemExit) as stray: wide_misses.report(self.homes)
+        write(learn, {'sample': []})
+        with self.assertRaises(SystemExit) as unlisted: wide_misses.report(self.homes)
+        self.assertIn('batch b has units of a page that is not among its pages read', str(stray.exception))
+        self.assertIn('batch a has a page read that its learning list does not hold', str(unlisted.exception))
+        for named in ('19999', '1920', 'example'): self.assertNotIn(named, str(stray.exception) + str(unlisted.exception))
+
     def test_nothing_printed_or_written_names_a_page(self):
         written = self.text + json.dumps(self.covered)
         for named in ('capture-host', 'example', 'secret', '1920', '1940'):

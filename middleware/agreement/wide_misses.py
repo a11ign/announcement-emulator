@@ -25,7 +25,10 @@ def load(path):
 def kinds_of_pages(home, batch):
     """{port: (category, builder)} of a home's learning pages that were read."""
     learn = {p['url']: p for p in load(os.path.join(home, f'learn-{batch}.json'))['sample']}
-    return {re.search(r':(\d+)/', p['url']).group(1): (p['category'], learn[p['live']]['builder']) for p in load(os.path.join(home, 'accepted.json'))['sample']}
+    accepted = load(os.path.join(home, 'accepted.json'))['sample']
+    # a KeyError would print the address
+    if any(p['live'] not in learn for p in accepted): raise SystemExit(f'wide_misses.py: batch {batch} has a page read that its learning list does not hold')
+    return {re.search(r':(\d+)/', p['url']).group(1): (p['category'], learn[p['live']]['builder']) for p in accepted}
 
 
 def largest(ports):
@@ -44,6 +47,7 @@ def tally(homes):
         path, kinds = os.path.join(home, 'units', 'units.jsonl'), kinds_of_pages(home, batch)
         for row in units_of(path):
             port = str(row['port'])
+            if port not in kinds: raise SystemExit(f'wide_misses.py: batch {batch} has units of a page that is not among its pages read')
             pages[port] = kinds[port]
             if not row['in_figure']: left.append((row['verdict'], port))
         for row in count_misses.misses(path):
