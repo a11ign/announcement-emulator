@@ -7,9 +7,11 @@ The readings need the `agents` host and its saved pages and are not part of the 
 Acceptance:
 
 ```bash
-(cd middleware/agreement && python3 -m unittest -b test_capacity test_reading_turn)
-R=middleware/results/dev-loop/a11-1069/copies.md
-for size in 8 12 16; do grep -q "^| $size | [0-9]" "$R"; done
-grep -q 'The processor is the limit' "$R"
-! grep -nE 'http|/home/|:[0-9]{4,5}\b|\b18[0-9]{3}\b' "$R"
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_capacity.py'
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_reading_turn.py'
+grep -q '^| 8 | [0-9]' middleware/results/dev-loop/a11-1069/copies.md
+grep -q '^| 12 | [0-9]' middleware/results/dev-loop/a11-1069/copies.md
+grep -q '^| 16 | [0-9]' middleware/results/dev-loop/a11-1069/copies.md
+grep -q 'The processor is the limit' middleware/results/dev-loop/a11-1069/copies.md
+bash -c '! grep -nE "http|/home/|:[0-9]{4,5}\b|\b18[0-9]{3}\b" middleware/results/dev-loop/a11-1069/copies.md'
 ```
