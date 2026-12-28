@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quiet_monitoring  # noqa: E402,F401
 from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 import dev_loop as dl
+import held_ports
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
 BUDGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'budget.sh')
@@ -188,10 +189,6 @@ class TwoSnapshotHomes(unittest.TestCase):
         done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=300, env={**env, 'WORKERS': '1', 'FROZEN_BIND': '127.0.0.1'})
         return done, home
 
-    def free_port(self):
-        import socket
-        with socket.socket() as s: s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
-
     def test_a_home_with_no_serve_json_ends_the_pass_before_any_reading(self):
         with tempfile.TemporaryDirectory() as d: done, _ = self.run_pass(d, None)
         self.assertNotEqual(done.returncode, 0)
@@ -200,7 +197,7 @@ class TwoSnapshotHomes(unittest.TestCase):
 
     def test_the_run_starts_a_server_on_the_first_port_of_the_homes_serve_json_and_stops_it_when_it_ends(self):
         import socket, time
-        port = self.free_port()
+        port = held_ports.block(self, 1)
         with tempfile.TemporaryDirectory() as d:
             done, home = self.run_pass(d, {'bind': '127.0.0.1', 'pages': [{'address': 'https://exam.test/', 'port': port, 'path': '/', 'url': f'http://127.0.0.1:{port}/'}]})
             with open(os.path.join(d, 'out.unfinished', f'serve-{self.HOME}.log')) as f: started = f.read()      # no page is read, so the pass is not finished
