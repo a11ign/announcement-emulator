@@ -103,6 +103,7 @@ class Counts(unittest.TestCase):
                  'reader own': lambda c: c['environment'].update(screenReaderBackend=OWN),
                  'it did not start clean': lambda c: c.pop('cleanStart'),
                  'load did not end': lambda c: c['diagnostics'].append({'event': 'pageLoadTimedOut'}),
+                 'or is not said to have': lambda c: c['diagnostics'].pop(0),
                  'title is not the one': lambda c: c['diagnostics'].append({'event': 'documentReady', 'title': 'Other'}),
                  'no frame sweep': lambda c: c['observed'].pop('frames')}
         for reason, change in cases.items():
@@ -190,6 +191,10 @@ class Sorted(unittest.TestCase):
         by_reader = {GUIDEPUP: three(GUIDEPUP, {'stops': (a, b, c)}), OWN: three(OWN, {'stops': (a, c, b)})}
         self.assertIn(compare.CANDIDATE, {c for _, c in classes(by_reader, 'stops')})
 
+    def test_only_the_first_lap_of_the_tab_walk_is_compared(self):
+        lap = ['A, link', 'B, link', 'C, link', 'D, link']
+        self.assertEqual(channels.channels(a_record(stops=lap + lap))['stops'], lap)
+
     def test_probe_answers_are_compared_field_by_field(self):
         self.assertEqual(channels.probe_units({'announced': 'x', 'revealed': ['a', 'b']}), ['announced: "x"', 'revealed: "a"', 'revealed: "b"'])
         record = a_record(); record['capture']['interaction']['dialogEscape'] = {'announced': 'closed'}
@@ -248,7 +253,7 @@ class Records(unittest.TestCase):
         self.assertEqual((out['to replace'], out['ceiling']), ([], {}))
 
     def test_a_headings_level_is_not_a_level_1_unit(self):
-        current = records_of_page(links=('A, heading, level 1', 'list item, level 1, B', 'x, level 1'))
+        current = records_of_page(links=('list item, A, heading, level 1', 'list item, level 1, B', 'x, level 1'))
         self.assertEqual(records.level_units(18100, current), [(18100, 'links', 1)])
 
     def captured(self, **record): return {GUIDEPUP: three(GUIDEPUP, record), OWN: three(OWN, record)}
@@ -260,6 +265,8 @@ class Records(unittest.TestCase):
         self.assertEqual(records.to_replace(18100, current, self.captured(links=('other', 'B, link')), {'18100/links/0': 'a reload'})[0]['left over'], 'a reload')
         disagreeing = {GUIDEPUP: three(GUIDEPUP, {'links': ('x', 'B, link')}), OWN: three(OWN)}
         self.assertEqual(records.to_replace(18100, records_of_page(), disagreeing, {}), [])
+        both_differ = {GUIDEPUP: three(GUIDEPUP, {'links': ('x', 'B, link')}), OWN: three(OWN, {'links': ('y', 'B, link')})}
+        self.assertEqual(records.to_replace(18100, records_of_page(), both_differ, {}), [])
 
     def test_a_named_unit_counts_what_each_capture_has(self):
         current = records_of_page(links=('A, list item, level 1', 'B, link'))
