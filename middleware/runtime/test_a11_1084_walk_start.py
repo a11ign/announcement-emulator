@@ -87,6 +87,15 @@ class AHeldTab(unittest.TestCase):
         records = run(*feed, ('page', control_home(5000)), ('page', held(5100)), reportFocus=True)
         self.assertEqual([t for t, _ in followed(records)], [5100])
 
+    def test_a_hold_longer_than_a_move_may_be_late_is_still_the_tabs_move(self):
+        """The browser is on NVDA's element 3 s after the key, because reading the tree took that long: no Tab that moved nothing, and one stop."""
+        let_go = {'e': 'let-go', 't': 3200, 'page': 1, 'url': 'http://pages.test/p', 'pageUrl': 'http://pages.test/p'}
+        body = skip_then_links()
+        records = run(*banner_focused_then(('page', control_home(180)), ('page', held(200)), ('snap', page(*body, focus=3, t=1000)), ('page', let_go), ('page', focusin(2, 3201)), ('snap', page(*body, focus=2, t=3400))),
+                      reportFocus=True)
+        self.assertEqual(notes(records), [])
+        self.assertEqual([r['t'] for r in records if r['kind'] == 'speech' and r['t'] >= 200 and r['cause'] == 'focus'], [3201])
+
     def test_a_held_tab_is_let_go_at_once_while_the_page_loads(self):
         loading = page(*skip_then_links())
         loading['nodes'][0]['docLoaded'] = False

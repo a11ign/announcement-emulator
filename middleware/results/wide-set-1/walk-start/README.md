@@ -93,7 +93,7 @@ Foresay now takes NVDA's `Control+Home` as NVDA does (the caret goes to the top 
 * **`followNvdaFocus` off (the default):** the test's focus is not moved. Where NVDA's Tab goes elsewhere than the browser's, the report has a note at that key that names both elements.
 * **`followNvdaFocus` on:** the Tab is held in its own `keydown` until the focus is on NVDA's element. The page's focus handlers run, and nothing is waited by a clock. The report says so at the key. A 5 s guard is recorded as an error if it is ever reached.
 
-The corpus walk presses `Control+Home` as the boxes' worker does, and brings what the page starts with into view, as NVDA does when its caret moves (`browseMode.py` `_set_selection`, `obj.scrollIntoView()`). Without that, a page whose header hides while it is scrolled down read "off screen" with the option on.
+The corpus walk presses `Control+Home` as the boxes' worker does, and scrolls the window to what the page starts with, as NVDA brings it into view when its caret moves (`browseMode.py` `_set_selection`, `obj.scrollIntoView()`). It scrolls with `scrollBy`: Chromium's `scrollIntoView` also moves the place the next Tab starts from, to after the element. Without that, a page whose header hides while it is scrolled down read "off screen" with the option on.
 
 Two readings changed with it, both found on 19205: an unnamed focused list (or another element Blink names only while it has the focus) is named from what it holds, and `aria-keyshortcuts` is said.
 
@@ -103,9 +103,9 @@ Chromium 160, three workers, each page read once per column. Records: the settle
 
 | page | stops agreed: before | off | **on** | all units: before | off | **on** | seconds per page: before / off / on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 19205 | 0 of 150 | 1 | **150** | 10 of 160 | 11 | **160** | 84 / 74 / 112 |
-| 19535 | 0 of 150 | 1 | **150** | 23 of 173 | 24 | **173** | 88 / 82 / 158 |
-| 20001 | 0 of 150 | 0 | **150** | 11 of 161 | 11 | **161** | 80 / 72 / 87 |
+| 19205 | 0 of 150 | 1 | **150** | 10 of 160 | 11 | **160** | 79 / 81 / 130 |
+| 19535 | 0 of 150 | 1 | **150** | 23 of 173 | 24 | **173** | 85 / 87 / 181 |
+| 20001 | 0 of 150 | 0 | **150** | 11 of 161 | 11 | **161** | 74 / 74 / 96 |
 
 With the option off each of the three reports has one note; with it on each has one moved focus and no runtime error. Against the clean captures' records the three pages agree on 12 of 531 units with it off and 459 with it on (all 450 stops; the rest are sweep lists of the clean captures).
 

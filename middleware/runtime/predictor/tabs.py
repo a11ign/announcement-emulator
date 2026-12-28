@@ -212,6 +212,12 @@ class Tabs:
             if node['uid'] == page.focus_uid: self.move_focus(page, page.last, node, event['t'])      # the browser has it already: no focus move will tell the stop, and NVDA reads it
         self.release_tab(event.get('hold'), None if node is None else node.get('backendId'), followed)
 
+    def time_the_tab_from(self, page, t):
+        """A held Tab was let go at `t`: the focus move that answers it comes after that, however long the hold was, and no tree read before it shows where that move went (`note_tab_that_moved_nothing`)."""
+        if page.tab_at is not None: page.tab_at = t
+        for waiting in (page.tab_target, page.silent_tab):
+            if waiting is not None: waiting['t'] = t
+
     def tab_target_of(self, page, snap, node, e):
         """The node NVDA's override of the Tab that `e` answers focused, in `snap`, where it is another node than the browser's `node`: None where no override is pending, where the move came long after the key (a Tab that moved no focus), or where `snap` has no such node."""
         target = page.tab_target

@@ -37,6 +37,7 @@ LISTENER = r"""(() => {
     const held = follows && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
     send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where(), ...(held ? {held: true} : {})});
     const target = held ? __aeHeldTab() : null;
+    if (held) send({e: 'let-go'});      // the pause can outlast the time a focus move has to be its key's: that time starts here
     if (target) { e.preventDefault(); e.stopImmediatePropagation(); target.focus(); }      // NVDA does not send the page a Tab it overrides
   };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py

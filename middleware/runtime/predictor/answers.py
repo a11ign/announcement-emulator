@@ -18,6 +18,7 @@ class Answers:
         if e['e'] == 'live': self.speak('live', e['t'], page, None, lambda: self.speak_live(e['text'], e['politeness']))
         elif e['e'] == 'observe': self.observed(page, e)
         elif e['e'] == 'native-dialog': page.dialogs.native(e['t'], e.get('type'))
+        elif e['e'] == 'let-go': self.time_the_tab_from(page, e['t'])
         else: self.on_key(page, e)
         return True
 
