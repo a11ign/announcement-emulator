@@ -14,7 +14,7 @@ import { agreementFor, loadSupported, withListError, type Agreement, type Suppor
 
 /** How many tests of one warning the terminal names before it counts the rest. */
 const MOST_NAMED = 5;
-interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean }
+interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean }
 interface Seen { test: TestCase; result: TestResult; worker: number; window: Window }
 
 /**
@@ -44,7 +44,7 @@ export default class AnnouncementsReporter implements Reporter {
     ({ list: this.supported, error: this.supportedError } = loadSupported());
     if (this.supportedError) console.error(`foresay: the package's supported-versions.json ${this.supportedError}. Every report says its agreement is not measured; reinstall the package.`);
     publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options) });
-    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify }));
+    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus }));
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {

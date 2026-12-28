@@ -5,6 +5,8 @@ import type { Page } from "@playwright/test";
  * The fleet only blurs, and NVDA's `Control+Home` caret supplies the start. A test has no caret, and in Chromium a blur empties `document.activeElement` but leaves the sequential focus navigation starting point
  * where the focus was (A11-638), so a page whose editor takes the focus on load (jsfiddle.net) is walked from inside the editor. So the test moves the starting point itself: it focuses a `tabindex="-1"` element placed
  * first in the body, which makes that the starting point, and removes it, so that the walk and the tree read the page's own DOM. The element is out of the layout and out of the tab order, and the scroll is left alone. The page does hear it: a mutation of the body and a `focusin` and `focus` on the element, and no `blur` of its own when it goes. It lives in this file, not in walk.ts, so that the exam's old-walk project (agreement/production_exam.sh), which swaps in the walk of before #103, still has it.
+ * The fleet's `Control+Home` is then pressed too (A11-1084): NVDA takes that key for itself, so the next Tab is taken from the top whatever the page does with its focus. A runtime hears it; the page and the browser, which
+ * NVDA would not give it to, do not. NVDA scrolls what its caret comes to into view (browseMode.py `_set_selection`, `obj.scrollIntoView()`), so what the document starts with is brought into view as far as it needs to be.
  */
 export async function startAtDocumentStart(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -17,5 +19,39 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
     body.prepend(start);
     start.focus({ preventScroll: true });
     start.remove();
+  });
+  await nvdasControlHome(page);
+}
+
+const AFTER_SCROLL_MS = 500;
+
+/** NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the page has before this one, and stopped before the page or the browser acts on it. */
+async function nvdasControlHome(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const taken = (event: KeyboardEvent) => {
+      if (event.key !== "Home") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.removeEventListener("keydown", taken, true);
+    };
+    window.addEventListener("keydown", taken, true);
+  });
+  await page.keyboard.press("Control+Home");
+  if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
+}
+
+/** Scrolls the window as far as it takes to show the document's first content, where it is out of view; says whether it did. With `scrollBy` and never `scrollIntoView`, which in Chromium also moves the place the browser's
+ * next Tab starts from, to after the element. */
+async function scrollToWhatTheDocumentStartsWith(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const hasText = (element: Element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+    const isContent = (element: Element) => element.checkVisibility({ visibilityProperty: true }) && !element.closest('[aria-hidden="true"]') && (element.matches("img, input, select, textarea") || hasText(element));
+    const first = [...(document.body?.querySelectorAll(":not(script, style)") ?? [])].find(isContent);
+    if (!first) return false;
+    const { top, bottom } = first.getBoundingClientRect();
+    const before = scrollY;
+    if (bottom <= 0) scrollBy({ top, behavior: "instant" });
+    else if (top >= innerHeight) scrollBy({ top: bottom - innerHeight, behavior: "instant" });
+    return scrollY !== before;
   });
 }

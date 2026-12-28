@@ -360,6 +360,7 @@ class Converter(TreeSets):
         if props.get('autocomplete') and props['autocomplete'] != 'none': out['autoComplete'] = props['autocomplete']
         if attrs.get('placeholder'): out['placeholder'] = attrs['placeholder']
         if attrs.get('accesskey'): out['accessKey'] = attrs['accesskey']
+        if attrs.get('aria-keyshortcuts'): out['keyShortcuts'] = attrs['aria-keyshortcuts']
         if attrs.get('aria-current') not in (None, ''): out['ariaCurrentState'] = attrs['aria-current']
         if attrs.get('aria-sort'): out['sortDirection'] = {'none': 'unsorted'}.get(attrs['aria-sort'], attrs['aria-sort'])
         if props.get('url'): out['url'] = props['url']
