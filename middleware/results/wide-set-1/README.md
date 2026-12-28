@@ -136,6 +136,10 @@ Not settled, and it leans to **the boxes' record being the odd one**:
 
 A capture that walks first, from a clean start, would settle it. None was made.
 
+## Rule 1 settled, and the figure again (A11-1084)
+
+**Foresay is the wrong side on all three pages (19205, 19535, 20001), and is not fixed yet; on 20001 the old record was wrong as well.** With the three pages captured again, walk first, the figure is **97.76% of 76,751 units, coverage 98.07%**, beside the first reading's 97.85% of 76,714 and 98.52%. The tables above are the first reading. See [walk-start/README.md](walk-start/README.md).
+
 ## Counting again
 
 On the host that holds the batch homes: [reading.md](reading.md).

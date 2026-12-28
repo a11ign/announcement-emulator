@@ -1,0 +1,30 @@
+{
+ "readings": {
+  "160.0.8195.19": {
+   "inFigure": 76751,
+   "all": 78265,
+   "agreed": 75032,
+   "byKind": {
+    "fleet-differs": 217,
+    "not-reached": 119,
+    "over-memory": 152,
+    "page-state": 374,
+    "second-lap": 4,
+    "unfinished-sweep": 648
+   },
+   "byChannel": {
+    "field": 9,
+    "formFields": 89,
+    "frames": 1,
+    "graphics": 354,
+    "headings": 144,
+    "landmarks": 45,
+    "links": 454,
+    "lists": 34,
+    "stops": 329,
+    "title": 7,
+    "typed": 48
+   }
+  }
+ }
+}

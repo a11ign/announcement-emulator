@@ -1,0 +1,82 @@
+# Whose Tab walk was wrong on the three banner pages (A11-1084)
+
+**Foresay is the wrong side on all three pages** (the Owner's rule, 2026-12-28: where the clean capture agrees with the old record, Foresay is wrong, and NVDA's source says why).
+
+| page | wrong side | the proof |
+| --- | --- | --- |
+| 19205 | **Foresay** | three clean walks repeat the old record, 150 of 150 stops; NVDA's own override gives their first stop; Foresay stays in the banner |
+| 19535 | **Foresay** | the same |
+| 20001 | **Foresay**, and the old record too | three clean walks agree with each other and not with the old record (it began where earlier probes had left the focus); NVDA's override gives the clean walks' first stop; Foresay stays in the banner |
+
+**Foresay is not fixed here.** The 450 stops still miss. What the rule is, and what the fix still needs, is under "The rule" and "What is left". The figure with the clean records in is **97.76% of 76,751 units, coverage 98.07%** (before: 97.85% of 76,714, coverage 98.52%).
+
+## The captures
+
+screenreader-worker 0.35.1 (worker code `45875432da3be183`), NVDA 2026.3.2, `"probeOrder": "focus-first"` (the Tab walk runs before every other probe), `reuseScreenReader: false`, `reuseBrowser: false`, on a11y-worker-8, 9 and 10 on trial. The three boxes were put back on the manifest (`e0750baae1d7c498`, the code of the first records) and read back. All nine captures of the pages stopped at the walk's 150-stop cap with `focusReset.applied: true` and `reloaded: false`, and on each page **the three walks are identical, stop for stop**.
+
+| page | job | pass and box | typing, dialog probes | walk against the old record | kind of the first stops | row of the plan's table |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19205 | `fj-20261228T044032Z-0d55b7` | 1 worker-8, 2 worker-9, 3 worker-10 | off | 150 of 150 the same | the page's slider and header, none of the banner | repeats the old record, and NVDA's source accounts for it (row 3) |
+| 19535 | `fj-20261228T040823Z-3af8de` | 1 worker-9, 2 worker-10, 3 worker-8 | on | 150 of 150 the same | the page's header, none of the banner | row 3 |
+| 20001 | `fj-20261228T040825Z-3d03e8` | 1 worker-8, 2 worker-9, 3 worker-10 | off | differs: begins at the document's first link | skip links and header, none of the banner | something else (row 4): compared with both sides, above |
+
+Each record shows the page held the focus at load (the focus log's first entry is `initial: true`) and `dialogAtStart`: open on 19205 and 20001, not on 19535.
+
+The typing and dialog probes are off on two pages because with them the worker refused its sweeps after the walk and failed the whole capture (`structure-sweeps-skipped`, jobs `fj-20261228T034413Z-203f68` and `fj-20261228T040823Z-3af8de`). The walk runs before that probe. A first round also captured two wrong pages on ports 19205 and 19535: a server over a home's `snapshots/` alone numbers them again where the home holds fewer than it served first. Neither page is on a sealed list, and those records are not used.
+
+## The rule
+
+At the walk's start the worker blurs what holds the focus and sends the caret to the top (`Control+Home`). NVDA (2026.3.2) then does not send the first Tab to the browser: `_tabOverride` (`browseMode.py:2121`) focuses the next focusable node **from the caret**. So a page's focus trap never hears that Tab.
+
+Foresay runs `_tabOverride` too, but is told of neither step: its tree still has the banner's button focused, so the override declines and the Tab is the browser's.
+
+**Tried, in a scratch copy of the predictor, on the six pages** (the three and the generated ones): before the first Tab's override, give NVDA the document as its focus and put the caret at the top.
+
+```python
+snap = with_no_focus(snap, snap['nodes'][0]['uid'])      # the document has the focus
+self.document_for(page, snap); self.doc.refresh(); self.give_the_document_the_focus_unheard()
+top = self.doc.b.makeTextInfo(textInfos.POSITION_FIRST); top.collapse()
+self.doc.b.selection = top; self.doc.b._lastCaretMoveWasFocus = False
+```
+
+NVDA's override then asks for **the clean walks' first stop on all six pages** (on each of the three pages, the first control after the banner).
+
+## What is left
+
+Foresay's walk with that rule has the right first stop and is back in the banner from the second Tab on all three. NVDA moved the browser's focus to its target; Foresay only listens, so the test's browser stays where the page's trap holds it. A fix has to move the focus of the test's browser where NVDA's override moves it: a change to what the runtime or the corpus walk does to a page, on every page, which is more than a rule in `tabs.py`. **It is not made.**
+
+The boxes' start is the worker's, not a person's. From the loaded page a keyboard's Tab stays in the banner on all three (`keyboard_tab.mjs`, Chromium 160, 12 presses; also after the worker's blur). NVDA itself does not override after a load that focused the banner, read from source (`browseMode.py:2132`) and not observed. Foresay copies the boxes' start by design (A11-718), so it should match them.
+
+## The generated pages
+
+`sample-suite/pages/a11-1084/`, captured three times each in `fj-20261228T040825Z-3d03e8` (walks identical):
+
+| page | the keyboard from load | the boxes' walk |
+| --- | --- | --- |
+| `trap` (a banner takes the focus and keeps it) | the banner's buttons only | starts before the banner, enters it, and stays |
+| `let-go` (takes the focus, does not keep it) | the banner's next button, then the links after it | starts before the banner |
+| `none` (takes no focus) | the first link | starts at the **second** link |
+
+On `let-go` and `trap` the first stop of Foresay, unchanged, is the banner's; with the rule above it is the boxes' (`Before two`).
+
+## The figure again
+
+Homes a, b and d copied; passes 1 and 2 of each clean capture (fixed before the capture) put in the place of the page's old pair; scored with this tree; batch c and Foresay's readings are the kept ones (Foresay is unchanged). The old homes re-counted with the same command give the first figure exactly, and every unit of every other page is the same before and after.
+
+```sh
+FROZEN_HOME=<the copy> EXAM=wide-set-1 DEV_LOOP_BUILDS=160.0.8195.19=1.66.0 sh agreement/production_exam.sh score <the copy>/frozen-pages.json <the copy>/results
+python3 agreement/wide_misses.py results/wide-set-1/walk-start/coverage.json a=<copy a> b=<copy b> c=$W/c d=<copy d>
+```
+
+| | agreed | in the figure | of all units | misses | `stop-order` |
+| --- | --- | --- | --- | --- | --- |
+| first reading (0.30.7) | 75,067 | 76,714 (97.85% agreed) | 77,864 (98.52%) | 1,647 | 695 |
+| three pages captured again | 75,032 | 76,751 (**97.76%**) | 78,265 (**98.07%**) | 1,719 | 695 |
+
+The new captures are of worker 0.35.1 and the rest of 0.30.7. A clean record is a whole capture, so the pages' other channels changed with it. The sweeps of the new ones listed the page behind the banner, which the old ones had not:
+
+| page | stops agreed, before and after | other units agreed, before | other units agreed, after (left out) |
+| --- | --- | --- | --- |
+| 19205 | 0 of 150, 0 of 150 | 10 of 10 | 1 of 49 (65) |
+| 19535 | 0 of 150, 0 of 150 | 23 of 23 | 7 of 19 (151) |
+| 20001 | 0 of 150, 0 of 150 | 11 of 11 | 1 of 13 (148) |
