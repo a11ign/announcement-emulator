@@ -55,7 +55,7 @@ Why each of the 92 is left. "Later capture" is one more load of the page, in whi
 
 | units | NVDA alone / Foresay alone | cause | ports (units) |
 |---|---|---|---|
-| 41 | 0 / 41 | page moved: in a later capture the walk and Chromium both answer as NVDA did | 19255 (1), 19437 (1), 19446 (2), 19494 (2), 19556 (3), 19725 (5), 19755 (13), 19759 (3), 19824 (3), 20054 (4), 20109 (3), 20200 (1) |
+| 41 | 0 / 41 | **first put down as "page moved", which was not measured**: a later capture agreeing does not show movement. See "Part 2" below | 19255 (1), 19437 (1), 19446 (2), 19494 (2), 19556 (3), 19725 (5), 19755 (13), 19759 (3), 19824 (3), 20054 (4), 20109 (3), 20200 (1) |
 | 10 | 10 / 0 | step 7: content outside its box, inside a box scaled to nothing | 19215 (10) |
 | 10 | 10 / 0 | not found: no reading came and a tree answered | 19569 (3), 19730 (3), 20087 (1), 20106 (3) |
 | 9 | 7 / 2 | not found: the unit holds no geometry | 19218, 19241, 19446, 19517, 19753, 19846, 20048, 20081, 20145 (1 each) |
@@ -89,3 +89,18 @@ Three units, all on `stops`, agreed on `main` and not with the change; each was 
 The ticket (updated 2026-12-28 09:12 UTC) replaced the read of every development page that says `off screen`. The old and new walk were run over one DOM snapshot, as loaded, of each of the 129 development pages (18,725 focusable nodes): they differ on one page, 18507 (7 nodes), which has no `off screen` miss.
 
 18507 was read with `dev_loop.sh --only` against the last full pass (owner-13): 218 of 218 units before and after in both builds, and no miss gained on the six guard pages.
+
+## Part 2: it was not the moment
+
+### What decides the moment
+
+* The fleet calms the page before its Tab walk (screenreader-worker `src/clean-capture.ts` `CALM_PAGE_EXPRESSION`: animations paused, transitions none, `scroll-behavior: auto`). After each Tab it waits until the scroll and the focused element's box have held for 100 ms, at most 1 s (`SCROLL_SETTLE_EXPRESSION`), then presses NVDA+Tab, and NVDA reads the state then.
+* Foresay's walk calms the page the same way (`sample-suite/tests/corpus/as-captured.ts`), and its reading waits for the same 100 ms and 1 s (`page_script.py`).
+
+### What was still under way
+
+The 15 pages of the "page moved" rows were walked again and the focused element's box and the scroll were sampled for 1.5 s after every Tab: of 603 stops, **13 moved, all on port 19893**, which moves its links by script without end. The focus scroll, smooth scrolls, transitions, animations and late layout accounted for none on the other 14. These walks were not the reading's own: they started at the top of the page.
+
+### What differed: the box of an inline element
+
+`AXObject::LocalBoundingBoxRectForAccessibility` (`ax_object.cc:8121-8135`) asks the layout object, and `LayoutInline` answers with its line boxes **and the boxes of what is in it** (`layout_inline.cc:887-950`; `layout_box_model_object.cc:380-440`; `layout_block.cc:460-486`): every element in the flow, through inline elements, and through blocks that do not clip. Out of the flow is not looked into. Foresay did this only where the element's own box was a point. A link round a picture taller than its line had the line's box alone.
