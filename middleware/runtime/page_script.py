@@ -144,7 +144,7 @@ LISTENER = r"""(() => {
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility'];      // as page_raw.py STYLES names them
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility', 'font-size'];      // as page_raw.py STYLES names them
   const MOST_HELD = 500;      // the most nodes read of what an element holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
@@ -166,6 +166,11 @@ LISTENER = r"""(() => {
     for (const name of proto.getAttributeNames.call(n)) {
       if (['role', 'popover', 'aria-hidden', 'contenteditable'].includes(name)) attrs[name] = valueOf(name);
       else if (name.startsWith('aria-') || ['tabindex', 'onclick', 'onmousedown', 'onmouseup', 'href', 'id', 'name', 'title', 'alt'].includes(name)) attrs[name] = valueOf(name) ? 'set' : '';
+    }
+    // An input button's words are a child of it in Chromium's tree that nothing here measures: its kind, and whether it is given words (`off_screen.writes_its_value`).
+    if (n.localName === 'input' && /^(button|submit|reset)$/.test(n.type)) {
+      attrs.type = n.type;
+      if (proto.hasAttribute.call(n, 'value')) attrs.value = valueOf('value') ? 'set' : '';
     }
     const above = n.parentNode, beside = above ? above.childElementCount : 1;      // a shadow root counts what it holds too
     const read = {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n), siblings: typeof beside === 'number' ? beside : 2};
@@ -190,6 +195,85 @@ LISTENER = r"""(() => {
     return blocks;
   };
   const holdsOnlyInline = el => { const blocks = laidOut(el, []); return blocks.length > 0 && !blocks.includes(true); };
+  // Inside a box scaled to nothing every box drawn is a point, and Chromium still clips the boxes as they are laid out (predictor/off_screen.py `clipped_unscaled`). The layout's own measures say those without
+  // touching the page: each offset from the one above, the translations on the way and the scrolls.
+  const matrixOf = style => { const inside = /^matrix(3d)?\((.*)\)$/.exec(style.transform); if (!inside) return [1, 0, 0, 1, 0, 0]; const m = inside[2].split(',').map(Number); return inside[1] ? [m[0], m[1], m[4], m[5], m[12], m[13]] : m; };
+  const toNothing = n => { const style = getComputedStyle(n), [a, b, c, d] = matrixOf(style); return (style.scale !== 'none' && style.scale.split(' ').some(v => parseFloat(v) === 0)) || (a === 0 && b === 0) || (c === 0 && d === 0); };
+  // What `transform`, `translate`, `rotate` and `scale` do to `n`'s box, as a matrix about the box's own corner: null where one is said in a way not worked out here. None applies to an inline box, nor where
+  // there is no box.
+  const times = ([a, b, c, d, x, y], [e, f, g, h, i, j]) => [a * e + c * f, b * e + d * f, a * g + c * h, b * g + d * h, a * i + c * j + x, b * i + d * j + y];
+  const lengthOf = (said, side) => {      // as the computed style writes it: a length, a part of the box's side, or a sum of the two
+    if (said === undefined) return 0;
+    const one = /^(-?[\d.]+(?:e-?\d+)?)(px|%)$/.exec(said);
+    if (one) return one[2] === '%' ? one[1] * side / 100 : Number(one[1]);
+    const sum = /^calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)$/.exec(said);
+    return sum ? sum[1] * side / 100 + (sum[2] === '-' ? -sum[3] : Number(sum[3])) : NaN;
+  };
+  const movedBy = n => {
+    const style = getComputedStyle(n), still = [1, 0, 0, 1, 0, 0];
+    if (style.display === 'contents' || (style.display === 'inline' && !/^(img|video|canvas|iframe|input|select|textarea|svg|object|embed)$/.test(n.localName))) return still;
+    if (style.transform === 'none' && style.translate === 'none' && style.rotate === 'none' && style.scale === 'none') return still;
+    const by = style.translate === 'none' ? [] : style.translate.match(/calc\([^)]*\)|\S+/g), turn = style.rotate === 'none' ? 0 : Number((/^(-?[\d.]+)deg$/.exec(style.rotate) || [])[1]) * Math.PI / 180;
+    const [across, down = across] = style.scale === 'none' ? [1] : style.scale.split(' ').map(Number);
+    const moves = [1, 0, 0, 1, lengthOf(by[0], n.offsetWidth), lengthOf(by[1], n.offsetHeight)], turns = [Math.cos(turn), Math.sin(turn), -Math.sin(turn), Math.cos(turn), 0, 0];
+    const [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+    const matrix = [[1, 0, 0, 1, ox, oy], moves, turns, [across, 0, 0, down, 0, 0], matrixOf(style), [1, 0, 0, 1, -ox, -oy]].reduce(times);
+    return matrix.every(Number.isFinite) ? matrix : null;
+  };
+  // The box that holds what a matrix makes of (left, top, width, height).
+  const mapped = ([a, b, c, d, x, y], [left, top, width, height]) => {
+    const across = [left, left + width], down = [top, top + height], xs = across.flatMap(i => down.map(j => a * i + c * j + x)), ys = across.flatMap(i => down.map(j => b * i + d * j + y));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  };
+  // Where the layout puts `n` from the corner of `root`, which holds it, before any transform: null where the offsets do not say it.
+  const offsetFrom = (n, root) => {
+    let x = 0, y = 0;
+    for (let at = n; at !== root; at = at.offsetParent) {
+      if (!at || !at.offsetParent) return null;
+      x += at.offsetLeft + at.offsetParent.clientLeft; y += at.offsetTop + at.offsetParent.clientTop;
+    }
+    return [x, y];
+  };
+  const boxed = n => typeof n.offsetWidth === 'number' && getComputedStyle(n).display !== 'contents';
+  // (left, top, width, height) of `n` from the corner of `root`, which holds it, with every transform below `root` and none of `root`'s: null where the layout does not say it. A scroll between them moves `n`
+  // only where the scrolled box is one `n` is placed from: an absolute or fixed box gets past every static box above it. Chromium clips in a box's own space, which a box turned off the square is not kept in.
+  const unscaled = (n, root, own) => {
+    if (!boxed(n) || (own && getComputedStyle(n).display === 'inline' && n.getClientRects().length > 1)) return null;      // the stop's own inline box over more than one line is not the offsets' box; one above it clips nothing
+    let at = n, place = offsetFrom(n, root), box = [0, 0, n.offsetWidth, n.offsetHeight], escaping = false;
+    while (at !== root) {
+      const matrix = movedBy(at), style = getComputedStyle(at);
+      if (!matrix || !place) return null;
+      const tilted = Math.abs(matrix[0] * matrix[1]) > 1e-9 || Math.abs(matrix[2] * matrix[3]) > 1e-9;
+      if (tilted && at !== n && style.overflow !== 'visible') return null;
+      box = mapped(matrix, box);
+      if (style.position === 'absolute' || style.position === 'fixed') escaping = true;
+      let up = flatParent(at);
+      while (up && up !== root && !boxed(up)) up = flatParent(up);
+      if (!up) return null;
+      const above = offsetFrom(up, root);
+      if (!above) return null;
+      if (up !== root && getComputedStyle(up).position !== 'static') escaping = false;
+      const [left, top] = up === root || !escaping ? [up.scrollLeft, up.scrollTop] : [0, 0];
+      box = [box[0] + place[0] - above[0] - left, box[1] + place[1] - above[1] - top, box[2], box[3]];
+      at = up; place = above;
+    }
+    return box;
+  };
+  // Every box from the target out to the outermost one scaled to nothing, or none of them: a clip worked out with a box missing would be another box's.
+  const readUnscaled = (el, elements) => {
+    let root = null, node = el;
+    for (let at = 0; at !== null; at = elements[at].up, node = node && flatParent(node)) if (node && toNothing(node)) root = {node, at};      // the outermost
+    if (!root) return;
+    const found = [];
+    node = el;
+    for (let at = 0; ; at = elements[at].up, node = flatParent(node)) {
+      const box = node === root.node ? [0, 0, node.offsetWidth, node.offsetHeight] : unscaled(node, root.node, node === el);
+      if (!box) return;
+      found.push([at, box]);
+      if (at === root.at) break;
+    }
+    for (const [at, box] of found) elements[at].unscaled = box;
+  };
   // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
@@ -211,6 +295,7 @@ LISTENER = r"""(() => {
       for (const i of level) elements[i].frame = [owner, view.scrollX, view.scrollY];
       level = [owner]; at = owner; node = holder;
     }
+    readUnscaled(el, elements);
     return {elements, frame, cut};
   };
   const viewportOf = () => {

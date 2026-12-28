@@ -36,8 +36,8 @@ So **a static `overflow: clip` box that holds only blocks is ignored: it clips n
 
 ## Not reproduced
 
-* **Step 7, content outside its box inside a box scaled to nothing.** Chromium's clip there is of the unscaled boxes, and still says `off screen`. Every box the page reads there is a point, so Foresay cannot tell (the 22 of 96 above).
-* **Step 7, scroll.** A box under a `scale` or `rotate`, inside a box or a page that has been scrolled: Chromium maps the scroll offset through the matrix. Foresay's boxes are where the element is drawn. One generated page shows it (`scale(.1)` in a hidden box that the focus scrolled).
+* **Step 7, content outside its box inside a box scaled to nothing**, was here until part 3 read the boxes as laid out (the 22 of 96 above).
+* **Step 7, scroll.** A box under a `scale` or `rotate`, inside a scrolled **box**: Chromium maps the scroll offset through the matrix, and Foresay's boxes are where the element is drawn. One generated page shows it (`scale(.1)` in a hidden box that the focus scrolled). Part 3 maps the **page's** scroll.
 * **A click listener added by script** keeps a box in Chromium's tree. The page's reading sees an `onclick` attribute and not a listener.
 
 ## The units, sorted
@@ -89,6 +89,16 @@ Three units, all on `stops`, agreed on `main` and not with the change; each was 
 The ticket (updated 2026-12-28 09:12 UTC) replaced the read of every development page that says `off screen`. The old and new walk were run over one DOM snapshot, as loaded, of each of the 129 development pages (18,725 focusable nodes): they differ on one page, 18507 (7 nodes), which has no `off screen` miss.
 
 18507 was read with `dev_loop.sh --only` against the last full pass (owner-13): 218 of 218 units before and after in both builds, and no miss gained on the six guard pages.
+
+### Part 3's read
+
+**No development page lost a unit on a repeated read.** One read of page 18150 in 159 missed two units that are not `off screen` units (`landmarks` #0 and `frames` #0), and both agreed on the next read.
+
+* One DOM snapshot, as loaded, of each of the 129 development pages: the old and new walk differ on 1 page (18110, 2 nodes). A snapshot does not show the frame or step 7 changes.
+* So 24 pages were read with `dev_loop.sh --only` against owner-14, in both builds: the 11 with a frame document among their stops (18103, 18104, 18107, 18110, 18135, 18150, 18155, 18509, 18515, 18660, 18712), the 6 with a focusable node inside a box scaled to nothing (18507, 18535, 18536, 18676, 18678, 18688), 18663, and the 6 guard pages read beside them (18113, 18137, 18179, 18502, 18510, 18609). The ticket's Decisions accept the count, which is over its limit of 12.
+* 18515 gains 2 units in 160 and 1 in 159, 18660 gains 1 in each. The guard pages gained no miss.
+* 18663 stops 23 and 55 agreed before this ticket and are still missed (below).
+* These reads were made before #418 was merged.
 
 ## Part 2: it was not the moment
 
@@ -145,3 +155,64 @@ Every channel, units in the figure that agree (the two readings count different 
 Over the 8,176 units both count, agreement goes from 8,006 to 8,030. Two stops agreed before and not with the change (19248, 19734). Those pages and 20087 were read again on both sides: nothing was lost and 3 stops were gained.
 
 Not reproduced: an in-flow `::before` or `::after` in an inline element that reaches past its line, since the page cannot measure a pseudo-element's box. A reading of an inline element that holds more than 500 nodes is not used; the tree answers.
+
+## Part 3: frames, a scrolled page, empty boxes, and step 7
+
+### What differed
+
+| what | Chromium 160 / NVDA | Foresay before |
+|---|---|---|
+| content outside its box inside a box scaled to nothing (step 7) | each box is clipped as it is laid out, then mapped by the matrix (`ax_tree.cc:1027-1103`) | every box read is a point, so nothing was clipped |
+| a frame's document that takes the focus | off where a frame element above it is (`browser_accessibility.cc:871-904`); no scroll on focusing a frame (`focus_controller.cc:2269-2299`) | the nearest frame element, in the tree after the move |
+| a box in a clipping box, measured from the document | its place in the page is compared | its place in the window |
+| a turned box on a scrolled page | the document's scroll is mapped through the matrix (`ax_object.cc:8103-8120`) | not mapped |
+| an empty box whose children are empty | the last child's box takes its place, offsets counted twice (`rect_f.cc:135-139`, `ax_tree.cc:1006-1045`) | the box itself |
+| an `input` button with words and no size | the text inside gives it a size | off screen |
+
+### The 38 pages
+
+"Before" is part 2's code, "after" this change.
+
+| | units | pages | NVDA alone / Foresay alone |
+|---|---|---|---|
+| before | 67 | 32 | 37 / 30 |
+| after | 40 | 21 | 13 / 27 |
+
+**Fewer than 30 is not met.** The "after" reading counts 147 units that the "before" one set aside as page state; one of them is among the 40 (19753, stop 0). Over the 8,176 both count, agreement goes from 8,030 to 8,059 and no channel loses: `stops` 2,854 → 2,882 of 2,935, `graphics` 612 → 613 of 614, every other channel the same.
+
+| units | NVDA alone / Foresay alone | cause | ports (units) |
+|---|---|---|---|
+| 11 | 0 / 11 | header links standing above the window where the walk starts: Chromium, asked in that state, says `off screen` too. The page's state at the walk's start differs, not the rule | 19446 (3), 19494 (2), 19824 (3), 20109 (3) |
+| 9 | 3 / 6 | a later walk and Chromium agree with each other, against NVDA | 19248 (1), 19461 (2), 19569 (3), 19759 (3) |
+| 6 | 0 / 6 | the page moves its links by script after every Tab | 19893 (6) |
+| 1 | 0 / 1 | the reading saw a dialog at the stop that NVDA's side does not have; a later walk agrees with NVDA | 19437 (1) |
+| 7 | 6 / 1 | **not found**: the first stop, NVDA's own focus before any Tab. No reading and no geometry | 19241, 19517, 19753, 19846, 20048, 20081, 20145 (1 each) |
+| 4 | 3 / 1 | **not found**: the walk differs from Chromium in a later walk | 19755 (1), 20022 (3) |
+| 2 | 1 / 1 | **not found**: a field read after a click, not a Tab stop. Not asked again of Chromium | 19751 (1), 19888 (1) |
+
+**One stop agreed before and not after** (19248, a YouTube frame's document). In a later walk Chromium calls it `off screen` at that stop, as Foresay now does (it starts below the window), and NVDA did not. The window scrolled 2,025 px between the trees round the key; what scrolled it was not found.
+
+Not reproduced: an `input` button's words inside a frame; in step 7, the four below (nothing is said of them, and the answer is the old one).
+
+In step 7 each box is mapped level by level by `transform`, `translate`, `rotate` and `scale`, about its origin, so a turned or scaled box inside the box scaled to nothing, a `calc()` of a percentage and a length, and an inline element of one line are worked out. Not said: a box that clips and is turned off the square (Chromium clips in its own space); the stop's own inline box over more than one line (the offsets give its first line's corner); a `translate` written any other way (`min()`); and every tree, which has no box as laid out.
+
+### With `main` merged in (#418)
+
+The 38 pages read once more: **40 units on 20 pages**. Over the 8,176 units counted by this reading and the "before" one, agreement goes from 8,030 to 8,060, and only `stops` differs (2,854 to 2,884 of 2,935). Against the table above: 19446's 3 now agree, 19753's stops 1 and 2 (no reading, no geometry) joined, and so did 19241 stop 35, which agreed again when its page was read again. The causes by port come from walks made before #418.
+
+### Against `main` with #418, all 38 pages
+
+`main` alone: **64 units on 30 pages** (NVDA alone 35, Foresay alone 29). Merged branch: **40 on 20** (13 / 27), 40 again on a second reading and 38 on a third. Over the 8,320 units both count, agreement goes from 8,177 to 8,201. Four agreed on `main` and not with the branch:
+
+| unit | across readings |
+|---|---|
+| 19248 stop 34 | misses in every reading of the branch: the frame rule (above) |
+| 19241 stop 35 | missed once, agreed on the second reading |
+| 19893 stop 40 | the page moves its links; agreed on the second reading |
+| 20145, graphic 33 (`clickable`) | branch: agreed once before #418 was merged, missed three times after. `main`: agreed once with #418, missed once on the code before this part. The diff does not touch how `clickable` is decided; why it differs was not found |
+
+### 18663 stops 23 and 55
+
+Lost by the full pass owner-14, not recovered. When the reading is taken (100 ms still), the page's carousel strip stands 1,889 px to the right, outside the window, and by the next key at 0: Chromium's walk of that moment says `off screen`. The rule from before #417 says the same on the recorded boxes. Owner-13 agreed because it ran before #398, whose reading brought in the moment; its rule took a box as on the screen when the view had moved between two trees, which is in neither source.
+
+The third reading of the merged branch also lost 6 units of page 19569's `headings`, `landmarks` and `formFields` (8,177 to 8,196 overall): they agreed in the other two readings of the merged branch.
