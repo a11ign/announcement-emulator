@@ -42,8 +42,10 @@ const ESCAPES = {
   for (const [name, html] of Object.entries(ESCAPES)) {
     const page = await browser.newPage();
     await page.setContent(TOLD + html);
+    await page.evaluate(() => { window.pressed = []; addEventListener('keydown', (e) => window.pressed.push(e.key), true); });      // where the runtime listens: ahead of what the walk adds
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => window.heard.filter((key) => key.endsWith('Escape')));
+    got[name + ': pressed'] = await page.evaluate(() => window.pressed.includes('Escape'));
   }
   for (const name of ['loaded', 'closes', 'ignores']) {
     const page = await browser.newPage();
@@ -82,7 +84,10 @@ class TheCorpusWalkStart(unittest.TestCase):
         for name in ('a field focused on load', 'an editor in a shadow root', 'a modal dialog open on a field'): self.assertEqual(self.got[name], [], name)
 
     def test_no_escape_is_pressed_at_a_modal_dialog_the_box_would_hold_it_for(self):
-        self.assertEqual(self.got['a modal dialog open'], [])
+        self.assertFalse(self.got['a modal dialog open: pressed'])
+
+    def test_an_escape_nvda_keeps_is_still_pressed_so_that_the_runtime_hears_it(self):
+        for name in ('a field focused on load', 'an editor in a shadow root', 'a modal dialog open on a field'): self.assertTrue(self.got[name + ': pressed'], name)
 
     def test_a_notice_that_closes_on_escape_is_closed_before_the_walk_and_one_that_ignores_it_stays(self):
         """The pages of `sample-suite/pages/a11-1093/escape/`; the fleet NVDA 2026.3.2's words for them are in `fixtures/a11-1093/escape/nvda.json` (jobs fj-20261228T203805Z-0a778b and fj-20261228T204319Z-14d70e)."""
