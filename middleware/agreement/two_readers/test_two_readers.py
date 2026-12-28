@@ -85,6 +85,17 @@ class Committed(unittest.TestCase):
         self.assertEqual((len(committed['compared']), committed['apart']), (127, [18129, 18149]))
 
 
+class Loaded(unittest.TestCase):
+    def test_a_capture_that_never_started_is_not_a_capture(self):
+        """A cancelled job lists the captures it never ran; taken for failed ones, each would be owed a try."""
+        ran = {'page': 'http://h:18100/', 'pass': 1, 'box': 'b1', 'status': 'done', 'file': 'ran.json', 'startedAt': '2026-12-28T01:00:00Z', 'finishedAt': '2026-12-28T01:01:00Z'}
+        waiting = dict(ran, page='http://h:18101/', status='pending', file='waiting.json', startedAt=None, finishedAt=None)
+        failed = dict(ran, page='http://h:18102/', status='failed', file=None)
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8') as f: json.dump({'job': 'fj-1', 'captures': [ran, waiting, failed]}, f)
+            self.assertEqual([c.port for c in captures.load([folder])], [18100, 18102])
+
+
 class Counts(unittest.TestCase):
     def test_a_good_capture_of_each_reader_counts(self):
         self.assertEqual(why(a_capture()), [])
