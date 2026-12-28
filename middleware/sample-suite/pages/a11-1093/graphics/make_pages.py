@@ -1,7 +1,7 @@
 """The A11-1093 pages: a graphic with no name in a link, by where it sits, what the link is named by and when it arrived. `python3 make_pages.py` writes first.html, late-image.html, late-box.html, late-element.html and
 focus.html, rule.html and told.html beside itself.
 
-Each case is named by a paragraph before it ("case f0x1x2") and by its own addresses (`/to/f0x1x2`, `pics/f0x1x2.svg`), so a word NVDA says tells which case it is from. What arrives late is put in 1.5 s after
+Each case is named by a paragraph before it ("case f0x1") and by its link's address (`/to/f0x1`), so a word NVDA says tells which case it is from. What arrives late is put in 1.5 s after
 the load: the page has no way to hear that NVDA has built its buffer, so the pages are captured and the table says what arrived in time."""
 import pathlib
 
@@ -58,7 +58,7 @@ def element(kind):
 
 LATE_ELEMENT = [element(kind) for kind in (('link', 'img'), ('span', 'img'), ('link', 'svg'), ('span', 'svg'))]
 
-# the image is swapped for another as the link takes the focus, which the Tab walk does before the lists are asked for, or after
+# the image is swapped for another while the link has the focus or the pointer
 FOCUS = [own('swaps'), spanned('swaps')]
 
 STYLE = f""".block::after {{ content: url("{DATA}"); display: inline-block; width: 16px; height: 16px; }}

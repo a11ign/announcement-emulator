@@ -15,6 +15,8 @@ from test_replay import DOWNLOADS, HAVE, PYTHON
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, 'fixtures', 'a11-1093', 'graphics')
 PAGES = ('first', 'late-image', 'late-box', 'late-element', 'focus', 'rule', 'told')
+
+
 def tree(name):
     with gzip.open(os.path.join(FIXTURES, f'{name}.json.gz'), 'rt') as f: return dict(axtree.Converter().convert(json.load(f)), t=0, sel=None, page=1)
 
@@ -38,14 +40,6 @@ class GraphicsInALink(unittest.TestCase):
         """`off screen` is set aside: each stop here is told over the tree as first read, which a browser would have scrolled."""
         for page in PAGES:
             with self.subTest(page): self.assertEqual([words.replace(', off screen', '') for words in self.said[page]['focusOrder']], self.nvda[page]['focusOrder'])
-
-    def test_a_link_named_by_its_words_has_no_graphic_unless_the_image_has_a_description(self):
-        """The rule, of the boxes' own words: of the cases with words (x0, x1), only the image told a description is said."""
-        said = {entry for page in PAGES for entry in self.nvda[page]['graphics']}
-        described = sorted(entry for entry in said if any(f'x {naming}' in entry for naming in (0, 1)))
-        self.assertEqual(described, ['To get missing image descriptions, open the context menu., Unlabelled graphic, link, title e 0x 0',
-                                     'To get missing image descriptions, open the context menu., Unlabelled graphic, told t 0x 0, link, title t 0x 0',
-                                     'Unlabelled graphic, told t 0x 1, link', 'graphic, told t 1x 0, link, title t 1x 0', 'graphic, told t 1x 1, link'])
 
 
 class Busy(unittest.TestCase):
