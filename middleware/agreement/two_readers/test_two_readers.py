@@ -132,7 +132,7 @@ class Counts(unittest.TestCase):
         bad = a_capture(); bad.record['capture'].pop('cleanStart')
         args = (CODE, records_of_page(), [SERVED])
         self.assertEqual(check.check([bad], *args)[2], [{'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}])
-        self.assertEqual(check.check([bad, bad], *args)[2], [])
+        for failures in (2, 3, 4): self.assertEqual(check.check([bad] * failures, *args)[2], [], failures)
         counted, refused, retries = check.check([bad, a_capture()], *args)
         self.assertEqual((len(counted[18100][GUIDEPUP]), len(refused), retries), (1, 1, []))
 

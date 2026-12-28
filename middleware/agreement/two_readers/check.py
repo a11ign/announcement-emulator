@@ -63,7 +63,7 @@ def check(captures, code, records, served_logs):
         slot = (capture.port, capture.reader, capture.box)
         if why:
             refused.append({'capture': capture, 'reasons': why})
-            owed[slot] = slot not in owed or not owed[slot]
+            owed[slot] = slot not in owed      # the first failure owes the try; a second or later one leaves the slot closed
             continue
         owed.pop(slot, None)
         passed.append(capture); hashes[capture.port].add(served(capture, served_logs))
