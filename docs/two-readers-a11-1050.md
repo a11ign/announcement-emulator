@@ -82,21 +82,21 @@ Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the ru
 
 ### Where it stands
 
-**The two readers do not give the same answers on every page.** 86 units on 19 pages separate them six captures against six. 8 of those are ours being wrong, 78 are unexplained, and none is shown to be guidepup's. Part 1 counts unexplained beside "ours is wrong", and 4 pages were not compared, so "no difference caused by our reader" cannot be said.
+**The two readers do not give the same answers on every page.** 89 units on 20 pages separate them six captures against six. 11 of those are ours being wrong, 78 are unexplained, and none is shown to be guidepup's. Part 1 counts unexplained beside "ours is wrong", and 1 page was not compared, so "no difference caused by our reader" cannot be said.
 
 | Pages (of 127) | Count |
 |---|---|
 | alike | 43 |
-| varies (only the page's own movement) | 38 |
-| cut by the clock | 23 |
-| apart | 19 |
-| not compared | 4 |
+| varies (only the page's own movement) | 39 |
+| cut by the clock | 24 |
+| apart | 20 |
+| not compared | 1 |
 
-* **Apart:** 18109, 18111, 18123, 18132, 18133, 18141, 18166, 18170, 18176, 18180, 18182, 18503, 18509, 18511, 18606, 18632, 18633, 18657, 18708.
-* **Not compared:** 18164 and 18706 (two guidepup captures), 18527 and 18654 (two of ours).
+* **Apart:** 18109, 18111, 18123, 18132, 18133, 18141, 18166, 18170, 18176, 18180, 18182, 18503, 18509, 18511, 18606, 18632, 18633, 18654, 18657, 18708.
+* **Not compared:** 18164, which counts against 100%. It has two guidepup captures of three: the third (box 6) and both further tries (box 6, then box 7) stopped because NVDA was not known to be back in browse mode after the dialog probe. A later one, past the one further try, succeeded and is not counted. 18527, 18654 and 18706, each one capture short at first, are now compared.
 * **18129 and 18149** were captured once a reader and are apart from the 127, as Part 1 says.
-* **Units:** 48,525 alike, 994 the page, 376 not asked of both, 86 caused by a reader, 0 left as candidates.
-* **Cut by the clock:** all 376 units were lost on guidepup's side and none on ours (`routeChange` 256, `graphics` 46, `focusReveal` 36, `focusContext` 33, others 5). The slower reader is the cause.
+* **Units:** 49,632 alike, 1,014 the page, 385 not asked of both, 89 caused by a reader, 0 left as candidates.
+* **Cut by the clock:** all 385 units, on 32 pages, were lost on guidepup's side and none on ours (`routeChange` 265, `graphics` 46, `focusReveal` 36, `focusContext` 33, others 5). The slower reader is the cause.
 * **Seconds a page**, median over 129 pages of each page's median capture: guidepup 350, ours 170.
 
 ### The pooled test: a difference in how often
@@ -104,11 +104,11 @@ Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the ru
 | Channel | Chance | Verdict |
 |---|---|---|
 | `stops` | 0.0045 | not put down to the page by the test; cause found for most of it |
-| `transcript` | 0.00005 | **not put down to the page**; cause not traced |
+| `transcript` | 0.0002 | **not put down to the page**; cause not traced |
 | the other 13 | 0.12 to 1.0 | put down to the page |
 
 * `stops`: about 600 of 706 (the differences in count that the test sums) is one guidepup capture of 18662, which caught a sign-in popup open at the start and so shifted every Tab stop. That is the page.
-* `transcript`: the largest shares are on 18657, 18170, 18608, 18521 and 18153. Their varying units stay unexplained.
+* `transcript`: the largest shares are on 18657, 18170, 18608, 18632 and 18111. Their varying units stay unexplained.
 
 ### Causes
 
@@ -126,13 +126,15 @@ Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the ru
 | The page types its search placeholder one character at a time, for ever; ours asks sooner | 18109 `field` 0 | 1 | unexplained (neither reader is wrong; Part 1 has no class for that) | the page's script was read |
 | Route-change probe: after Tab on the new view, guidepup hears the document and ours a button | 18132 `routeChange` 5, 8 | 2 | unexplained | not traced |
 | Form-field sweep: ours also met a carousel button while it was enabled; the page enables it from the scroll position | 18123 `formFields` 37 | 1 | unexplained | why only ours met it is not traced |
-| Link sweep: ours lists 22 links where guidepup lists 29, among them a code editor's language choices | 18180 `links` | 3 | unexplained | not traced |
+| Link sweep: 0.6 to 1.3 s into our walk, NVDA's caret is several links further back than the last key left it, so the next Shift+K starts past links. Seen in all 7 of our captures, in our add-on's record of the caret at each utterance (NVDA speaks, then moves: `browseMode.py`, `_quickNavScript`). Ours lists 22 to 24 links, guidepup, walking about 20 s later, all 29, and the page holds them. That a change of the page moves the caret is inferred; what changes is not identified | 18180 `links` | 3 | ours is wrong | the caret's jumps are recorded; their trigger is not |
+| Tab walk: one more stop in ours, the consent dialog's own container | 18654 `stops` | 1 | unexplained | not traced |
+| Focus-context probe: each reader ends on a different control of the browser, outside the page | 18654 `focusContext` | 2 | unexplained | not traced |
 
-The sum is 86. Nothing is fixed on this ticket.
+The sum is 89. Nothing is fixed on this ticket.
 
 ### Refusals
 
-41 of 942 captures did not count. 36 of them read Edge's toolbar notice in what the comparison reads: **guidepup 28, ours 8**. Each got at most one second try, on the same box except the three under "Where the run departed from Part 1". No guidepup page lacked its frame sweep after a second try, so none was read with `maxMs`.
+43 of 956 captures did not count. 36 of them read Edge's toolbar notice in what the comparison reads: **guidepup 28, ours 8**. A refused capture got one second try, on the same box except as "Where the run departed from Part 1" says. No guidepup page lacked its frame sweep after a second try, so none was read with `maxMs`.
 
 ### Foresay's records, from the same captures
 
@@ -141,26 +143,28 @@ No record is replaced.
 * **The three units** (18506 stop 6, 18514 stop 4, 18662 stop 1): every capture of both readers says other words than the record, with the level first in all but one guidepup capture of 18662.
 * **The `level 1` units of 18160 and 18101:** as the record says, except 18160 stop 24, where every capture of both readers says other words with the level first.
 * **The nine units of A11-1028:** eight are as the record says in every capture. 18164 `links` 53 is on a page that was not compared.
-* **The ceiling**, units that differ between two captures by one reader, on average: guidepup 425, ours 292 (in any pair: 688 and 539).
-* **Units to replace:** 960 on 116 pages. 3 are the tree level; **957 are `not known`**: a caret position, a probe that moved the focus and an NVDA+F5 reload were not told apart by hand. `routeChange` 222, `transcript` 201, `stops` 155, `escape` 145, `focusReveal` 82, others 155.
+* **The ceiling**, units that differ between two captures by one reader, on average: guidepup 433, ours 310 (in any pair: 701 and 566).
+* **Units to replace:** 976 on 118 pages. 3 are the tree level; **973 are `not known`**: a caret position, a probe that moved the focus and an NVDA+F5 reload were not told apart by hand. `routeChange` 226, `transcript` 203, `stops` 157, `escape` 147, `focusReveal` 82, others 161.
 * **Consent banners:** A11-1084 is done and found the boxes' records of its banner pages right, so no record is marked dirty for that.
 
 ### Where the run departed from Part 1
 
 * **Boxes.** The run used eleven boxes (6 to 16), on the owner's decisions of 2026-12-28; at times none of the reachable boxes was left free, where Part 1 keeps two. Later batches were single-pass jobs on one box.
 * **Rereads** of candidate pages took their three new captures a reader from one box, not three, with both readers of a page on that box.
-* **Three second tries** were not on the same box: 18180 (both readers) and 18706 (guidepup) were tried on box 16 after boxes 10 and 14 were given back.
-* **One job was mine to discard from the figures:** two captures submitted without the page's path (they loaded a 404). They are kept and listed as void.
-* **18110** has one guidepup capture more than three, from a job cancelled while it ran.
+* **Second tries on another box:** 18180 (both readers) and 18706 (guidepup) were tried on box 16 after boxes 10 and 14 were given back. The one further try for each page a capture short (the ticket's Decision of 2026-12-28) was on boxes 7 (18164), 8 (18706), 9 (18527) and 11 (18654).
+* **Four captures are void,** kept and listed: two submitted without the page's path (they loaded a 404), and two further tries of 18164 and 18654 that finished although cancelled, beyond the one the Decision allows.
+* **18110** has one guidepup capture more than three, from a job cancelled while it ran. 18164, 18654 and 18706 have one capture more of the reader that was not short, from the further tries.
+* **18654** became a candidate with its third capture. Its three further captures a reader are all on box 6, each pair after the box's add-on build was read back.
+* **The add-on build** is not recorded by a capture. It is the one installed on the box (run 52179708849). Another run installed a different build on boxes 11, 12, 13 and 15 from 18:08Z; that run reports none on any box before. Our captures on 11 were taken before 18:08Z, and box 6 read back the right build before each pair and after the last.
 * **The tool was changed after Part 1:** a later pass on one box is not taken for a retry (`--retries` names the retry jobs); a capture that read Edge's notice is refused and counted by reader (the owner's decision); a capture a cancelled job never started is not a failed capture.
 
 ### Every capture, and the boxes
 
-* 942 captures and the 2 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code (none for the 5 captures that failed), and add-on build (run 52179708849). The file names are without the page server's address.
-* All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest and its trial record cleared. At 17:00Z boxes 6 to 9, 11 to 13, 15 and 16 served worker code `e0750baae1d7c498`. Boxes 10 and 14 were put back at 15:21Z and are since on another ticket's trial.
+* 956 captures and the 4 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code (none for the 6 captures that failed), and add-on build (run 52179708849). The file names are without the page server's address.
+* All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest (worker code `e0750baae1d7c498`) and its trial record cleared, the last at 18:54Z. Boxes 10 and 14 went to another ticket's trial after that.
 
 ### What is left to decide
 
-* Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind the 8 units that are ours, and it would cost part of the time saved.
+* Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind 8 of the 11 units that are ours, and it would cost part of the time saved. The other 3, the link list, need the walk to notice that NVDA's caret moved.
 * Whether a difference that the page's own movement explains may be given a class of its own. Part 1 has none, so it counts as unexplained.
 * Whether any box is switched. These figures do not decide it.
