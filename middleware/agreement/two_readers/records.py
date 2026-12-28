@@ -17,14 +17,14 @@ TREE_LEVEL, NOT_KNOWN = 'tree level', 'not known'
 LEVEL_1 = re.compile(r'(?:\A|, )level 1(?:,|\Z)')
 
 
-def current(rounds_file=check_pages.ROUNDS):
-    """{port: [the first capture's record, the second's]} of every saved page's committed records (with the ones the host keeps in their place)."""
+def current(rounds_file=check_pages.ROUNDS, committed_only=False):
+    """{port: [the first capture's record, the second's]} of every saved page's committed records (with the ones the host keeps in their place, unless `committed_only`)."""
     middleware = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(rounds_file))))
     found = {}
     for round_dir, _ in snapshot_homes.rounds(rounds_file):
         folder = os.path.join(middleware, round_dir)
         if not os.path.exists(os.path.join(folder, 'frozen-pages.json')): continue
-        for name, data in sorted(round2_records.records_in(folder).items()):
+        for name, data in sorted(round2_records.records_in(folder, committed_only).items()):
             match = re.fullmatch(r'capture-host-(\d+)-.*\.f(\d)\.json', name)
             if match: found.setdefault(int(match[1]), []).append(json.loads(data))
     return found

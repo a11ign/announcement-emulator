@@ -233,7 +233,7 @@ class Report(unittest.TestCase):
 
 class Records(unittest.TestCase):
     def test_every_development_page_has_a_current_record(self):
-        current = records.current()
+        current = records.current(committed_only=True)      # the host's records are not where CI runs
         self.assertEqual([p['port'] for p in design.development_pages() if len(current.get(p['port'], [])) != 2], [])
 
     def test_a_unit_the_record_lacks_is_one_to_replace(self):
