@@ -32,6 +32,11 @@ class TabThatDiffers(unittest.TestCase):
         for report_focus in (False, True):
             with self.subTest(report_focus=report_focus): self.assertEqual(notes(run(*feed, reportFocus=report_focus)), [(200, 'Tides', None)])
 
+    def test_no_note_that_the_focus_stayed_where_a_tree_shows_it_moved(self):
+        """No `focusin` answers the Tab, as where a frame nothing listens in takes the focus, but the tree read after it has the focus on a link."""
+        body = skip_then_links()
+        self.assertEqual(notes(run(('snap', page(*body)), ('page', tab(200)), ('snap', page(*body, focus=3, t=250)))), [])
+
     def test_no_note_after_the_focus_went_back_to_the_document(self):
         """A banner's button has the focus and a script takes it away. NVDA's caret was last moved by the focus, and a document gaining it moves no caret (`event_gainFocus`, browseMode.py:2243), so NVDA sends the Tab to the
         browser (`_tabOverride`, 2132)."""
