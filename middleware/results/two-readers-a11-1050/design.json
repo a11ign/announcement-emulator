@@ -1,0 +1,1116 @@
+{
+ "steps": 600,
+ "probes": [
+  "typing",
+  "dialog"
+ ],
+ "compared": [
+  18100,
+  18101,
+  18102,
+  18103,
+  18104,
+  18105,
+  18106,
+  18107,
+  18108,
+  18109,
+  18110,
+  18111,
+  18112,
+  18113,
+  18114,
+  18115,
+  18116,
+  18117,
+  18118,
+  18120,
+  18121,
+  18122,
+  18123,
+  18124,
+  18125,
+  18128,
+  18130,
+  18131,
+  18132,
+  18133,
+  18134,
+  18135,
+  18137,
+  18139,
+  18140,
+  18141,
+  18142,
+  18144,
+  18145,
+  18146,
+  18148,
+  18150,
+  18151,
+  18153,
+  18155,
+  18156,
+  18157,
+  18158,
+  18160,
+  18163,
+  18164,
+  18166,
+  18167,
+  18170,
+  18171,
+  18173,
+  18174,
+  18176,
+  18179,
+  18180,
+  18181,
+  18182,
+  18500,
+  18501,
+  18502,
+  18503,
+  18504,
+  18505,
+  18506,
+  18507,
+  18509,
+  18510,
+  18511,
+  18512,
+  18513,
+  18514,
+  18515,
+  18516,
+  18518,
+  18519,
+  18521,
+  18522,
+  18527,
+  18535,
+  18536,
+  18537,
+  18538,
+  18539,
+  18540,
+  18600,
+  18602,
+  18603,
+  18604,
+  18606,
+  18607,
+  18608,
+  18609,
+  18626,
+  18627,
+  18628,
+  18630,
+  18631,
+  18632,
+  18633,
+  18634,
+  18653,
+  18654,
+  18657,
+  18659,
+  18660,
+  18662,
+  18663,
+  18676,
+  18678,
+  18679,
+  18685,
+  18686,
+  18688,
+  18689,
+  18702,
+  18704,
+  18705,
+  18706,
+  18708,
+  18709,
+  18710,
+  18712
+ ],
+ "apart": [
+  18129,
+  18149
+ ],
+ "pages": [
+  {
+   "port": 18100,
+   "path": "/",
+   "live": "https://www.doi.gov/"
+  },
+  {
+   "port": 18101,
+   "path": "/",
+   "live": "https://www.cms.gov/"
+  },
+  {
+   "port": 18102,
+   "path": "/",
+   "live": "https://www.gao.gov/"
+  },
+  {
+   "port": 18103,
+   "path": "/",
+   "live": "https://www.nist.gov/"
+  },
+  {
+   "port": 18104,
+   "path": "/",
+   "live": "https://www.energy.gov/"
+  },
+  {
+   "port": 18105,
+   "path": "/",
+   "live": "https://www.hud.gov/"
+  },
+  {
+   "port": 18106,
+   "path": "/",
+   "live": "https://www.mcgill.ca/"
+  },
+  {
+   "port": 18107,
+   "path": "/",
+   "live": "https://www.northwestern.edu/"
+  },
+  {
+   "port": 18108,
+   "path": "/",
+   "live": "https://www.bu.edu/"
+  },
+  {
+   "port": 18109,
+   "path": "/",
+   "live": "https://www.purdue.edu/"
+  },
+  {
+   "port": 18110,
+   "path": "/",
+   "live": "https://www.wisc.edu/"
+  },
+  {
+   "port": 18111,
+   "path": "/",
+   "live": "https://www.utexas.edu/"
+  },
+  {
+   "port": 18112,
+   "path": "/",
+   "live": "https://www.barnesandnoble.com/"
+  },
+  {
+   "port": 18113,
+   "path": "/",
+   "live": "https://www.adafruit.com/"
+  },
+  {
+   "port": 18114,
+   "path": "/",
+   "live": "https://www.vitacost.com/"
+  },
+  {
+   "port": 18115,
+   "path": "/",
+   "live": "https://www.businessinsider.com/"
+  },
+  {
+   "port": 18116,
+   "path": "/",
+   "live": "https://www.bostonglobe.com/"
+  },
+  {
+   "port": 18117,
+   "path": "/",
+   "live": "https://www.motherjones.com/"
+  },
+  {
+   "port": 18118,
+   "path": "/",
+   "live": "https://www.salon.com/"
+  },
+  {
+   "port": 18120,
+   "path": "/",
+   "live": "https://www.dictionary.com/"
+  },
+  {
+   "port": 18121,
+   "path": "/",
+   "live": "https://trello.com/"
+  },
+  {
+   "port": 18122,
+   "path": "/",
+   "live": "https://www.netlify.com/"
+  },
+  {
+   "port": 18123,
+   "path": "/",
+   "live": "https://www.w3schools.com/"
+  },
+  {
+   "port": 18124,
+   "path": "/",
+   "live": "https://www.thesaurus.com/"
+  },
+  {
+   "port": 18125,
+   "path": "/",
+   "live": "https://www.house.gov/"
+  },
+  {
+   "port": 18128,
+   "path": "/forms-instructions-and-publications",
+   "live": "https://www.irs.gov/forms-instructions-and-publications"
+  },
+  {
+   "port": 18129,
+   "path": "/safety/recalls-market-withdrawals-safety-alerts",
+   "live": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+  },
+  {
+   "port": 18130,
+   "path": "/findapark/index.htm",
+   "live": "https://www.nps.gov/findapark/index.htm"
+  },
+  {
+   "port": 18131,
+   "path": "/en/services/taxes.html",
+   "live": "https://www.canada.ca/en/services/taxes.html"
+  },
+  {
+   "port": 18132,
+   "path": "/",
+   "live": "https://catalog.data.gov/dataset"
+  },
+  {
+   "port": 18133,
+   "path": "/",
+   "live": "https://classes.berkeley.edu/search/class"
+  },
+  {
+   "port": 18134,
+   "path": "/programmes",
+   "live": "https://www.ed.ac.uk/studying/undergraduate/degrees"
+  },
+  {
+   "port": 18135,
+   "path": "/search/",
+   "live": "https://ocw.mit.edu/search/"
+  },
+  {
+   "port": 18137,
+   "path": "/ebooks/",
+   "live": "https://www.gutenberg.org/ebooks/"
+  },
+  {
+   "port": 18139,
+   "path": "/home.html",
+   "live": "https://www.amtrak.com/home.html"
+  },
+  {
+   "port": 18140,
+   "path": "/gb/en",
+   "live": "https://www.ryanair.com/gb/en"
+  },
+  {
+   "port": 18141,
+   "path": "/savings",
+   "live": "https://www.nationwide.co.uk/savings/"
+  },
+  {
+   "port": 18142,
+   "path": "/",
+   "live": "https://www.abebooks.co.uk/"
+  },
+  {
+   "port": 18144,
+   "path": "/",
+   "live": "https://www.abc.net.au/news"
+  },
+  {
+   "port": 18145,
+   "path": "/",
+   "live": "https://www.voanews.com/"
+  },
+  {
+   "port": 18146,
+   "path": "/newshour/",
+   "live": "https://www.pbs.org/newshour/"
+  },
+  {
+   "port": 18148,
+   "path": "/worldclock/",
+   "live": "https://www.timeanddate.com/worldclock/"
+  },
+  {
+   "port": 18149,
+   "path": "/",
+   "live": "https://regex101.com/"
+  },
+  {
+   "port": 18150,
+   "path": "/",
+   "live": "https://caniuse.com/"
+  },
+  {
+   "port": 18151,
+   "path": "/search?q=parser",
+   "live": "https://crates.io/search?q=parser"
+  },
+  {
+   "port": 18153,
+   "path": "/",
+   "live": "https://www.epa.gov/"
+  },
+  {
+   "port": 18155,
+   "path": "/",
+   "live": "https://www.justice.gov/"
+  },
+  {
+   "port": 18156,
+   "path": "/",
+   "live": "https://www.nsw.gov.au/"
+  },
+  {
+   "port": 18157,
+   "path": "/",
+   "live": "https://www.noaa.gov/"
+  },
+  {
+   "port": 18158,
+   "path": "/",
+   "live": "https://www.archives.gov/"
+  },
+  {
+   "port": 18160,
+   "path": "/",
+   "live": "https://www.ucla.edu/"
+  },
+  {
+   "port": 18163,
+   "path": "/",
+   "live": "https://www.kcl.ac.uk/"
+  },
+  {
+   "port": 18164,
+   "path": "/",
+   "live": "https://www.cornell.edu/"
+  },
+  {
+   "port": 18166,
+   "path": "/",
+   "live": "https://www.homedepot.com/"
+  },
+  {
+   "port": 18167,
+   "path": "/",
+   "live": "https://www.marksandspencer.com/"
+  },
+  {
+   "port": 18170,
+   "path": "/",
+   "live": "https://www.walmart.com/"
+  },
+  {
+   "port": 18171,
+   "path": "/",
+   "live": "https://news.ycombinator.com/"
+  },
+  {
+   "port": 18173,
+   "path": "/",
+   "live": "https://www.independent.co.uk/"
+  },
+  {
+   "port": 18174,
+   "path": "/",
+   "live": "https://slashdot.org/"
+  },
+  {
+   "port": 18176,
+   "path": "/",
+   "live": "https://www.vox.com/"
+  },
+  {
+   "port": 18179,
+   "path": "/",
+   "live": "https://www.calculator.net/"
+  },
+  {
+   "port": 18180,
+   "path": "/",
+   "live": "https://jsfiddle.net/"
+  },
+  {
+   "port": 18181,
+   "path": "/",
+   "live": "https://www.tablesgenerator.com/"
+  },
+  {
+   "port": 18182,
+   "path": "/",
+   "live": "https://www.census.gov/"
+  },
+  {
+   "port": 18500,
+   "path": "/",
+   "live": "https://www.providenceri.gov/"
+  },
+  {
+   "port": 18501,
+   "path": "/",
+   "live": "https://mo.gov/"
+  },
+  {
+   "port": 18502,
+   "path": "/",
+   "live": "https://www.clevelandohio.gov/"
+  },
+  {
+   "port": 18503,
+   "path": "/",
+   "live": "https://www.tampa.gov/"
+  },
+  {
+   "port": 18504,
+   "path": "/",
+   "live": "https://tacoma.gov/"
+  },
+  {
+   "port": 18505,
+   "path": "/",
+   "live": "https://hawaii.gov/"
+  },
+  {
+   "port": 18506,
+   "path": "/",
+   "live": "https://delaware.gov/"
+  },
+  {
+   "port": 18507,
+   "path": "/",
+   "live": "https://www.k-state.edu/"
+  },
+  {
+   "port": 18509,
+   "path": "/",
+   "live": "https://www.unt.edu/"
+  },
+  {
+   "port": 18510,
+   "path": "/",
+   "live": "https://www.memphis.edu/"
+  },
+  {
+   "port": 18511,
+   "path": "/",
+   "live": "https://www.wesleyan.edu/"
+  },
+  {
+   "port": 18512,
+   "path": "/",
+   "live": "https://www.ntnu.no/"
+  },
+  {
+   "port": 18513,
+   "path": "/",
+   "live": "https://www.unm.edu/"
+  },
+  {
+   "port": 18514,
+   "path": "/",
+   "live": "https://www.coloradocollege.edu/"
+  },
+  {
+   "port": 18515,
+   "path": "/",
+   "live": "https://www.hickoryfarms.com/"
+  },
+  {
+   "port": 18516,
+   "path": "/",
+   "live": "https://www.tommybahama.com/"
+  },
+  {
+   "port": 18518,
+   "path": "/",
+   "live": "https://www.tuftandneedle.com/"
+  },
+  {
+   "port": 18519,
+   "path": "/",
+   "live": "https://parachutehome.com/"
+  },
+  {
+   "port": 18521,
+   "path": "/",
+   "live": "https://www.orvis.com/"
+  },
+  {
+   "port": 18522,
+   "path": "/",
+   "live": "https://www.dallasobserver.com/"
+  },
+  {
+   "port": 18527,
+   "path": "/",
+   "live": "https://www.juneauempire.com/"
+  },
+  {
+   "port": 18535,
+   "path": "/",
+   "live": "https://www.pcloud.com/"
+  },
+  {
+   "port": 18536,
+   "path": "/",
+   "live": "https://languagetool.org/"
+  },
+  {
+   "port": 18537,
+   "path": "/",
+   "live": "https://portlandmaine.gov/"
+  },
+  {
+   "port": 18538,
+   "path": "/",
+   "live": "https://www.uc.edu/"
+  },
+  {
+   "port": 18539,
+   "path": "/",
+   "live": "https://www.allbirds.com/"
+  },
+  {
+   "port": 18540,
+   "path": "/",
+   "live": "https://www.everlane.com/"
+  },
+  {
+   "port": 18600,
+   "path": "/",
+   "live": "https://www.muenchen.de/"
+  },
+  {
+   "port": 18602,
+   "path": "/",
+   "live": "https://www.grandrapidsmi.gov/"
+  },
+  {
+   "port": 18603,
+   "path": "/",
+   "live": "https://www.quebec.ca/"
+  },
+  {
+   "port": 18604,
+   "path": "/",
+   "live": "https://www.paris.fr:443/"
+  },
+  {
+   "port": 18606,
+   "path": "/",
+   "live": "https://coloradosprings.gov/"
+  },
+  {
+   "port": 18607,
+   "path": "/",
+   "live": "https://www.thorntonco.gov/"
+  },
+  {
+   "port": 18608,
+   "path": "/",
+   "live": "https://manitoba.ca/"
+  },
+  {
+   "port": 18609,
+   "path": "/",
+   "live": "https://columbusga.gov/"
+  },
+  {
+   "port": 18626,
+   "path": "/",
+   "live": "https://www.nvcc.edu/"
+  },
+  {
+   "port": 18627,
+   "path": "/",
+   "live": "https://www.wku.edu/"
+  },
+  {
+   "port": 18628,
+   "path": "/",
+   "live": "https://bsu.edu/"
+  },
+  {
+   "port": 18630,
+   "path": "/",
+   "live": "https://www.usask.ca/"
+  },
+  {
+   "port": 18631,
+   "path": "/",
+   "live": "https://www.usm.edu/"
+  },
+  {
+   "port": 18632,
+   "path": "/",
+   "live": "https://smccd.edu/"
+  },
+  {
+   "port": 18633,
+   "path": "/",
+   "live": "https://www.valpo.edu/"
+  },
+  {
+   "port": 18634,
+   "path": "/",
+   "live": "https://cuhk.edu.hk/"
+  },
+  {
+   "port": 18653,
+   "path": "/",
+   "live": "https://www.nemoequipment.com/"
+  },
+  {
+   "port": 18654,
+   "path": "/",
+   "live": "https://vinebox.com/"
+  },
+  {
+   "port": 18657,
+   "path": "/",
+   "live": "https://www.shoppersdrugmart.ca/"
+  },
+  {
+   "port": 18659,
+   "path": "/",
+   "live": "https://www.stumptowncoffee.com/"
+  },
+  {
+   "port": 18660,
+   "path": "/",
+   "live": "https://www.bobsredmill.com/"
+  },
+  {
+   "port": 18662,
+   "path": "/",
+   "live": "https://www.hellofresh.com:443/"
+  },
+  {
+   "port": 18663,
+   "path": "/",
+   "live": "https://www.bigagnes.com/"
+  },
+  {
+   "port": 18676,
+   "path": "/",
+   "live": "https://www.nbcdfw.com/"
+  },
+  {
+   "port": 18678,
+   "path": "/",
+   "live": "https://www.nbcchicago.com/"
+  },
+  {
+   "port": 18679,
+   "path": "/",
+   "live": "https://www.wbur.org/"
+  },
+  {
+   "port": 18685,
+   "path": "/",
+   "live": "https://www.opb.org:443/"
+  },
+  {
+   "port": 18686,
+   "path": "/",
+   "live": "https://deadline.com/"
+  },
+  {
+   "port": 18688,
+   "path": "/",
+   "live": "https://www.nbcwashington.com/"
+  },
+  {
+   "port": 18689,
+   "path": "/",
+   "live": "https://www.hollywoodreporter.com/"
+  },
+  {
+   "port": 18702,
+   "path": "/",
+   "live": "https://fly.io/"
+  },
+  {
+   "port": 18704,
+   "path": "/",
+   "live": "https://www.pipedrive.com/"
+  },
+  {
+   "port": 18705,
+   "path": "/",
+   "live": "https://www.honeycomb.io/"
+  },
+  {
+   "port": 18706,
+   "path": "/",
+   "live": "https://webflow.com/"
+  },
+  {
+   "port": 18708,
+   "path": "/",
+   "live": "https://www.headspace.com/"
+  },
+  {
+   "port": 18709,
+   "path": "/",
+   "live": "https://www.expensify.com/"
+  },
+  {
+   "port": 18710,
+   "path": "/",
+   "live": "https://bitwarden.com/"
+  },
+  {
+   "port": 18712,
+   "path": "/",
+   "live": "https://www.mural.co/"
+  }
+ ],
+ "batches": [
+  {
+   "batch": 1,
+   "part": 1,
+   "ports": [
+    18506,
+    18514,
+    18662,
+    18160,
+    18101
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 2,
+   "part": 1,
+   "ports": [
+    18100,
+    18102,
+    18103,
+    18104,
+    18105,
+    18106,
+    18107,
+    18108,
+    18109
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 3,
+   "part": 1,
+   "ports": [
+    18110,
+    18111,
+    18112,
+    18113,
+    18114,
+    18116,
+    18117,
+    18118,
+    18120
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 4,
+   "part": 1,
+   "ports": [
+    18121,
+    18122,
+    18123,
+    18124,
+    18125,
+    18128,
+    18130,
+    18131,
+    18132
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 5,
+   "part": 1,
+   "ports": [
+    18133,
+    18134,
+    18135,
+    18137,
+    18139,
+    18140,
+    18141,
+    18142,
+    18144
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 6,
+   "part": 2,
+   "ports": [
+    18145,
+    18146,
+    18148,
+    18150,
+    18151,
+    18153,
+    18155,
+    18156,
+    18157
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 7,
+   "part": 2,
+   "ports": [
+    18158,
+    18163,
+    18164,
+    18166,
+    18167,
+    18170,
+    18171,
+    18173,
+    18174
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 8,
+   "part": 2,
+   "ports": [
+    18176,
+    18179,
+    18180,
+    18181,
+    18182,
+    18500,
+    18501,
+    18502,
+    18503
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 9,
+   "part": 2,
+   "ports": [
+    18504,
+    18505,
+    18507,
+    18509,
+    18510,
+    18511,
+    18512,
+    18513,
+    18515
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 10,
+   "part": 2,
+   "ports": [
+    18516,
+    18518,
+    18519,
+    18521,
+    18522,
+    18527,
+    18535,
+    18536,
+    18537
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 11,
+   "part": 3,
+   "ports": [
+    18538,
+    18539,
+    18540,
+    18600,
+    18602,
+    18603,
+    18604,
+    18606,
+    18607
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 12,
+   "part": 3,
+   "ports": [
+    18608,
+    18609,
+    18626,
+    18627,
+    18628,
+    18630,
+    18631,
+    18632,
+    18633
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 13,
+   "part": 3,
+   "ports": [
+    18634,
+    18653,
+    18654,
+    18657,
+    18659,
+    18660,
+    18663,
+    18676,
+    18678
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 14,
+   "part": 3,
+   "ports": [
+    18679,
+    18685,
+    18686,
+    18688,
+    18689,
+    18702,
+    18704,
+    18705,
+    18706
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 15,
+   "part": 3,
+   "ports": [
+    18708,
+    18709,
+    18710,
+    18712
+   ],
+   "passes": 3,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 16,
+   "part": 4,
+   "ports": [
+    18115
+   ],
+   "passes": 3,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  },
+  {
+   "batch": 17,
+   "part": 4,
+   "ports": [
+    18129
+   ],
+   "passes": 1,
+   "readers": [
+    "guidepup",
+    "own"
+   ]
+  },
+  {
+   "batch": 18,
+   "part": 4,
+   "ports": [
+    18149
+   ],
+   "passes": 1,
+   "readers": [
+    "own",
+    "guidepup"
+   ]
+  }
+ ]
+}
