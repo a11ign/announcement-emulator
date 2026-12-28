@@ -78,30 +78,89 @@ Before any job of this comparison, the tool was run on the 36 captures of eight 
 
 ## Part 2: results
 
-The run is not finished. What stands here so far is the first pass at causes, made while other pages were still being read. Page text is not quoted (ADR 0047); the words are in the run's detail file on the host.
+Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the run's detail files on the host. The committed figures are in `middleware/results/two-readers-a11-1050/` (`report.json`, `records-report.json`, `captures.csv`).
 
-### Causes: the eight units put down to a reader
+### Where it stands
 
-A unit here is separated six captures against six. "What tells a person" is which reader says what NVDA would say to someone using the page. Line numbers are worker 0.35.2 and NVDA 2026.3.2.
+**The two readers do not give the same answers on every page.** 86 units on 19 pages separate them six captures against six. 8 of those are ours being wrong, 78 are unexplained, and none is shown to be guidepup's. Part 1 counts unexplained beside "ours is wrong", and 4 pages were not compared, so "no difference caused by our reader" cannot be said.
 
-**The rule behind most of them.** guidepup 0.41.1 silences NVDA with Control, and waits until it stays quiet, before every key (`NVDAClient.js`, `#stopReading`). Our reader does that before Enter only (`own-nvda/session.ts`, `act()`), not before any other key (`press()`), and a browse-mode step ends as soon as NVDA's script is done (`settle()`). So ours moves on, or asks, sooner after the page last changed. On a line-by-line read it takes about 0.15 s a line against about 0.37 s.
+| Pages (of 127) | Count |
+|---|---|
+| alike | 43 |
+| varies (only the page's own movement) | 38 |
+| cut by the clock | 23 |
+| apart | 19 |
+| not compared | 4 |
 
-| Group | Units | What each reader did just before | What tells a person | Rule | Under Part 1 | How sure |
-|---|---|---|---|---|---|---|
-| Figures that count up | 18111 `transcript` 66, 80 | Both arrowed down to the line. The page counts each figure up over 2.5 s once it scrolls into view. Ours reached the line during the count, guidepup after it. | guidepup: at a person's pace the count has ended. guidepup also caught other figures on this page mid-count. | the rule above | ours is wrong | seen: the page's script |
-| A graphic left out | 18141 `transcript` 101, 158 (one missing line) | Both arrowed down from the same link. guidepup read a named graphic, then the heading; ours read the heading. Our own graphics sweep, later, lists the graphic. | guidepup: the graphic is on the page, and NVDA renders a named graphic as text (`gecko_ia2.cpp:1257`). | the rule above: ours is taken to pass the place before the page had put the graphic into NVDA's buffer | ours is wrong | inferred, not seen |
-| Escape probe, focus before | 18133 `escape` 2, 3 (one answer, two values) | Both: the worker reloaded the page, then asked for the focus. Ours asked 1 s after the reload, guidepup 6 s after. Ours lacks `off screen`; its own next answer, after two Escapes, has it. NVDA says that state only when asked (`processAndLabelStates.py:67`, `globalCommands.py:2966`). | guidepup: the settled page is off screen. | the rule above | ours is wrong | seen: both readers' timings and our own later answer |
-| Typed probe, the field | 18109 `field` 0 | Both pressed the next-edit-field key and heard the same placeholder. Then the worker asked for the focus, later for guidepup. The page's script types the placeholder one character at a time, for ever. | Neither is wrong: NVDA says what the field holds when asked. | the page's animation; the rule above only moves the moment of asking | unexplained (Part 1 has no class for this) | seen: the page's script |
-| A button listed twice | 18123 `formFields` 37 | Both swept by the form-field key, forwards and back. Ours also heard a carousel button as available. The page enables it from the scroll position. | Not known: the state was real when NVDA said it. | a sweep keeps each distinct phrase; why only ours met the enabled state is not traced | unexplained | not traced |
+* **Apart:** 18109, 18111, 18123, 18132, 18133, 18141, 18166, 18170, 18176, 18180, 18182, 18503, 18509, 18511, 18606, 18632, 18633, 18657, 18708.
+* **Not compared:** 18164 and 18706 (two guidepup captures), 18527 and 18654 (two of ours).
+* **18129 and 18149** were captured once a reader and are apart from the 127, as Part 1 says.
+* **Units:** 48,525 alike, 994 the page, 376 not asked of both, 86 caused by a reader, 0 left as candidates.
+* **Cut by the clock:** all 376 units were lost on guidepup's side and none on ours (`routeChange` 256, `graphics` 46, `focusReveal` 36, `focusContext` 33, others 5). The slower reader is the cause.
+* **Seconds a page**, median over 129 pages of each page's median capture: guidepup 350, ours 170.
 
-So far: ours is wrong 6 units (three differences), unexplained 2, guidepup is wrong 0. Nothing is fixed on this ticket.
+### The pooled test: a difference in how often
 
-### Candidates named so far (3 against 3, second captures still to come)
-
-| Pages | Units | First reading |
+| Channel | Chance | Verdict |
 |---|---|---|
-| 18182 `escape` 2, 3 | 2 | The same rule as 18133: ours asked 1 s after the reload, guidepup 6 s. |
-| 18132 `routeChange` 5, 8 | 2 | One answer: after Tab on the new view, guidepup hears the document and ours a button. Not traced. |
-| 18155 `routeChange` 0, 8 | 2 | A different answer of the same probe from 18132's, so not one rule: ours records the page's loading announcement and guidepup records nothing. guidepup looks wrong; not traced. |
-| 18176 `transcript` | 24 | One thing at about ten places, not 24 faults: ours hears advertisement slots that guidepup, reading later, does not, and the line after each then begins with leaving the grouping. |
-| 18632, 18708 `transcript` | some or all | Figures again, as on 18111; their scripts are not checked. |
+| `stops` | 0.0045 | not put down to the page by the test; cause found for most of it |
+| `transcript` | 0.00005 | **not put down to the page**; cause not traced |
+| the other 13 | 0.12 to 1.0 | put down to the page |
+
+* `stops`: about 100 of the 112 (the sum of how far apart the readers' shares are) is one guidepup capture of 18662, which caught a sign-in popup open at the start and so shifted every Tab stop. That is the page.
+* `transcript`: the largest shares are on 18657, 18170, 18608, 18521 and 18153. Their varying units stay unexplained.
+
+### Causes
+
+**The rule behind most of them.** guidepup 0.41.1 silences NVDA with Control, and waits until it stays quiet, before every key (`NVDAClient.js`, `#stopReading`). Our reader does that before Enter only (`own-nvda/session.ts`, `act()`), not before any other key (`press()`), and a browse-mode step ends as soon as NVDA's script is done (`settle()`). So ours moves on, or asks, sooner after the page last changed: about 0.15 s a line against 0.37 s on a line-by-line read. Line numbers and names are worker 0.35.2 and NVDA 2026.3.2.
+
+| Cause | Pages and units | Units | Who | How sure |
+|---|---|---|---|---|
+| A figure counts up for 2.5 s after scrolling into view; ours reads it during the count | 18111 `transcript` 66, 80 | 2 | ours is wrong | the page's script was read |
+| A graphic is missing from our line-by-line read, though our own graphics sweep lists it; NVDA renders a named graphic as text (`gecko_ia2.cpp:1257`) | 18141 `transcript` 101, 158 | 2 | ours is wrong | inferred: ours passed before the graphic reached NVDA's buffer |
+| Escape probe: the focus is asked for right after a reload, about 1 s after it (guidepup about 6 s). Ours lacks `off screen`, which NVDA says only when asked (`processAndLabelStates.py:67`, `globalCommands.py:2966`) and which our own next answer has | 18133 `escape` 2, 3; 18182 `escape` 2, 3 | 4 | ours is wrong | both readers' timings |
+| The same state, `off screen`, on eight Tab stops that only guidepup's answers carry | 18633 `stops` | 16 | unexplained | likely the same rule; not traced |
+| Figures that change, as on 18111 | 18632 `transcript`, 18708 `transcript` | 8 | unexplained | likely; scripts not read |
+| Advertisement slots that ours hears and guidepup, reading later, does not; the line after each then begins by leaving the grouping | 18176 `transcript` | 24 | unexplained | one thing at about ten places |
+| Content that arrives, rotates or runs with time: a popup, a promotion, widgets, a count, a video, a late click handler | 18166 `stops`, `escape` (10); 18170 `stops` (2); 18503 `transcript` (5); 18509 (1); 18511 `stops`, `transcript` (2); 18606 `stops` (2); 18657 (1) | 23 | unexplained | read from the words of each unit; no script read |
+| The page types its search placeholder one character at a time, for ever; ours asks sooner | 18109 `field` 0 | 1 | unexplained (neither reader is wrong; Part 1 has no class for that) | the page's script was read |
+| Route-change probe: after Tab on the new view, guidepup hears the document and ours a button | 18132 `routeChange` 5, 8 | 2 | unexplained | not traced |
+| Form-field sweep: ours also met a carousel button while it was enabled; the page enables it from the scroll position | 18123 `formFields` 37 | 1 | unexplained | why only ours met it is not traced |
+| Link sweep: ours lists 22 links where guidepup lists 29, among them a code editor's language choices | 18180 `links` | 3 | unexplained | not traced |
+
+The sum is 86. Nothing is fixed on this ticket.
+
+### Refusals
+
+41 of 942 captures did not count. 36 of them read Edge's toolbar notice in what the comparison reads: **guidepup 28, ours 8**. Each got at most one second try, on the same box except the three under "Where the run departed from Part 1". No guidepup page lacked its frame sweep after a second try, so none was read with `maxMs`.
+
+### Foresay's records, from the same captures
+
+No record is replaced.
+
+* **The three units** (18506 stop 6, 18514 stop 4, 18662 stop 1): every capture of both readers says other words than the record, with the level first in all but one guidepup capture of 18662.
+* **The `level 1` units of 18160 and 18101:** as the record says, except 18160 stop 24, where every capture of both readers says other words with the level first.
+* **The nine units of A11-1028:** eight are as the record says in every capture. 18164 `links` 53 is on a page that was not compared.
+* **The ceiling**, units that differ between two captures by one reader, on average: guidepup 425, ours 292 (in any pair: 688 and 539).
+* **Units to replace:** 960 on 116 pages. 3 are the tree level; **957 are `not known`**: a caret position, a probe that moved the focus and an NVDA+F5 reload were not told apart by hand. `routeChange` 222, `transcript` 201, `stops` 155, `escape` 145, `focusReveal` 82, others 155.
+* **Consent banners:** A11-1084 is done and found the boxes' records of its banner pages right, so no record is marked dirty for that.
+
+### Where the run departed from Part 1
+
+* **Boxes.** Eleven boxes were used (6 to 16), more than the parts of five batches planned, on the owner's decisions of 2026-12-28. Later batches were single-pass jobs on one box.
+* **Rereads** of candidate pages took their three new captures a reader from one box, not three, with both readers of a page on that box.
+* **Three second tries** were not on the same box: 18180 (both readers) and 18706 (guidepup) were tried on box 16 after boxes 10 and 14 were given back.
+* **One job was mine to discard from the figures:** two captures submitted without the page's path (they loaded a 404). They are kept and listed as void.
+* **18110** has one guidepup capture more than three, from a job cancelled while it ran.
+* **The tool was changed after Part 1:** a later pass on one box is not taken for a retry (`--retries` names the retry jobs); a capture that read Edge's notice is refused and counted by reader (the owner's decision); a capture a cancelled job never started is not a failed capture.
+
+### Every capture, and the boxes
+
+* 942 captures and the 2 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code, and add-on build (run 52179708849).
+* All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest and its trial record cleared. At 17:00Z boxes 6 to 9, 11 to 13, 15 and 16 served worker code `e0750baae1d7c498`. Boxes 10 and 14 were put back at 15:21Z and are since on another ticket's trial.
+
+### What is left to decide
+
+* Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind the 8 units that are ours, and it would cost part of the time saved.
+* Whether a difference that the page's own movement explains may be given a class of its own. Part 1 has none, so it counts as unexplained.
+* Whether any box is switched. These figures do not decide it.
