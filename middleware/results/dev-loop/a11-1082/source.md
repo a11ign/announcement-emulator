@@ -190,15 +190,17 @@ The 38 pages read once more: **40 units on 20 pages**. Over the 8,176 units coun
 
 ### Against `main` with #418, all 38 pages
 
-`main` alone: **64 units on 30 pages** (NVDA alone 35, Foresay alone 29). Merged branch: **40 on 20** (13 / 27), and 40 again on a second reading. Over the 8,320 units both count, agreement goes from 8,177 to 8,201. Four agreed on `main` and not with the branch:
+`main` alone: **64 units on 30 pages** (NVDA alone 35, Foresay alone 29). Merged branch: **40 on 20** (13 / 27), 40 again on a second reading and 38 on a third. Over the 8,320 units both count, agreement goes from 8,177 to 8,201. Four agreed on `main` and not with the branch:
 
 | unit | across readings |
 |---|---|
 | 19248 stop 34 | misses in every reading of the branch: the frame rule (above) |
 | 19241 stop 35 | missed once, agreed on the second reading |
 | 19893 stop 40 | the page moves its links; agreed on the second reading |
-| 20145, graphic 33 (`clickable`) | branch: agreed once before #418 was merged, missed twice after. `main`: agreed once with #418, missed once on the code before this part. The diff does not touch how `clickable` is decided; why it differs was not found |
+| 20145, graphic 33 (`clickable`) | branch: agreed once before #418 was merged, missed three times after. `main`: agreed once with #418, missed once on the code before this part. The diff does not touch how `clickable` is decided; why it differs was not found |
 
 ### 18663 stops 23 and 55
 
 Lost by the full pass owner-14, not recovered. When the reading is taken (100 ms still), the page's carousel strip stands 1,889 px to the right, outside the window, and by the next key at 0: Chromium's walk of that moment says `off screen`. The rule from before #417 says the same on the recorded boxes. Owner-13 agreed because it ran before #398, whose reading brought in the moment; its rule took a box as on the screen when the view had moved between two trees, which is in neither source.
+
+The third reading of the merged branch also lost 6 units of page 19569's `headings`, `landmarks` and `formFields` (8,177 to 8,196 overall): they agreed in the other two readings of the merged branch.
