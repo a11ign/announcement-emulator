@@ -19,24 +19,31 @@ def with_ancestors(snap, node):
         node = parents.get(node['ix'])
 
 
+def newest_without_the_focus_on(trees, before, backend):
+    """The newest tree read before the tree `before` that has the DOM node `backend` without the browser's focus on it, or None."""
+    for tree in reversed(trees):
+        found = node_of_element(tree, {'backendNodeId': backend}) if tree['t'] < before['t'] else None
+        if found is not None and focus_node(tree) is not found: return tree
+    return None
+
+
+def left_as_in(node, earlier):
+    """`node` with the fields a Tab of the browser's leaves (`BROWSERS_TAB_LEAVES`) as the tree `earlier` had them, or `node` where `earlier` has not its DOM node."""
+    then = node_of_element(earlier, {'backendNodeId': node.get('backendId')})
+    if then is None: return node
+    return {**{k: v for k, v in node.items() if k not in BROWSERS_TAB_LEAVES}, **{k: then[k] for k in BROWSERS_TAB_LEAVES if k in then}}
+
+
 def as_nvdas_focus_leaves(trees, snap, node):
     """(the tree and the node that tell the stop NVDA's own Tab made on `node`). `snap` answers, but where the browser's focus is on the element in it (the browser's later Tab arrived before the stop was answered),
     the element and its ancestors have the selection and description (`BROWSERS_TAB_LEAVES`) of the newest earlier tree that has that DOM node without the focus. NVDA's `setFocus()` is Chromium's focus action, which
     restores a field's selection (ax_node_object.cc `OnNativeFocusAction`, `FocusParams(kUserGesture)`, 159.0.8154.6), where a Tab selects its text (html_input_element.cc `UpdateSelectionOnFocus`, `kReset`)
     (A11-1093). The rest is `snap`'s: the page's own focus handlers run for NVDA too. `snap` and `node` where no earlier tree has the element without the focus."""
-    if focus_node(snap) is not node: return snap, node
-    backend = node.get('backendId')
-    for tree in reversed(trees):
-        was = node_of_element(tree, {'backendNodeId': backend}) if tree['t'] < snap['t'] else None
-        if was is None or focus_node(tree) is was: continue
-        for n in list(with_ancestors(snap, node)):
-            then = node_of_element(tree, {'backendNodeId': n.get('backendId')})
-            if then is None: continue
-            told = {**{k: v for k, v in n.items() if k not in BROWSERS_TAB_LEAVES}, **{k: then[k] for k in BROWSERS_TAB_LEAVES if k in then}}
-            snap, told = with_node_told(snap, n, told)
-            if n is node: node = told
-        break
-    return snap, node
+    earlier = newest_without_the_focus_on(trees, snap, node.get('backendId')) if focus_node(snap) is node else None
+    if earlier is None: return snap, node
+    holders = list(with_ancestors(snap, node))[1:]
+    for holder in holders: snap, _ = with_node_told(snap, holder, left_as_in(holder, earlier))
+    return with_node_told(snap, node, left_as_in(node, earlier))
 
 
 def takes_no_focus(node):
