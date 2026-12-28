@@ -12,7 +12,6 @@ import argparse, collections, contextlib, fcntl, glob, json, os, re, shutil, sub
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import construct_pages             # noqa: E402
 import dev_loop as loop            # noqa: E402
 import miss_groups as mg           # noqa: E402
 import nvda_rules as rules         # noqa: E402
@@ -747,7 +746,7 @@ def start(out_dir, tickets_file, name=None, wait=1800, exam=None):
 def command_line():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     sub.add_parser('batch')
-    g = sub.add_parser('guards'); g.add_argument('construct', help=', '.join(construct_pages.CONSTRUCTS))
+    g = sub.add_parser('guards'); g.add_argument('construct', help='what a change touches; an unknown name lists the known ones')
     s = sub.add_parser('start'); s.add_argument('out'); s.add_argument('--tickets', required=True); s.add_argument('--pass', dest='name'); s.add_argument('--wait', type=int, default=1800); s.add_argument('--exam')
     r = sub.add_parser('report'); r.add_argument('out'); r.add_argument('--before', required=True); r.add_argument('--tickets', required=True); r.add_argument('--to'); r.add_argument('--exam')
     return ap
@@ -758,7 +757,9 @@ def main(argv):
     try:
         if a.command == 'start': return start(a.out, a.tickets, a.name, a.wait, a.exam)
         if a.command == 'report': report(a.out, a.before, a.tickets, a.to, a.exam)
-        elif a.command == 'guards': print('\n'.join(construct_pages.run(a.construct)))
+        elif a.command == 'guards':
+            import construct_pages      # here: it loads the runtime's modules, which no other command wants
+            print('\n'.join(construct_pages.run(a.construct)))
         else: print('\n'.join([*batch_lines(*may_start()[:2]), 'a full pass may start now']))
     except Refused as e:
         print(f'next_batch.py: {e}', file=sys.stderr)

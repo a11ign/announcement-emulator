@@ -49,7 +49,7 @@ class ImageInLink(unittest.TestCase):
 
 class FirstStop(unittest.TestCase):
     def test_the_first_node_that_takes_the_focus_is_not_the_document_nor_an_invisible_one(self):
-        nodes = tree(focusable('link', 'hidden', invisible=True), node('staticText', name='words'), focusable('button', 'Close'), focusable('link', 'later'))
+        nodes = tree(focusable('rootWebArea', 'a frame'), focusable('link', 'hidden', invisible=True), node('staticText', name='words'), focusable('button', 'Close'), focusable('link', 'later'))
         self.assertEqual(cp.first_focusable(nodes), {'name': 'Close', 'role': 'button'})
         self.assertIsNone(cp.first_focusable(tree(node('staticText'))))
 
@@ -75,7 +75,7 @@ class FirstStop(unittest.TestCase):
             self.assertIsNone(holds); self.assertIn(why, said)
 
     def test_a_page_read_twice_holds_it_where_one_reading_does(self):
-        judge = lambda *facts: cp.judged(cp.CONSTRUCTS[IMAGE], IMAGE, [{IMAGE: fact} for fact in facts], [])
+        judge = lambda *facts: cp.judged(IMAGE, [{IMAGE: fact} for fact in facts], [])
         self.assertEqual(judge(False, True), (True, None))
         self.assertEqual(judge(False, False), (False, None))
         self.assertEqual(judge(), (None, 'the recordings hold no loaded tree of it'))
@@ -158,6 +158,13 @@ class Guards(unittest.TestCase):
     def test_next_batch_prints_the_ports_first(self):
         status, out, _ = self.said_by_the_command('guards', IMAGE)
         self.assertEqual((status, out.splitlines()[0]), (0, '18001'))
+
+    def test_a_wait_for_a_full_pass_is_said_beside_the_answer(self):
+        holds = iter(['a full pass'])
+        with mock.patch.object(cp.reading_turn, 'alone_words', lambda: next(holds, None)), mock.patch.object(cp.elastic_pool, 'HELD_LOOK', 0):
+            status, out, err = self.said_by_the_command('guards', IMAGE)
+        self.assertEqual((status, out.splitlines()[0]), (0, '18001'))
+        self.assertIn('a full pass', err)
 
     def test_an_unknown_construct_is_refused_with_the_known_ones(self):
         status, _, err = self.said_by_the_command('guards', 'nope')

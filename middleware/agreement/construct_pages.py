@@ -7,11 +7,12 @@ and it takes the boxes' words from the pass's units table. What a page's tree sa
 
 Recordings and the units table hold third parties' words: what is printed is ports, counts and the names below (ADR 0047).
 """
-import collections, glob, json, os, re, subprocess, sys, tempfile
+import collections, functools, glob, json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 for folder in (('..', 'runtime'), ('..', '..', 'emu')): sys.path.append(os.path.join(HERE, *folder))      # appended: a name there must not shadow one here
+import changed_pages               # noqa: E402
 import compare_replays             # noqa: E402
 import elastic_pool                # noqa: E402
 import only_pages                  # noqa: E402
@@ -44,9 +45,9 @@ def image_in_link(nodes):
 
 
 def first_focusable(nodes):
-    """{name, role} of the first node of the document that takes the focus and is not invisible, or None. The nodes are listed depth first, and the first is the document itself."""
-    for node in nodes[1:]:
-        if node.get('state', {}).get('focusable') and not is_invisible(node): return {'name': node.get('name') or '', 'role': node.get('role')}
+    """{name, role} of the first node of the document that takes the focus and is not invisible, or None. The nodes are listed depth first. A document (the page's own, or a frame's) is no stop: a Tab goes on to what is in it."""
+    for node in nodes:
+        if node.get('role') != 'rootWebArea' and node.get('state', {}).get('focusable') and not is_invisible(node): return {'name': node.get('name') or '', 'role': node.get('role')}
     return None
 
 
@@ -64,7 +65,7 @@ def first_stop_is_another(fact, stops):
     return any(said not in words_of(text) for text in stops), None
 
 
-Construct = collections.namedtuple('Construct', 'words of_tree decide')
+Construct = collections.namedtuple('Construct', 'meaning of_tree decide')
 CONSTRUCTS = {
     'image-in-link': Construct('an image with no name inside a link that has an address', image_in_link, lambda fact, stops: (fact, None)),
     'first-stop-not-first-focusable': Construct("the boxes' first Tab stop is another control than the first focusable node of the document", first_focusable, first_stop_is_another),
@@ -113,7 +114,7 @@ def scan(recording):
     for cut in page_rows.cuts(replay.raw_lines(recording, True)):
         for line in trees_at_rest(cut.lines).values():
             body = json.loads(line)['body']
-            port = page_rows.port_of(line)
+            port = changed_pages.port_of(body.get('url'))
             if port: found[str(port)].append({name: construct.of_tree(body['nodes']) for name, construct in CONSTRUCTS.items()})
     return dict(found)
 
@@ -121,14 +122,15 @@ def scan(recording):
 # ---- the recordings of a pass, and what is kept of them
 
 def kept_path(store, digest):
-    code = rp.sha(json.dumps([file_hash(__file__), file_hash(page_rows.__file__), standin.IMAGE_ROLES]).encode())[:16]
+    read_with = (__file__, page_rows.__file__, replay.__file__, sys.modules[is_invisible.__module__].__file__, sys.modules['predictor.keys'].__file__)
+    code = rp.sha(json.dumps([[file_hash(path) for path in read_with], standin.IMAGE_ROLES]).encode())[:16]
     return os.path.join(store, f'{digest}.{code}.holds')
 
 
 def scan_apart(recording):
     """`scan` in a process of its own, so that recordings are read side by side."""
     done = subprocess.run([sys.executable, os.path.abspath(__file__), recording], capture_output=True, text=True)
-    if done.returncode: raise Refused(f'{recording} could not be read (exit {done.returncode}): {done.stderr.strip()[-300:]}')
+    if done.returncode: raise Refused(f'{recording} could not be read (exit {done.returncode})')      # its stderr can quote a page (ADR 0047)
     return json.loads(done.stdout)
 
 
@@ -153,7 +155,8 @@ def pages_read(readings, build):
     if not recordings: raise Refused(f'{readings} holds no recording of build {build}')
     store = private(os.path.expanduser(compare_replays.STORE))
     width = max(1, int(os.environ.get('ATOMAUT_BUDGET_JOBS') or 2))
-    found, _ = elastic_pool.run(recordings, lambda path: read_kept(store, path), width, ask=elastic_pool.board(), hold=reading_turn.alone_words)
+    say = functools.partial(print, file=sys.stderr, flush=True)      # stdout is the answer: its first line is the ports
+    found, _ = elastic_pool.run(recordings, lambda path: read_kept(store, path), width, ask=elastic_pool.board(), hold=reading_turn.alone_words, say=say)
     pages = collections.defaultdict(list)
     for path in recordings:
         for port, facts in found[path].items(): pages[int(port)] += facts
@@ -175,9 +178,9 @@ def boxes_first_stops(out_dir, build):
 
 # ---- the answer
 
-def judged(construct, name, facts, stops):
+def judged(name, facts, stops):
     """(True where any reading of the page holds the construct, False where one could be told and none does, None where none could; why not)."""
-    answers = [construct.decide(each[name], stops) for each in facts]
+    answers = [CONSTRUCTS[name].decide(each[name], stops) for each in facts]
     if not answers: return None, 'the recordings hold no loaded tree of it'
     if any(holds for holds, _ in answers): return True, None
     if any(holds is False for holds, _ in answers): return False, None
@@ -190,20 +193,20 @@ def told(name, ports, not_judged, before, build):
     for port, why in sorted(not_judged.items()): reasons[why].append(str(port))
     left = '; '.join(f"{why}: {', '.join(found)}" for why, found in sorted(reasons.items()))
     return [','.join(map(str, ports)),
-            f"{len(ports)} pages hold {name} ({CONSTRUCTS[name].words}), of pass {before['pass'] or before['out']}, build {build}; not judged: {f'{len(not_judged)} ({left})' if not_judged else 'none'}"]
+            f"{len(ports)} pages hold {name} ({CONSTRUCTS[name].meaning}), of pass {before['pass'] or before['out']}, build {build}; not judged: {f'{len(not_judged)} ({left})' if not_judged else 'none'}"]
 
 
 def run(name):
     """The lines that answer `guards <name>`."""
     if name not in CONSTRUCTS:
-        known = ''.join(f'\n  {each}: {construct.words}' for each, construct in CONSTRUCTS.items())
+        known = ''.join(f'\n  {each}: {construct.meaning}' for each, construct in CONSTRUCTS.items())
         raise Refused(f'no construct is named {name!r}. The known ones (a new one is a row of CONSTRUCTS in construct_pages.py):{known}')
     before = only_pages.before_of(None)
     build = only_pages.builds_read(before['readings'])[0]
     stops = boxes_first_stops(before['out'], build)
     pages = pages_read(before['readings'], build)
     asked = sorted({only_pages.port_of(page['address']) for page in only_pages.set_pages()['sample']} - {None})
-    answers = {port: judged(CONSTRUCTS[name], name, pages.get(port, []), stops.get(port, [])) for port in asked}
+    answers = {port: judged(name, pages.get(port, []), stops.get(port, [])) for port in asked}
     return told(name, [port for port, (holds, _) in answers.items() if holds], {port: why for port, (holds, why) in answers.items() if holds is None}, before, build)
 
 
