@@ -1,8 +1,15 @@
 """The predictor (predictor.py): what the predictor holds of one page, and the constants several parts of it read."""
 from dialog_events import DialogLog
+from .trees import trees_since
 
 SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
 LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py holds it that long at most for the browser's answer (`Resolution.WAIT`), and trees read meanwhile can come first
+KEPT_TREES = 16      # the most trees of a document a page keeps for a focus move or for a key, however fast the page changes
+
+
+def kept_for_a_key(trees, snap):
+    """`trees` with `snap` added, as far back as a key that is still to be told may need one: the one in force LATE_FOCUS_MS before `snap` and every one after it, KEPT_TREES at most."""
+    return trees_since((*trees, snap), snap['t'] - LATE_FOCUS_MS)[-KEPT_TREES:]
 
 
 class Page:
@@ -19,6 +26,7 @@ class Page:
         self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs seen to be `aria-modal` (`dialog_read_from`)
         self.moved_during_read = {}; self.focused_dialogs = {}      # by a tree's `t`, the focus move made while it was read (`focus_moved_during`); by a dialog's uid, when the first tree with the focus in it had been read (`rooted_record`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
+        self.quiet_at_keyed_tree = None      # `quiet` as a tree read for a key left it, and when that read ended: (`Quiet`, ms). The key's own report may come after its tree, and takes it (`rest_at_the_key`)
         self.at_top = None; self.scrolled_at = None      # the last tree of the document read before the page was first scrolled, a loading one too, and the time of the first tree read scrolled (`unmet_walking_up`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
