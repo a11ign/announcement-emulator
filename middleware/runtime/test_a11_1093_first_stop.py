@@ -120,6 +120,15 @@ def after_a_focus_on_load(focused, escape):
 ESCAPE = ({'key': 'Escape'},)
 
 
+def typed_after_a_return(escape, returns=True):
+    """What is said of a character typed into the editor the load left the focus on, after `escape`; with `returns`, the focus left it unheard and came back, as the walk does before it types."""
+    body = (text(1, 'Harbour'), editor())
+    pressed = [('page', tab(200, **keys)) for keys in escape]
+    back = [('page', focusin(3, 300))] if returns else []
+    records = run(('snap', page(*body, focus=3, t=100)), ('page', focusin(3, 101)), *pressed, *back, ('page', dict(tab(400, key='x'), at={'editable': True})), ('snap', page(*body, focus=3, t=500)))
+    return [r['text'] for r in records if r['kind'] == 'speech' and r['cause'] == 'typed']
+
+
 def editor(): return node(3, 'editableText', 'Editor', focusable=True, state={'editable': True, 'multiline': True})
 
 
@@ -130,6 +139,12 @@ class TheEscapeBeforeTheWalk(unittest.TestCase):
 
     def test_escape_leaves_that_focus_mode_and_the_first_tab_is_nvdas(self):
         self.assertEqual(after_a_focus_on_load(editor(), ESCAPE), 2)
+
+    def test_a_field_that_the_focus_comes_back_to_after_escape_is_typed_into_in_focus_mode(self):
+        self.assertEqual(typed_after_a_return(ESCAPE), ['x'])
+
+    def test_a_field_that_nothing_brings_the_focus_back_to_stays_in_browse_mode(self):
+        self.assertEqual(typed_after_a_return(ESCAPE, returns=False), [])
 
     def test_a_modified_escape_is_not_nvdas_gesture_and_the_mode_stays(self):
         self.assertEqual(after_a_focus_on_load(editor(), ({'key': 'Escape', 'shift': True},)), 4)

@@ -232,7 +232,20 @@ class Tabs:
         mode turned on by hand, and with the focus on a menu's item, it sends the key on. NVDA's own script decides. Where it sends the key on there is nothing to do: the page hears the test's key itself (A11-1093)."""
         if event.get('key') != 'Escape' or any(event.get(modifier) for modifier in ('ctrl', 'shift', 'alt', 'meta')) or page.last is None: return
         self.document_for(page, page.last)
+        in_focus_mode = self.doc.b.passThrough
         self.muted(lambda: self.doc.b.script_disablePassThrough(KeyOfTheTest()))
+        if in_focus_mode and not self.doc.b.passThrough: page.left_by_escape = page.focus_uid
+
+    def note_arrival(self, page, node):
+        """A focus move to `node`. The browser raises one only where the focus has changed: one to the node whose focus mode `Escape` left, which NVDA still has for its focus, says that the focus left it unheard and has
+        come back. NVDA had the document in between, so this is an arrival, and NVDA decides its mode on it (`event_gainFocus`)."""
+        left, page.left_by_escape = page.left_by_escape, None
+        if left is None or not left == node['uid'] == page.focus_uid: return
+        self.document_for(page, page.last)
+        self.read_from(with_no_focus(page.last, page.last['nodes'][0]['uid']))
+        self.give_the_document_the_focus_unheard()
+        self.read_from(page.last)
+        page.focus_uid, page.focus_name = page.root_uid, None
 
     def note_caret_to_top(self, page, event):
         """Control+Home in browse mode is NVDA's own key: its caret goes to the top of the document and the focus stays (cursorManager.py `script_startOfDocument`), so the next Tab is taken from there (`_tabOverride`,

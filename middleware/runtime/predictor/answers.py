@@ -65,6 +65,7 @@ class Answers:
         page.held = []      # the page's own event answers for the focus the trees held back: those trees may be of a later move than this one, and the page tells each move itself
         node, replaced = self.tab_override(page, snap, node, e)
         if replaced: return True      # the target is told in its place (`tab_override`)
+        self.note_arrival(page, node)
         if node['uid'] == page.focus_uid:
             sampled, page.focus_sampled = page.focus_sampled, None
             if sampled == 'told': pass      # the tree's own focus told this element already (`sampled_focus`): the page's report of it is the same stop, not a second
