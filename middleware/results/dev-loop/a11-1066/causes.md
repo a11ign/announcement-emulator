@@ -9,8 +9,8 @@ A reading of `main` at `02fd68bc`, `dev_loop.sh --only` over the ticket's 32 pag
 | Cause | Seen: units / pages | Unseen: units / pages | All | What is next |
 | --- | ---: | ---: | ---: | --- |
 | not in our tree | 0 | 0 | 0 | |
-| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | steps 2 and 3 of this ticket |
-| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | steps 2 and 3 of this ticket |
+| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | not fixed: see step 2 below |
+| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | not fixed: see step 2 below |
 | NVDA's render | 0 | 0 | 0 | |
 | the key's filter | 0 | 0 | 0 | |
 | open: the element is in a tree and no cause is established | 4 / 4 | 0 | 4 / 4 | proposed ticket |
@@ -56,6 +56,27 @@ What step 2 (the walk) has to solve:
 2. **The latest tree of a depth may be older than the page.** 18519: the tree at 936 px was read 3.5 s after the first, with 684 nodes, and the page had 2,103 from 4.6 s on. A walk that passes that depth reads a list of 8 items for one of 50. No rule in NVDA or Chromium says which recorded tree stands for a depth, so step 2 has to decide it and say what it cannot see.
 3. **18114, 18153, 18166, 18514** differ for reasons not yet established.
 
-## What is left as it was
+## Step 2: the walk by depth does not replace the six rules
 
-No code of Foresay changed. The six rules stay until a replacement keeps every unit that agrees.
+The prototype was corrected and run by replay over Chromium 160 recordings of 39 pages: the ticket's pages, the pages the six rules were written for, and guard pages (exam 8's pages from the reading above, the others from `pass-owner-13`). Against the prototype above, it takes only the trees the predictor may keep (read scrolled, before the test's first key, or after a quiet load; no modal's), and keeps a dialog's rooting across a change of tree. The sweep of `main`'s walked tree and the walk by depth were each compared with the fleet's record.
+
+**It is not in the product, and the measure did not score it.** The figures below are list entries matched in order (`difflib`), which is not the unit of the table above. Chromium 159 was not run.
+
+| | Entries | Pages |
+| --- | ---: | ---: |
+| agree with the fleet today and are lost by the walk | 106 | 7 |
+| are won by the walk | 11 | 7 |
+| listed by the walk and not by the fleet, more than today | 59 | 7 |
+
+| Lost on | Entries lost |
+| --- | ---: |
+| 18112 (headings, landmarks, form fields, graphics, links) | 64 |
+| 18519 (headings, landmarks) | 33 |
+| 18128, 18153 | 3 each |
+| 18157, 18634, 18689 | 1 each |
+
+Won on 19090 (3), 18602 and 18679 (2 each), 18521, 18634, 19096 and 19115 (1 each).
+
+**What Foresay cannot see.** A tree exists only for a depth the page was at while the test ran, and Foresay does not scroll a user's page to get more. Of the walk's 2,530 scroll moves, 365 were answered by a tree more than one window height away. The other limit is the one found on 18519: a tree of a depth can be older than the page. NVDA's buffer is read again where the page changes (`nvdaHelper/vbufBase/backend.cpp:86-120`, NVDA 2026.3.2), and a recorded tree of one depth does not stand for that.
+
+So the six rules stay, and no code of Foresay changed. The depth units above (7 on 3 pages, and 1 suspected) are left.
