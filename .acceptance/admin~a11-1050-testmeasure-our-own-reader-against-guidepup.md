@@ -1,18 +1,11 @@
-# A11-1050, step 2: every development page read by both readers, and the report
+# A11-1050, step 1: the comparison of the two readers, and its design
 
-`docs/two-readers-a11-1050.md` part 2 gives the figures of 2026-12-28; `middleware/results/two-readers-a11-1050/` holds them, without page text, and the SHA-256 of every capture. The tool changed where the run showed it wrong: retries, Edge's toolbar notice, and captures a cancelled job never started.
+`middleware/agreement/two_readers/` designs the jobs, says which captures count, sorts every unit and reads the records part. The design and the rules are committed before any capture job (`docs/two-readers-a11-1050.md`). No capture is submitted by this change.
 
-The command runs the tool's tests and reads the headline figures back from the committed results.
+The command runs the tool on small made-up records, and holds the committed design equal to the one the tool writes from the development pages.
 
 Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/agreement/two_readers -t middleware/agreement -p 'test_*.py' -v
-python3 -c "
-import json, csv
-r = json.load(open('middleware/results/two-readers-a11-1050/report.json'))
-assert r['units']['caused by a reader'] == 86 and r['verdicts']['not compared'] == 4, (r['units'], r['verdicts'])
-assert len(list(csv.DictReader(open('middleware/results/two-readers-a11-1050/captures.csv')))) == 944
-print('figures as reported')
-"
 ```
