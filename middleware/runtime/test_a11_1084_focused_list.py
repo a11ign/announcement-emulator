@@ -26,11 +26,11 @@ class AFocusedList(unittest.TestCase):
     def test_it_is_named_from_what_it_holds(self):
         self.assertEqual(said(), ['High water, list'])
 
-    def test_an_article_in_it_gives_the_name_its_author_gave_and_not_what_it_holds(self):
+    def test_a_group_in_it_gives_the_name_its_author_gave_and_not_what_it_holds(self):
         for name_from, heard in (('relatedElement', 'Board meeting January 5, list'), (None, 'list')):
             with self.subTest(name_from=name_from):
-                article = node(3, 'article', 'Board meeting January 5' if name_from else '', kids=[4], nameFrom=name_from or 'none')
-                body = (node(1, 'list', kids=[2], focusable=True), node(2, 'listItem', kids=[3]), article, node(4, 'staticText', 'Held words'))
+                part = node(3, 'group', 'Board meeting January 5' if name_from else '', kids=[4], nameFrom=name_from or 'none')
+                body = (node(1, 'list', kids=[2], focusable=True), node(2, 'listItem', kids=[3]), part, node(4, 'staticText', 'Held words'))
                 records = run(('snap', page(*body)), ('page', tab(200)), ('page', {**focusin(1, 201), 'axName': ''}), ('snap', page(*body, focus=1, t=300)))
                 self.assertEqual(stops(records), [heard])
 
