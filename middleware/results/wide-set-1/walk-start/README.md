@@ -103,9 +103,9 @@ Chromium 160, three workers, each page read once per column. Records: the settle
 
 | page | stops agreed: before | off | **on** | all units: before | off | **on** | seconds per page: before / off / on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 19205 | 0 of 150 | 1 | **150** | 10 of 160 | 11 | **160** | 79 / 81 / 130 |
-| 19535 | 0 of 150 | 1 | **150** | 23 of 173 | 24 | **173** | 85 / 87 / 181 |
-| 20001 | 0 of 150 | 0 | **150** | 11 of 161 | 11 | **161** | 74 / 74 / 96 |
+| 19205 | 0 of 150 | 1 | **150** | 10 of 160 | 11 | **160** | 79 / 81 / 120 |
+| 19535 | 0 of 150 | 1 | **150** | 23 of 173 | 24 | **173** | 85 / 87 / 169 |
+| 20001 | 0 of 150 | 0 | **150** | 11 of 161 | 11 | **161** | 74 / 74 / 91 |
 
 With the option off each of the three reports has one note; with it on each has one moved focus and no runtime error. Against the clean captures' records the three pages agree on 12 of 531 units with it off and 459 with it on (all 450 stops; the rest are sweep lists of the clean captures).
 
@@ -120,9 +120,11 @@ Only the three pages were read again; every other page's units are taken as they
 
 ### Development pages
 
-The 33 development pages with a Tab-walk miss, and 6 guard pages, Chromium 160. Units agreed on the 33, of 7,468: before 7,423, off 7,427, on 7,429. No page was worse in every reading of it: each unit that one reading lost was also lost by `main` when read again, or came back when the branch read the page again (a combo box's state, "off screen" at one stop, a counter caught as it counts up).
+The 33 development pages with a Tab-walk miss, and 6 guard pages, Chromium 160. Units agreed on the 33, of 7,468: before 7,424, off 7,424, on 7,430. No page was worse in every reading of it: each unit that one reading lost was also lost by `main` in one of its readings, or came back when the branch read the page again (a combo box's state, "off screen" at one stop, a counter caught as it counts up, two links of one list).
 
-Median seconds per page over the 39: before 68, off 66, on 115. Holding a Tab costs time on every Tab, moved or not: the page stays paused until the runtime has read the tree for that key.
+Median seconds per page over the 39: before 68, off 69, on 119. Holding a Tab costs time on every Tab, moved or not: the page stays paused until the runtime has read the tree for that key.
+
+A hold can outlast the 1.5 s within which a focus move counts as its key's. The time now starts when the page is let go. Timed from the key, the first Tab of 18160, 18170, 18506 and 18516 was told as having moved nothing, and its skip link as "off screen", as it was before it took the focus.
 
 ### Generated pages
 
