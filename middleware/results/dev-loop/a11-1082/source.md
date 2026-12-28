@@ -36,7 +36,7 @@ So **a static `overflow: clip` box that holds only blocks is ignored: it clips n
 
 ## Not reproduced
 
-* **Step 7, content outside its box inside a box scaled to nothing.** Chromium's clip there is of the unscaled boxes, and still says `off screen`. Every box the page reads there is a point, so Foresay cannot tell (the 22 of 96 above).
+* **Step 7, content outside its box inside a box scaled to nothing**, was here until part 3 read the boxes as laid out (the 22 of 96 above).
 * **Step 7, scroll.** A box under a `scale` or `rotate`, inside a scrolled **box**: Chromium maps the scroll offset through the matrix, and Foresay's boxes are where the element is drawn. One generated page shows it (`scale(.1)` in a hidden box that the focus scrolled). Part 3 maps the **page's** scroll.
 * **A click listener added by script** keeps a box in Chromium's tree. The page's reading sees an `onclick` attribute and not a listener.
 
@@ -146,12 +146,13 @@ Over the 8,176 units both count, agreement goes from 8,006 to 8,030. Two stops a
 
 Not reproduced: an in-flow `::before` or `::after` in an inline element that reaches past its line, since the page cannot measure a pseudo-element's box. A reading of an inline element that holds more than 500 nodes is not used; the tree answers.
 
-## Part 3: frames, a scrolled page, empty boxes
+## Part 3: frames, a scrolled page, empty boxes, and step 7
 
 ### What differed
 
 | what | Chromium 160 / NVDA | Foresay before |
 |---|---|---|
+| content outside its box inside a box scaled to nothing (step 7) | each box is clipped as it is laid out, then mapped by the matrix (`ax_tree.cc:1027-1103`) | every box read is a point, so nothing was clipped |
 | a frame's document that takes the focus | off where a frame element above it is (`browser_accessibility.cc:871-904`); no scroll on focusing a frame (`focus_controller.cc:2269-2299`) | the nearest frame element, in the tree after the move |
 | a box in a clipping box, measured from the document | its place in the page is compared | its place in the window |
 | a turned box on a scrolled page | the document's scroll is mapped through the matrix (`ax_object.cc:8103-8120`) | not mapped |
@@ -160,26 +161,25 @@ Not reproduced: an in-flow `::before` or `::after` in an inline element that rea
 
 ### The 38 pages
 
-"Before" is part 2's code, "after" this change. Both read the same 8,323 units.
+"Before" is part 2's code, "after" this change.
 
 | | units | pages | NVDA alone / Foresay alone |
 |---|---|---|---|
 | before | 67 | 32 | 37 / 30 |
-| after | 50 | 21 | 24 / 26 |
+| after | 40 | 21 | 13 / 27 |
 
-**Fewer than 30 is not met.** Only `stops` changed: 2,854 → 2,872 of 2,935 agree; over all channels 8,030 → 8,048 of 8,323. 18 units left the list (8 frame documents; 8 boxes of no size or turned; 19218 and 20051, one each, whose cause was never established) and 1 joined it.
+**Fewer than 30 is not met.** The "after" reading counts 147 units that the "before" one set aside as page state; one of them is among the 40 (19753, stop 0). Over the 8,176 both count, agreement goes from 8,030 to 8,059 and no channel loses: `stops` 2,854 → 2,882 of 2,935, `graphics` 612 → 613 of 614, every other channel the same.
 
 | units | NVDA alone / Foresay alone | cause | ports (units) |
 |---|---|---|---|
-| 11 | 11 / 0 | step 7, the named gap (content outside its box inside a box scaled to nothing) | 19215 (11) |
 | 11 | 0 / 11 | header links standing above the window where the walk starts: Chromium, asked in that state, says `off screen` too. The page's state at the walk's start differs, not the rule | 19446 (3), 19494 (2), 19824 (3), 20109 (3) |
 | 9 | 3 / 6 | a later walk and Chromium agree with each other, against NVDA | 19248 (1), 19461 (2), 19569 (3), 19759 (3) |
 | 6 | 0 / 6 | the page moves its links by script after every Tab | 19893 (6) |
 | 1 | 0 / 1 | the reading saw a dialog at the stop that NVDA's side does not have; a later walk agrees with NVDA | 19437 (1) |
-| 6 | 6 / 0 | **not found**: the first stop, NVDA's own focus before any Tab. No reading and no geometry | 19241, 19517, 19846, 20048, 20081, 20145 (1 each) |
+| 7 | 6 / 1 | **not found**: the first stop, NVDA's own focus before any Tab. No reading and no geometry | 19241, 19517, 19753, 19846, 20048, 20081, 20145 (1 each) |
 | 4 | 3 / 1 | **not found**: the walk differs from Chromium in a later walk | 19755 (1), 20022 (3) |
 | 2 | 1 / 1 | **not found**: a field read after a click, not a Tab stop. Not asked again of Chromium | 19751 (1), 19888 (1) |
 
-**The unit that joined** (19248, a YouTube frame's document) agreed before. In a later walk Chromium calls it `off screen` at that stop, as Foresay now does (it starts 137 px below the window), and NVDA did not. The window scrolled 2,025 px between the trees round the key; what scrolled it was not found.
+**One stop agreed before and not after** (19248, a YouTube frame's document). In a later walk Chromium calls it `off screen` at that stop, as Foresay now does (it starts below the window), and NVDA did not. The window scrolled 2,025 px between the trees round the key; what scrolled it was not found.
 
-Not reproduced: an `input` button's words inside a frame.
+Not reproduced: an `input` button's words inside a frame; in step 7, a box that is turned or scaled inside the box scaled to nothing, one that is moved by `calc()`, and an inline element (nothing is said of them, and the answer is the old one).
