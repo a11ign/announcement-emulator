@@ -182,7 +182,7 @@ SLOT=""; PROMOTER=""; ROOM=""
 # the most shards this reading takes: what WORKERS or SHARDS and the lease allow, and no more than the pages of --only
 most_shards() {
   [ -z "$COPIES" ] || { echo "$COPIES"; return 0; }
-  n="$(python3 "$HERE/reading_turn.py" copies)" || return 1
+  n="$(SHARDS="$SHARDS_ASKED" python3 "$HERE/reading_turn.py" copies)" || return 1      # SHARDS was set to 1 above, over what was asked
   if [ -n "${ATOMAUT_BUDGET_JOBS:-}" ]; then
     carried="$(copies_on "$ATOMAUT_BUDGET_JOBS")"; [ "$carried" -ge "$n" ] || n="$carried"
   fi

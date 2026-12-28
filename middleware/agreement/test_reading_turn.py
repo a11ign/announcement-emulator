@@ -404,12 +404,12 @@ class TwoAtOnce(Holders):
         env = {**kernel_says(self.home), reading_turn.STARTED: started, 'FROZEN_BIND': ''}
         return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--primary-only', '--full', 'a test'], env=env, capture_output=True, text=True, timeout=60)
 
-    def few_in_scope(self):
+    def few_in_scope(self, ports='18527', **more):
         """As `in_scope`, for a reading of a few pages: the selection is stood in for."""
-        write_fake(self.bin, 'python3', f'case "$1 $2" in */only_pages.py\\ select) printf "%s\\n" "{self.home}/before" 18527 18500; exit 0 ;; */replay_pass.py\\ commit) exit 0 ;; esac\nexec "{sys.executable}" "$@"')
+        write_fake(self.bin, 'python3', f'case "$1 $2" in */only_pages.py\\ select) printf "%s\\n" "{self.home}/before" {ports} 18500; exit 0 ;; */replay_pass.py\\ commit) exit 0 ;; esac\nexec "{sys.executable}" "$@"')
         kernel = kernel_says(self.home)
         del kernel['FROZEN_HOME']      # the shared server's home is the default one; a run with another has no shared server and reads alone
-        env = {**kernel, reading_turn.STARTED: '', 'FROZEN_BIND': '', 'PATH': f"{self.bin}:{kernel['PATH']}"}
+        env = {**kernel, reading_turn.STARTED: '', 'FROZEN_BIND': '', 'PATH': f"{self.bin}:{kernel['PATH']}", **more}
         return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--only', '18527'], env=env, capture_output=True, text=True, timeout=60)
 
     def test_the_run_takes_the_second_slot_beside_a_reading_of_this_code_and_none_beside_two(self):
@@ -421,6 +421,22 @@ class TwoAtOnce(Holders):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
         self.assertNotIn('--in-scope', done.stderr.split('another reading is running')[1])
+
+    def test_more_than_8_copies_under_a_lease_take_no_second_slot(self):
+        """A11-1090: their memory was measured alone, also where another reading took the turn between the wait and here."""
+        self.holding(how='written', shards=2)
+        many = ','.join(str(port) for port in range(18600, 18612))
+        done = self.few_in_scope(many, SHARDS='12', ATOMAUT_BUDGET_JOBS='15')
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('another reading is running', done.stderr)
+        self.assertNotIn('another reading is running', self.few_in_scope(many, SHARDS='8', ATOMAUT_BUDGET_JOBS='10').stderr)
+
+    def test_the_turn_is_given_the_copies_the_lease_carries_not_its_cores(self):
+        """A11-1090: what a second reading may take beside this one is counted in copies."""
+        self.few_in_scope(','.join(str(port) for port in range(18600, 18612)), ATOMAUT_BUDGET_JOBS='5')
+        self.assertEqual(read(self.lock).split()[1], '4')
+        self.few_in_scope(','.join(str(port) for port in range(18600, 18612)), SHARDS='3', ATOMAUT_BUDGET_JOBS='15')
+        self.assertEqual(read(self.lock).split()[1], '3')
 
     def test_the_second_reading_takes_slot_1_once_it_is_free_and_lets_slot_2_go(self):
         first = self.holding(how='written')
