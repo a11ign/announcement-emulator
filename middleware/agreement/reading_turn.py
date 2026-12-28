@@ -44,6 +44,7 @@ MOST_COPIES = 8      # what a reading takes by default; SHARDS=<n> takes more, u
 # A11-1057: DEV_LOOP_COPIES=<n> (dev_loop.sh) reads in more than that, to measure it, and so does SHARDS=<n> (A11-1090). The lease then asks for what the 24 pages of the 2026-12-23 measurement held, not --copy-mib to each copy, which no idle host would
 # hold for 16: {copies: MiB}, from the largest peak each of the 8, 12 and 16 largest pages had (9.2, 13.0 and 16.7 GB)
 PEAKS_MIB = {8: 9421, 12: 13312, 16: 17101}
+HOST_KEEPS_MIB = 8 * 1024      # pass_scope.sh's less_headroom
 UNKNOWN = 'a reading whose holder is unknown'
 COMMAND_LETTERS = 80
 PR_SET_PDEATHSIG = 1
@@ -263,6 +264,17 @@ def cores_for(copies, percent):
     return (copies * percent + 99) // 100
 
 
+def held_in_memory(copies, copy_mib):
+    """The copies, of `copies`, that the pass will be able to start: its MemoryHigh is what is free less HOST_KEEPS_MIB (pass_scope.sh's memory_rule), counted as budget.sh's memory_holds counts it. A lease
+    for more would hold cores that nothing uses."""
+    with open(os.environ.get('MEMINFO', f'{PROC}/meminfo'), encoding='utf-8') as f:
+        available = next(int(line.split()[1]) for line in f if line.startswith('MemAvailable:'))
+    room = available // 1024 - HOST_KEEPS_MIB
+    holds = room // (share_of(copies) if copies > MOST_COPIES else copy_mib)
+    if holds <= MOST_COPIES: holds = room // copy_mib
+    return max(1, min(copies, holds))
+
+
 def end_with_parent():
     """In the child, before it runs: a SIGKILL of this script ends a lease that is still being waited for, and the pass."""
     ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
@@ -316,6 +328,9 @@ def start(lock, home, wait, min_copies, copy_mib, copy_cores_percent, pages, com
         with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
         asked = min(copies, room_beside(lock)) if is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
+        if atomaut and not copies_asked() and (held := held_in_memory(asked, copy_mib)) < asked:      # DEV_LOOP_COPIES is never lowered
+            say(f'the memory free beside what the host keeps holds {held} of {asked} copies: the lease asks for those')
+            asked = held
         cores, fewest = (cores_for(n, copy_cores_percent) for n in (asked, min(min_copies, asked)))
         lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={cores}', f'--min-jobs={fewest}', f'--memory={memory_to_ask(asked, copy_mib)}M', '--'] if atomaut else []
         status = run_child([*lease, *command])

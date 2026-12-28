@@ -37,6 +37,10 @@ class Holders(unittest.TestCase):
         self.bin, self.leases = os.path.join(self.home, 'bin'), os.path.join(self.home, 'leases'); os.makedirs(self.bin)
         self.atomaut()
         self.shared_server()
+        self.meminfo = os.path.join(self.home, 'meminfo'); self.free_memory(64)      # not the host's, which would lower what is asked for
+
+    def free_memory(self, gib):
+        with open(self.meminfo, 'w') as f: f.write(f'MemTotal: {gib * 1024 ** 2} kB\nMemAvailable: {gib * 1024 ** 2} kB\n')
 
     def shared_server(self, state='active'):
         """The shared page server as frozen_pages.sh's `serving` sees it, for this HOME: without it a reading runs alone."""
@@ -50,7 +54,7 @@ class Holders(unittest.TestCase):
 
     def env(self, **more):
         clean = {k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, 'SHARDS', 'WORKERS', 'ATOMAUT_TICKET')}
-        return {**clean, 'HOME': self.home, 'DEV_LOOP_HOME': os.path.join(self.home, 'loop'), 'PATH': f'{self.bin}:{path_without_atomaut()}', **more}
+        return {**clean, 'HOME': self.home, 'DEV_LOOP_HOME': os.path.join(self.home, 'loop'), 'MEMINFO': self.meminfo, 'PATH': f'{self.bin}:{path_without_atomaut()}', **more}
 
     def holding(self, ticket='A11-941', how='hold', lock=None, shards=3):
         env = self.env(SHARDS_HELD=str(shards), **({'ATOMAUT_TICKET': ticket} if ticket else {}))
@@ -166,6 +170,16 @@ class Turn(Holders):
                 argv[argv.index('--only') + 1] = selector
                 self.assertEqual(self.sizes((argv, env)), asked)
         self.assertEqual(self.sizes(self.full()), ('10', '18432M'))
+
+    def test_no_cores_are_asked_for_copies_that_the_free_memory_will_not_hold(self):
+        """A11-1090: a lease of 10 cores for 8 copies, of which the pass's MemoryHigh then allowed 5, which used 6.55."""
+        for gib, env, asked in ((21, {}, ('6', '11520M')), (26, {}, ('10', '18432M')), (21, {'SHARDS': '12'}, ('15', '13312M')), (18, {'SHARDS': '12'}, ('11', '13312M')), (17, {'SHARDS': '12'}, ('5', '9216M')), (9, {}, ('2', '2304M'))):
+            with self.subTest(gib=gib, env=env):
+                self.free_memory(gib)
+                self.assertEqual(self.sizes(self.turn('true', pages=48, **env)), asked)
+        self.free_memory(21)
+        self.assertIn('holds 5 of 8 copies', self.run_it(self.turn('true', pages=48)).stderr)
+        self.assertEqual(self.sizes(self.turn('true', pages=48, DEV_LOOP_COPIES='12')), ('15', '13312M'))      # never lowered
 
     def test_with_dev_loop_copies_the_lease_asks_for_the_cores_of_each_copy_and_for_what_the_measured_pages_held(self):
         for copies, pages, asked in (('8', 24, ('10', '9421M')), ('9', 24, ('11', '13312M')), ('12', 24, ('15', '13312M')), ('16', 24, ('20', '17101M')), ('16', 7, ('9', '17101M')), ('12', None, ('15', '13312M'))):
