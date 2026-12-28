@@ -52,24 +52,24 @@ def reasons(capture, code, records, served_logs):
     return out
 
 
-def check(captures, code, records, served_logs):
-    """(counted {port: {reader: [capture]}}, refused [{capture, reasons}], retries [{port, reader, box}]). `captures` are in the order their jobs were submitted. A capture that does not count gets one more try on
-    its box: the next of its page and reader there is that try, and a second failure ends it. Where a page was read again with `maxMs`, only those captures are its own."""
+def check(captures, code, records, served_logs, retry_jobs=()):
+    """(counted {port: {reader: [capture]}}, refused [{capture, reasons}], retries [{port, reader, box}], one for each try still owed). `captures` are in the order their jobs were submitted. A capture that does not count gets one more try on
+    its box. `retry_jobs` names the jobs that are those tries: on one box every pass is a job of its own, so a later job is not by itself a try. A try that fails too ends it. Where a page was read again with `maxMs`, only those captures are its own."""
     longer = {c.port for c in captures if c.body.get('maxMs') == MAX_MS}
-    passed, refused, owed, hashes = [], [], {}, collections.defaultdict(set)
+    passed, refused, owed, hashes = [], [], collections.Counter(), collections.defaultdict(set)
     for capture in captures:
         if capture.port in longer and capture.body.get('maxMs') != MAX_MS: continue
         why = reasons(capture, code, records, served_logs)
         slot = (capture.port, capture.reader, capture.box)
+        if capture.job in retry_jobs: owed[slot] = max(owed[slot] - 1, 0)      # a try is spent, whether it counts or not
         if why:
             refused.append({'capture': capture, 'reasons': why})
-            owed[slot] = slot not in owed      # the first failure owes the try; a second or later one leaves the slot closed
+            if capture.job not in retry_jobs: owed[slot] += 1
             continue
-        owed.pop(slot, None)
         passed.append(capture); hashes[capture.port].add(served(capture, served_logs))
     changed = {port for port, found in hashes.items() if len(found) > 1}
     counted = {}
     for capture in passed:
         if capture.port not in changed: counted.setdefault(capture.port, {GUIDEPUP: [], OWN: []})[capture.reader].append(capture)
     refused += [{'capture': c, 'reasons': ['what served this page changed between its captures']} for c in passed if c.port in changed]
-    return counted, refused, [{'port': port, 'reader': reader, 'box': box} for (port, reader, box), open_ in owed.items() if open_]
+    return counted, refused, [{'port': port, 'reader': reader, 'box': box} for port, reader, box in owed.elements()]

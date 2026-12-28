@@ -1,5 +1,5 @@
 """A11-1050: the design, which captures count, how a unit is sorted and the records part, on small made-up records."""
-import copy, json, os, tempfile, unittest
+import copy, dataclasses, json, os, tempfile, unittest
 
 from two_readers import captures, channels, check, compare, design, records
 from two_readers.design import GUIDEPUP, OWN
@@ -130,11 +130,21 @@ class Counts(unittest.TestCase):
 
     def test_one_more_try_on_the_same_box_and_no_more(self):
         bad = a_capture(); bad.record['capture'].pop('cleanStart')
+        again_bad = dataclasses.replace(bad, job='fj-retry')
         args = (CODE, records_of_page(), [SERVED])
-        self.assertEqual(check.check([bad], *args)[2], [{'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}])
-        for failures in (2, 3, 4): self.assertEqual(check.check([bad] * failures, *args)[2], [], failures)
-        counted, refused, retries = check.check([bad, a_capture()], *args)
+        slot = {'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}
+        self.assertEqual(check.check([bad], *args)[2], [slot])
+        for failures in (1, 2, 3): self.assertEqual(check.check([bad] + [again_bad] * failures, *args, retry_jobs={'fj-retry'})[2], [], failures)
+        counted, refused, retries = check.check([bad, dataclasses.replace(a_capture(), job='fj-retry')], *args, retry_jobs={'fj-retry'})
         self.assertEqual((len(counted[18100][GUIDEPUP]), len(refused), retries), (1, 1, []))
+
+    def test_a_later_pass_on_the_same_box_is_not_the_retry(self):
+        bad = a_capture(); bad.record['capture'].pop('cleanStart')
+        other_passes = [dataclasses.replace(a_capture(), job=f'fj-pass-{n}') for n in (2, 3)]
+        slot = {'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}
+        args = (CODE, records_of_page(), [SERVED])
+        self.assertEqual(check.check([bad] + other_passes, *args)[2], [slot])
+        self.assertEqual(check.check([bad, bad] + other_passes, *args)[2], [slot, slot])
 
     def test_a_longer_reread_replaces_the_pages_first_captures(self):
         longer = a_capture(box='w2', body={'screenReaderBackend': GUIDEPUP, 'maxMs': 480000})
