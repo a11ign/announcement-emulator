@@ -69,3 +69,9 @@ test("a runtime that died during the run is not one that drained nothing, and on
   await fine.stop();
   assert.equal(fine.failure, null);
 });
+
+test("the runtime is told to follow NVDA's focus only when the config asks for it (A11-1084)", async () => {
+  assert.ok((await started({ followNvdaFocus: true })).includes("--follow-nvda-focus"));
+  assert.ok(!(await started()).includes("--follow-nvda-focus"));
+  assert.ok(!(await started({ followNvdaFocus: false })).includes("--follow-nvda-focus"));
+});

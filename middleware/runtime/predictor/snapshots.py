@@ -40,7 +40,7 @@ class Snapshots:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = page.quiet_at_keyed_tree = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = page.caret_top = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = page.quiet_at_keyed_tree = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
             page.keys_since = t if replaced else 0; page.modal_dialogs = set(); page.moved_during_read = {}; page.focused_dialogs = {}
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         dialog = dialog_with_the_focus(snap)
@@ -63,6 +63,7 @@ class Snapshots:
             self.document_for(page, snap)
             if route_change: self.begin_state(page, snap, t, 'route')
         page.last = snap
+        if not loaded: self.release_held_tabs(snap)
         self.focus_moved_during(page, snap)
         if loaded:
             page.trees.append(snap)
@@ -91,6 +92,11 @@ class Snapshots:
             elif (focus_node(snap) or {}).get('uid') == page.focus_uid: self.speak('state', t, page, self.node_info(focus_node(snap)), lambda: self.doc.settle(acted=True))
             self.alert_the_new(page, page.last, t)      # `page.last`: the tree as it names the focus (`name_the_focus`)
         self.drop_trees(page, t)
+
+    def release_held_tabs(self, snap):
+        """A page that is still loading answers no key yet, and a held one stops its loading: the browser's own Tab goes on (tab_hold.py)."""
+        for e in self.events:
+            if e.get('held') and e.get('page') == snap.get('page'): self.release_tab(e.get('hold'), None)
 
     def name_the_focus(self, page):
         """The page's newest tree as it names the node that has the focus (`named_while_focused`): the one the document is read from, and the one a later move is answered from."""

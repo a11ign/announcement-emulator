@@ -241,7 +241,8 @@ class PN:
     def keyboard_shortcut(self):
         """IAccessible::accKeyboardShortcut (ax_platform_node_win.cc:1901-1910 and :8412-8424: the node's kKeyShortcuts string, else S_FALSE, which gecko_ia2 records as an empty shortcut). Blink fills kKeyShortcuts from aria-keyshortcuts, else
         from AXObject::KeyboardShortcut() (third_party/blink/renderer/modules/accessibility/ax_object.cc:1877-1925): the platform's access-key modifiers (KeyboardEventManager::kAccessKeyModifiers, Alt on Windows),
-        '+', and the element's `accesskey`. chrome.automation exposes the second as `accessKey` and not `keyShortcuts` (q1/out-rich-155.json), so aria-keyshortcuts is not ported here."""
+        '+', and the element's `accesskey`. A tree of chrome.automation has the second alone (`accessKey`, q1/out-rich-155.json); the middleware's has `aria-keyshortcuts` too (axtree.py `keyShortcuts`)."""
+        if self.raw.get('keyShortcuts'): return self.raw['keyShortcuts']
         key = self.raw.get('accessKey')
         return 'Alt+' + key if key else None
 

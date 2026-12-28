@@ -25,11 +25,32 @@ LISTENER = r"""(() => {
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
   const onScroll = () => { last.scroll = Date.now(); };
+  // Where the test asked to follow NVDA's focus (`followNvdaFocus`), a plain Tab is held here, inside its own keydown: the page is paused, the runtime says which element NVDA's override goes to (tab_hold.py), and it
+  // is focused before the key's handling ends, so the focus events have been heard by then and no time is waited. The runtime knows its pause by this function's name. With no runtime to pause it, it says nothing.
+  const follows = window.__aeFollowsNvda === true;
+  const topWindow = () => { let w = window; try { while (w !== w.parent && w.parent.document) w = w.parent; } catch (x) {} return w; };
+  function __aeHeldTab() { const top = topWindow(); top.__aeTarget = null; debugger; const target = top.__aeTarget; top.__aeTarget = null; return target; }
+  // Focuses the element and says whether it was seen to take the focus: its own `focus` event, or the focus read back where it had it already.
+  const takesTheFocus = target => {
+    let heard = false;
+    const hear = () => { heard = true; };
+    target.addEventListener('focus', hear, true);
+    target.focus();
+    target.removeEventListener('focus', hear, true);
+    return heard || target.getRootNode().activeElement === target;
+  };
   const onKeydown = e => {
     if (!e.isTrusted) return;
     take('next-key');      // the state this stop ended in, read before the page hears the key
     last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
-    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
+    const held = follows && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
+    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where(), ...(held ? {held: true} : {})});
+    if (!held) return;
+    const target = __aeHeldTab();
+    send({e: 'let-go'});      // the pause can outlast the time a focus move has to be its key's: that time starts here
+    const seen = !!target && takesTheFocus(target);      // the move is told only where it was seen (tab_hold.py): an element of a frame of another origin is not handed to this window
+    if (seen) { e.preventDefault(); e.stopImmediatePropagation(); }      // NVDA does not send the page a Tab it overrides; one that moved nothing is the browser's
+    send({e: 'moved', seen});
   };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
   // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).

@@ -67,6 +67,8 @@ test("the reporter is given the bundle and the options, and nothing about an ext
   withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
     const options = ((announce({}, { sweeps: false, verify: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
     assert.deepEqual(options, { bundle, sweeps: false, verify: true });
+    const following = ((announce({}, { followNvdaFocus: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
+    assert.equal(following.followNvdaFocus, true);
   });
 });
 
