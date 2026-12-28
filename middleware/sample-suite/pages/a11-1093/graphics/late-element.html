@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics late-element</title>
+<style>
+.block::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; height: 16px; }
+.inline::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.absolute { position: relative; padding-right: 20px; }
+.absolute::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); position: absolute; right: 0; top: 0; width: 16px; }
+.file::after { content: url("pics/file.svg"); display: inline-block; width: 16px; }
+.waiting::after, .waiting-file::after { content: ""; display: inline-block; min-width: 16px; min-height: 16px; }
+.now .waiting::after, .waiting.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.now .waiting-file::after, .waiting-file.now::after { content: url("pics/late.svg"); }
+.now .boxless::after, .boxless.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; }
+.now .boxless-inline::after, .boxless-inline.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.swaps::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; }
+a.swaps:focus::after, a.swaps:hover::after, a:focus .swaps::after { content: url("pics/focus.svg"); }
+</style></head>
+<body><main>
+<p>case e0x0</p>
+<div><a href="/to/e0x0" data-put="img" data-case="e0x0" title="title e0x0">words e0x0 </a></div>
+<p>case e0x1</p>
+<div><a href="/to/e0x1" data-put="img" data-case="e0x1">words e0x1 </a></div>
+<p>case e0x2</p>
+<div><a href="/to/e0x2" data-put="img" data-case="e0x2" title="title e0x2"></a></div>
+<p>case e0x3</p>
+<div><a href="/to/e0x3" data-put="img" data-case="e0x3"></a></div>
+<p>case e1x0</p>
+<div><a href="/to/e1x0" title="title e1x0">words e1x0 <span data-put="img" data-case="e1x0"></span></a></div>
+<p>case e1x1</p>
+<div><a href="/to/e1x1">words e1x1 <span data-put="img" data-case="e1x1"></span></a></div>
+<p>case e1x2</p>
+<div><a href="/to/e1x2" title="title e1x2"><span data-put="img" data-case="e1x2"></span></a></div>
+<p>case e1x3</p>
+<div><a href="/to/e1x3"><span data-put="img" data-case="e1x3"></span></a></div>
+<p>case e2x0</p>
+<div><a href="/to/e2x0" data-put="svg" data-case="e2x0" title="title e2x0">words e2x0 </a></div>
+<p>case e2x1</p>
+<div><a href="/to/e2x1" data-put="svg" data-case="e2x1">words e2x1 </a></div>
+<p>case e2x2</p>
+<div><a href="/to/e2x2" data-put="svg" data-case="e2x2" title="title e2x2"></a></div>
+<p>case e2x3</p>
+<div><a href="/to/e2x3" data-put="svg" data-case="e2x3"></a></div>
+<p>case e3x0</p>
+<div><a href="/to/e3x0" title="title e3x0">words e3x0 <span data-put="svg" data-case="e3x0"></span></a></div>
+<p>case e3x1</p>
+<div><a href="/to/e3x1">words e3x1 <span data-put="svg" data-case="e3x1"></span></a></div>
+<p>case e3x2</p>
+<div><a href="/to/e3x2" title="title e3x2"><span data-put="svg" data-case="e3x2"></span></a></div>
+<p>case e3x3</p>
+<div><a href="/to/e3x3"><span data-put="svg" data-case="e3x3"></span></a></div>
+</main>
+<script>
+const PICTURE = "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e";
+const picture = put => {
+  if (put === 'img') { const image = document.createElement('img'); image.src = PICTURE; image.width = image.height = 16; return image; }
+  const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); drawing.setAttribute('width', 16); drawing.setAttribute('height', 16);
+  drawing.innerHTML = '<rect width="16" height="16" fill="#336"/>'; return drawing;
+};
+addEventListener('load', () => setTimeout(() => {
+  for (const box of document.querySelectorAll('.waiting, .waiting-file, .boxless, .boxless-inline')) box.classList.add('now');
+  for (const holder of document.querySelectorAll('[data-put]')) holder.append(picture(holder.dataset.put));
+  for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value);
+}, 1500));
+</script>
+</body></html>

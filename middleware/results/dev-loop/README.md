@@ -32,6 +32,7 @@ atomaut budget run --name=construct-guards -- python3 middleware/agreement/next_
 | Construct | A page holds it where |
 | --- | --- |
 | `image-in-link` | an image with no name is inside a link that has an address |
+| `busy` | an element other than a document is marked `aria-busy` |
 | `first-stop-not-first-focusable` | the boxes' first Tab stop is another control than the first focusable node of the document |
 
 Where no construct says what the change touches, add a row to `CONSTRUCTS` in `middleware/agreement/construct_pages.py`, and one here.
