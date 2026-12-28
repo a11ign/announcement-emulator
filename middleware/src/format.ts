@@ -273,9 +273,9 @@ const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTar
 
 /** The predicted speech, the dialog marks and the notes of a test, one line each, in the order they happened. */
 function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {
-  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((note) => ({ t: note.t, note }))].sort((a, b) => a.t - b.t);
+  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((differs) => ({ t: differs.t, differs }))].sort((a, b) => a.t - b.t);
   return timeline.map((item) => {
-    if ("note" in item) return `${seconds(item.t, w)}  ${tabDifferenceLine(item.note)}`;
+    if ("differs" in item) return `${seconds(item.t, w)}  ${tabDifferenceLine(item.differs)}`;
     if ("m" in item) return `${seconds(item.t, w)}  ${dialogLine(item.m)}`;
     const rate = shapeRateFor(note.agreement, item.r.shape);
     return `${seconds(item.t, w)}  ${String(item.r.cause).padEnd(6)}  ${item.r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`;
