@@ -223,6 +223,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const lostEvents = lossesIn(w, mine);
   const dialogs = dialogMarksIn(mine).map(({ t, ...rest }) => ({ atMs: ms(t, w), ...rest }));
   const tabDifferences = tabDifferencesIn(mine).map(({ t, nvda, browser }) => ({ atMs: ms(t, w), nvda, browser }));
+  const focusFollowed = focusFollowedIn(mine).map(({ t, node }) => ({ atMs: ms(t, w), node }));
   const pageFacts = pageFactsOf(w, mine);
   const runtimeErrors = errorsIn(w, mine);
   const json = {
@@ -231,6 +232,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
     ...(dialogs.length ? { dialogs } : {}),
     ...(tabDifferences.length ? { tabDifferences } : {}),
+    ...(focusFollowed.length ? { focusFollowed } : {}),
     ...(pageFacts.length ? { pageFacts } : {}),
     ...(runtimeErrors.length ? { runtimeErrors } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
@@ -272,11 +274,17 @@ const targetName = ({ role, name }: TabTarget) => `${role} ${name ? `"${name}"` 
 /** `browser` is null where the browser's own Tab moved no focus (a page that cancels it). */
 const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTarget | null }) => `note    NVDA's Tab lands on ${targetName(nvda)}, the browser's own Tab ${browser ? `went to ${targetName(browser)}` : "moved no focus"}. The test's focus was not moved.`;
 
+/** The keys at which the test's focus was moved to where NVDA's Tab goes (the option `followNvdaFocus`, predictor/tabs.py `follow_nvdas_focus`). */
+const focusFollowedIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "focus-followed") as (RuntimeRecord & { node: TabTarget })[];
+
+const focusFollowedLine = (node: TabTarget) => `note    followNvdaFocus: the test's focus was moved to ${targetName(node)}, where NVDA's Tab goes.`;
+
 /** The predicted speech, the dialog marks and the notes of a test, one line each, in the order they happened. */
 function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {
-  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((differs) => ({ t: differs.t, differs }))].sort((a, b) => a.t - b.t);
+  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((differs) => ({ t: differs.t, differs })), ...focusFollowedIn(mine).map((followed) => ({ t: followed.t, followed }))].sort((a, b) => a.t - b.t);
   return timeline.map((item) => {
     if ("differs" in item) return `${seconds(item.t, w)}  ${tabDifferenceLine(item.differs)}`;
+    if ("followed" in item) return `${seconds(item.t, w)}  ${focusFollowedLine(item.followed.node)}`;
     if ("m" in item) return `${seconds(item.t, w)}  ${dialogLine(item.m)}`;
     const rate = shapeRateFor(note.agreement, item.r.shape);
     return `${seconds(item.t, w)}  ${String(item.r.cause).padEnd(6)}  ${item.r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`;

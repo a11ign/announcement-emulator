@@ -1,6 +1,6 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus]
+    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "bootMs": n}                              once NVDA is up (and the collector is listening, where there is one)
@@ -281,7 +281,7 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
     def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
@@ -304,7 +304,9 @@ def main():
         cdp = cdp_module.Cdp(finder, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
-                             on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None)
+                             on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
+                             follow=args.follow_nvda_focus, on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())))
+        predictor.release_tab = cdp.decide
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     feed = Feed(predictor, send, record.clock if record else time.time)

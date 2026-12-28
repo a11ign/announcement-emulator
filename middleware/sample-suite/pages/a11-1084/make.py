@@ -1,4 +1,4 @@
-"""The three generated pages of A11-1084: a banner that takes the focus at load and keeps it, one that takes it and lets it go, and one that takes none.
+"""The generated pages of A11-1084: a banner that takes the focus at load and keeps it (`trap`), one that takes it and lets it go (`let-go`), one that takes none (`none`), and a page with a skip link first (`skip-link`).
 
 Run `python3 make.py` in this folder to write them again. Each has two links before the banner and two after it, so where a Tab walk began can be read off its first stop.
 """
@@ -15,7 +15,8 @@ banner.addEventListener('keydown', (e) => {
   all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
 });"""
 
-PAGES = {'trap': TRAP, 'let-go': TAKE, 'none': ''}
+PAGES = {'trap': TRAP, 'let-go': TAKE, 'none': '', 'skip-link': ''}
+SKIP = '<p><a href="#main">Skip to content</a></p>\n'
 
 # More links than the worker's walk presses (150): a walk that leaves a short page loses the keyboard, and the worker then fails the capture.
 TAIL = '\n'.join(f'<li><a href="#t{i}">Further {i}</a></li>' for i in range(1, 161))
@@ -24,7 +25,7 @@ PAGE = """<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Walk start: {name}</title></head>
 <body>
-<p><a href="#one">Before one</a> <a href="#two">Before two</a></p>
+{skip}<p><a href="#one">Before one</a> <a href="#two">Before two</a></p>
 <div id="banner" role="dialog" aria-label="Cookie notice">
 <p>This page uses cookies.</p>
 <button type="button" id="accept">Accept all</button>
@@ -45,4 +46,4 @@ PAGE = """<!doctype html>
 
 if __name__ == '__main__':
     for name, script in PAGES.items():
-        Path(__file__).with_name(f'{name}.html').write_text(PAGE.format(name=name, script=script, tail=TAIL), encoding='utf-8')
+        Path(__file__).with_name(f'{name}.html').write_text(PAGE.format(name=name, script=script, tail=TAIL, skip=SKIP if name == 'skip-link' else ''), encoding='utf-8')

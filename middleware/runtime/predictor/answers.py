@@ -87,7 +87,13 @@ class Answers:
         return over if after['t'] >= next_move['t'] else page.last      # in one millisecond too: the move is what that tree was read for
 
     def on_key(self, page, event):
-        """A trusted keydown. In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
+        """A trusted keydown, and the page let go where it holds it (`followNvdaFocus`), whatever hearing it raises."""
+        try: self.hear_key(page, event)
+        finally:
+            if event.get('held'): self.release_tab(event.get('hold'), None)      # no change to a Tab that has had its answer (`follow_nvdas_focus`)
+
+    def hear_key(self, page, event):
+        """In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
         self.stats['keys'] += 1
         self.tell_silent_tab(page, before=event['t'], key=event)
         self.tell_focus_left(page, event)
@@ -97,9 +103,11 @@ class Answers:
         if event.get('key') == 'Tab': page.stepped_over = None
         if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
             page.tab_at = event['t']
-            self.tab_from_the_caret(page, event)
+            node = self.tab_from_the_caret(page, event)
+            if event.get('held'): self.follow_nvdas_focus(page, event, node)
             if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'shift': bool(event.get('shift')), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
+        self.note_caret_to_top(page, event)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         if page.focus_unknown:
             if (event.get('at') or {}).get('editable'): self.record_lost(event, 'unanswered')      # typed into a field NVDA was never brought to

@@ -10,6 +10,14 @@ LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are re
 
 class FrameListening:
     """A part of `Cdp`: putting the script in pages and frames, and hearing from a frame."""
+    follow = False      # until `Cdp.__init__` says otherwise
+
+    @property
+    def listener(self): return f'window.__aeFollowsNvda = true;\n{LISTENER}' if self.follow else LISTENER
+
+    def _enable_holds(self, session):
+        if self.follow: self._send('Debugger.enable', {}, session)      # without it the listener's `debugger` statement stops nothing
+
     def _install(self, session, target):
         if target in self.installed: return
         self.installed.add(target); self.on_attach(target, self.browser)
@@ -17,7 +25,8 @@ class FrameListening:
         self._send('Runtime.addBinding', {'name': '__ae'}, session)
         self._send('Accessibility.enable', {}, session)      # the browser then says when a node it was asked about has changed (nodesUpdated) and when a document has loaded (loadComplete), and answers getChildAXNodes
         self._send('Page.enable', {}, session)      # the script below is run on each new document only while the Page domain is enabled
-        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
+        self._enable_holds(session)
+        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': self.listener}, session)
         self._run_listener(session)      # the document already there
         self._check_frames(session)      # and the documents of its frames that are
         self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True}, session)      # a frame of another site is a target, and the browser says so to the page that holds it
@@ -32,7 +41,8 @@ class FrameListening:
         self._send('Runtime.addBinding', {'name': '__ae'}, session)
         self._send('Accessibility.enable', {}, session)
         self._send('Page.enable', {}, session)
-        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
+        self._enable_holds(session)
+        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': self.listener}, session)
         self._run_listener(session)
         self._check_frames(session)      # a frame of another site that was there before this connection has frames of its own already
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
@@ -46,7 +56,7 @@ class FrameListening:
             if error is None or error in (PAGE_CLOSED, BROWSER_GONE): return
             if tries > 1: self._run_listener(session, tries - 1)
             else: print(f'a page or frame could not be listened on, and what it does is not heard: {error}', file=sys.stderr)
-        self._post('Runtime.evaluate', {'expression': LISTENER}, session, then=answered)
+        self._post('Runtime.evaluate', {'expression': self.listener}, session, then=answered)
 
     def _check_frames(self, session):
         """Asks each frame the page has as its listener goes in. A frame's document that was made before `addScriptToEvaluateOnNewDocument` took effect has no listener, and `_run_listener` runs it in the main document
@@ -98,7 +108,7 @@ class FrameListening:
         """Gives a document that is not heard what its `state` says it lacks, and has it listen and tell its state again (LISTENER `__aeCure`)."""
         if state == 'unbound':      # taken away and added again: to add a binding the session already has puts nothing back in a document that has lost it
             self._send('Runtime.removeBinding', {'name': '__ae'}, session); self._send('Runtime.addBinding', {'name': '__ae'}, session)
-        if state == 'unlistened': self._evaluate_in(session, context, LISTENER)
+        if state == 'unlistened': self._evaluate_in(session, context, self.listener)
         self._evaluate_in(session, context, 'window.__aeCure && window.__aeCure()')
 
     def _evaluate_in(self, session, context, expression, then=None):

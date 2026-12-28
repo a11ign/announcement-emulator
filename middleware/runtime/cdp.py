@@ -13,6 +13,7 @@ import page_reader
 from devtools import Devtools
 from frame_listening import FrameListening
 from page_script import PAGE_FACTS_JS
+from tab_hold import TabHolds
 from predictor.clock import is_time      # what the predictor orders events by
 from resolution import Resolution
 
@@ -62,7 +63,7 @@ def browser_build(version):
 
 
 
-class Cdp(FrameListening, Devtools):
+class Cdp(FrameListening, TabHolds, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
@@ -74,7 +75,8 @@ class Cdp(FrameListening, Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
-    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None):
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_hold_failed=lambda message: None):
+        self.follow, self.on_hold_failed, self.holds, self.hold_count, self.holding = follow, on_hold_failed, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
@@ -128,6 +130,7 @@ class Cdp(FrameListening, Devtools):
         elif method == 'Target.detachedFromTarget': self._detached(m['params'].get('sessionId'))
         elif method == 'Target.targetDestroyed': self._forget_target(m['params'].get('targetId'))      # a late `targetInfoChanged` can put the address back after the detach
         elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'): self._track_context(m)
+        elif method == 'Debugger.paused': self._paused(m.get('sessionId'), m['params'])
         elif method == 'Page.frameStoppedLoading': self._loaded_frame(m.get('sessionId'), m['params']['frameId'])
         elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
             target = self.target_of.get(m.get('sessionId'))
@@ -153,6 +156,7 @@ class Cdp(FrameListening, Devtools):
             self._note_focus(frame['page'] if frame else session, session if frame else None, event)
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
+            if event.get('held'): event['hold'] = self._new_hold(session)
             if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
