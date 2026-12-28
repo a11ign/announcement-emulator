@@ -6,7 +6,6 @@ The tests use stand-ins and need no NVDA.
 
 Acceptance:
 ```bash
-set -eu
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1079_read_over_the_key.py' -v
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_935_last_load_tree.py' -v
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_968_quiet_after_a_key.py' -v
