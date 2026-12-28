@@ -6,9 +6,11 @@
 | --- | --- | --- |
 | 19205 | **Foresay** | three clean walks repeat the old record, 150 of 150 stops; NVDA's own override gives their first stop; Foresay stays in the banner |
 | 19535 | **Foresay** | the same |
-| 20001 | **Foresay**, and the old record too | three clean walks agree with each other and not with the old record (it began where earlier probes had left the focus); NVDA's override gives the clean walks' first stop; Foresay stays in the banner |
+| 20001 | **Foresay** | three clean walks agree with each other; NVDA's override gives their first stop; Foresay stays in the banner |
 
-**Foresay is not fixed here.** The 450 stops still miss. What the rule is, and what the fix still needs, is under "The rule" and "What is left". The figure with the clean records in is **97.76% of 76,751 units, coverage 98.07%** (before: 97.85% of 76,714, coverage 98.52%).
+**The boxes' records are right and stay as they are** (the ticket's Decision of 2026-12-28). One thing to know about 20001: its clean walks differ from its record, which began where earlier probes had left the focus and not at the top.
+
+**Foresay is not changed here.** That is step 3, a pull request of its own. The 450 stops still miss. The wide set's figure with the settled records is therefore **97.85% of 76,714 units, coverage 98.52%**, the same as the first reading's.
 
 ## The captures
 
@@ -18,7 +20,7 @@ screenreader-worker 0.35.1 (worker code `45875432da3be183`), NVDA 2026.3.2, `"pr
 | --- | --- | --- | --- | --- | --- | --- |
 | 19205 | `fj-20261228T044032Z-0d55b7` | 1 worker-8, 2 worker-9, 3 worker-10 | off | 150 of 150 the same | the page's slider and header, none of the banner | repeats the old record, and NVDA's source accounts for it (row 3) |
 | 19535 | `fj-20261228T040823Z-3af8de` | 1 worker-9, 2 worker-10, 3 worker-8 | on | 150 of 150 the same | the page's header, none of the banner | row 3 |
-| 20001 | `fj-20261228T040825Z-3d03e8` | 1 worker-8, 2 worker-9, 3 worker-10 | off | differs: begins at the document's first link | skip links and header, none of the banner | something else (row 4): compared with both sides, above |
+| 20001 | `fj-20261228T040825Z-3d03e8` | 1 worker-8, 2 worker-9, 3 worker-10 | off | differs: begins at the document's first link | skip links and header, none of the banner | something else (row 4): Foresay matches neither walk |
 
 Each record shows the page held the focus at load (the focus log's first entry is `initial: true`) and `dialogAtStart`: open on 19205 and 20001, not on 19535.
 
@@ -43,7 +45,7 @@ NVDA's override then asks for **the clean walks' first stop on all six pages** (
 
 ## What is left
 
-Foresay's walk with that rule has the right first stop and is back in the banner from the second Tab on all three. NVDA moved the browser's focus to its target; Foresay only listens, so the test's browser stays where the page's trap holds it. A fix has to move the focus of the test's browser where NVDA's override moves it: a change to what the runtime or the corpus walk does to a page, on every page, which is more than a rule in `tabs.py`. **It is not made.**
+Foresay's walk with that rule has the right first stop and is back in the banner from the second Tab on all three. NVDA moved the browser's focus to its target; Foresay only listens, so the test's browser stays where the page's trap holds it. **Step 3** moves the focus of the test's browser wherever NVDA's override moves it, under the conditions in the ticket's Decision. For 20001: a walk that starts at the top is the clean walks', and its record starts elsewhere.
 
 The boxes' start is the worker's, not a person's. From the loaded page a keyboard's Tab stays in the banner on all three (`keyboard_tab.mjs`, Chromium 160, 12 presses; also after the worker's blur). NVDA itself does not override after a load that focused the banner, read from source (`browseMode.py:2132`) and not observed. Foresay copies the boxes' start by design (A11-718), so it should match them.
 
@@ -61,6 +63,9 @@ On `let-go` and `trap` the first stop of Foresay, unchanged, is the banner's; wi
 
 ## The figure again
 
+The records stay, so the settled figure is the first one: re-counted with this tree it is exactly 75,067 of 76,714. Below it is a side reading with the clean captures in the three pages' places, which sets no record aside.
+
+
 Homes a, b and d copied; passes 1 and 2 of each clean capture (fixed before the capture) put in the place of the page's old pair; scored with this tree; batch c and Foresay's readings are the kept ones (Foresay is unchanged). The old homes re-counted with the same command give the first figure exactly, and every unit of every other page is the same before and after.
 
 ```sh
@@ -70,8 +75,8 @@ python3 agreement/wide_misses.py results/wide-set-1/walk-start/coverage.json a=<
 
 | | agreed | in the figure | of all units | misses | `stop-order` |
 | --- | --- | --- | --- | --- | --- |
-| first reading (0.30.7) | 75,067 | 76,714 (97.85% agreed) | 77,864 (98.52%) | 1,647 | 695 |
-| three pages captured again | 75,032 | 76,751 (**97.76%**) | 78,265 (**98.07%**) | 1,719 | 695 |
+| **settled** (the records as they are, 0.30.7) | 75,067 | 76,714 (**97.85%** agreed) | 77,864 (98.52%) | 1,647 | 695 |
+| side reading: clean captures in | 75,032 | 76,751 (**97.76%**) | 78,265 (**98.07%**) | 1,719 | 695 |
 
 The new captures are of worker 0.35.1 and the rest of 0.30.7. A clean record is a whole capture, so the pages' other channels changed with it. The sweeps of the new ones listed the page behind the banner, which the old ones had not:
 
