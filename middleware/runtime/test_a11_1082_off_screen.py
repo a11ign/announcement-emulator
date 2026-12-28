@@ -438,6 +438,12 @@ class WhatADomAnswers(unittest.TestCase):
         self.assertFalse(off(0))
         self.assertFalse(off(-20))      # half inside
         self.assertFalse(off(-300, said=False))      # a tree says no box as laid out
+        inner = lambda clips: off_screen.clipped_unscaled(made({1: {'unscaled': [150, 0, 40, 20], 'up': 2}, 2: {'tag': 'div', 'unscaled': [0, 0, 100, 100], 'up': 3, 'style': {'display': 'block', 'position': 'relative', 'overflow-x': clips, 'overflow-y': clips}},
+                                                                 3: {'tag': 'div', 'unscaled': [0, 0, 300, 200], 'style': {'display': 'block', 'position': 'fixed', 'overflow-x': 'hidden', 'overflow-y': 'hidden'}}}), 1)
+        self.assertTrue(inner('hidden'))
+        self.assertFalse(inner('visible'))
+        read = Dom.of_reading([{'tag': 'a', 'attrs': {}, 'style': {}, 'up': None, 'children': [], 'unscaled': [1, 2, 3, 4]}])
+        self.assertEqual(read.get(0)['unscaled'], [1, 2, 3, 4])
 
     def test_a_box_scaled_to_nothing_is_flat_on_the_axis(self):
         for style, flat in (({}, [False, False]), ({'scale': 'none', 'transform': 'none'}, [False, False]), ({'scale': '0'}, [True, True]), ({'scale': '0 1'}, [True, False]),
