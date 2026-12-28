@@ -8,7 +8,7 @@ browser is not moved, so the stop can be answered from a tree read after the bro
 passes alike). The trees here are of the test's own, shaped like those pages. Real NVDA runs (ADR 0021)."""
 import json, os, unittest
 
-from predictor.tabs import before_the_browser_reaches
+from predictor.tabs import as_nvdas_focus_leaves
 from test_aria_hidden import HAVE
 from test_a11_797_tab_from_the_caret import URL, focusin, node, page, run, tab
 
@@ -46,6 +46,11 @@ class TheStopNvdasTabReached(unittest.TestCase):
         """18180: the page describes the element only where it heard the Tab, which NVDA does not send on."""
         self.assertEqual(answered_late((top_link(), handbook()), (top_link(), handbook(**DESCRIBED))), NVDA['keyed'][:1])
 
+    def test_what_else_the_focus_did_to_the_element_is_said(self):
+        """The page's focus handlers run for NVDA's `setFocus()` too: only the selection and the description of the browser's arrival are set aside."""
+        said = answered_late((top_link(), field()), (top_link(), field(textSelStart=0, textSelEnd=6, restriction='readOnly')))
+        self.assertEqual(said, ['Crate, edit, focused, read only, parser'])
+
     def test_where_the_tests_focus_follows_nvdas_the_description_of_any_focus_is_said(self):
         """`followNvdaFocus`: the browser's focus goes where NVDA's does, so what the page gives at that focus is there to read."""
         body = (top_link(), handbook())
@@ -54,27 +59,51 @@ class TheStopNvdasTabReached(unittest.TestCase):
         self.assertEqual(first_stop(records), NVDA['described'][:1])
 
 
-def tree(t, focus, *uids, mark=''):
-    """A tree read at `t` that holds the nodes `uids`, the browser's focus on `focus`."""
-    return {'t': t, 'focusIx': focus, 'mark': mark, 'nodes': [{'ix': uid, 'uid': uid} for uid in (0, *uids)]}
+def tree(t, focus, *held, backends=None):
+    """A tree read at `t`, the browser's focus on the DOM node `focus`, of a document that holds `held`: each a DOM node or a (DOM node, its fields) pair, one inside the one before it. Its `uid`s are positions, as a frame's are."""
+    held = [entry if isinstance(entry, tuple) else (entry, {}) for entry in held]
+    nodes = [{'ix': ix, 'uid': ix, 'backendId': backend, 'childrenIx': [ix + 1] if ix < len(held) else [], **fields} for ix, (backend, fields) in enumerate([(0, {}), *held])]
+    return {'t': t, 'focusIx': next((n['ix'] for n in nodes if n['backendId'] == focus), 0), 'nodes': nodes}
+
+
+def told_from(trees, answering, backend):
+    """The fields of each DOM node as it is told, of the tree `trees[answering]` and the node `backend` in it."""
+    snap = trees[answering]
+    told, node = as_nvdas_focus_leaves(trees, snap, next(n for n in snap['nodes'] if n['backendId'] == backend))
+    assert node in told['nodes']
+    return {n['backendId']: {key: n[key] for key in ('textSelStart', 'description', 'value') if key in n} for n in told['nodes'][1:]}
 
 
 class TheTreeThatTellsIt(unittest.TestCase):
     def test_the_answering_tree_where_the_browser_has_not_reached_the_element(self):
-        trees = [tree(1, 0, 2), tree(2, 1, 1, 2)]
-        self.assertIs(before_the_browser_reaches(trees, trees[1], 2), trees[1])
+        trees = [tree(1, 0, 2), tree(2, 9, (2, {'description': 'd'}))]
+        self.assertEqual(told_from(trees, 1, 2), {2: {'description': 'd'}})
 
-    def test_the_newest_earlier_tree_that_has_the_element_without_the_focus(self):
-        trees = [tree(1, 0, 2), tree(2, 1, 1, 2), tree(3, 0, 1), tree(4, 2, 2), tree(5, 2, 2)]
-        self.assertIs(before_the_browser_reaches(trees, trees[4], 2), trees[1])
+    def test_the_selection_and_description_are_those_of_the_newest_earlier_tree_without_the_focus(self):
+        trees = [tree(1, 0, (2, {'description': 'old'})), tree(2, 0, (2, {'description': 'kept', 'value': 'a'})), tree(3, 2, (2, {'textSelStart': 0})),
+                 tree(4, 2, (2, {'description': 'new', 'textSelStart': 0, 'value': 'b'}))]
+        self.assertEqual(told_from(trees, 3, 2), {2: {'description': 'kept', 'value': 'b'}})
+
+    def test_a_description_of_what_holds_the_element_is_set_aside_too(self):
+        """18180: the page describes the link round the focus."""
+        trees = [tree(1, 0, 1, 2), tree(2, 2, (1, {'description': 'new'}), 2)]
+        self.assertEqual(told_from(trees, 1, 2), {1: {}, 2: {}})
+
+    def test_a_holder_that_the_earlier_tree_has_not_keeps_its_own(self):
+        trees = [tree(1, 0, 2), tree(2, 2, (1, {'description': 'new'}), 2)]
+        self.assertEqual(told_from(trees, 1, 2)[1], {'description': 'new'})
+
+    def test_the_element_is_found_by_its_dom_node_and_not_by_its_place(self):
+        trees = [tree(1, 0, 1, (2, {'description': 'kept'})), tree(2, 2, (2, {'description': 'new'}))]
+        self.assertEqual(told_from(trees, 1, 2), {2: {'description': 'kept'}})
 
     def test_no_tree_read_after_the_answering_one(self):
-        trees = [tree(1, 0, 2), tree(2, 2, 2), tree(3, 0, 2)]
-        self.assertIs(before_the_browser_reaches(trees, trees[1], 2), trees[0])
+        trees = [tree(1, 0, (2, {'description': 'kept'})), tree(2, 2, (2, {'description': 'new'})), tree(3, 0, (2, {'description': 'later'}))]
+        self.assertEqual(told_from(trees, 1, 2), {2: {'description': 'kept'}})
 
     def test_the_answering_tree_where_no_other_has_the_element_without_the_focus(self):
-        trees = [tree(1, 0, 1), tree(2, 2, 2)]
-        self.assertIs(before_the_browser_reaches(trees, trees[1], 2), trees[1])
+        trees = [tree(1, 0, 1), tree(2, 2, (2, {'description': 'new'}))]
+        self.assertEqual(told_from(trees, 1, 2), {2: {'description': 'new'}})
 
 
 if __name__ == '__main__': unittest.main()
