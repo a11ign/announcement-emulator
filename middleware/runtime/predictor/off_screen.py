@@ -18,11 +18,6 @@ UNCLIPPING_DISPLAYS = ('inline', 'contents', 'table-row', 'table-row-group', 'ta
 SVG_SHAPES = ('circle', 'defs', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect', 'symbol', 'use')      # an <svg> draws with these, and Chromium's tree does not hold them: not children of it
 
 
-def is_point_box(bounds):
-    """Whether a box has neither width nor height."""
-    return bounds[2] <= 0 and bounds[3] <= 0
-
-
 def is_offscreen(bounds, viewport, pinned=False):
     """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to: what is asked of a node the focus cannot reach (`page_dom.Dom.is_offscreen`).
     Above and left of the viewport is judged by the page's start: a box there is off the screen. A `pinned` box, which no scroll moves (`Dom.is_pinned`), is judged by the window the page is scrolled to on all four sides (A11-902)."""
@@ -100,7 +95,7 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
     `scrolled`: the boxes are of the moment NVDA asks (a reading), so the window is the one the page is scrolled to, on all four sides. A tree may have been read before the browser scrolled to the element
     (Blink `Element::UpdateSelectionOnFocus`, element.cc), so there what is above or left of the window, and is not pinned to it, counts as inside."""
     if not viewport: return False
-    box = dom.screen_box(backend, True)      # Blink's box of an inline element covers what it holds, where the snapshot's is a point (`Dom.screen_box`)
+    box = dom.screen_box(backend, True)      # Blink's box of an inline element holds those of what is in it (`Dom.screen_box`)
     if not box: return False
     window, frame = window_of(dom, backend, viewport, scrolled)
     assume_a_bar = 'windowWidth' not in viewport      # a tree's viewport is without its scroll bar, and Chromium's root box holds it (`strip`)
@@ -277,6 +272,7 @@ def off_in_reading(trees, node, event):
     if not reading or not reading.get('elements'): return None
     from page_dom import Dom      # which imports this module
     viewport = reading['viewport']
+    if reading.get('cut') and reading['elements'][0].get('style', {}).get('display') == 'inline': return None      # its box holds all that is in it, and not all was read: a tree has it
     if reading.get('frame') != 'other': return box_off_screen(Dom.of_reading(reading['elements']), 0, viewport, True)
     snap = tree_after(trees, event['t'])
     frame = None if snap is None else frame_holding(snap, node['uid'])

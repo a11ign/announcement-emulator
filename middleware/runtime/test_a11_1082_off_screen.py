@@ -128,6 +128,22 @@ def families():
             sizes[f'{name}, a clipped child, {where}'] = page(target(style + ';overflow:hidden', block))
             sizes[f'{name}, words, {where}'] = page(target(style, 'some text'))
     found['a box with an empty side'] = sizes
+
+    inline = {}
+    tall = '<img style="width:100px;height:300px">'
+    # the link's line is under what it holds, past the bottom of the window of 800 by 600 in both cases: only what is held reaches into it. In a fixed box no focus scrolls to it
+    for name, inner, near, far in (('a picture taller than its line', tall, 450, 900), ('a picture two inlines down', f'<picture><i>{tall}</i></picture>', 450, 900),
+                                   ('an inline block', '<span style="display:inline-block;height:300px;width:9px"></span>', 450, 900), ('a block', tall.replace('style="', 'style="display:block;'), 450, 900),
+                                   ('a block moved off its line', '<span style="position:relative;top:-300px;display:inline-block;width:20px;height:20px"></span>', 700, 1000),
+                                   ('a picture out of the flow', '<img style="position:absolute;left:0;top:-300px;width:100px;height:100px">', 700, -200),
+                                   ('what a block holds past itself', '<div style="height:10px"><div style="height:300px"></div></div>', -200, -500),
+                                   ('what a clipping block holds past itself', '<div style="height:10px;overflow:hidden"><div style="height:300px"></div></div>', -200, -500),
+                                   ('what a block with its paint contained holds', '<div style="height:10px;contain:paint"><div style="height:300px"></div></div>', -200, -500),
+                                   ('what a block of hidden content holds', '<div style="height:10px;content-visibility:auto"><div style="height:300px"></div></div>', -200, -500),
+                                   ('an inline moved off its line', '<span style="position:relative;top:-300px">u</span>', 700, 1000)):
+        for where, top in (('near', near), ('far', far)):
+            inline[f'{name}, {where}'] = page(div(f'position:fixed;left:10px;top:{top}px;width:400px;font-size:16px;line-height:20px', f'<a href="#t" id="target" aria-label="target">{inner}t</a>'))
+    found['an inline link and what it holds'] = inline
     return found
 
 
@@ -197,6 +213,34 @@ class WhatADomAnswers(unittest.TestCase):
         incremental.Reader.rewrite(page, {'soft': [(0, 'div', {'id': 'c'}, [])]})
         self.assertFalse(dom.is_ignored(1))
 
+
+    def test_an_inline_links_box_holds_what_is_in_it_and_in_the_flow(self):
+        on, past = [10, 500, 100, 400], [10, 900, 100, 19]      # a box that reaches into the window of 800 by 600, and the link's own line under it
+        def off(child, tag='img', inner=None, **style):
+            elements = {1: {'tag': 'a', 'style': {'display': 'inline'}, 'bounds': past, 'children': [2]},
+                        2: {'tag': tag, 'up': 1, 'style': style, 'bounds': child, 'children': [3] if inner else []},
+                        3: {'tag': 'div', 'up': 2, 'style': {'display': 'block'}, 'bounds': inner}}
+            return off_screen.box_off_screen(made(elements), 1, AT)
+        self.assertFalse(off(on, display='inline'))      # a picture: a box of its own, whatever its `display`
+        self.assertFalse(off(on, tag='div', display='block'))
+        self.assertTrue(off(on, display='block', position='absolute'))
+        self.assertTrue(off(on, display='block', position='fixed'))
+        self.assertTrue(off(on, tag='span', display='inline'))      # an inline element's own lines are the link's
+        self.assertFalse(off(past, tag='span', inner=on, display='inline'))
+        self.assertFalse(off(past, tag='div', inner=on, display='block'))
+        self.assertTrue(off(past, tag='div', inner=on, display='block', **{'overflow-y': 'hidden'}))
+        self.assertTrue(off(past, inner=on, display='block'))      # nothing of an <img> is looked into
+        self.assertFalse(off(None, tag='div', inner=on, display='contents'))
+        self.assertFalse(off(on, tag='span', display='inline', position='relative'))      # moved, it is outside the lines it was in
+        for cut in ({'contain': 'paint'}, {'contain': 'strict'}, {'content-visibility': 'auto'}, {'content-visibility': 'hidden'}):
+            self.assertTrue(off(past, tag='div', inner=on, display='block', **cut), cut)
+
+    def test_a_reading_cut_short_says_nothing_of_an_inline_elements_box(self):
+        def answered(display):
+            link = {'tag': 'a', 'attrs': {}, 'style': {'display': display}, 'box': [10, 900, 100, 19], 'up': None}
+            return off_screen.off_in_reading([], {'uid': 1}, {'t': 0, 'reading': {'elements': [link], 'viewport': AT, 'frame': None, 'cut': True}})
+        self.assertIsNone(answered('inline'))
+        self.assertTrue(answered('block'))
 
     def test_what_keeps_a_box_in_the_tree(self):
         plain = {'position': 'static', 'overflow-x': 'clip', 'overflow-y': 'clip', 'display': 'block'}
