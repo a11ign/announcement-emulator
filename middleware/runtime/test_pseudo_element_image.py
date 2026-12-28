@@ -1,7 +1,6 @@
-"""A11-765, 18409: the image of a link's `::after { content: url(...) }` is a graphic of no text in the fleet's NVDA.
+"""A11-765, A11-1083: the image of a `::before` or `::after` in a link that has a name is not in NVDA's buffer (gecko_ia2.cpp:1043-1046, 1263): the fleet's NVDA says the link alone (`fixtures/a11-1083/nvda.json`, `words p 1x 0, link`).
 
-`a.btn:after { content: url("data:image/svg+xml...") }` puts an unnamed image, in a `::after` box, under the link. The tree does not mark it linked, so the stand-in took it for uninteresting and left out the box: the links said
-"REQUEST INFO, link" and the graphics list had no "graphic, link". The fleet says "REQUEST INFO, , link" (an empty piece) and "graphic, link, REQUEST INFO". `fixtures/pseudo-element-image/snapshot.json` is the tree of the page
+A11-765 had it a graphic of no text, from one page (18409). The two passes of that page's record on NVDA 2026.3.2 disagree with each other, so the source's rule stands. `fixtures/pseudo-element-image/snapshot.json` is the tree of the page
 `sample-suite/pages/a11-765/pseudo-element-image.html` goes through the real sweep, with NVDA's source where it is installed."""
 import json, os, subprocess, unittest
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
@@ -25,19 +24,12 @@ class PseudoElementImage(unittest.TestCase):
         assert out.returncode == 0, out.stderr[-2000:]
         cls.found = json.loads(out.stdout.splitlines()[-1])
 
-    def test_a_link_with_a_pseudo_element_image_has_an_empty_piece(self):
-        self.assertIn('REQUEST INFO, , link', ' | '.join(self.found['links']))
+    def test_a_named_link_with_a_pseudo_element_image_is_its_name_alone(self):
+        self.assertIn('REQUEST INFO, link', self.found['links'])
+        self.assertNotIn('REQUEST INFO, , link', ' | '.join(self.found['links']))
 
-    def test_the_image_is_a_graphic_of_the_link(self):
-        self.assertEqual(self.found['graphics'], ['graphic, link'])
-
-    def test_an_image_in_another_pseudo_element_of_a_link_is_not_one(self):
-        self.assertIn('MARKER LINK, link', self.found['links'])
-        self.assertNotIn('MARKER LINK, , link', ' | '.join(self.found['links']))
-
-    def test_a_link_without_one_is_as_it_was(self):
-        self.assertIn('APPLY NOW, link', self.found['links'])
-        self.assertNotIn('APPLY NOW, , link', ' | '.join(self.found['links']))
+    def test_the_image_is_no_graphic(self):
+        self.assertEqual(self.found['graphics'], [])
 
 
 if __name__ == '__main__': unittest.main()

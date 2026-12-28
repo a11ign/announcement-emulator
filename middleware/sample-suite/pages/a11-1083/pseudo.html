@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics p</title>
+<style>
+.before::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); }
+.after::after { content: url("pics/after.png"); }
+.block::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); display: inline-block; }
+.absolute { position: relative; display: inline-block; width: 16px; height: 16px; }
+.absolute::after { content: url("pics/absolute.png"); position: absolute; left: 0; top: 0; }
+.named::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg==") / "spoken"; }
+</style></head>
+<body><main>
+<p>case p0x0</p>
+<a href="/to/p0x0"><span class="before"></span> words p0x0</a>
+<p>case p0x1</p>
+<a href="/to/p0x1"><span class="before"></span></a>
+<p>case p0x2</p>
+<a href="/to/p0x2" aria-label="name p0x2"><span class="before"></span></a>
+<p>case p0x3</p>
+<a href="/to/p0x3" title="title p0x3"><span class="before"></span></a>
+<p>case p0x4</p>
+<a><span class="before"></span></a>
+<p>case p0x5</p>
+<button type="button"><span class="before"></span></button>
+<p>case p0x6</p>
+<div onclick="void 0"><span class="before"></span></div>
+<p>case p0x7</p>
+<span tabindex="0"><span class="before"></span></span>
+<p>case p0x8</p>
+<a href="/to/p0x8"><h2><span class="before"></span></h2></a>
+<p>case p0x9</p>
+<div><span class="before"></span></div>
+<p>case p1x0</p>
+<a href="/to/p1x0"><span class="after"></span> words p1x0</a>
+<p>case p1x1</p>
+<a href="/to/p1x1"><span class="after"></span></a>
+<p>case p1x2</p>
+<a href="/to/p1x2" aria-label="name p1x2"><span class="after"></span></a>
+<p>case p1x3</p>
+<a href="/to/p1x3" title="title p1x3"><span class="after"></span></a>
+<p>case p1x4</p>
+<a><span class="after"></span></a>
+<p>case p1x5</p>
+<button type="button"><span class="after"></span></button>
+<p>case p1x6</p>
+<div onclick="void 0"><span class="after"></span></div>
+<p>case p1x7</p>
+<span tabindex="0"><span class="after"></span></span>
+<p>case p1x8</p>
+<a href="/to/p1x8"><h2><span class="after"></span></h2></a>
+<p>case p1x9</p>
+<div><span class="after"></span></div>
+<p>case p2x0</p>
+<a href="/to/p2x0"><span class="block"></span> words p2x0</a>
+<p>case p2x1</p>
+<a href="/to/p2x1"><span class="block"></span></a>
+<p>case p2x2</p>
+<a href="/to/p2x2" aria-label="name p2x2"><span class="block"></span></a>
+<p>case p2x3</p>
+<a href="/to/p2x3" title="title p2x3"><span class="block"></span></a>
+<p>case p2x4</p>
+<a><span class="block"></span></a>
+<p>case p2x5</p>
+<button type="button"><span class="block"></span></button>
+<p>case p2x6</p>
+<div onclick="void 0"><span class="block"></span></div>
+<p>case p2x7</p>
+<span tabindex="0"><span class="block"></span></span>
+<p>case p2x8</p>
+<a href="/to/p2x8"><h2><span class="block"></span></h2></a>
+<p>case p2x9</p>
+<div><span class="block"></span></div>
+<p>case p3x0</p>
+<a href="/to/p3x0"><span class="absolute"></span> words p3x0</a>
+<p>case p3x1</p>
+<a href="/to/p3x1"><span class="absolute"></span></a>
+<p>case p3x2</p>
+<a href="/to/p3x2" aria-label="name p3x2"><span class="absolute"></span></a>
+<p>case p3x3</p>
+<a href="/to/p3x3" title="title p3x3"><span class="absolute"></span></a>
+<p>case p3x4</p>
+<a><span class="absolute"></span></a>
+<p>case p3x5</p>
+<button type="button"><span class="absolute"></span></button>
+<p>case p3x6</p>
+<div onclick="void 0"><span class="absolute"></span></div>
+<p>case p3x7</p>
+<span tabindex="0"><span class="absolute"></span></span>
+<p>case p3x8</p>
+<a href="/to/p3x8"><h2><span class="absolute"></span></h2></a>
+<p>case p3x9</p>
+<div><span class="absolute"></span></div>
+<p>case p4x0</p>
+<a href="/to/p4x0"><span class="named"></span> words p4x0</a>
+<p>case p4x1</p>
+<a href="/to/p4x1"><span class="named"></span></a>
+<p>case p4x2</p>
+<a href="/to/p4x2" aria-label="name p4x2"><span class="named"></span></a>
+<p>case p4x3</p>
+<a href="/to/p4x3" title="title p4x3"><span class="named"></span></a>
+<p>case p4x4</p>
+<a><span class="named"></span></a>
+<p>case p4x5</p>
+<button type="button"><span class="named"></span></button>
+<p>case p4x6</p>
+<div onclick="void 0"><span class="named"></span></div>
+<p>case p4x7</p>
+<span tabindex="0"><span class="named"></span></span>
+<p>case p4x8</p>
+<a href="/to/p4x8"><h2><span class="named"></span></h2></a>
+<p>case p4x9</p>
+<div><span class="named"></span></div>
+</main></body></html>

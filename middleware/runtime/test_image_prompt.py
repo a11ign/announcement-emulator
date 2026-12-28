@@ -111,9 +111,10 @@ print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.t
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class TheFirstImageWithNoNameWithNvda(unittest.TestCase):
     def test_it_is_among_the_graphics_in_the_fleet_s_words(self):
+        """The focusable image with `alt=""` is not among them (A11-1083: fixtures/a11-1083/nvda.json, `f 1x 2`, which the fleet's graphics leave out)."""
         out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP_OF_THE_IMAGES], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['A red kite, graphic', 'To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A map, graphic', 'A chart, graphic', 'focusable, graphic'])
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['A red kite, graphic', 'To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A map, graphic', 'A chart, graphic'])
 
 
 if __name__ == '__main__': unittest.main()
