@@ -21,7 +21,21 @@ Foresay's words of 18604 in `owner-14` are the first pass of the direct capture:
 
 ## The stored record
 
-`results/production-exam-5-nvda-2026-3-2` holds the capture of 2026-12-22, whose two passes keep the graphic. Its NVDA, Edge and Windows build are today's. Its worker code is another (`5936b67530156a24`, against `e0750baae1d7c498`), its capture protocol 41 against 52, and its inner window 1904×1041 against 1896×988. Which of these made NVDA keep the graphic was **not established**. A new capture of that record would end the 7 units; it was not made, since it changes what every pass is scored against.
+`results/production-exam-5-nvda-2026-3-2` holds the capture of 2026-12-22, whose two passes keep the graphic. **Why it differs from today's is not known.** What differs between the two, from their manifests (`fleet-job.json`, and that of fj-20261228T171046Z-1b2d90) and their records:
+
+| | 2026-12-22 (fj-20261222T130756Z-20bb62) | 2026-12-28 |
+| --- | --- | --- |
+| Edge | 156.0.4314.42 | the same |
+| NVDA | 2026.3.2 | the same |
+| Windows build | 26300.9711 | the same |
+| worker | 0.26.0 (code `5936b67530156a24`, capture protocol 41) | 0.30.7 (code `e0750baae1d7c498`, protocol 52) |
+| start | browser state cleared, NVDA reused; the browser was launched at the page | browser state cleared, NVDA reused; launched at `about:blank`, then taken to the page and its load event awaited |
+| inner window | 1904×1041 | 1896×988 |
+| `dialogAtStart` | a dialog open | none |
+| boxes | a11y-worker-15, a11y-worker-16 | a11y-worker-6, a11y-worker-7 |
+| served from | `capture-host:18604` | the same page server, by its address |
+
+The older manifest has no pins or box list of its own; its versions are those each record says. By the ticket's Decision (2026-12-28) **the 7 units stay counted as misses** until the page has a new record. Nobody edits the old one: the new record comes with the recapture of every development page from clean starts (after A11-1046).
 
 ## What was ruled out
 
