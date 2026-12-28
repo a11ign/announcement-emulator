@@ -1,0 +1,9 @@
+{
+ "foresayCommit": "1d4fe078277a75e6648a01fad6b84c790b6bdc5a",
+ "namedBy": "A11-1052's plan, step 3 item 1: origin/main's head when the step starts, one commit for all batches",
+ "scorerCommit": "1d4fe078277a75e6648a01fad6b84c790b6bdc5a",
+ "chromium": "160.0.8195.19",
+ "playwright": "1.66.0",
+ "namedAt": "2026-12-27T23:06:24Z",
+ "captureFinishedBefore": "2026-12-27T21:49:00Z"
+}

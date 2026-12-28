@@ -12,7 +12,7 @@ def a_home(root, pages):
     """A batch home. `pages` is {port: [a record a pass]}."""
     os.makedirs(os.path.join(root, 'records'))
     with open(os.path.join(root, 'frozen-pages-real.json'), 'w', encoding='utf-8') as f:
-        json.dump({'rule': 'r', 'sample': [{'url': f'http://192.0.2.1:{port}/'} for port in pages]}, f)
+        json.dump({'rule': 'r', 'sample': [{'url': f'http://192.0.2.1:{port}/', 'live': f'https://{port}.example/'} for port in pages]}, f)
     for port, records in pages.items():
         for k, record in enumerate(records, 1):
             with open(os.path.join(root, 'records', f'capture-host-{port}-ab.f{k}.json'), 'w', encoding='utf-8') as f: json.dump(record, f)
@@ -48,5 +48,22 @@ class Read(unittest.TestCase):
             with open(os.path.join(home, 'records', 'capture-host-19200-ab.f2.json'), 'w', encoding='utf-8') as f: json.dump(a_record(status=500), f)
             wide_accepted.accept(home)
             self.assertEqual(os.listdir(os.path.join(home, 'share-records')), [])
+
+    def test_the_pages_to_score_are_the_gates_entries_of_the_pages_read_and_no_sealed_one(self):
+        with tempfile.TemporaryDirectory() as root:
+            home = a_home(os.path.join(root, 'a'), {19200: [a_record(), a_record()], 19201: [a_record()]})
+            # the gate lists a sealed page (19209) beside the learning ones
+            with open(os.path.join(home, 'frozen-gate.json'), 'w', encoding='utf-8') as f:
+                json.dump({'rule': 'gate', 'sample': [{'url': f'http://capture-host:{port}/', 'live': f'https://{port}.example/'} for port in (19200, 19201, 19209)]}, f)
+            wide_accepted.accept(home)
+            scored = wide_accepted.load(os.path.join(home, 'frozen-pages.json'))
+            self.assertEqual((scored['rule'], [p['url'] for p in scored['sample']]), ('gate', ['http://capture-host:19200/']))
+
+    def test_a_home_with_no_gate_gets_no_pages_to_score(self):
+        with tempfile.TemporaryDirectory() as root:
+            home = a_home(os.path.join(root, 'a'), {19200: [a_record(), a_record()]})
+            wide_accepted.accept(home)
+            self.assertFalse(os.path.exists(os.path.join(home, 'frozen-pages.json')))
+
 
 if __name__ == '__main__': unittest.main()
