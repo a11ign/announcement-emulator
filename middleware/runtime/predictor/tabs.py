@@ -171,6 +171,7 @@ class Tabs:
         What is stepped over is kept for a key the test sends to the browser's focus (`return_to_the_browsers_focus`), and is not `lost`: nothing failed to be told."""
         wanted, page.tab_target = self.tab_target_of(page, snap, node, e), None
         if wanted is None: return node, False
+        self.emit({'kind': 'tab-differs', 't': e['t'], 'page': page.uid, 'url': page.url, 'nvda': self.node_info(wanted), 'browser': self.node_info(node)})      # in every run: the test's browser is not moved, so a reader is told (A11-1084)
         order = [n['uid'] for n in snap['nodes']]
         before = order.index(node['uid']) < order.index(wanted['uid'])
         if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t'], **seen_as_next(snap, node, wanted, e)}) is None: return node, False

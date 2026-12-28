@@ -95,6 +95,14 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 
 The first Tab may be reported on the control after the skip link. In browse mode NVDA does not send a Tab on to the browser while its cursor is away from the focus: it moves the focus to the next focusable control after the cursor itself, and the cursor starts at the top of the page. The browser's focus goes to the skip link, so the report tells the control after it, in its place, as NVDA would, and does not tell the skip link. A test that then types or presses Enter on the browser's focus has that stop told first. After a Tab that took the focus to a field, or a click, the cursor is where the focus is and a Tab is told where the browser's focus goes.
 
+Where NVDA's Tab lands on another element than the browser's own Tab did, the report says so at that key and names both. It is a note, not a failure or a flag, and Foresay does not move your test's focus:
+
+```
++0.20s  note    NVDA's Tab lands on link "Tides", the browser's own Tab went to link "Skip to content". The test's focus was not moved.
+```
+
+The note is made only where Foresay sees NVDA take the Tab over and the browser's focus move to another element. A Tab that moves no focus in your page gets none, and neither does a Tab after a script took the focus away without Foresay seeing where NVDA's cursor went. Where your page's own script moves the focus on a Tab (a focus trap), the element it moved it to is the one named as where the browser's Tab went.
+
 The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 
 When a page opens a dialog of its own while the test is running (a signup offer on a timer, a consent notice that comes late), the speech has a line of its own at that moment, in the same time order:
@@ -118,6 +126,7 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `agreement` | `line` (the header's sentence), `measured`, `chromium`, `source`, and where measured `playwright`, `agreement`, `units`, `date`, `figure`, `population`, `ceiling`, `shapes` |
 | `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
 | `dialogs[]` | a dialog that opened or closed while the test ran: `atMs`, `scope` (`page`, `frame` or `native`), `event` (`opened` or `closed`), `step`, `name`, `modal`, and for a page dialog `role`, `focusMovedIn` and `trigger` (the same fields the fleet's capture records) |
+| `tabDifferences[]` | present only when there is one: a key at which NVDA's Tab lands on another element than the browser's: `atMs`, `nvda` and `browser` (role, name and `uid`, the runtime's own number for the element, of each) |
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
