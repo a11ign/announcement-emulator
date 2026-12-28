@@ -40,7 +40,7 @@
   "devDependencies": {
     "@a11ign/screenreader-worker": "0.23.0",
     "@a11ign/toolchain": "0.17.2",
-    "@duckdb/node-api": "2.0.1-r.1",
+    "@duckdb/node-api": "2.0.1-r.2",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.0",
     "@rslib/core": "1.1.2",
