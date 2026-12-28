@@ -1,13 +1,14 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
-A11-873: a port of an extra snapshot home that another run holds. Real servers on 127.0.0.1 and free ports the test finds, never the recorded ones."""
-import contextlib, fcntl, http.server, io, json, os, random, signal, socket, subprocess, sys, tempfile, threading, time, unittest
+A11-873: a port of an extra snapshot home that another run holds. Real servers on 127.0.0.1 and free ports the test holds, never the recorded ones."""
+import contextlib, fcntl, http.server, io, json, os, signal, socket, subprocess, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
 import frozen_pages as fp
+import held_ports
 import page_ports
 import snapshot_homes
 import test_frozen_pages as fixtures
@@ -16,15 +17,8 @@ BIND = '127.0.0.1'
 FOLDER = 'production-exam-9'
 
 
-def free_block(size):
-    """The first of `size` ports in a row that are free now, outside every block the repository serves from."""
-    while True:
-        first = random.randrange(19000, 19900)
-        if not any(page_ports.is_held(BIND, port) for port in range(first, first + size)): return first
-
-
 class Home(unittest.TestCase):
-    """A home of two snapshots under $HOME/.local/share/a11ign, its serve.json on a free block, and the pages file a pass makes."""
+    """A home of two snapshots under $HOME/.local/share/a11ign, its serve.json on a held block, and the pages file a pass makes."""
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
         self.home = os.path.join(self.root, '.local', 'share', 'a11ign', FOLDER)
@@ -33,7 +27,7 @@ class Home(unittest.TestCase):
             archive = os.path.join(self.root, f'page-{i:03}.har')
             fp.write_json(archive, fixtures.har())
             fp.build(archive, os.path.join(self.home, 'snapshots', f'page-{i:03}'), address)
-        self.port = free_block(len(self.live))
+        self.port = held_ports.block(self, len(self.live))
         self.record(self.port)
         self.pages = self.pages_file()
         self.log = os.path.join(self.root, 'serve.log')
@@ -347,7 +341,7 @@ class StandingServer(ShellSteps):
         for home, name in ((self.first, 'first'), (self.other, 'other')):
             archive = os.path.join(self.root, f'{name}.har'); fp.write_json(archive, fixtures.har())
             fp.build(archive, os.path.join(home, 'snapshots', 'page-000'), f'{fixtures.PAGE}?home={name}')
-        self.other_port = free_block(1)
+        self.other_port = held_ports.block(self, 1)
         fp.write_json(os.path.join(self.other, 'serve.json'), {'bind': BIND, 'pages': [{'address': f'{fixtures.PAGE}?home=other', 'port': self.other_port}]})
 
     def standing(self, patch=''):
