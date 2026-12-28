@@ -107,7 +107,7 @@ Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the ru
 | `transcript` | 0.00005 | **not put down to the page**; cause not traced |
 | the other 13 | 0.12 to 1.0 | put down to the page |
 
-* `stops`: about 100 of the 112 (the sum of how far apart the readers' shares are) is one guidepup capture of 18662, which caught a sign-in popup open at the start and so shifted every Tab stop. That is the page.
+* `stops`: about 600 of 706 (the differences in count that the test sums) is one guidepup capture of 18662, which caught a sign-in popup open at the start and so shifted every Tab stop. That is the page.
 * `transcript`: the largest shares are on 18657, 18170, 18608, 18521 and 18153. Their varying units stay unexplained.
 
 ### Causes
@@ -147,7 +147,7 @@ No record is replaced.
 
 ### Where the run departed from Part 1
 
-* **Boxes.** Eleven boxes were used (6 to 16), more than the parts of five batches planned, on the owner's decisions of 2026-12-28. Later batches were single-pass jobs on one box.
+* **Boxes.** The run used eleven boxes (6 to 16), on the owner's decisions of 2026-12-28; at times none of the reachable boxes was left free, where Part 1 keeps two. Later batches were single-pass jobs on one box.
 * **Rereads** of candidate pages took their three new captures a reader from one box, not three, with both readers of a page on that box.
 * **Three second tries** were not on the same box: 18180 (both readers) and 18706 (guidepup) were tried on box 16 after boxes 10 and 14 were given back.
 * **One job was mine to discard from the figures:** two captures submitted without the page's path (they loaded a 404). They are kept and listed as void.
@@ -156,7 +156,7 @@ No record is replaced.
 
 ### Every capture, and the boxes
 
-* 942 captures and the 2 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code, and add-on build (run 52179708849).
+* 942 captures and the 2 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code (none for the 5 captures that failed), and add-on build (run 52179708849). The file names are without the page server's address.
 * All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest and its trial record cleared. At 17:00Z boxes 6 to 9, 11 to 13, 15 and 16 served worker code `e0750baae1d7c498`. Boxes 10 and 14 were put back at 15:21Z and are since on another ticket's trial.
 
 ### What is left to decide
