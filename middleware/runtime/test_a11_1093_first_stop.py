@@ -134,6 +134,9 @@ class TheEscapeBeforeTheWalk(unittest.TestCase):
     def test_a_modified_escape_is_not_nvdas_gesture_and_the_mode_stays(self):
         self.assertEqual(after_a_focus_on_load(editor(), ({'key': 'Escape', 'shift': True},)), 4)
 
+    def test_another_key_leaves_the_mode_as_it_is(self):
+        self.assertEqual(after_a_focus_on_load(editor(), ({'key': 'F2'},)), 4)
+
     def test_a_menu_item_is_sent_the_key_and_the_mode_stays(self):
         """NVDA's `IGNORE_DISABLE_PASS_THROUGH_WHEN_FOCUSED_ROLES`: an ARIA menu gets Escape whatever the mode."""
         self.assertEqual(after_a_focus_on_load(node(3, 'menuItem', 'Open', focusable=True), ESCAPE), 4)
