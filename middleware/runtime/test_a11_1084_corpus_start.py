@@ -8,6 +8,7 @@ NODE = shutil.which('node')
 MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
 START = MIDDLEWARE / 'sample-suite' / 'tests' / 'corpus' / 'start.ts'
 PAGES_OF_ESCAPE = MIDDLEWARE / 'sample-suite' / 'pages' / 'a11-1093' / 'escape'
+FIELD = START.with_name('field.ts')
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
@@ -53,6 +54,11 @@ const ESCAPES = {
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => ({noticeClosed: !!document.getElementById('notice')?.hidden, focus: document.activeElement.tagName}));
   }
+  const {reachField} = await import(require('node:url').pathToFileURL(process.argv[3]).href);
+  const page = await browser.newPage();
+  await page.setContent('<input id="f"><script>f.focus(); window.arrivals = 0; f.addEventListener("focus", () => window.arrivals++);</script>');
+  await reachField(page.locator('#f'));
+  got['arrivals at a field that held the focus'] = await page.evaluate(() => window.arrivals);
   await browser.close();
   console.log(JSON.stringify(got));
 })();
@@ -63,7 +69,7 @@ const ESCAPES = {
 class TheCorpusWalkStart(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        ran = subprocess.run([NODE, '-e', DRIVE, str(START), str(PAGES_OF_ESCAPE)], capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE, env=os.environ)
+        ran = subprocess.run([NODE, '-e', DRIVE, str(START), str(PAGES_OF_ESCAPE), str(FIELD)], capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE, env=os.environ)
         if ran.returncode: raise RuntimeError(ran.stderr[-4000:])
         cls.got = json.loads(ran.stdout.splitlines()[-1])
         if 'skip' in cls.got: raise unittest.SkipTest(cls.got['skip'])
@@ -94,6 +100,9 @@ class TheCorpusWalkStart(unittest.TestCase):
         self.assertTrue(self.got['closes']['noticeClosed'])
         self.assertFalse(self.got['ignores']['noticeClosed'])
         self.assertEqual(self.got['loaded']['focus'], 'BODY')
+
+    def test_a_field_that_holds_the_focus_is_arrived_at_anew_before_it_is_typed_into(self):
+        self.assertEqual(self.got['arrivals at a field that held the focus'], 1)
 
 
 if __name__ == '__main__': unittest.main()
