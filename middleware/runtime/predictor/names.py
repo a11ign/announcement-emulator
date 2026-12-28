@@ -9,7 +9,8 @@ SKIPPED_IN_A_NAME = ('alert', 'application', 'article', 'banner', 'blockquote', 
                      'radioGroup', 'sectionHeader', 'status', 'tabPanel', 'toolbar', 'tree')      # Blink leaves what these hold out of a name made from contents
 VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', 'comboBoxMenuButton', 'comboBoxGrouping', 'spinButton', 'slider')      # a control inside a name is said by its value
 OWN_NAME = ('attribute', 'relatedElement', 'value')
-NAMED_WHILE_FOCUSED = ('listItem', 'genericContainer', 'section')
+NAMED_WHILE_FOCUSED = ('abbr', 'canvas', 'caption', 'code', 'contentDeletion', 'contentInsertion', 'definition', 'descriptionList', 'details', 'emphasis', 'figcaption', 'footer', 'genericContainer', 'labelText', 'layoutTable', 'layoutTableRow', 'legend',
+                       'list', 'listItem', 'mark', 'none', 'paragraph', 'region', 'ruby', 'section', 'sectionWithoutName', 'strong', 'subscript', 'superscript', 'svgRoot', 'time')      # the roles of Blink's repair of an unnamed focused element (`ax_object.cc` `SupportsNameFromContents`)
 
 
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
@@ -106,16 +107,16 @@ def renamed_on_focus(snap, node, event):
 def named_when_overridden(snap, node):
     """The name of a node NVDA's own Tab focused where the browser's did not (`tab_override`), else None: no `focusin` asked the browser for it, and a focusable paragraph is one more that Blink names from what it
     holds only while it has the focus."""
-    if normal(node.get('name')) or not named_by_contents_when_focused(node, NAMED_WHILE_FOCUSED + ('paragraph',)): return None
+    if normal(node.get('name')) or not named_by_contents_when_focused(node): return None
     name = normal(named_from_contents(snap, node))
     return name or None
 
 
-def named_by_contents_when_focused(node, roles=NAMED_WHILE_FOCUSED):
-    """Whether Blink names `node` from what it holds while it has the focus, of the roles asked about here (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list item or
-    section, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
+def named_by_contents_when_focused(node):
+    """Whether Blink names `node` from what it holds while it has the focus, of Blink's roles (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list, list item or
+    section, say, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
     state = node.get('state', {})
-    if node['role'] not in roles or not state.get('focusable'): return False
+    if node['role'] not in NAMED_WHILE_FOCUSED or not state.get('focusable'): return False
     return not (state.get('editable') or node.get('htmlTag') in ('body', 'html'))
 
 
