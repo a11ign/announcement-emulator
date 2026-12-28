@@ -79,6 +79,8 @@ def name_from(sources):
         if src['type'] == 'relatedElement': return 'caption' if src.get('nativeSource') == 'tablecaption' else 'relatedElement'
         if src['type'] == 'placeholder': return 'placeholder'
         return 'attribute'
+    # `alt=""` is a name the author gave as empty, which NVDA tells from none at all (gecko_ia2.cpp:1263): the source has a value, an empty one, where an element with no `alt` has a source with none (A11-1083)
+    if any(src.get('attribute') == 'alt' and 'value' in src for src in sources or []): return 'attributeExplicitlyEmpty'
     return 'none'
 
 
