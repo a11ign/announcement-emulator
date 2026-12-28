@@ -9,7 +9,7 @@ from tab_hold import LISTENER_FUNCTION, TabHolds
 class Browser(TabHolds):
     """A `TabHolds` whose commands are kept, and answered with `answers` by method."""
     def __init__(self, answers=None):
-        self.holds, self.hold_count, self.holding, self.sent, self.failed, self.told = {}, 0, threading.Lock(), [], [], []
+        self.holds, self.handed_over, self.hold_count, self.holding, self.sent, self.failed, self.told = {}, {}, 0, threading.Lock(), [], [], []
         self.on_followed = self.told.append
         self.answers = answers or {}
         self.on_hold_failed = self.failed.append
@@ -21,6 +21,9 @@ class Browser(TabHolds):
         then(self.answers.get(method, {'result': {'object': {'objectId': 'obj'}}}))
 
     def methods(self): return [method for method, _, _ in self.sent]
+
+
+MOVE = {'kind': 'focus-followed', 'node': {'role': 'button', 'name': 'Accept all'}}
 
 
 def pause(function=LISTENER_FUNCTION): return {'callFrames': [{'functionName': function, 'callFrameId': 'frame'}]}
@@ -37,15 +40,26 @@ class HeldTabs(unittest.TestCase):
                 self.assertEqual(browser.methods(), ['DOM.resolveNode', 'Runtime.callFunctionOn', 'Debugger.resume'])
                 self.assertEqual(browser.sent[0][1], {'backendNodeId': 7})
 
-    def test_the_move_is_told_once_it_is_made_and_not_where_it_fails(self):
-        for answers, told in (({}, ['moved']), ({'DOM.resolveNode': {'error': {'message': 'No node'}}}, [])):
-            with self.subTest(answers=answers):
-                browser = Browser(answers)
+    def test_the_move_is_told_only_once_the_page_saw_it(self):
+        for seen in (True, False):
+            with self.subTest(seen=seen):
+                browser = Browser()
                 number = browser._new_hold('s')
-                browser.decide(number, 7, 'moved')
-                self.assertEqual(browser.told, [])
-                browser._paused('s', pause())
-                self.assertEqual(browser.told, told)
+                browser.decide(number, 7, MOVE); browser._paused('s', pause())
+                self.assertEqual(browser.told, [])      # handed over, and nothing seen yet
+                browser.saw_the_move('s', seen)
+                self.assertEqual(browser.told, [MOVE] if seen else [])
+                self.assertEqual(len(browser.failed), 0 if seen else 1)
+                if not seen: self.assertIn('button "Accept all"', browser.failed[0])
+
+    def test_a_move_that_fails_is_reported_by_name_and_not_told(self):
+        browser = Browser({'DOM.resolveNode': {'error': {'message': 'No node'}}})
+        number = browser._new_hold('s')
+        browser.decide(number, 7, MOVE); browser._paused('s', pause())
+        browser.saw_the_move('s', False)
+        self.assertEqual(browser.told, [])
+        self.assertEqual(len(browser.failed), 1)
+        self.assertIn('button "Accept all"', browser.failed[0])
 
     def test_an_element_of_a_frame_is_asked_of_its_frame_by_its_own_number(self):
         browser = Browser()
@@ -58,7 +72,7 @@ class HeldTabs(unittest.TestCase):
             with self.subTest(key_in=key_in):
                 browser = Browser()
                 number = browser._new_hold('s', key_in)
-                browser._paused('s', pause()); browser.decide(number, element, 'moved')
+                browser._paused('s', pause()); browser.decide(number, element, MOVE)
                 self.assertEqual((browser.methods(), browser.told), (['Debugger.resume'], []))
                 self.assertIn('another process', browser.failed[0])
 

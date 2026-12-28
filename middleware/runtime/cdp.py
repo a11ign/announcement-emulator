@@ -76,11 +76,11 @@ class Cdp(FrameListening, TabHolds, Devtools):
     on_facts = None      # until `__init__` says otherwise
 
     def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None):
-        self.follow, self.on_hold_failed, self.holds, self.hold_count, self.holding = follow, on_hold_failed, {}, 0, threading.Lock()
+        self.follow, self.on_hold_failed, self.holds, self.handed_over, self.hold_count, self.holding = follow, on_hold_failed, {}, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
-        self.on_followed = on_followed      # told a `focus-followed` record once a held Tab's move is made (tab_hold.py)
+        self.on_followed = on_followed      # told a `focus-followed` record once a held Tab's move is seen (tab_hold.py)
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
@@ -150,6 +150,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
             if event.get('e') == 'heard': self.heard_answers.add(event.get('n')); return      # an answer to `_check_heard`, not an event of the page's
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
+            if event.get('e') == 'moved': self.saw_the_move(session, event.get('seen') is True); return      # nor this: what the listener saw of a held Tab's move (tab_hold.py)
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
             target = self.target_of.get(frame['page'] if frame else session)

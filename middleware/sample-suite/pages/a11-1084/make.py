@@ -18,6 +18,22 @@ banner.addEventListener('keydown', (e) => {
 PAGES = {'trap': TRAP, 'let-go': TAKE, 'none': '', 'skip-link': ''}
 SKIP = '<p><a href="#main">Skip to content</a></p>\n'
 
+# NVDA's first element is in a frame of another origin than the page's: sandboxed, or of another port and so in the page's own process. `http://pages.test:81/` is served by the test.
+FRAMES = {'sandboxed-frame': ' sandbox="allow-scripts"', 'other-origin-frame': ''}
+FRAMED = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Walk start: {name}</title></head>
+<body>
+<p>An offer.</p>
+<iframe title="Offer"{sandbox} src="http://pages.test:81/"></iframe>
+<p><button type="button" id="accept">Accept all</button> <button type="button">Reject all</button></p>
+<script>
+document.getElementById('accept').focus();
+</script>
+</body>
+</html>
+"""
+
 # More links than the worker's walk presses (150): a walk that leaves a short page loses the keyboard, and the worker then fails the capture.
 TAIL = '\n'.join(f'<li><a href="#t{i}">Further {i}</a></li>' for i in range(1, 161))
 
@@ -47,3 +63,5 @@ PAGE = """<!doctype html>
 if __name__ == '__main__':
     for name, script in PAGES.items():
         Path(__file__).with_name(f'{name}.html').write_text(PAGE.format(name=name, script=script, tail=TAIL, skip=SKIP if name == 'skip-link' else ''), encoding='utf-8')
+    for name, sandbox in FRAMES.items():
+        Path(__file__).with_name(f'{name}.html').write_text(FRAMED.format(name=name, sandbox=sandbox), encoding='utf-8')

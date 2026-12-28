@@ -120,12 +120,20 @@ Only the three pages were read again; every other page's units are taken as they
 
 ### Development pages
 
-The 33 development pages with a Tab-walk miss, and 6 guard pages, Chromium 160. Units agreed on the 33, of 7,468: before 7,424, off 7,424, on 7,430. No page was worse in every reading of it: each unit that one reading lost was also lost by `main` in one of its readings, or came back when the branch read the page again (a combo box's state, "off screen" at one stop, a counter caught as it counts up, two links of one list).
+The 33 development pages with a Tab-walk miss, and 6 guard pages, Chromium 160. Units agreed on the 33, of 7,468: before 7,424, off 7,424, on 7,430.
+
+No page is worse, as the ticket's Decision of 2026-12-28 words it: no unit that `main` agrees on in every one of its readings is lost by the branch in every one of its readings. The pages that lost something in a reading, with the count of readings (`main` / branch, the branch's being one with the option off and one with it on): 18115 2/2, 18139 3/2, 18634 2/2, 18660 2/2, 18663 3/2, 18679 2/2. Counted by option instead, the two option-off readings (the earlier one from before the walk's scroll was fixed) both lose one unit of 18634, a counter caught as it counts up (`0 ST` for `1 ST`), which both `main` readings and the last option-on reading agree on.
 
 Median seconds per page over the 39: before 68, off 69, on 119. Holding a Tab costs time on every Tab, moved or not: the page stays paused until the runtime has read the tree for that key.
 
 A hold can outlast the 1.5 s within which a focus move counts as its key's. The time now starts when the page is let go. Timed from the key, the first Tab of 18160, 18170, 18506 and 18516 was told as having moved nothing, and its skip link as "off screen", as it was before it took the focus.
 
+### Where the option does not reach
+
+The ticket's Decision of 2026-12-28 on the review of this change accepts three limits: a Tab pressed while the page loads is not held (NVDA gives browse mode no key until its buffer is ready, `scriptHandler.py:199`); a `debugger` statement or breakpoint does not hold while the option is on; an element in a frame of another process is not moved to, and the report has an error that names it. A frame of another origin in the page's own process (sandboxed, or another port) is treated the same way. No move is reported that was not seen: the page says whether the element took the focus, and only then does the report say the move.
+
+The three pages were read once more with that change, option off and on: the same units agreed, one note each with it off, one moved focus and no error each with it on. The host was loaded (load 23 on 16 cores), so the times above are the earlier readings'.
+
 ### Generated pages
 
-`skip-link` joins the three above. `runtime/test_a11_1084_follow_live.py` walks all four in a real Chromium, off and on.
+`skip-link` joins the three above, and `sandboxed-frame` and `other-origin-frame` hold NVDA's element in a frame the page's window cannot reach. `runtime/test_a11_1084_follow_live.py` walks all six in a real Chromium, off and on.

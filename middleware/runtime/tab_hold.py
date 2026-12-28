@@ -1,13 +1,15 @@
 """The Tab the page holds while the runtime says where NVDA's override goes (A11-1084, page_script.py `__aeHeldTab`), for a test that asked to follow NVDA's focus.
 
 The page's `keydown` is paused at a `debugger` statement of the listener. Two things come, in either order: the pause itself, and the predictor's answer for the key (`Predictor.follow_nvdas_focus`). With both, the
-element is handed to the paused listener, which focuses it, and the page is resumed. A pause that is not the listener's (a `debugger` statement of the page's own) is resumed at once."""
+element is handed to the paused listener, which focuses it, and the page is resumed. The listener then says whether it saw the element take the focus, and the move is told only if it did. A pause that is not the listener's (a `debugger` statement of the page's own) is resumed at once."""
 import threading
 
 from frame_tree import FRAME_BASE
 
 LISTENER_FUNCTION = '__aeHeldTab'
 GUARD_S = 5      # the last guard: a held page is never left paused, and reaching this is recorded
+
+NOT_SEEN = 'it was not seen to take it (it may be in a frame of another origin)'
 
 HAND_OVER = 'function () { let w = window; try { while (w !== w.parent && w.parent.document) w = w.parent; } catch (x) {} w.__aeTarget = this; }'
 
@@ -24,6 +26,7 @@ class TabHolds:
             self.hold_count += 1
             number = self.hold_count
             hold = self.holds[number] = Hold()
+            self.handed_over.pop(session, None)
             hold.session, hold.frame_number = session, frame_number
             hold.timer = threading.Timer(GUARD_S, self._give_up_hold, (number,)); hold.timer.daemon = True; hold.timer.start()
         return number
@@ -46,6 +49,18 @@ class TabHolds:
             hold.answer, hold.followed, hold.answered = backend_node_id, followed, True
         self._let_go_if_both(number)
 
+    def saw_the_move(self, session, seen):
+        """The listener's word on the element it was handed: the move is told where it saw the element take the focus, and reported as not made where it did not. Nothing where none was handed."""
+        with self.holding: followed = self.handed_over.pop(session, None)
+        if followed is None: return
+        if seen: self.on_followed(followed)
+        else: self._not_moved(followed, NOT_SEEN)
+
+    def _not_moved(self, followed, why):
+        node = followed['node'] if followed else {}
+        element = f'{node.get("role")} "{node.get("name") or ""}"' if node else 'the element'
+        self.on_hold_failed(f'the focus was not moved to {element}, where NVDA\'s Tab goes: {why}. The browser\'s own Tab went on')
+
     def _give_up_hold(self, number):
         with self.holding: hold = self.holds.pop(number, None)
         if hold is None: return
@@ -62,12 +77,12 @@ class TabHolds:
         self._hand_over(hold)
 
     def _hand_over(self, hold):
-        """Gives the paused listener the element, then lets it go. An element that cannot be had (gone, or in another process's frame) lets the browser's Tab go on, and says so."""
+        """Gives the paused listener the element, then lets it go. An element that cannot be had (gone, or in another process's frame) lets the browser's Tab go on, and says so, naming it."""
         session = hold.session
         frame_number, backend_node_id = divmod(hold.answer, FRAME_BASE)      # a process knows its own nodes by their own numbers, and the same number is another element in another process
 
         def failed(message):
-            self.on_hold_failed(f'the element NVDA\'s Tab goes to could not be focused: {message["error"].get("message")}')
+            self._not_moved(hold.followed, message['error'].get('message'))
             self._resume(session)
 
         if frame_number != hold.frame_number: return failed({'error': {'message': 'it is in another process than the key'}})
@@ -78,7 +93,8 @@ class TabHolds:
 
         def handed(message):
             if 'error' in message: return failed(message)
-            if hold.followed: self.on_followed(hold.followed)      # before the page goes on, so before the test's `press` returns
+            if hold.followed:
+                with self.holding: self.handed_over[session] = hold.followed      # before the page goes on and says what it saw (`saw_the_move`)
             self._resume(session)
 
         try: self._post('DOM.resolveNode', {'backendNodeId': backend_node_id}, session, then=resolved)

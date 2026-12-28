@@ -36,6 +36,7 @@ async function walk(name, follow) {
   const page = await browser.newPage();
   await attached;
   await page.route('http://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${name}.html`, 'utf8')}));
+  await page.route('http://pages.test:81/**', (route) => route.fulfill({contentType: 'text/html', body: '<!doctype html><title>Offer</title><button>Take the offer</button>'}));
   const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
   await page.goto('http://pages.test/');
   await loaded;
@@ -61,7 +62,7 @@ async function walk(name, follow) {
 
 (async () => {
   const got = {};
-  for (const name of ['trap', 'let-go', 'none', 'skip-link']) for (const follow of [false, true]) {
+  for (const name of ['trap', 'let-go', 'none', 'skip-link', 'sandboxed-frame', 'other-origin-frame']) for (const follow of [false, true]) {
     got[`${name} ${follow ? 'on' : 'off'}`] = await walk(name, follow);
   }
   console.log(JSON.stringify(got));
@@ -107,6 +108,16 @@ class FollowingNvdasFocus(unittest.TestCase):
     def test_a_skip_link_is_stepped_over(self):
         self.assertEqual(self.walk('skip-link on')['stops'][0], 'Before one')
         self.assertEqual(self.walk('skip-link off')['stops'][0], 'Skip to content')
+
+    def test_no_move_is_told_that_was_not_seen_in_a_frame_of_another_origin(self):
+        """NVDA's element is in a frame the page's window cannot reach: sandboxed, or of another port in the page's own process."""
+        for name in ('sandboxed-frame', 'other-origin-frame'):
+            with self.subTest(name=name):
+                got = self.got[f'{name} on']
+                self.assertEqual(got['followed'], [])
+                self.assertEqual(len(got['errors']), 1)
+                self.assertIn('"Offer"', got['errors'][0])
+                self.assertEqual(got['stops'][0], 'Reject all')      # the browser's own Tab went on
 
 
 if __name__ == '__main__': unittest.main()
