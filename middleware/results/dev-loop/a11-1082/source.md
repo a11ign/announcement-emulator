@@ -183,3 +183,22 @@ Not reproduced: an in-flow `::before` or `::after` in an inline element that rea
 **One stop agreed before and not after** (19248, a YouTube frame's document). In a later walk Chromium calls it `off screen` at that stop, as Foresay now does (it starts below the window), and NVDA did not. The window scrolled 2,025 px between the trees round the key; what scrolled it was not found.
 
 Not reproduced: an `input` button's words inside a frame; in step 7, a box that is turned or scaled inside the box scaled to nothing, one that is moved by `calc()`, and an inline element (nothing is said of them, and the answer is the old one).
+
+### With `main` merged in (#418)
+
+The 38 pages read once more: **40 units on 20 pages**. Over the 8,176 units counted by this reading and the "before" one, agreement goes from 8,030 to 8,060, and only `stops` differs (2,854 to 2,884 of 2,935). Against the table above: 19446's 3 now agree, 19753's stops 1 and 2 (no reading, no geometry) joined, and so did 19241 stop 35, which agreed again when its page was read again. The causes by port come from walks made before #418.
+
+### Against `main` with #418, all 38 pages
+
+`main` alone: **64 units on 30 pages** (NVDA alone 35, Foresay alone 29). Merged branch: **40 on 20** (13 / 27), and 40 again on a second reading. Over the 8,320 units both count, agreement goes from 8,177 to 8,201. Four agreed on `main` and not with the branch:
+
+| unit | across readings |
+|---|---|
+| 19248 stop 34 | misses in every reading of the branch: the frame rule (above) |
+| 19241 stop 35 | missed once, agreed on the second reading |
+| 19893 stop 40 | the page moves its links; agreed on the second reading |
+| 20145, graphic 33 (`clickable`) | branch: agreed once before #418 was merged, missed twice after. `main`: agreed once with #418, missed once on the code before this part. The diff does not touch how `clickable` is decided; why it differs was not found |
+
+### 18663 stops 23 and 55
+
+Lost by the full pass owner-14, not recovered. When the reading is taken (100 ms still), the page's carousel strip stands 1,889 px to the right, outside the window, and by the next key at 0: Chromium's walk of that moment says `off screen`. The rule from before #417 says the same on the recorded boxes. Owner-13 agreed because it ran before #398, whose reading brought in the moment; its rule took a box as on the screen when the view had moved between two trees, which is in neither source.
