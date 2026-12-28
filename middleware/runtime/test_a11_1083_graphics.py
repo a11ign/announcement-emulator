@@ -1,7 +1,7 @@
 """A11-1083: a graphic with no name inside a link that has an address is interactive, so NVDA keeps it, unless the link has a name (gecko_ia2.cpp:753, 1043-1046, 1256-1272).
 
-The pages of `sample-suite/pages/a11-1083/` hold every kind of such graphic (`<img>`, `<svg>`, `::before` and `::after`) in every place it can sit. `fixtures/a11-1083/nvda.json` is what the fleet's NVDA 2026.3.2 said of them
-(job fj-20261228T032702Z-0fcaa7, two boxes, both passes alike: the lists, and `focusOrder`, the Tab stops), and `<page>.json.gz` is one DevTools read of each page in Chromium 160 (`read.py`)."""
+The pages of `sample-suite/pages/a11-1083/` hold every kind of such graphic (`<img>`, `<svg>`, `::before` and `::after`, `<canvas>`, `role="img"`) in every place it can sit. `fixtures/a11-1083/nvda.json` is what the fleet's NVDA 2026.3.2 said of them
+(jobs fj-20261228T032702Z-0fcaa7, fj-20261228T034708Z-1002a9 and fj-20261228T040803Z-25556b, two boxes, both passes alike: the lists, and `focusOrder`, the Tab stops), and `<page>.json.gz` is one DevTools read of each page in Chromium 160 (`read.py`)."""
 import gzip, json, os, subprocess, unittest
 
 import axtree
