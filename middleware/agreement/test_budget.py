@@ -3,6 +3,7 @@
 budget.sh (A11-783): how many jobs the board gives a reader now, never past the lease `atomaut budget run` took, and what a round reader's run is given."""
 import os, re, subprocess, tempfile, unittest
 
+import quiet_monitoring  # noqa: F401
 import reading_turn
 
 HERE = os.path.dirname(os.path.abspath(__file__))

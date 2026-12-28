@@ -38,14 +38,15 @@ class RunRoundReadings(unittest.TestCase):
     def test_with_no_budget_every_run_keeps_the_suites_own_count(self):
         self.assertEqual(self.workers_logged(), ['unset'] * 8)      # two rounds of the held-out and the fitted pages, each in both trees
 
-    def test_under_budget_run_every_run_takes_the_jobs_it_was_given(self):
-        self.assertEqual(self.workers_logged(ATOMAUT_BUDGET_JOBS='3'), ['3'] * 8)
+    def test_under_budget_run_every_run_takes_the_copies_its_jobs_carry(self):
+        """A11-1090: a job is a core and a copy is more than that, so 3 jobs carry 2."""
+        self.assertEqual(self.workers_logged(ATOMAUT_BUDGET_JOBS='3'), ['2'] * 8)
 
-    def test_a_board_that_answers_one_free_beside_a_lease_of_three_keeps_three_on_every_run(self):
+    def test_a_board_that_answers_one_free_beside_a_lease_of_three_keeps_its_copies_on_every_run(self):
         """A11-786: the board's answer counts the reader's own lease; only an answer of none lowers it."""
         with open(os.path.join(self.dir.name, 'bin', 'atomaut'), 'w') as f: f.write('#!/bin/sh\necho \'{"jobs":1}\'\n')
         os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
-        self.assertEqual(self.workers_logged(ATOMAUT_BUDGET_JOBS='3'), ['3'] * 8)
+        self.assertEqual(self.workers_logged(ATOMAUT_BUDGET_JOBS='3'), ['2'] * 8)
 
 
 if __name__ == '__main__': unittest.main()
