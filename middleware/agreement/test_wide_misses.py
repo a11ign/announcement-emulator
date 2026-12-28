@@ -69,6 +69,11 @@ class TwoBatches(unittest.TestCase):
         self.assertIn('2 of 17 units in the figure agreed (11.76%); 17 of 18 units are in the figure (94.44% coverage).', self.text)
         self.assertIn('6 pages scored, one a site; 6 of them hold a miss.', self.text)
 
+    def test_a_batch_with_no_scored_reading_stops_the_count(self):
+        os.remove(os.path.join(self.homes['b'], 'score', 'frozen', 'work', 'held-out', BUILD, 'devtools-linux', 'agreement.json'))
+        with self.assertRaisesRegex(SystemExit, 'batch b holds no scored reading'):
+            wide_misses.report(self.homes)
+
     def test_nothing_printed_or_written_names_a_page(self):
         written = self.text + json.dumps(self.covered)
         for named in ('capture-host', 'example', 'secret', '1920', '1940'):

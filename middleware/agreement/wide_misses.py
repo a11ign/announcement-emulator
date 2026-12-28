@@ -94,8 +94,11 @@ def split_table(missed, pages, which, name):
 def coverage(homes):
     """set_aside.py's counts over every home's scored units, without its groups: those name pages."""
     rows = collections.defaultdict(list)
-    for home in homes.values():
-        for path in sorted(glob.glob(os.path.join(home, 'score', 'frozen', 'work', 'held-out', '*', 'devtools-linux', 'agreement.json'))):
+    for batch, home in homes.items():
+        found = sorted(glob.glob(os.path.join(home, 'score', 'frozen', 'work', 'held-out', '*', 'devtools-linux', 'agreement.json')))
+        # left out quietly, the coverage would be of fewer batches than the tables beside it
+        if not found: raise SystemExit(f'wide_misses.py: batch {batch} holds no scored reading: nothing was written')
+        for path in found:
             rows[os.path.basename(os.path.dirname(os.path.dirname(path)))] += load(path)['rows']
     return {'readings': set_aside.coverage(rows)['readings']}
 
