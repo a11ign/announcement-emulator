@@ -2,7 +2,7 @@
 import json
 
 STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform',
-          'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change']      # these, and `transform`, say whether an element holds the fixed boxes in it (`holds_fixed`)
+          'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float']      # these, and `transform`, say whether an element holds the fixed boxes in it (`holds_fixed`)
 # What is asked of the page in the same moment as the two trees: where it is, how loaded, and the caret of the field that has the focus.
 # A field of a type with no caret to ask (`number`, `email`: `selectionStart` is null) still has the text it selected when Tab reached it, which the document's selection gives: where that is the field's whole value, the value is
 # selected (A11-809: NVDA says "selected 1" on a number field). A part of such a value cannot be placed, and is left unknown.

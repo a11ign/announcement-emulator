@@ -41,11 +41,11 @@ export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "obser
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 
-/** Where the element of a focus move was in the trees the runtime had (predictor/off_screen.py `focus_geometry`, agreement mode only), with each tree's time the test's own. */
+/** Where the element of a focus move was in the trees the runtime had (predictor/off_screen.py `focus_geometry`, agreement mode only), with each tree's time the test's own. `reading` is how the page's reading at NVDA's moment ended, or null where the page sent none; `answeredBy` is what `off screen` was answered from. */
 function focusGeometry(found: unknown, w: Window): Record<string, unknown> {
-  const { before, after, staysOffScreen } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean };
+  const { before, after, staysOffScreen, reading, answeredBy } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean; reading?: object | null; answeredBy?: string };
   const side = (tree: { treeAt: number } | null) => { if (!tree) return null; const { treeAt, ...rest } = tree; return { ...rest, treeAtMs: ms(treeAt, w) }; };
-  return { before: side(before), after: side(after), staysOffScreen };
+  return { before: side(before), after: side(after), staysOffScreen, ...(reading === undefined ? {} : { reading }), ...(answeredBy === undefined ? {} : { answeredBy }) };
 }
 
 /** What the runtime read of each document a test opened (predictor/page_events.py, agreement mode only). */

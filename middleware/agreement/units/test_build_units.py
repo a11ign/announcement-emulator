@@ -33,7 +33,7 @@ def focus(text, **extra): return {'cause': 'focus', 'text': text, 'utterances': 
 
 
 SCROLLED_IN = {'focusGeometry': {'before': side(900, 0, True), 'after': side(900, 700, False), 'staysOffScreen': False}}
-ON_SCREEN = {'focusGeometry': {'before': side(100, 0, False), 'after': None, 'staysOffScreen': False}}
+ON_SCREEN = {'focusGeometry': {'before': side(100, 0, False), 'after': None, 'staysOffScreen': False, 'reading': {'ended': 'still', 'waitedMs': 112, 'costMs': 1.5}, 'answeredBy': 'reading'}}
 
 
 def prediction(stops, title='Courses', field=None, typed='', headings=(), facts=None):
@@ -204,6 +204,11 @@ class ADevPass(Base):
         self.assertEqual(self.of('stops', 2, 'viewport_width', 'viewport_height', 'before_left', 'before_width', 'before_height', 'stays_off_screen'), [1000, 700, 10, 80, 20, False])
         self.assertEqual(self.of('stops', 1, 'before_top', 'after_top', 'scroll_dy'), [100, None, None])
         self.assertEqual(self.of('field', 0, 'before_top', 'key', 'stop_index', 'foresay_index'), [100, 'click', None, 0])
+
+    def test_a_stop_says_what_answered_off_screen(self):
+        self.assertEqual(self.of('field', 0, 'answered_by', 'reading_ended', 'reading_waited_ms'), ['reading', 'still', 112])
+        self.assertEqual(self.of('stops', 2, 'answered_by', 'reading_ended', 'reading_waited_ms'), [None, None, None])      # a report made before it said
+        self.assertEqual(self.of('headings', 0, 'answered_by'), [None])
 
     def test_a_list_unit_a_typed_one_and_the_title_have_their_keys_and_no_element(self):
         self.assertEqual([self.of(channel, 0, 'key', 'foresay_index', 'before_top', 'fleet_agrees') for channel in ('headings', 'typed', 'title')],

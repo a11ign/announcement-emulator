@@ -131,7 +131,7 @@ LISTENER = r"""(() => {
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change'];      // as page_raw.py STYLES names them
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float'];      // as page_raw.py STYLES names them
   const MOST_HELD = 500;      // the most nodes read of what an element with an empty side holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
@@ -147,9 +147,36 @@ LISTENER = r"""(() => {
   const readOf = n => {
     if (n.nodeType === 3) return {tag: '#text', box: boxOf(n)};
     const style = n.ownerDocument.defaultView.getComputedStyle(n), attrs = {};
-    for (const name of ['popover', 'aria-hidden']) if (n.hasAttribute(name)) attrs[name] = n.getAttribute(name);
-    return {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n)};
+    // What says whether Chromium's accessibility tree holds the element (predictor/off_screen.py `is_ignored`): the values read of four attributes, and of the rest that there is one.
+    // Asked through the prototype: a form's `attributes` or `getAttribute` may be a control of that name.
+    const proto = n.ownerDocument.defaultView.Element.prototype, valueOf = name => proto.getAttribute.call(n, name);
+    for (const name of proto.getAttributeNames.call(n)) {
+      if (['role', 'popover', 'aria-hidden', 'contenteditable'].includes(name)) attrs[name] = valueOf(name);
+      else if (name.startsWith('aria-') || ['tabindex', 'onclick', 'onmousedown', 'onmouseup', 'href', 'id', 'name', 'title', 'alt'].includes(name)) attrs[name] = valueOf(name) ? 'set' : '';
+    }
+    const above = n.parentNode, beside = above ? above.childElementCount : 1;      // a shadow root counts what it holds too
+    const read = {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n), siblings: typeof beside === 'number' ? beside : 2};
+    // Only asked of a box that may clip or place what it holds and is no scroll container.
+    if (/clip/.test(read.style['overflow-x'] + read.style['overflow-y']) || ['transform', 'translate', 'rotate', 'scale'].some(name => read.style[name] !== 'none')) read.inlineOnly = holdsOnlyInline(n);
+    return read;
   };
+  // For each thing laid out in the element, whether it is a block in the flow (`page_dom.Dom.laid_out`, the same asked of a snapshot).
+  const laidOut = (el, blocks) => {
+    const inFlowBlock = style => style.position !== 'absolute' && style.position !== 'fixed' && style.float === 'none' && !/^(inline|ruby)/.test(style.display);
+    for (const pseudo of ['::before', '::after']) {      // a clearfix is a block of its own
+      const style = el.ownerDocument.defaultView.getComputedStyle(el, pseudo);
+      if (style.content !== 'none' && style.content !== 'normal' && style.display !== 'none') blocks.push(inFlowBlock(style));
+    }
+    for (const child of flatChildren(el)) {
+      if (child.nodeType === 3 && child.data.trim()) blocks.push(false);
+      if (child.nodeType !== 1) continue;
+      const style = child.ownerDocument.defaultView.getComputedStyle(child);
+      if (style.display === 'contents') laidOut(child, blocks);
+      else if (style.display !== 'none') blocks.push(inFlowBlock(style));
+    }
+    return blocks;
+  };
+  const holdsOnlyInline = el => { const blocks = laidOut(el, []); return blocks.length > 0 && !blocks.includes(true); };
   // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`).
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
@@ -374,7 +401,7 @@ LISTENER = r"""(() => {
       let h = Math.round((r.x + sx) * 64);
       h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
       h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
-      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
       boxes[i] = h;
       if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
       if (el === focus) active = i;
