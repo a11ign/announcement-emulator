@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics focus</title>
+<style>
+.block::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; height: 16px; }
+.inline::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.absolute { position: relative; padding-right: 20px; }
+.absolute::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); position: absolute; right: 0; top: 0; width: 16px; }
+.file::after { content: url("pics/file.svg"); display: inline-block; width: 16px; }
+.waiting::after, .waiting-file::after { content: ""; display: inline-block; min-width: 16px; min-height: 16px; }
+.now .waiting::after, .waiting.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.now .waiting-file::after, .waiting-file.now::after { content: url("pics/late.svg"); }
+.now .boxless::after, .boxless.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; }
+.now .boxless-inline::after, .boxless-inline.now::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); }
+.swaps::after { content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e"); display: inline-block; width: 16px; }
+a.swaps:focus::after, a.swaps:hover::after, a:focus .swaps::after { content: url("pics/focus.svg"); }
+</style></head>
+<body><main>
+<p>case s0x0</p>
+<div><a href="/to/s0x0" class="swaps" title="title s0x0">words s0x0 </a></div>
+<p>case s0x1</p>
+<div><a href="/to/s0x1" class="swaps">words s0x1 </a></div>
+<p>case s0x2</p>
+<div><a href="/to/s0x2" class="swaps" title="title s0x2"></a></div>
+<p>case s0x3</p>
+<div><a href="/to/s0x3" class="swaps"></a></div>
+<p>case s1x0</p>
+<div><a href="/to/s1x0" title="title s1x0">words s1x0 <span class="swaps"></span></a></div>
+<p>case s1x1</p>
+<div><a href="/to/s1x1">words s1x1 <span class="swaps"></span></a></div>
+<p>case s1x2</p>
+<div><a href="/to/s1x2" title="title s1x2"><span class="swaps"></span></a></div>
+<p>case s1x3</p>
+<div><a href="/to/s1x3"><span class="swaps"></span></a></div>
+</main>
+<script>
+const PICTURE = "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3crect width='16' height='16' fill='%23336'/%3e%3c/svg%3e";
+const picture = put => {
+  if (put === 'img') { const image = document.createElement('img'); image.src = PICTURE; image.width = image.height = 16; return image; }
+  const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); drawing.setAttribute('width', 16); drawing.setAttribute('height', 16);
+  drawing.innerHTML = '<rect width="16" height="16" fill="#336"/>'; return drawing;
+};
+addEventListener('load', () => setTimeout(() => {
+  for (const box of document.querySelectorAll('.waiting, .waiting-file, .boxless, .boxless-inline')) box.classList.add('now');
+  for (const holder of document.querySelectorAll('[data-put]')) holder.append(picture(holder.dataset.put));
+  for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value);
+}, 1500));
+</script>
+</body></html>
