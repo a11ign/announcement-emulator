@@ -3,11 +3,9 @@ from . import clock
 from .clock import is_time
 from .trees import without_fragment, trees_since
 from .modals import ModalReport, NO_MODAL_REPORT
-from .keys import MODIFIER_KEYS, tree_has_come, tree_before_the_key, note_typed, is_typing, passed_focus_moves
+from .keys import MODIFIER_KEYS, tree_has_come, note_typed, is_typing, passed_focus_moves
 from .matching import held_before
-from .page import SETTLE_MS, LATE_FOCUS_MS, NEXT_MOVE, SCROLLING
-
-KEPT_TREES = 16      # the most trees of a document a page keeps for a focus move, however fast the page changes
+from .page import SETTLE_MS, LATE_FOCUS_MS, KEPT_TREES, NEXT_MOVE, SCROLLING
 
 
 class PageEvents:
@@ -47,9 +45,7 @@ class PageEvents:
             page = self.page_of(event)
             if page:      # told before the key's own tree is read
                 self.settle_before(page, arrived, key_at=event['t'])
-                before = tree_before_the_key(page, event)
-                if before is not None: self.sweep_at_rest(page, before)
-                page.quiet = None
+                self.rest_at_the_key(page, event)
 
     def note_reading(self, event):
         """The page's reading for a stop (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits, which is then told where its tree is in. One that has been answered already is left as it was. In

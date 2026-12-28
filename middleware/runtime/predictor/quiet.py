@@ -3,15 +3,15 @@ import collections
 from .trees import scrolled_to, listed_signature
 from .modals import behind_a_modal_dialog, focused_dialog_uid
 
-Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog held depth rested below gone')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), the dialog it was read from, by its uid, and the one that held the focus, how far down the page was scrolled in it, the last tree since that was scrolled no further, what the trees scrolled further down since have listed (`scrolled_on`), and what of the swept tree a scroll has taken away (`not_yet_back`)
+Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog held depth rested below gone')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), the dialog it was read from, by its uid, and the one that held the focus, how far down the page was scrolled in it, the newest trees since that were scrolled no further, what the trees scrolled further down since have listed (`scrolled_on`), and what of the swept tree a scroll has taken away (`not_yet_back`)
 
 
 def quiet_of(state, dialog, before=None):
     """The `Quiet` of a state's swept tree. For a late sweep, `before` is the `Quiet` it follows: what the load was swept from stays whether it was a modal dialog alone, and everything listed so far is kept (A11-713)."""
     snap = state['snap']; listed = listed_signature(snap); held = focused_dialog_uid(snap)
     gone = state.get('gone', frozenset())
-    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog, held, scrolled_to(snap), None, frozenset(), gone)
-    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog, held=held, depth=scrolled_to(snap), rested=None, below=frozenset(), gone=before.gone | gone)
+    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog, held, scrolled_to(snap), (), frozenset(), gone)
+    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog, held=held, depth=scrolled_to(snap), rested=(), below=frozenset(), gone=before.gone | gone)
 
 
 def taken_by_the_scroll(shown, snap):

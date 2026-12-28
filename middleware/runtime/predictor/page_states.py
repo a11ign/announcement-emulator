@@ -1,12 +1,13 @@
 """The predictor (predictor.py): a page's states: when one begins and ends, and which of its trees is swept."""
 import math
 from . import clock
-from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature
+from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature, read_by, tree_in_force
 from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
 from .modals import behind_a_modal_dialog, dialog_with_the_focus, dom_nodes_under, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, still_shows, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
-from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus, move_shown
+from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus, move_shown, tree_before_the_key
 from .walks import rooted_record
+from .page import kept_for_a_key
 
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
@@ -20,7 +21,7 @@ class PageStates:
     def begin_state(self, page, snap, t, trigger):
         """A new state of the page (a document, a route): the one before it is over, and this one is swept when it is, or when it has been quiet."""
         self.end_state(page, 'route' if trigger == 'route' else 'document')
-        page.quiet = None      # a later tree is of this state's page, and not of the load's
+        page.quiet = page.quiet_at_keyed_tree = None      # a later tree is of this state's page, and not of the load's
         page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': self.seen_now(), 'trees': 0, 'fullest': snap, 'last': snap}
 
     def keep_scrolled_trees(self, page, snap):
@@ -123,7 +124,9 @@ class PageStates:
         if hides_the_page(snap, state['snap'], began): return
         taken = taken_by_the_scroll(state['snap'], snap) if state['trigger'] == 'load' else frozenset()
         if taken: state['gone'] = state.get('gone', frozenset()) | taken
-        else: state['snap'] = snap
+        else:
+            state['snap'] = snap
+            if 'kept' in state: state['kept'] = kept_for_a_key(state['kept'], snap)
 
     def end_state(self, page, ended_by, key_at=math.inf):
         """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet with no key heard on its document is one a later tree may open again
@@ -156,17 +159,37 @@ class PageStates:
 
     def late_state(self, snap, quiet):
         """The state of a `load` that is opened again by `snap`, to be swept as `late`."""
-        return {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': self.seen_now(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
+        return {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': self.seen_now(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}, 'kept': (snap,)}      # `kept`: the trees it was to be swept from, newest last (`end_before_the_key`)
 
-    def sweep_at_rest(self, page, snap):
+    def rest_at_the_key(self, page, key):
+        """A key of the test's is told: what the page rested on before it is swept (`sweep_at_rest`), and the `load` is not opened again. A tree read after the key can come first (A11-1079): a late state that such a
+        tree left open goes back to what it held before the key, and where the tree was the key's own, which ends the rest itself, the `Quiet` it cleared is used once more here."""
+        kept, page.quiet_at_keyed_tree = page.quiet_at_keyed_tree, None
+        if kept and key['t'] <= kept[1]: page.quiet = kept[0]      # a key pressed after that read ended is not the one it was read for
+        if page.quiet and page.state and page.state.get('late'): self.end_before_the_key(page, key['t'])      # with no `quiet`, an earlier key has been here: the late state is from before that one
+        before = tree_before_the_key(page, key)
+        if before is not None: self.sweep_at_rest(page, before, key['t'])
+        page.quiet = None
+
+    def end_before_the_key(self, page, key_at):
+        """An open late state whose tree had not been read by the key at `key_at` goes back to the last of its trees that had, and is dropped where it has none. It stays open: `sweep_at_rest` ends it where the tree
+        before the key is one it sweeps, and where that is not (a late notice alone), the change the state was opened for is still swept."""
+        state = page.state
+        if read_by(state['snap'], key_at): return
+        before = tree_in_force(state['kept'], key_at)
+        if before is None: page.state = None
+        else: state['snap'] = state['fullest'] = state['last'] = before
+
+    def sweep_at_rest(self, page, snap, key_at=math.inf):
         """The test's first key has come to a page whose `load` went quiet, and `snap` is the tree before it: what the page rests on, and what NVDA had read by then. It is swept as a late `load` where it lists something
         other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
-        that ends after a key sets none (`end_state`, A11-968)."""
+        that ends after a key sets none (`end_state`, A11-968). `key_at` is when the key was pressed, where its report is what brought us here."""
         quiet = page.quiet
-        if quiet and left_by_a_scroll(quiet, snap): snap = quiet.rested      # the page as it last was at rest where it was swept
+        if quiet and left_by_a_scroll(quiet, snap): snap = tree_in_force(quiet.rested, key_at)      # the page as it last was at rest where it was swept
         if not quiet or snap is None or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
         page.state = None      # a late state still open: this tree is what it came to
         self.schedule_sweep(page, snap, quiet.t, 'load', self.late_state(snap, quiet), 'key', at_rest=True)
+        page.quiet = quiet._replace(listed=listed_signature(snap))      # what the report's last sweep of the load now lists
 
     def seen_now(self):
         """When the tree in hand came; the clock's time for one that no one dated."""

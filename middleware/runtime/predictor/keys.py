@@ -1,6 +1,6 @@
 """The predictor (predictor.py): the keys a test presses and types."""
 from .clock import is_time
-from .trees import focus_node, is_invisible, holding
+from .trees import focus_node, is_invisible, holding, read_by
 
 KEY_READS = frozenset(('keydown', 'keyup'))      # why a tree was read (cdp.py `why`): the test pressed a key
 LOAD_READS = frozenset(('installed', 'loadComplete', 'pageshow', 'readystatechange'))      # why a tree was read: the document loaded, which a quick test's first key can be merged with in one read
@@ -75,8 +75,8 @@ def focus_has_left(snap, event):
 
 
 def tree_before_the_key(page, key):
-    """The last tree the page was at rest in as the test pressed `key`: one read before it, and not for a key."""
-    return next((tree for tree in reversed(page.trees) if tree['t'] <= key['t'] and not read_for_a_key(tree)), page.last)
+    """The last tree the page was at rest in as the test pressed `key`, or None: one whose read had ended by then, and not for a key. A read the key came during may show what the key did (A11-1079: 18514, a Tab's scroll)."""
+    return next((tree for tree in reversed(page.trees) if read_by(tree, key['t']) and not read_for_a_key(tree)), None)
 
 
 TAB_FOCUS_MS = 200      # a focus this soon after a Tab is the Tab's (the page tells it within some 20 ms)
