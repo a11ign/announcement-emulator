@@ -66,6 +66,7 @@ class Tabs:
         wait, a tree decides only if it says where the focus was by then (`says_the_focus`), and else the key answers where it says the document (`document_the_key_says`). With neither, or another element in
         the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's; else, where the element that had the
         focus is the page's last, a forward Tab's stop is the first one (`past_the_last_stop`), unless a key other than Tab came next. Where a Tab did, that stop waits for its `focusin` (`arrive_or_tell_the_first_stop`)."""
+        self.note_tab_that_moved_nothing(page, before)
         self.tell_first_stop(page)      # one still held: the Tab after it brought no `focusin`
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
@@ -108,6 +109,21 @@ class Tabs:
         node = focus_node(kept)
         self.speak('focus', t, page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, stop_if_silent=True, **placeholder_to_keep(node))
         self.read_from(page.last)
+
+    def note_tab_that_moved_nothing(self, page, before):
+        """Notes a Tab NVDA overrode where the browser's own Tab moved no focus (a page that cancels it): no `focusin` answered it by `before`, and the last tree read after it has the focus where it was. NVDA's focus is then
+        on its target, and its next Tab is sent to the page (`take_nvdas_focus`). Nothing where no tree was read in between."""
+        target = page.tab_target
+        tree = next((s for s in reversed(page.trees) if target and target['t'] <= s['t'] < before), None)
+        focused = focus_node(tree) if tree is not None else None
+        if focused is None: return
+        on_document = page.focus_uid in (None, page.root_uid)
+        stayed = focused is tree['nodes'][0] if on_document else focused['uid'] == page.focus_uid
+        wanted = by_uid(tree).get(target['uid'])
+        if not stayed or wanted is None or wanted is focused: return
+        self.emit({'kind': 'tab-differs', 't': target['t'], 'page': page.uid, 'url': page.url, 'nvda': self.node_info(wanted), 'browser': None})
+        page.tab_target = None
+        if on_document: page.nvda_focus = wanted['uid']
 
     def take_nvdas_focus(self, page, tree, tab):
         """Gives NVDA the focus it took with the Tab `tab`, which no `focusin` answered, and returns the node of `tree` that has it while the browser's is on the document, or None. NVDA does not send on a Tab it overrides (`_tabOverride`, browseMode.py:2121-2170 of

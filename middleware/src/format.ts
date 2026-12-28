@@ -265,11 +265,12 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
 interface TabTarget { role: string; name: string | null }
 
 /** The keys at which NVDA's Tab lands on another element than the browser's own Tab did (predictor/tabs.py `tab_override`). A note and no flag: the test's focus is not moved. */
-const tabDifferencesIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "tab-differs") as (RuntimeRecord & { nvda: TabTarget; browser: TabTarget })[];
+const tabDifferencesIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "tab-differs") as (RuntimeRecord & { nvda: TabTarget; browser: TabTarget | null })[];
 
 const targetName = ({ role, name }: TabTarget) => `${role} ${name ? `"${name}"` : "(unnamed)"}`;
 
-const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTarget }) => `note    NVDA's Tab lands on ${targetName(nvda)}, the browser's own Tab went to ${targetName(browser)}. The test's focus was not moved.`;
+/** `browser` is null where the browser's own Tab moved no focus (a page that cancels it). */
+const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTarget | null }) => `note    NVDA's Tab lands on ${targetName(nvda)}, the browser's own Tab ${browser ? `went to ${targetName(browser)}` : "moved no focus"}. The test's focus was not moved.`;
 
 /** The predicted speech, the dialog marks and the notes of a test, one line each, in the order they happened. */
 function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {

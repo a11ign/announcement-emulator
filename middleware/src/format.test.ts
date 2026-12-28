@@ -22,6 +22,13 @@ test("a tab-differs record is a note at its key that names both elements, adds n
   assert.equal(describe(w("t", 1000, 2000), [speech(1100, 1, "Save")], null).json.tabDifferences, undefined);
 });
 
+test("a tab-differs record with no browser element says the browser's Tab moved no focus", () => {
+  const stayed: RuntimeRecord = { kind: "tab-differs", t: 1200, page: 1, nvda: { role: "link", name: "Tides" }, browser: null };
+  const output = describe(w("t", 1000, 2000), [speech(1100, 1, "Save"), stayed], null);
+  assert.ok(output.text.includes('+0.20s  note    NVDA\'s Tab lands on link "Tides", the browser\'s own Tab moved no focus. The test\'s focus was not moved.\n'), output.text);
+  assert.deepEqual(output.json.tabDifferences, [{ atMs: 200, nvda: { role: "link", name: "Tides" }, browser: null }]);
+});
+
 test("a focus-left record replaces what NVDA+Tab says of the stop it names, keeps the first phrase, and adds no stop", () => {
   const stop = (t: number, page: number, text: string): RuntimeRecord => ({ ...speech(t, page, text), repeatFocus: `${text}, focused`, repeatFocusShape: ["NAME"] });
   const left = (page: number, stopAt: number): RuntimeRecord => ({ kind: "focus-left", t: 1500, page, stopAt, repeatFocus: "document", repeatFocusShape: ["ROLE"] });
