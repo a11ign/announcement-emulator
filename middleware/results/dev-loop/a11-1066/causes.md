@@ -9,12 +9,12 @@ A reading of `main` at `02fd68bc`, `dev_loop.sh --only` over the ticket's 32 pag
 | Cause | Seen: units / pages | Unseen: units / pages | All | What is next |
 | --- | ---: | ---: | ---: | --- |
 | not in our tree | 0 | 0 | 0 | |
-| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | not fixed: see step 2 below |
-| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | not fixed: see step 2 below |
+| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | one proposed ticket (see step 2 below) |
+| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | one proposed ticket (see step 2 below) |
 | NVDA's render | 0 | 0 | 0 | |
 | the key's filter | 0 | 0 | 0 | |
-| open: the element is in a tree and no cause is established | 4 / 4 | 0 | 4 / 4 | proposed ticket |
-| words only | 2 / 2 | 3 / 3 | 5 / 5 | proposed ticket |
+| open: the element is in a tree and no cause is established | 4 / 4 | 0 | 4 / 4 | no ticket: the units stay here |
+| words only | 2 / 2 | 3 / 3 | 5 / 5 | no ticket: the five share no rule |
 | noise: the page changes by itself | 15 / 2 | 0 | 15 / 2 | none |
 | noise: the record | 2 / 2 | 0 | 2 / 2 | none |
 
@@ -78,5 +78,12 @@ The prototype was corrected and run by replay over Chromium 160 recordings of 39
 Won on 19090 (3), 18602 and 18679 (2 each), 18521, 18634, 19096 and 19115 (1 each).
 
 **What Foresay cannot see.** A tree exists only for a depth the page was at while the test ran, and Foresay does not scroll a user's page to get more. Of the walk's 2,530 scroll moves, 365 were answered by a tree more than one window height away. The other limit is the one found on 18519: a tree of a depth can be older than the page. NVDA's buffer is read again where the page changes (`nvdaHelper/vbufBase/backend.cpp:86-120`, NVDA 2026.3.2), and a recorded tree of one depth does not stand for that.
+
+Two things a later walk needs from a tree, both found by the prototypes:
+
+1. **One number for one node across trees.** A tree numbers its nodes in order, and NVDA's buffer knows a field by that number.
+2. **A time**, so that a tree older than the page is not read.
+
+19115 `links` 37 needs no walk: it is enough that parts of the scrolled trees are not added. That was seen in the first prototype on this page alone, and other pages rely on those parts.
 
 So the six rules stay, and no code of Foresay changed. The depth units above (7 on 3 pages, and 1 suspected) are left.
