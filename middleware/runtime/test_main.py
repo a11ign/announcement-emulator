@@ -167,6 +167,9 @@ SWEPT_BEFORE_THE_KEY = {'misses/devtools-tab-stop-words'}      # A11-740: the la
 def without_the_landmark(sweep): return {**sweep, 'notDelivered': None, 'lists': {k: [item.removeprefix('main landmark, ') for item in v] for k, v in sweep['lists'].items()}}
 
 
+NOTED_SINCE = {'misses/devtools-frames': 1, 'misses/devtools-same-page': 1}      # A11-1084: the keys at which NVDA's Tab lands on another element than the browser's, noted in a record the golden was written without
+
+
 SWEPT_SINCE = {'misses/devtools-same-page-route': ('route', 'http://127.0.0.1:4273/misses/same-page-route.html?step=2')}      # A11-640: this route's tree is the load's, and it was taken for swept
 
 
@@ -196,6 +199,9 @@ class RecordedDevtoolsSequences(unittest.TestCase):
                 records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
                 if name in SWEPT_SINCE: sweeps = self.without_the_one_added(sweeps, *SWEPT_SINCE[name])
                 if name in SWEPT_BEFORE_THE_KEY: sweeps = [without_the_landmark(as_before(sweep)) for sweep in sweeps]; golden_sweeps = [without_the_landmark(as_before(sweep)) for sweep in golden_sweeps]
+                noted = [r for r in records if r['kind'] == 'tab-differs']
+                self.assertEqual(len(noted), NOTED_SINCE.get(name, 0))
+                records = [r for r in records if r not in noted]
                 self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], [as_before(sweep) for sweep in golden_sweeps])
 
     def without_the_one_added(self, sweeps, trigger, url):
