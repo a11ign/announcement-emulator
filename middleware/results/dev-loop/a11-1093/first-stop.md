@@ -32,3 +32,12 @@ Of the 129 pages `owner-14` recorded:
 Not read, though their sources test for `Escape` (95): 18100, 18101, 18102, 18103, 18104, 18105, 18107, 18108, 18109, 18110, 18111, 18113, 18115, 18117, 18118, 18121, 18122, 18123, 18125, 18128, 18129, 18130, 18131, 18133, 18134, 18135, 18140, 18141, 18142, 18146, 18153, 18155, 18156, 18157, 18158, 18160, 18163, 18164, 18167, 18170, 18174, 18176, 18500, 18501, 18502, 18503, 18504, 18505, 18506, 18509, 18510, 18511, 18512, 18513, 18514, 18515, 18516, 18518, 18519, 18535, 18536, 18537, 18538, 18539, 18600, 18602, 18606, 18608, 18609, 18626, 18627, 18628, 18630, 18631, 18632, 18633, 18634, 18653, 18654, 18657, 18660, 18676, 18678, 18679, 18685, 18686, 18688, 18689, 18702, 18704, 18705, 18708, 18709, 18710, 18712. `owner-15` covers them.
 
 With them the guard pages and 18151 and 18514: 33 pages, both builds.
+
+## What the readings changed
+
+* The walk's two later `Escape` presses leave focus mode. A click on a field that already holds the focus moves none, so 18181 lost its 6 typed characters. The walk now drops that focus before it reaches the field (`field.ts` `leaveWhereHeld`), and Foresay takes the returning focus as an arrival (`note_arrival`). 18181 then agreed on 127 of 127 units on both builds.
+* 18151: 148 of 149 units on both builds (was 147). 18180: 106 of 106 (was 105 and 104).
+
+## The replay of the first-stop construct's 106 pages
+
+A recording made before this change has no event for the walk's new arrival at a held field. Three pages (18111, 18140, 18513) therefore lose their 6 typed characters in a replay; the same words are otherwise replayed for every page that differs. Read live, the three score as before on both builds: 18111 238 of 238, 18140 151 of 151, 18513 313 of 314.
