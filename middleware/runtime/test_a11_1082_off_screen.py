@@ -4,12 +4,11 @@ A static box with `overflow: clip` that holds only blocks is ignored, so it clip
 Small generated pages, each case on and off the screen. What a page's control `target` should say is what Chromium's own dump says of it, never a value typed here (`test_a11_1030_off_screen.py` `ask_chromium`).
 Skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing.
 """
-import unittest
+import json, subprocess, unittest
 
 import incremental
 import page_script
 from page_dom import Dom
-from predictor import off_screen
 from predictor import off_screen
 from test_a11_1030_off_screen import MIDDLEWARE, NODE, ask_chromium
 
@@ -102,6 +101,19 @@ def families():
                             ('moved by a sum', wrap('translate:calc(50% - 150px) 0', target(''))), ('moved by an inline box that takes no transform', wrap('', '<span style="transform:translateX(-500px)">' + target('') + '</span>')),
                             ('of no size round a picture of one', target('position:absolute;left:0;top:0;width:0;height:0', '<img style="position:absolute;width:40px;height:40px">'))):
             laid[f'{scaled}, {name}'] = panel(scaled, inner)
+        link = '<a href="#t" id="target" aria-label="target">target</a>'
+        block = lambda style: f'<div style="{style}">{target("")}</div>'
+        doubled = lambda left: f'<div style="scale:2;transform-origin:0 0"><div style="margin-left:{left}px;width:40px">{target("")}</div></div>'
+        for name, inner in (('a link', wrap('', link)), ('a link far down', wrap('', '<div style="height:300px"></div>words ' + link)),
+                            ('in an inline box that is placed', wrap('', '<span style="position:relative">' + target('') + '</span>')),
+                            ('far down in an inline box that is placed', wrap('', '<div style="height:300px"></div><span style="position:relative">' + target('') + '</span>')),
+                            ('moved out by a sum', wrap('', block('translate:calc(-100% - 10px) 0'))), ('halved, below', wrap('', block('position:relative;top:300px;scale:0.5;transform-origin:0 0'))),
+                            ('halved back in', wrap('', block('position:relative;top:300px;transform:scale(0.5);transform-origin:0 -300px'))),
+                            ('turned out', wrap('', block('width:100px;rotate:180deg;transform-origin:0 0'))), ('turned about its middle', wrap('', block('width:100px;rotate:180deg'))),
+                            ('a quarter turn out', wrap('', block('width:100px;height:50px;transform:rotate(90deg);transform-origin:0 0'))),
+                            ('under a box turned over that clips', wrap('', '<div style="width:100px;height:50px;overflow:hidden;rotate:180deg"><div style="margin-top:80px">' + target('') + '</div></div>')),
+                            ('doubled out of a box that cannot scroll', wrap('', doubled(200), 'overflow:clip')), ('doubled within a box that cannot scroll', wrap('', doubled(20), 'overflow:clip'))):
+            laid[f'{scaled}, {name}'] = panel(scaled, inner)
     found[LAID_OUT] = laid
 
     spans = {}
@@ -193,6 +205,67 @@ def families():
 
 
 FAMILIES = families()
+
+
+def of_the_listener(start, end, setup, expression):
+    """What `expression` is in node after the listener's own lines from `start` to `end`, run on stand-in elements that `setup` makes: needs no browser."""
+    source = page_script.LISTENER
+    lines = source[source.index(start):source.index(end)]
+    script = f"""const computed = new Map();
+const getComputedStyle = (n, pseudo) => computed.get(n);
+const el = (more = {{}}, style = {{}}) => {{ const n = {{offsetLeft: 0, offsetTop: 0, offsetWidth: 100, offsetHeight: 50, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, localName: 'div', offsetParent: null, parentElement: null,
+  getClientRects: () => [1], ...more}}; computed.set(n, {{display: 'block', position: 'static', overflow: 'visible', transform: 'none', translate: 'none', rotate: 'none', scale: 'none', transformOrigin: '0px 0px', ...style}}); return n; }};
+const under = (parent, more = {{}}, style = {{}}) => el({{offsetParent: parent, parentElement: parent, ...more}}, style);
+{setup}
+const flatParent = n => n.parentElement;
+{lines}
+console.log(JSON.stringify({expression}));"""
+    out = subprocess.run([NODE, '-e', script], capture_output=True, text=True, timeout=60)
+    if out.returncode: raise AssertionError(out.stderr)
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(NODE, 'node is not installed')
+class WhatTheListenerReads(unittest.TestCase):
+    """Needs node and no browser."""
+    def read_of_an_input(self, kind, given):
+        setup = f"""const given = {json.dumps(given)};
+const proto = {{getAttribute: function (name) {{ return given[name]; }}, getAttributeNames: function () {{ return Object.keys(given); }}, hasAttribute: function (name) {{ return name in given; }}}};
+const node = {{nodeType: 1, localName: 'input', type: {json.dumps(kind)}, parentNode: null, ownerDocument: {{defaultView: {{Element: {{prototype: proto}}, getComputedStyle: () => ({{getPropertyValue: () => 'none'}})}}}}}};
+const READ_STYLES = ['overflow-x', 'overflow-y'], boxOf = () => null, holdsOnlyInline = () => false;"""
+        return of_the_listener('  const readOf = n => {', '  // For each thing laid out in the element', setup, 'readOf(node).attrs')
+
+    def test_an_input_button_says_its_kind_and_whether_it_is_given_words(self):
+        self.assertEqual(self.read_of_an_input('submit', {}), {'type': 'submit'})
+        self.assertEqual(self.read_of_an_input('button', {'value': 'Go'}), {'type': 'button', 'value': 'set'})
+        self.assertEqual(self.read_of_an_input('reset', {'value': ''}), {'type': 'reset', 'value': ''})
+        self.assertEqual(self.read_of_an_input('text', {'value': 'typed'}), {})
+
+    def box(self, setup, own=True):
+        return of_the_listener('  // Inside a box scaled to nothing', '  // Every box from the target out', f'const root = el({{offsetWidth: 300, offsetHeight: 200}});\n{setup}', f'unscaled(node, root, {json.dumps(own)})')
+
+    def test_a_box_is_mapped_by_every_transform_between_it_and_the_box_scaled_to_nothing(self):
+        at = 'const node = under(root, {offsetLeft: 10, offsetTop: 20}, %s);'
+        for style, box in (({}, [10, 20, 100, 50]), ({'translate': '-50% 5px'}, [-40, 25, 100, 50]), ({'translate': 'calc(-100% - 10px)'}, [-100, 20, 100, 50]), ({'translate': 'calc(50% + 1px)'}, [61, 20, 100, 50]),
+                           ({'scale': '0.5'}, [10, 20, 50, 25]), ({'scale': '2 1'}, [10, 20, 200, 50]), ({'rotate': '180deg'}, [-90, -30, 100, 50]), ({'rotate': '180deg', 'transformOrigin': '50px 25px'}, [10, 20, 100, 50]),
+                           ({'transform': 'matrix(1, 0, 0, 1, 400, 0)'}, [410, 20, 100, 50]), ({'translate': 'min(5px, 1%)'}, None), ({'display': 'inline', 'translate': '400px'}, [10, 20, 100, 50])):
+            with self.subTest(style):
+                said = self.box(at % json.dumps(style))
+                self.assertEqual(said and [round(v, 3) for v in said], box)
+
+    def test_a_scroll_moves_only_what_is_placed_from_the_scrolled_box(self):
+        held = 'const list = under(root, {scrollTop: 30}, %s); const node = under(list, {offsetTop: 40}, %s);'
+        self.assertEqual(self.box(held % ('{}', '{}')), [0, 10, 100, 50])
+        self.assertEqual(self.box(held % ('{}', '{position: "absolute"}')), [0, 40, 100, 50])
+        self.assertEqual(self.box(held % ('{position: "relative"}', '{position: "absolute"}')), [0, 10, 100, 50])
+
+    def test_what_clips_turned_off_the_square_and_an_inline_stop_over_two_lines_are_not_said(self):
+        turned = 'const holder = under(root, {}, {rotate: "45deg", overflow: %s}); const node = under(holder);'
+        self.assertIsNone(self.box(turned % '"hidden"'))
+        self.assertIsNotNone(self.box(turned % '"visible"'))
+        two_lines = 'const node = under(root, {getClientRects: () => [1, 2]}, {display: "inline"});'
+        self.assertIsNone(self.box(two_lines))
+        self.assertEqual(self.box(two_lines, own=False), [0, 0, 100, 50])
 
 
 class TheRuleBesideWhatChromiumSays(unittest.TestCase):

@@ -182,7 +182,9 @@ Not reproduced: an in-flow `::before` or `::after` in an inline element that rea
 
 **One stop agreed before and not after** (19248, a YouTube frame's document). In a later walk Chromium calls it `off screen` at that stop, as Foresay now does (it starts below the window), and NVDA did not. The window scrolled 2,025 px between the trees round the key; what scrolled it was not found.
 
-Not reproduced: an `input` button's words inside a frame; in step 7, a box that is turned or scaled inside the box scaled to nothing, one that is moved by `calc()`, and an inline element (nothing is said of them, and the answer is the old one).
+Not reproduced: an `input` button's words inside a frame; in step 7, the four below (nothing is said of them, and the answer is the old one).
+
+In step 7 each box is mapped level by level by `transform`, `translate`, `rotate` and `scale`, about its origin, so a turned or scaled box inside the box scaled to nothing, a `calc()` of a percentage and a length, and an inline element of one line are worked out. Not said: a box that clips and is turned off the square (Chromium clips in its own space); the stop's own inline box over more than one line (the offsets give its first line's corner); a `translate` written any other way (`min()`); and every tree, which has no box as laid out.
 
 ### With `main` merged in (#418)
 

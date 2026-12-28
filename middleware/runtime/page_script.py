@@ -199,37 +199,65 @@ LISTENER = r"""(() => {
   // touching the page: each offset from the one above, the translations on the way and the scrolls.
   const matrixOf = style => { const inside = /^matrix(3d)?\((.*)\)$/.exec(style.transform); if (!inside) return [1, 0, 0, 1, 0, 0]; const m = inside[2].split(',').map(Number); return inside[1] ? [m[0], m[1], m[4], m[5], m[12], m[13]] : m; };
   const toNothing = n => { const style = getComputedStyle(n), [a, b, c, d] = matrixOf(style); return (style.scale !== 'none' && style.scale.split(' ').some(v => parseFloat(v) === 0)) || (a === 0 && b === 0) || (c === 0 && d === 0); };
-  // How far `transform` and `translate` move `n`'s box, or null where they do more than move it, or say it in a way not worked out here (`calc`). Neither applies to an inline box, nor where there is no box.
-  const translation = n => {
-    const style = getComputedStyle(n);
-    if (style.display === 'contents' || (style.display === 'inline' && !/^(img|video|canvas|iframe|input|select|textarea|svg|object|embed)$/.test(n.localName))) return [0, 0];
-    const [a, b, c, d, x, y] = matrixOf(style);
-    if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || style.scale !== 'none' || style.rotate !== 'none') return null;
-    const by = style.translate === 'none' ? [] : style.translate.split(' ');
-    if (!by.every(said => /^-?[\d.]+(e-?\d+)?(px|%)$/.test(said))) return null;
-    const px = (said, side) => !said ? 0 : said.endsWith('%') ? parseFloat(said) * side / 100 : parseFloat(said);
-    return [x + px(by[0], n.offsetWidth), y + px(by[1], n.offsetHeight)];
+  // What `transform`, `translate`, `rotate` and `scale` do to `n`'s box, as a matrix about the box's own corner: null where one is said in a way not worked out here. None applies to an inline box, nor where
+  // there is no box.
+  const times = ([a, b, c, d, x, y], [e, f, g, h, i, j]) => [a * e + c * f, b * e + d * f, a * g + c * h, b * g + d * h, a * i + c * j + x, b * i + d * j + y];
+  const lengthOf = (said, side) => {      // as the computed style writes it: a length, a part of the box's side, or a sum of the two
+    if (said === undefined) return 0;
+    const one = /^(-?[\d.]+(?:e-?\d+)?)(px|%)$/.exec(said);
+    if (one) return one[2] === '%' ? one[1] * side / 100 : Number(one[1]);
+    const sum = /^calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)$/.exec(said);
+    return sum ? sum[1] * side / 100 + (sum[2] === '-' ? -sum[3] : Number(sum[3])) : NaN;
   };
-  // (left, top, width, height) of `n` from the corner of `root`, which holds it, before any scale: null where the offsets and the translations do not say it. A scroll between them moves `n` only where the
-  // scrolled box is one `n` is placed from: an absolute or fixed box gets past every static box above it.
-  const unscaled = (n, root) => {
-    if (typeof n.offsetWidth !== 'number' || getComputedStyle(n).display === 'inline') return null;      // an inline box holds more than its lines
+  const movedBy = n => {
+    const style = getComputedStyle(n), still = [1, 0, 0, 1, 0, 0];
+    if (style.display === 'contents' || (style.display === 'inline' && !/^(img|video|canvas|iframe|input|select|textarea|svg|object|embed)$/.test(n.localName))) return still;
+    if (style.transform === 'none' && style.translate === 'none' && style.rotate === 'none' && style.scale === 'none') return still;
+    const by = style.translate === 'none' ? [] : style.translate.match(/calc\([^)]*\)|\S+/g), turn = style.rotate === 'none' ? 0 : Number((/^(-?[\d.]+)deg$/.exec(style.rotate) || [])[1]) * Math.PI / 180;
+    const [across, down = across] = style.scale === 'none' ? [1] : style.scale.split(' ').map(Number);
+    const moves = [1, 0, 0, 1, lengthOf(by[0], n.offsetWidth), lengthOf(by[1], n.offsetHeight)], turns = [Math.cos(turn), Math.sin(turn), -Math.sin(turn), Math.cos(turn), 0, 0];
+    const [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+    const matrix = [[1, 0, 0, 1, ox, oy], moves, turns, [across, 0, 0, down, 0, 0], matrixOf(style), [1, 0, 0, 1, -ox, -oy]].reduce(times);
+    return matrix.every(Number.isFinite) ? matrix : null;
+  };
+  // The box that holds what a matrix makes of (left, top, width, height).
+  const mapped = ([a, b, c, d, x, y], [left, top, width, height]) => {
+    const across = [left, left + width], down = [top, top + height], xs = across.flatMap(i => down.map(j => a * i + c * j + x)), ys = across.flatMap(i => down.map(j => b * i + d * j + y));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  };
+  // Where the layout puts `n` from the corner of `root`, which holds it, before any transform: null where the offsets do not say it.
+  const offsetFrom = (n, root) => {
     let x = 0, y = 0;
     for (let at = n; at !== root; at = at.offsetParent) {
       if (!at || !at.offsetParent) return null;
       x += at.offsetLeft + at.offsetParent.clientLeft; y += at.offsetTop + at.offsetParent.clientTop;
     }
-    let escaping = false;
-    for (let at = n; at !== root; at = flatParent(at)) {
-      if (!at) return null;
-      const position = getComputedStyle(at).position, moved = translation(at);
-      if (!moved) return null;
-      x += moved[0]; y += moved[1];
-      if (position !== 'static') escaping = false;
-      if (at !== n && !escaping) { x -= at.scrollLeft; y -= at.scrollTop; }
-      if (position === 'absolute' || position === 'fixed') escaping = true;
+    return [x, y];
+  };
+  const boxed = n => typeof n.offsetWidth === 'number' && getComputedStyle(n).display !== 'contents';
+  // (left, top, width, height) of `n` from the corner of `root`, which holds it, with every transform below `root` and none of `root`'s: null where the layout does not say it. A scroll between them moves `n`
+  // only where the scrolled box is one `n` is placed from: an absolute or fixed box gets past every static box above it. Chromium clips in a box's own space, which a box turned off the square is not kept in.
+  const unscaled = (n, root, own) => {
+    if (!boxed(n) || (own && getComputedStyle(n).display === 'inline' && n.getClientRects().length > 1)) return null;      // the stop's own inline box over more than one line is not the offsets' box; one above it clips nothing
+    let at = n, place = offsetFrom(n, root), box = [0, 0, n.offsetWidth, n.offsetHeight], escaping = false;
+    while (at !== root) {
+      const matrix = movedBy(at), style = getComputedStyle(at);
+      if (!matrix || !place) return null;
+      const tilted = Math.abs(matrix[0] * matrix[1]) > 1e-9 || Math.abs(matrix[2] * matrix[3]) > 1e-9;
+      if (tilted && at !== n && style.overflow !== 'visible') return null;
+      box = mapped(matrix, box);
+      if (style.position === 'absolute' || style.position === 'fixed') escaping = true;
+      let up = flatParent(at);
+      while (up && up !== root && !boxed(up)) up = flatParent(up);
+      if (!up) return null;
+      const above = offsetFrom(up, root);
+      if (!above) return null;
+      if (up !== root && getComputedStyle(up).position !== 'static') escaping = false;
+      const [left, top] = up === root || !escaping ? [up.scrollLeft, up.scrollTop] : [0, 0];
+      box = [box[0] + place[0] - above[0] - left, box[1] + place[1] - above[1] - top, box[2], box[3]];
+      at = up; place = above;
     }
-    return [x - root.scrollLeft, y - root.scrollTop, n.offsetWidth, n.offsetHeight];
+    return box;
   };
   // Every box from the target out to the outermost one scaled to nothing, or none of them: a clip worked out with a box missing would be another box's.
   const readUnscaled = (el, elements) => {
@@ -239,7 +267,7 @@ LISTENER = r"""(() => {
     const found = [];
     node = el;
     for (let at = 0; ; at = elements[at].up, node = flatParent(node)) {
-      const box = node === root.node ? [0, 0, node.offsetWidth, node.offsetHeight] : unscaled(node, root.node);
+      const box = node === root.node ? [0, 0, node.offsetWidth, node.offsetHeight] : unscaled(node, root.node, node === el);
       if (!box) return;
       found.push([at, box]);
       if (at === root.at) break;
