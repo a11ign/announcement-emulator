@@ -7,6 +7,7 @@ import json, os, pathlib, shutil, subprocess, unittest
 NODE = shutil.which('node')
 MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
 START = MIDDLEWARE / 'sample-suite' / 'tests' / 'corpus' / 'start.ts'
+PAGES_OF_ESCAPE = MIDDLEWARE / 'sample-suite' / 'pages' / 'a11-1093' / 'escape'
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
@@ -44,6 +45,12 @@ const ESCAPES = {
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => window.heard.filter((key) => key.endsWith('Escape')));
   }
+  for (const name of ['loaded', 'closes', 'ignores']) {
+    const page = await browser.newPage();
+    await page.goto(require('node:url').pathToFileURL(process.argv[2] + '/' + name + '.html').href);
+    await startAtDocumentStart(page);
+    got[name] = await page.evaluate(() => ({noticeClosed: !!document.getElementById('notice')?.hidden, focus: document.activeElement.tagName}));
+  }
   await browser.close();
   console.log(JSON.stringify(got));
 })();
@@ -54,7 +61,7 @@ const ESCAPES = {
 class TheCorpusWalkStart(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        ran = subprocess.run([NODE, '-e', DRIVE, str(START)], capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE, env=os.environ)
+        ran = subprocess.run([NODE, '-e', DRIVE, str(START), str(PAGES_OF_ESCAPE)], capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE, env=os.environ)
         if ran.returncode: raise RuntimeError(ran.stderr[-4000:])
         cls.got = json.loads(ran.stdout.splitlines()[-1])
         if 'skip' in cls.got: raise unittest.SkipTest(cls.got['skip'])
@@ -76,6 +83,12 @@ class TheCorpusWalkStart(unittest.TestCase):
 
     def test_no_escape_is_pressed_at_a_modal_dialog_the_box_would_hold_it_for(self):
         self.assertEqual(self.got['a modal dialog open'], [])
+
+    def test_a_notice_that_closes_on_escape_is_closed_before_the_walk_and_one_that_ignores_it_stays(self):
+        """The pages of `sample-suite/pages/a11-1093/escape/`; the fleet NVDA 2026.3.2's words for them are in `fixtures/a11-1093/escape/nvda.json` (jobs fj-20261228T203805Z-0a778b and fj-20261228T204319Z-14d70e)."""
+        self.assertTrue(self.got['closes']['noticeClosed'])
+        self.assertFalse(self.got['ignores']['noticeClosed'])
+        self.assertEqual(self.got['loaded']['focus'], 'BODY')
 
 
 if __name__ == '__main__': unittest.main()
