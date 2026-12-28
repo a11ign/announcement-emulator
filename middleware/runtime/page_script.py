@@ -123,7 +123,7 @@ LISTENER = r"""(() => {
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility'];      // as page_raw.py STYLES names them
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility', 'font-size'];      // as page_raw.py STYLES names them
   const MOST_HELD = 500;      // the most nodes read of what an element holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];

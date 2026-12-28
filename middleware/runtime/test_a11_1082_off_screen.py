@@ -313,6 +313,8 @@ class WhatADomAnswers(unittest.TestCase):
             return off_screen.box_off_screen(made({1: {'tag': 'input', 'attrs': attrs, 'style': {'display': 'inline-block'}, 'bounds': [10, 10, 0, 0]}}), 1, AT, True)
         self.assertFalse(off(type='submit', value='set'))
         self.assertTrue(off(type='submit', value=''))
+        unsized = {'tag': 'input', 'attrs': {'type': 'submit', 'value': 'set'}, 'style': {'display': 'inline-block', 'font-size': '0px'}, 'bounds': [10, 10, 0, 0]}
+        self.assertTrue(off_screen.box_off_screen(made({1: unsized}), 1, AT, True))
 
     def test_a_turned_box_is_as_far_off_as_its_matrix_maps_the_scroll(self):
         def off(transform, scrolled):
@@ -334,18 +336,30 @@ class WhatADomAnswers(unittest.TestCase):
         self.assertFalse(written(type='text', value='Search'))
         self.assertFalse(written(tag='button', type='submit', value='Search'))
 
-    def test_a_frames_document_is_off_where_it_or_a_frame_above_it_is_in_the_tree_at_the_key(self):
-        def tree(t, document=False, inner=False, outer=False):
+    def test_a_frames_document_is_off_where_a_frame_above_it_is_in_the_tree_at_the_key(self):
+        def tree(t, document=False, inner=False, outer=False, top=None, scrolled=0):
             def part(uid, role, off, *held): return {'uid': uid, 'ix': uid, 'role': role, 'state': {'offscreen': True} if off else {}, 'childrenIx': list(held)}
-            return {'t': t, 'nodes': [part(0, 'rootWebArea', False, 1), part(1, 'iframe', outer, 2), part(2, 'rootWebArea', False, 3), part(3, 'iframe', inner, 4), part(4, 'rootWebArea', document)]}
+            nodes = [part(0, 'rootWebArea', False, 1), part(1, 'iframe', outer, 2), part(2, 'rootWebArea', False, 3), part(3, 'iframe', inner, 4), part(4, 'rootWebArea', document)]
+            if top is not None: nodes[1]['location'], nodes[3]['location'] = {'left': 10, 'top': top, 'width': 300, 'height': 150}, {'left': 0, 'top': 0, 'width': 300, 'height': 150}
+            return {'t': t, 'nodes': nodes, 'viewport': {**AT, 'pageY': scrolled}}
         def off(*trees): return off_screen.off_in_tree(list(trees), {'uid': 4}, {'t': 1000})
         self.assertTrue(off(tree(0, outer=True)))      # the nearest frame element is on its outer frame's screen, and that frame is not on the page's
         self.assertTrue(off(tree(0, inner=True)))
-        self.assertTrue(off(tree(0, document=True)))
+        self.assertFalse(off(tree(0, document=True)))      # the document's own walk takes its scroll off it
         self.assertFalse(off(tree(0)))
         self.assertTrue(off(tree(0, outer=True), tree(2000)))      # a later tree shows what a later key scrolled to
         self.assertFalse(off(tree(0), tree(2000, outer=True)))
         self.assertTrue(off(tree(2000, outer=True)))      # no tree at the key
+        self.assertTrue(off(tree(0, top=100, scrolled=1500)))      # above the window: nothing scrolls to it
+        self.assertFalse(off(tree(0, top=1550, scrolled=1500)))
+
+    def test_a_matrix_said_of_a_box_that_takes_none_maps_no_scroll(self):
+        def off(display, tag='a'):
+            dom = made({1: {'tag': tag, 'style': {'display': display, 'transform': 'matrix(-1, 0, 0, -1, 0, 0)'}, 'bounds': [100, 1800, 60, 18]}})
+            return off_screen.box_off_screen(dom, 1, {**AT, 'pageY': 1500}, True)
+        self.assertFalse(off('inline'))
+        self.assertTrue(off('block'))
+        self.assertTrue(off('inline', tag='img'))
 
     def test_what_keeps_a_box_in_the_tree(self):
         plain = {'position': 'static', 'overflow-x': 'clip', 'overflow-y': 'clip', 'display': 'block'}

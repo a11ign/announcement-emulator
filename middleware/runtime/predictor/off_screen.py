@@ -129,7 +129,7 @@ def writes_its_value(element):
     their own where the page gives none."""
     attrs = element.get('attrs', {})
     kind = (attrs.get('type') or '').lower()
-    if element.get('tag') != 'input' or kind not in ('button', 'submit', 'reset'): return False
+    if element.get('tag') != 'input' or kind not in ('button', 'submit', 'reset') or element.get('style', {}).get('font-size') == '0px': return False      # words of no size give the box none
     return bool(attrs['value']) if 'value' in attrs else kind != 'button'
 
 
@@ -224,10 +224,16 @@ def mapped_scroll(dom, backend, box, scroll):
     mapped_x, mapped_y = scroll
     while backend is not None:
         element = dom.get(backend)
-        a, b, c, d = linear_part(element.get('style', {}))
+        a, b, c, d = linear_part(element.get('style', {})) if takes_transforms(element) else (1, 0, 0, 1)
         mapped_x, mapped_y = a * mapped_x + c * mapped_y, b * mapped_x + d * mapped_y
         backend = element.get('up')
     return (box[0] + mapped_x - scroll[0], box[1] + mapped_y - scroll[1], box[2], box[3])
+
+
+def takes_transforms(element):
+    """Whether `transform` applies to the element's box: it does not to an inline box that is not replaced, nor where there is no box, though the computed style still says the matrix."""
+    from page_dom import is_inline_box      # which imports this module
+    return not is_inline_box(element) and element.get('style', {}).get('display') != 'contents'
 
 
 def linear_part(style):
@@ -344,13 +350,20 @@ def off_in_tree(trees, node, event):
 def frame_document_off(trees, node, event):
     """Whether a frame's document that takes the focus is off the screen. The browser scrolls to nothing as it gives a frame the focus (`FocusController::AdvanceFocusInDocumentOrder`, focus_controller.cc:2269-2299, 160: it
     clears the focused element and focuses the frame, with no `Element::Focus`), so the tree in force at the key shows the window NVDA asks in, and a later one can show what the next key scrolled to.
-    The document is off where its own walk, which goes out through its frames, says so (`browser_accessibility.cc:869-903/871-905`), and where a frame element above it is: one of another site's document has no walk here."""
+    So the document is off where a frame element above it is off (`browser_accessibility.cc:869-903/871-905`), and where the outermost one, whose box is the page's, is outside the window on any side: nothing is about to scroll to it.
+    The document's own state is not asked: its walk takes the frame's scroll off the document's own box, which Chromium does not."""
     snap = trees_around(trees, event['t'], SCROLL_SETTLED_MS)[0]
     if snap is None or node_of(snap, node['uid']) is None: snap = tree_after(trees, event['t'])
-    uid, offscreen = node['uid'], is_off(node_of(snap, node['uid']) or node)
+    uid, offscreen, outermost = node['uid'], False, None
     while (frame := frame_holding(snap, uid)) is not None:
-        offscreen, uid = offscreen or is_off(frame), frame['uid']
-    return offscreen
+        offscreen, uid, outermost = offscreen or is_off(frame), frame['uid'], frame
+    return offscreen or outside_window(outermost, snap.get('viewport'))
+
+
+def outside_window(node, viewport):
+    """Whether a node of a tree stands wholly outside the window the page is scrolled to."""
+    place = (node or {}).get('location')
+    return bool(place) and is_offscreen([place['left'], place['top'], place['width'], place['height']], viewport, pinned=True)
 
 
 def tree_after(trees, t):
