@@ -11,6 +11,11 @@ from .page import LATE_FOCUS_MS
 BROWSERS_TAB_LEAVES = ('textSelStart', 'textSelEnd', 'description', 'descriptionFrom')
 
 
+class KeyOfTheTest:
+    """The gesture handed to an NVDA script for a key the test pressed: the page hears that key as the test sends it, so there is nothing for `send` to do."""
+    def send(self): pass
+
+
 def with_ancestors(snap, node):
     """`node` and every node of `snap` that holds it, the nearest first."""
     parents = {child: n for n in snap['nodes'] for child in n.get('childrenIx', ())}
@@ -222,6 +227,13 @@ class Tabs:
         return node
 
     # ---- where NVDA's caret is, and the test's focus following NVDA's (A11-1084)
+    def note_escape(self, page, event):
+        """Escape is NVDA's `script_disablePassThrough` (browseMode.py:771-782, gesture `kb:escape` :900): in a focus mode that the focus turned on it goes back to browse mode and keeps the key; in browse mode, in a focus
+        mode turned on by hand, and with the focus on a menu's item, it sends the key on. NVDA's own script decides. Where it sends the key on there is nothing to do: the page hears the test's key itself (A11-1093)."""
+        if event.get('key') != 'Escape' or any(event.get(modifier) for modifier in ('ctrl', 'shift', 'alt', 'meta')) or page.last is None: return
+        self.document_for(page, page.last)
+        self.muted(lambda: self.doc.b.script_disablePassThrough(KeyOfTheTest()))
+
     def note_caret_to_top(self, page, event):
         """Control+Home in browse mode is NVDA's own key: its caret goes to the top of the document and the focus stays (cursorManager.py `script_startOfDocument`), so the next Tab is taken from there (`_tabOverride`,
         browseMode.py:2132: the caret was not last moved by the focus). In focus mode the key is the field's."""

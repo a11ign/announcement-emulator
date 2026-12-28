@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { isModalOpen } from "./as-captured.ts";
 
 /**
  * Puts the walk's first Tab at the start of the document, as the fleet's walk does (screenreader-worker `resetFocusToDocumentStart`; A11-718, a deliberate change of the measure, Owner 2026-12-19).
@@ -9,6 +10,7 @@ import type { Page } from "@playwright/test";
  * NVDA would not give it to, do not. NVDA scrolls what its caret comes to into view (browseMode.py `_set_selection`, `obj.scrollIntoView()`), so what the document starts with is brought into view as far as it needs to be.
  */
 export async function startAtDocumentStart(page: Page): Promise<void> {
+  await nvdasEscape(page);
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
     const body = document.body;
@@ -21,6 +23,48 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
     start.remove();
   });
   await nvdasControlHome(page);
+}
+
+/**
+ * The `Escape` the box presses before the `Control+Home` of its Tab walk (A11-1093; screenreader-worker 0.30.7: `probeFocusOrder`, capture-probes.ts:3456, and `anchorWith`, capture-setup.ts:1801-1802). Where the focus takes
+ * typing NVDA is in focus mode, leaves it and keeps the key (browseMode.py `script_disablePassThrough`), so the page does not hear it. Anywhere else the page does. As the worker, none while a modal dialog is open and the
+ * focus takes no typing (pre-walk-dialog-state.ts `escapeHoldFor`). The box holds it only for a dialog that was open when the capture began, which a test cannot say: any open one holds it here.
+ */
+async function nvdasEscape(page: Page): Promise<void> {
+  const typing = await focusTakesTyping(page);
+  if (!typing && await isModalOpen(page)) return;
+  if (typing) await keepFromThePage(page, "Escape");
+  await page.keyboard.press("Escape");
+}
+
+/** The worker's `focusTypesIntoPage` (browse-mode-guard.ts:60-68) on the deep active element, through open shadow roots and same-origin frames. */
+async function focusTakesTyping(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    let element = document.activeElement as HTMLElement | null;
+    for (;;) {
+      const inner: Element | null | undefined = element?.shadowRoot?.activeElement ?? (element as HTMLIFrameElement | null)?.contentDocument?.activeElement;
+      if (!inner) break;
+      element = inner as HTMLElement;
+    }
+    if (!element) return false;
+    const tag = element.tagName.toLowerCase();
+    if (element.isContentEditable || tag === "textarea" || tag === "select") return true;
+    if (["textbox", "searchbox", "combobox", "spinbutton", "slider", "application"].includes(element.getAttribute("role") ?? "")) return true;
+    return tag === "input" && ["text", "search", "email", "url", "tel", "password", "number"].includes((element as HTMLInputElement).type);
+  });
+}
+
+/** The next press of `key` is heard by the runtime's listener, which the page has before this one, and stopped before the page or the browser acts on it. */
+async function keepFromThePage(page: Page, key: string): Promise<void> {
+  await page.evaluate((kept) => {
+    const taken = (event: KeyboardEvent) => {
+      if (event.key !== kept) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === "keyup") for (const type of ["keydown", "keyup"] as const) window.removeEventListener(type, taken, true);
+    };
+    for (const type of ["keydown", "keyup"] as const) window.addEventListener(type, taken, true);
+  }, key);
 }
 
 const AFTER_SCROLL_MS = 500;

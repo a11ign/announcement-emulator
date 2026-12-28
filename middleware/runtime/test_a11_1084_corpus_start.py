@@ -1,4 +1,5 @@
-"""A11-1084: where the corpus walk starts, the page is scrolled as NVDA's `Control+Home` leaves it (sample-suite/tests/corpus/start.ts): what the document starts with is in view, and the page never hears the key.
+"""A11-1084, A11-1093: where the corpus walk starts (sample-suite/tests/corpus/start.ts), the page is scrolled as NVDA's `Control+Home` leaves it: what the document starts with is in view, and the page never hears the key.
+Before it goes the box's `Escape`, which the page hears where NVDA sends it on.
 
 In a real Chromium. Skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
 import json, os, pathlib, shutil, subprocess, unittest
@@ -12,6 +13,15 @@ const {chromium} = require('@playwright/test');
 const PAGES = {
   'starts at the top of the document': '<a href="#x">Skip to content</a><div style="height:4000px"></div><a href="#y">Low</a>',
   'starts with what stays in view': '<div style="position:fixed;top:0"><a href="#x">Menu</a></div><div style="height:4000px"></div>',
+};
+const TOLD = '<script>window.heard=[];for(const t of ["keydown","keyup"])document.addEventListener(t,(e)=>window.heard.push(t+" "+e.key));</script>';
+const ESCAPES = {
+  'a field focused on load': '<input id="f"><script>f.focus()</script>',
+  'an editor in a shadow root': '<div id="host"></div><script>const r=host.attachShadow({mode:"open"});r.innerHTML="<textarea></textarea>";r.firstChild.focus();</script>',
+  'nothing focused': '<a href="#x">Menu</a>',
+  'a button focused': '<button id="b">Go</button><script>b.focus()</script>',
+  'a modal dialog open': '<dialog id="d"><button autofocus>Close</button></dialog><script>d.showModal()</script>',
+  'a modal dialog open on a field': '<dialog id="d"><input autofocus></dialog><script>d.showModal()</script>',
 };
 (async () => {
   const {startAtDocumentStart} = await import(require('node:url').pathToFileURL(process.argv[1]).href);
@@ -27,6 +37,12 @@ const PAGES = {
     got[name] = await page.evaluate(() => ({scrollY, heard: window.heard.filter((key) => key === 'Home')}));
     await page.keyboard.press('Tab');
     got[name].firstStop = await page.evaluate(() => document.activeElement.textContent);
+  }
+  for (const [name, html] of Object.entries(ESCAPES)) {
+    const page = await browser.newPage();
+    await page.setContent(TOLD + html);
+    await startAtDocumentStart(page);
+    got[name] = await page.evaluate(() => window.heard.filter((key) => key.endsWith('Escape')));
   }
   await browser.close();
   console.log(JSON.stringify(got));
@@ -51,6 +67,15 @@ class TheCorpusWalkStart(unittest.TestCase):
 
     def test_a_page_whose_start_is_in_view_is_left_where_it_was(self):
         self.assertEqual(self.got['starts with what stays in view'], {'scrollY': 2000, 'heard': [], 'firstStop': 'Menu'})
+
+    def test_the_page_hears_escape_where_nvda_would_send_it_on(self):
+        for name in ('nothing focused', 'a button focused'): self.assertEqual(self.got[name], ['keydown Escape', 'keyup Escape'], name)
+
+    def test_the_page_hears_no_escape_that_nvda_keeps_in_focus_mode(self):
+        for name in ('a field focused on load', 'an editor in a shadow root', 'a modal dialog open on a field'): self.assertEqual(self.got[name], [], name)
+
+    def test_no_escape_is_pressed_at_a_modal_dialog_the_box_would_hold_it_for(self):
+        self.assertEqual(self.got['a modal dialog open'], [])
 
 
 if __name__ == '__main__': unittest.main()

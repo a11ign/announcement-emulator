@@ -108,6 +108,7 @@ class Answers:
             if event.get('held'): self.follow_nvdas_focus(page, event, node)
             if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'shift': bool(event.get('shift')), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
+        self.note_escape(page, event)
         self.note_caret_to_top(page, event)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         if page.focus_unknown:

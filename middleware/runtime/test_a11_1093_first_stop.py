@@ -10,7 +10,8 @@ import json, os, unittest
 
 from predictor.tabs import as_nvdas_focus_leaves
 from test_aria_hidden import HAVE
-from test_a11_797_tab_from_the_caret import URL, focusin, node, page, run, tab
+from test_a11_797_tab_from_the_caret import URL, focusin, node, page, run, tab, text, told
+from test_a11_1084_walk_start import control_home
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-1093', 'first-stop', 'nvda.json'), encoding='utf-8') as f: NVDA = json.load(f)
 
@@ -105,5 +106,36 @@ class TheTreeThatTellsIt(unittest.TestCase):
         trees = [tree(1, 0, 1), tree(2, 2, (2, {'description': 'new'}))]
         self.assertEqual(told_from(trees, 1, 2), {2: {'description': 'new'}})
 
+
+
+def after_a_focus_on_load(focused, escape):
+    """Which node is told first at the Tab after `escape` (the keys of an Escape press, or none) and NVDA's Control+Home, on a page of a line of text, a link, `focused` (node 3, which the load left the focus on) and
+    a link: 2 where NVDA's own Tab went from its caret at the top, 4 where the browser's Tab went on from the focus."""
+    body = (text(1, 'Harbour'), node(2, 'link', 'Tides', focusable=True), focused, node(4, 'link', 'Wind', focusable=True))
+    pressed = [('page', tab(200, **keys)) for keys in escape]
+    records = run(('snap', page(*body, focus=3, t=100)), ('page', focusin(3, 101)), *pressed, ('page', control_home(250)), ('page', tab(300)), ('page', focusin(4, 301)), ('snap', page(*body, focus=4, t=400)))
+    return next(ix for ix, words in told(records) if ix != 3)
+
+
+ESCAPE = ({'key': 'Escape'},)
+
+
+def editor(): return node(3, 'editableText', 'Editor', focusable=True, state={'editable': True, 'multiline': True})
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class TheEscapeBeforeTheWalk(unittest.TestCase):
+    def test_in_the_focus_mode_of_a_field_focused_on_load_the_first_tab_is_the_browsers(self):
+        self.assertEqual(after_a_focus_on_load(editor(), ()), 4)
+
+    def test_escape_leaves_that_focus_mode_and_the_first_tab_is_nvdas(self):
+        self.assertEqual(after_a_focus_on_load(editor(), ESCAPE), 2)
+
+    def test_a_modified_escape_is_not_nvdas_gesture_and_the_mode_stays(self):
+        self.assertEqual(after_a_focus_on_load(editor(), ({'key': 'Escape', 'shift': True},)), 4)
+
+    def test_a_menu_item_is_sent_the_key_and_the_mode_stays(self):
+        """NVDA's `IGNORE_DISABLE_PASS_THROUGH_WHEN_FOCUSED_ROLES`: an ARIA menu gets Escape whatever the mode."""
+        self.assertEqual(after_a_focus_on_load(node(3, 'menuItem', 'Open', focusable=True), ESCAPE), 4)
 
 if __name__ == '__main__': unittest.main()
