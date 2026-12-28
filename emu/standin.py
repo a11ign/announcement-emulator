@@ -91,7 +91,7 @@ class PN:
 
     def is_linked_image(self):
         """An image inside a link that goes somewhere, which Chromium marks linked (A11-1083): `AXNodeObject::IsLinked` asks it of links, images and text, with an `href` on the anchor, which is the nearest link above (`AnchorElement`, ax_node_object.cc:6890; a `role="link"` element has none), and
-        `AXObject::IsImage` leaves a canvas out (ax_object.cc:3276). The tree read marks the link and its text alone (axtree.py), so the image's state is made here."""
+        `AXObject::IsImage` leaves a canvas out (ax_object.cc:3509). The tree read marks the link and its text alone (axtree.py), so the image's state is made here."""
         if self.role not in IMAGE_ROLES: return False
         box = self.parent
         while box is not None and box.role != 'link': box = box.parent

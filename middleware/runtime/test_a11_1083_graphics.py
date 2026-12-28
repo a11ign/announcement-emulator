@@ -9,7 +9,7 @@ from test_replay import DOWNLOADS, HAVE, PYTHON
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, 'fixtures', 'a11-1083')
-PAGES = ('img', 'svg', 'pseudo', 'canvas', 'role')
+PAGES = ('img', 'svg', 'pseudo', 'canvas', 'role', 'focus')
 LISTS = ('links', 'graphics', 'headings', 'formFields')
 
 SAY = """import json, sys

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics f</title>
+<style>
+.before::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); }
+.after::after { content: url("pics/after.png"); }
+.block::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); display: inline-block; }
+.absolute { position: relative; display: inline-block; width: 16px; height: 16px; }
+.absolute::after { content: url("pics/absolute.png"); position: absolute; left: 0; top: 0; }
+.named::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg==") / "spoken"; }
+</style></head>
+<body><main>
+<p>case f0x0</p>
+<a href="/to/f0x0"><img src="pics/f0x0.png" width="16" height="16" tabindex="0"> words f0x0</a>
+<p>case f0x1</p>
+<a href="/to/f0x1"><img src="pics/f0x1.png" width="16" height="16" tabindex="0"></a>
+<p>case f0x2</p>
+<div><img src="pics/f0x2.png" width="16" height="16" tabindex="0"></div>
+<p>case f1x0</p>
+<a href="/to/f1x0"><img src="pics/f1x0.png" width="16" height="16" alt="" tabindex="0"> words f1x0</a>
+<p>case f1x1</p>
+<a href="/to/f1x1"><img src="pics/f1x1.png" width="16" height="16" alt="" tabindex="0"></a>
+<p>case f1x2</p>
+<div><img src="pics/f1x2.png" width="16" height="16" alt="" tabindex="0"></div>
+<p>case f2x0</p>
+<a href="/to/f2x0"><img src="pics/f2x0.png" width="16" height="16" title="title f2x0" tabindex="0"> words f2x0</a>
+<p>case f2x1</p>
+<a href="/to/f2x1"><img src="pics/f2x1.png" width="16" height="16" title="title f2x1" tabindex="0"></a>
+<p>case f2x2</p>
+<div><img src="pics/f2x2.png" width="16" height="16" title="title f2x2" tabindex="0"></div>
+<p>case f3x0</p>
+<a href="/to/f3x0"><svg width="16" height="16" tabindex="0"><rect width="16" height="16" fill="#336"/></svg> words f3x0</a>
+<p>case f3x1</p>
+<a href="/to/f3x1"><svg width="16" height="16" tabindex="0"><rect width="16" height="16" fill="#336"/></svg></a>
+<p>case f3x2</p>
+<div><svg width="16" height="16" tabindex="0"><rect width="16" height="16" fill="#336"/></svg></div>
+<p>case f4x0</p>
+<a href="/to/f4x0"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336" tabindex="0"></span> words f4x0</a>
+<p>case f4x1</p>
+<a href="/to/f4x1"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336" tabindex="0"></span></a>
+<p>case f4x2</p>
+<div><span role="img" style="display:inline-block;width:16px;height:16px;background:#336" tabindex="0"></span></div>
+</main></body></html>

@@ -421,5 +421,58 @@
    "section, focused",
    "link, focused, linked"
   ]
+ },
+ "focus": {
+  "links": [
+   "f 4x 1, , link",
+   "words f 4x 0, link",
+   "f 3x 1, , link",
+   "words f 3x 0, link",
+   "title f 2x 1, graphic, link",
+   "title f 2x 0, graphic, words f 2x 0, link",
+   "f 1x 1, link",
+   "words f 1x 0, link",
+   "f 0x 1, Unlabelled graphic, link",
+   "To get missing image descriptions, open the context menu., Unlabelled graphic, words f 0x 0, link"
+  ],
+  "graphics": [
+   "graphic, link",
+   "graphic",
+   "title f 2x 2, graphic",
+   "title f 2x 1, graphic, link",
+   "title f 2x 0, graphic, link",
+   "f 0x 2, Unlabelled graphic",
+   "f 0x 1, Unlabelled graphic, link",
+   "To get missing image descriptions, open the context menu., Unlabelled graphic, link"
+  ],
+  "headings": [],
+  "formFields": [],
+  "focusOrder": [
+   "words f 0x 0, link, focused, linked",
+   "To get missing image descriptions, open the context menu., Unlabelled graphic, focused, read only, linked",
+   "link, focused, linked",
+   "Unlabelled graphic, focused, read only, linked",
+   "Unlabelled graphic, focused, read only",
+   "words f 1x 0, link, focused, linked",
+   "graphic, focused, read only, linked",
+   "link, focused, linked",
+   "graphic, focused, read only, linked",
+   "graphic, focused, read only",
+   "title f 2x 0 words f 2x 0, link, focused, linked",
+   "title f 2x 0, graphic, focused, read only, linked",
+   "title f 2x 1, link, focused, linked",
+   "title f 2x 1, graphic, focused, read only, linked",
+   "title f 2x 2, graphic, focused, read only",
+   "words f 3x 0, link, focused, linked",
+   "graphic, focused, read only, linked",
+   "link, focused, linked",
+   "graphic, focused, read only, linked",
+   "graphic, focused, read only",
+   "words f 4x 0, link, focused, linked",
+   "graphic, focused, read only, linked",
+   "link, focused, linked",
+   "graphic, focused, read only, linked",
+   "graphic, focused, read only"
+  ]
  }
 }

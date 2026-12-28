@@ -1,4 +1,4 @@
-"""The A11-1083 pages: every kind of graphic with no name, in every place it can sit. `python3 make_pages.py` writes img.html, svg.html, pseudo.html, canvas.html and role.html beside itself.
+"""The A11-1083 pages: every kind of graphic with no name, in every place it can sit. `python3 make_pages.py` writes img.html, svg.html, pseudo.html, canvas.html, role.html and focus.html beside itself.
 
 Each case is named by a paragraph before it ("case i3x2") and by its own addresses (`/to/i3x2`, `pics/i3x2.png`), so a word NVDA says tells which case it is from."""
 import pathlib
@@ -42,11 +42,16 @@ STYLE = f""".before::before {{ content: url("{PIXEL}"); }}
 .named::before {{ content: url("{PIXEL}") / "spoken"; }}"""
 
 
-def page(kind, graphics):
-    cases = [f'<p>case {kind}{i}x{j}</p>\n{place(f"{kind}{i}x{j}", g(f"{kind}{i}x{j}"))}' for i, g in enumerate(graphics) for j, place in enumerate(PLACES)]
+# graphics that take the focus themselves, in a link with other text, in a link with none, and outside one
+FOCUSABLE = [img(extra=' tabindex="0"'), img(extra=' alt="" tabindex="0"'), img(extra=' title="title {c}" tabindex="0"'), svg(' tabindex="0"'), lambda c: f'<span{BOX} tabindex="0"></span>']
+FOCUS_PLACES = [PLACES[0], PLACES[1], PLACES[-1]]
+
+
+def page(kind, graphics, places=PLACES):
+    cases = [f'<p>case {kind}{i}x{j}</p>\n{place(f"{kind}{i}x{j}", g(f"{kind}{i}x{j}"))}' for i, g in enumerate(graphics) for j, place in enumerate(places)]
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>Graphics {kind}</title>\n<style>\n{STYLE}\n</style></head>\n<body><main>\n'
             + '\n'.join(cases) + '\n</main></body></html>\n')
 
 
-for name, kind, graphics in (('img', 'i', IMG), ('svg', 's', SVG), ('pseudo', 'p', PSEUDO), ('canvas', 'c', CANVAS), ('role', 'r', ROLE)):
-    (HERE / f'{name}.html').write_text(page(kind, graphics))
+for name, *what in (('img', 'i', IMG), ('svg', 's', SVG), ('pseudo', 'p', PSEUDO), ('canvas', 'c', CANVAS), ('role', 'r', ROLE), ('focus', 'f', FOCUSABLE, FOCUS_PLACES)):
+    (HERE / f'{name}.html').write_text(page(*what))

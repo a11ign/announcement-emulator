@@ -59,7 +59,7 @@ if __name__ == '__main__':
     server = serve.server('127.0.0.1', 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with browser(chrome) as port:
-        for name in ('img', 'svg', 'pseudo', 'canvas', 'role'):
+        for name in ('img', 'svg', 'pseudo', 'canvas', 'role', 'focus'):
             with gzip.GzipFile(out / f'{name}.json.gz', 'wb', mtime=0) as f:
                 f.write(json.dumps(read(port, f'http://127.0.0.1:{server.server_address[1]}/{name}.html'), separators=(',', ':')).encode())
     server.shutdown()
