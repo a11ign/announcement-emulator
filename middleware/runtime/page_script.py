@@ -178,35 +178,52 @@ LISTENER = r"""(() => {
   // touching the page: each offset from the one above, the translations on the way and the scrolls.
   const matrixOf = style => { const inside = /^matrix(3d)?\((.*)\)$/.exec(style.transform); if (!inside) return [1, 0, 0, 1, 0, 0]; const m = inside[2].split(',').map(Number); return inside[1] ? [m[0], m[1], m[4], m[5], m[12], m[13]] : m; };
   const toNothing = n => { const style = getComputedStyle(n), [a, b, c, d] = matrixOf(style); return (style.scale !== 'none' && style.scale.split(' ').some(v => parseFloat(v) === 0)) || (a === 0 && b === 0) || (c === 0 && d === 0); };
+  // How far `transform` and `translate` move `n`'s box, or null where they do more than move it, or say it in a way not worked out here (`calc`). Neither applies to an inline box, nor where there is no box.
   const translation = n => {
-    const style = getComputedStyle(n), [, , , , x, y] = matrixOf(style), by = style.translate === 'none' ? [] : style.translate.split(' ');
+    const style = getComputedStyle(n);
+    if (style.display === 'contents' || (style.display === 'inline' && !/^(img|video|canvas|iframe|input|select|textarea|svg|object|embed)$/.test(n.localName))) return [0, 0];
+    const [a, b, c, d, x, y] = matrixOf(style);
+    if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || style.scale !== 'none' || style.rotate !== 'none') return null;
+    const by = style.translate === 'none' ? [] : style.translate.split(' ');
+    if (!by.every(said => /^-?[\d.]+(e-?\d+)?(px|%)$/.test(said))) return null;
     const px = (said, side) => !said ? 0 : said.endsWith('%') ? parseFloat(said) * side / 100 : parseFloat(said);
     return [x + px(by[0], n.offsetWidth), y + px(by[1], n.offsetHeight)];
   };
-  // (left, top, width, height) of `n` from the corner of `root`, which holds it, before any scale: null where the offsets do not lead there.
+  // (left, top, width, height) of `n` from the corner of `root`, which holds it, before any scale: null where the offsets and the translations do not say it. A scroll between them moves `n` only where the
+  // scrolled box is one `n` is placed from: an absolute or fixed box gets past every static box above it.
   const unscaled = (n, root) => {
-    if (typeof n.offsetWidth !== 'number') return null;
+    if (typeof n.offsetWidth !== 'number' || getComputedStyle(n).display === 'inline') return null;      // an inline box holds more than its lines
     let x = 0, y = 0;
     for (let at = n; at !== root; at = at.offsetParent) {
       if (!at || !at.offsetParent) return null;
       x += at.offsetLeft + at.offsetParent.clientLeft; y += at.offsetTop + at.offsetParent.clientTop;
     }
-    for (let at = n; at && at !== root; at = at.parentElement) {
-      const [tx, ty] = translation(at); x += tx; y += ty;
-      if (at !== n) { x -= at.scrollLeft; y -= at.scrollTop; }
+    let escaping = false;
+    for (let at = n; at !== root; at = flatParent(at)) {
+      if (!at) return null;
+      const position = getComputedStyle(at).position, moved = translation(at);
+      if (!moved) return null;
+      x += moved[0]; y += moved[1];
+      if (position !== 'static') escaping = false;
+      if (at !== n && !escaping) { x -= at.scrollLeft; y -= at.scrollTop; }
+      if (position === 'absolute' || position === 'fixed') escaping = true;
     }
-    return [x, y, n.offsetWidth, n.offsetHeight];
+    return [x - root.scrollLeft, y - root.scrollTop, n.offsetWidth, n.offsetHeight];
   };
+  // Every box from the target out to the outermost one scaled to nothing, or none of them: a clip worked out with a box missing would be another box's.
   const readUnscaled = (el, elements) => {
     let root = null, node = el;
     for (let at = 0; at !== null; at = elements[at].up, node = node && flatParent(node)) if (node && toNothing(node)) root = {node, at};      // the outermost
     if (!root) return;
+    const found = [];
     node = el;
     for (let at = 0; ; at = elements[at].up, node = flatParent(node)) {
       const box = node === root.node ? [0, 0, node.offsetWidth, node.offsetHeight] : unscaled(node, root.node);
-      if (box) elements[at].unscaled = box;
-      if (at === root.at) return;
+      if (!box) return;
+      found.push([at, box]);
+      if (at === root.at) break;
     }
+    for (const [at, box] of found) elements[at].unscaled = box;
   };
   // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.

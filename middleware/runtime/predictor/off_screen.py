@@ -129,7 +129,7 @@ def clipped_unscaled(dom, backend):
     """Whether, inside a box scaled to nothing, a box it is measured from clips it off screen as they are laid out. Chromium clips a box before it maps it by a matrix (`ax_tree.cc:1027-1103`), so what stands outside a
     box inside one scaled to nothing is off screen though every box drawn is a point. The page's reading says the laid-out boxes (`unscaled`, page_script.py `readUnscaled`); a tree has none."""
     box = dom.get(backend).get('unscaled')
-    if box is None: return False
+    if box is None or not sized(box): return False      # with an empty side the box of what it holds is asked first (`ax_tree.cc:1006-1022`)
     number, offscreen = dom.offset_container(backend), False
     while number is not None and 'unscaled' in dom.get(number):
         element, outer = dom.get(number), dom.offset_container(number)

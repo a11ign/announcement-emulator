@@ -96,6 +96,12 @@ def families():
                             ('below the end of a list that scrolls', wrap('', rows + target(''), 'overflow:auto')), ('at the start of a list that scrolls', wrap('', target('') + rows, 'overflow:auto')),
                             ('below the end of a box that hides', wrap('', rows + target(''))), ('two boxes down', wrap('', wrap('transform:translateX(-100%)', target(''))))):
             laid[f'{scaled}, {name}'] = panel(scaled, inner)
+        tall = 'height:400px'
+        for name, inner in (('past an empty box that scrolls, placed by the scaled box', div('overflow:auto;height:100px', target('position:absolute;top:10px') + div(tall, ''), 'class="s"') + '<script>document.querySelector(".s").scrollTop = 300</script>'),
+                            ('scrolled by the scaled box itself', rows + target('') + rows + '<script>document.currentScript.parentNode.scrollTop = 320</script>'),
+                            ('moved by a sum', wrap('translate:calc(50% - 150px) 0', target(''))), ('moved by an inline box that takes no transform', wrap('', '<span style="transform:translateX(-500px)">' + target('') + '</span>')),
+                            ('of no size round a picture of one', target('position:absolute;left:0;top:0;width:0;height:0', '<img style="position:absolute;width:40px;height:40px">'))):
+            laid[f'{scaled}, {name}'] = panel(scaled, inner)
     found[LAID_OUT] = laid
 
     spans = {}
@@ -438,8 +444,11 @@ class WhatADomAnswers(unittest.TestCase):
         self.assertFalse(off(0))
         self.assertFalse(off(-20))      # half inside
         self.assertFalse(off(-300, said=False))      # a tree says no box as laid out
-        inner = lambda clips: off_screen.clipped_unscaled(made({1: {'unscaled': [150, 0, 40, 20], 'up': 2}, 2: {'tag': 'div', 'unscaled': [0, 0, 100, 100], 'up': 3, 'style': {'display': 'block', 'position': 'relative', 'overflow-x': clips, 'overflow-y': clips}},
-                                                                 3: {'tag': 'div', 'unscaled': [0, 0, 300, 200], 'style': {'display': 'block', 'position': 'fixed', 'overflow-x': 'hidden', 'overflow-y': 'hidden'}}}), 1)
+        def inner(clips):
+            def point(box, **rest): return {'style': {'display': 'block'}, 'bounds': [500, 0, 0, 0], 'unscaled': box, **rest}
+            held = {'display': 'block', 'position': 'relative', 'overflow-x': clips, 'overflow-y': clips}
+            panel = {'display': 'block', 'position': 'fixed', 'overflow-x': 'hidden', 'overflow-y': 'hidden'}
+            return off_screen.clipped_unscaled(made({1: point([150, 0, 40, 20], tag='a', up=2, attrs={'href': 'set'}), 2: point([0, 0, 100, 100], tag='div', up=3, style=held), 3: point([0, 0, 300, 200], tag='div', style=panel)}), 1)
         self.assertTrue(inner('hidden'))
         self.assertFalse(inner('visible'))
         read = Dom.of_reading([{'tag': 'a', 'attrs': {}, 'style': {}, 'up': None, 'children': [], 'unscaled': [1, 2, 3, 4]}])
