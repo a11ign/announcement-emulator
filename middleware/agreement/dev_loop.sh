@@ -84,6 +84,7 @@ read_arguments "$@"
 COPIES="${DEV_LOOP_COPIES:-}"
 case "$COPIES" in ''|8|9|1[0-6]) ;; *) refused "DEV_LOOP_COPIES is 8 to 16, not $COPIES" ;; esac
 [ -z "$COPIES" ] || [ -n "$ONLY" ] || refused "DEV_LOOP_COPIES is for --only: a full pass is read in at most 8"
+case "${SHARDS:-}" in *[!0-9]*) refused "SHARDS is a number of copies (1 is the batch path), not $SHARDS" ;; esac
 [ -z "$COPIES" ] || [ -z "${SHARDS:-}${WORKERS:-}" ] || refused "DEV_LOOP_COPIES says how many copies: give no SHARDS or WORKERS beside it"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
@@ -275,6 +276,7 @@ page_reads() {
 say_time() {
   shards_for "${ATOMAUT_BUDGET_JOBS:-}"
   copies="$SHARDS"; [ "$copies" -gt 1 ] || copies="$(workers_on "${ATOMAUT_BUDGET_JOBS:-}")"
+  pages=$(grep -o '"address"' "$PAGES" | wc -l); [ "$copies" -le "$pages" ] || [ "$pages" -eq 0 ] || copies="$pages"      # no build is read in more copies than it has pages
   python3 "$HERE/pass_time.py" say reading "$SCOPE" --pages "$(page_reads)" --copies "$copies" || true
 }
 record_time() {
@@ -351,29 +353,33 @@ pick_workers() {
 # A11-1090: `$1` is the cores the board gives (nothing where there is no lease), which carry `copies_on` copies. SHARDS=<n> is the override (at most 16, and lowered to what the lease carries, as ever). Unset,
 # under `atomaut budget run`: min(8, what the lease carries), lowered to WORKERS where the caller set it, never under 1. Unset with no budget: 1, the batch path. Each is lowered again to what the lease's memory,
 # the pass's MemoryHigh and another reading leave. It sets SHARDS and SHARDS_FROM (what the opening line says).
+lower_to_memory() {      # SHARDS to `$1`, which is what `$2` (the words)
+  counted="$each"; [ "$1" -gt 8 ] || counted="$COPY_MIB"
+  SHARDS="$1"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $1 copies of $counted MiB $2"
+}
 shards_for() {
   SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
   if [ -n "$COPIES" ]; then SHARDS="$COPIES"; SHARDS_FROM="DEV_LOOP_COPIES=$COPIES, on a lease of ${ATOMAUT_BUDGET_JOBS:-no} cores"; return 0; fi
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
   carried=""; [ -z "$1" ] || carried="$(copies_on "$1")"
+  each="$COPY_MIB"      # the MiB of a copy. More than 8 asked for are counted at what each was measured to hold (reading_turn.py): at COPY_MIB each, 12 would need more than the host ever has free
   if [ -n "$SHARDS_ASKED" ]; then
     SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
     if [ "$SHARDS" -gt 16 ]; then SHARDS=16; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the 16 copies a reading may take"; fi
+    [ "$SHARDS" -le 8 ] || each="$(python3 "$HERE/reading_turn.py" share "$SHARDS")"      # of what was asked, as the lease's memory is, so that cores that leave 8 or fewer do not cut them again
     if [ -n "$carried" ] && [ "$carried" -lt "$SHARDS" ]; then SHARDS="$carried"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $carried copies a lease of $1 cores carries"; fi
   elif [ -n "$carried" ]; then
     SHARDS=8; [ "$carried" -ge 8 ] || { SHARDS="$carried"; SHORT_LEASE=1; }; SHARDS_FROM="default: min of 8 and the $carried copies a lease of $1 cores carries"
-    if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
+    if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHORT_LEASE=""; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
   else
     SHARDS=1; SHARDS_FROM="default: no budget"
   fi
   [ "$SHARDS" -ge 1 ] || SHARDS=1
-  # more than 8 copies are counted at what each of them was measured to hold (reading_turn.py): at COPY_MIB each, 12 would need more than the host ever has free
-  each="$COPY_MIB"; [ "$SHARDS" -le 8 ] || each="$(python3 "$HERE/reading_turn.py" share "$SHARDS")"
   fit="$(within_leased_memory "$SHARDS" "$each")"
-  if [ "$SHARDS" -gt "$fit" ]; then SHARDS="$fit"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $fit copies of $each MiB the lease's memory holds"; fi
+  if [ "$SHARDS" -gt "$fit" ]; then lower_to_memory "$fit" "the lease's memory holds"; fi
   # A11-1057: each shard is a copy with a limit of its own, in a scope beside the pass's, so no more are started than the pass's MemoryHigh holds
-  fit=$(( $(cat "$CGROUP/memory.high") / (each * 1048576) )); [ "$fit" -ge 1 ] || fit=1
-  if [ "$SHARDS" -gt "$fit" ]; then SHARDS="$fit"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $fit copies of $each MiB the run may hold"; fi
+  fit="$(memory_holds $(( $(cat "$CGROUP/memory.high") / 1048576 )) "$each")"
+  if [ "$SHARDS" -gt "$fit" ]; then lower_to_memory "$fit" "the run may hold"; fi
   if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $ROOM shards the other reading leaves"; fi
 }
 choose_shards() {

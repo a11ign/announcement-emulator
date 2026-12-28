@@ -22,11 +22,18 @@ copies_on() {
   echo "$on"
 }
 
-# `$1` copies, or the fewer of `$2` MiB each that $ATOMAUT_BUDGET_MEMORY holds where it is set (at least 1)
+# The copies `$1` MiB holds, at least 1. `$2` is the MiB of a copy: $COPY_MIB, or for a reading of more than 8 the measured share (reading_turn.py), which stands only where more than 8 fit at it: 8 or fewer are
+# each counted at $COPY_MIB.
+memory_holds() {
+  holds=$(( $1 / $2 )); [ "$holds" -gt 8 ] || holds=$(( $1 / COPY_MIB )); [ "$holds" -ge 1 ] || holds=1
+  echo "$holds"
+}
+
+# `$1` copies, or the fewer that $ATOMAUT_BUDGET_MEMORY holds at `$2` MiB each (memory_holds), where it is set
 within_leased_memory() {
   case "${ATOMAUT_BUDGET_MEMORY:-}" in
     ''|*[!0-9]*) echo "$1" ;;
-    *) holds=$(( ATOMAUT_BUDGET_MEMORY / ($2 * 1048576) )); [ "$holds" -ge 1 ] || holds=1; [ "$1" -le "$holds" ] && echo "$1" || echo "$holds" ;;
+    *) held_in_lease="$(memory_holds $(( ATOMAUT_BUDGET_MEMORY / 1048576 )) "$2")"; [ "$1" -le "$held_in_lease" ] && echo "$1" || echo "$held_in_lease" ;;
   esac
 }
 
