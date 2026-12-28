@@ -1,39 +1,52 @@
 """A11-1057: the same pages read by 8, 12 and 16 copies on a quiet host, and what each size gives.
 
-    python3 capacity.py run <out dir> --only <ports> --before <out dir of a pass>     reads in the order ORDER, then writes <out dir>/table.md
-    python3 capacity.py table <out dir>                                              writes table.md again from what `run` kept
+    python3 capacity.py run <out dir> --only <ports> --before <out dir of a pass> --until <YYYY-MM-DDTHH:MM:SSZ>     reads, and writes <out dir>/table.md after each reading
+    python3 capacity.py table <out dir>                                                                             writes table.md again from what `run` kept
 
 Each reading is `dev_loop.sh --record --no-build` with DEV_LOOP_COPIES, in one Chromium build (160), in the loop home DEV_LOOP_HOME names, whose projects a build made before. The host is sampled every
 SAMPLE_SECONDS while it runs, and the figures of a row are of the pages' reading alone (times.json), not of the wait for a turn or of the scoring. Once its copies are started, a reading during which less than FLOOR_GIB of
-memory is available for FLOOR_SECONDS is ended, and that is written down. Where the first reading with 12 copies is no faster than the first with 8, 16 are not read. 
-The host is quiet when what is not the measurement's uses at most QUIET_CORES cores on average (the ticket's decision of 2026-12-27). That is waited for over BEFORE_SECONDS with nothing held, and then one turn is taken for one reading:
-both slots as a full pass takes them, only where they are free at that moment, so that nobody waits behind a wait of this script. The same mark decides whether a reading is counted: one during which the others used more is made
-again, at most ATTEMPTS times. Each size is read once first, in ORDER's order, and table.md is written after every reading; that first round has TURN_WAIT_SECONDS. The second follows only inside LIMIT_SECONDS from the first reading,
-and a reading still running at the end of its time is ended.
+memory is available for FLOOR_SECONDS is ended.
+
+A first round reads 8, 12 and 16 copies once each, and a second, begun only when the first is whole, reads them in turned-back order (A11-1069). Inside a round the first size still missing is taken whose memory the board
+can give now. Readings are made until each size has two that count, or until --until: nothing is started after it, and a reading still running then is ended. There is no count of attempts.
+A reading counts where the others used at most QUIET_CORES cores during it (1.5, or what --quiet-cores says, which runs.json keeps) and its pages were all read, or it was ended for lack of memory, which is that size's answer. After FAILURES readings of a size that failed for another
+reason on a quiet host, it is given up: that is a fault and not a busy host.
+No reading is started while the unit --spoiled-by names is running, and one during which it runs is ended and not counted: the host's daily trim keeps the drive busy and is in none of the processor's figures.
+Sizes are compared only where the others used much the same beside each: once both rounds are whole, a size is read again for as long as no counted reading of each size is within COMPARABLE_CORES of the others' (odd_one_out).
+
+The host is quiet when what is not the measurement's uses at most QUIET_CORES cores on average. That is waited for over BEFORE_SECONDS with nothing held, the board is asked whether it can give the size's memory, and then one
+turn is taken for one reading: both slots as a full pass takes them, only where they are free at that moment, so that nobody waits behind a wait of this script. After a reading that does not count, nothing is held for PAUSE_SECONDS.
 A reading whose copies are not started within START_SECONDS is ended too, so that no slot is held by one that waits, and it is not counted.
 
+The measurement's own processor time is read from the control groups its processes are in (OwnTime): a group's total includes what has ended or lost its parent. A run that was stopped goes on from runs.json.
+
 table.md holds counts alone: the pages' words stay in the readings (ADR 0047). runs.json beside it holds what each reading gave."""
-import argparse, calendar, contextlib, json, math, os, signal, subprocess, sys, time
+import argparse, calendar, contextlib, itertools, json, math, os, signal, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import pass_scope      # noqa: E402
 import reading_diff      # noqa: E402
 import reading_turn      # noqa: E402
 
 BUILD = '160.0.8195.19'
 BUILD_SPEC = f'{BUILD}=1.66.0'
 STARTED_LINE = ' reading in '      # dev_loop.sh's opening line of a build's reading: the copies are started after it
-ORDER = (8, 12, 16, 16, 12, 8)
+SIZES = (8, 12, 16)
 SAMPLE_SECONDS = 5
+GROUP_SECONDS = 1      # a copy's group is gone when the copy ends
 FLOOR_GIB = 4
 FLOOR_SECONDS = 15
-LIMIT_SECONDS = 45 * 60
-TURN_WAIT_SECONDS = 2 * 3600
 START_SECONDS = 5 * 60      # from taking the turn to starting the copies: a reading that waits for its lease or a server holds both slots
-FIRST_ROUND = 3
+PAUSE_SECONDS = 5 * 60
+BOARD_SECONDS = 60
+HOST_GIB = 12      # dev_loop.sh starts no reading with less available: 8 GB it leaves to the host and at least 4 (pass_scope.sh's memory_rule)
+LEAST_JOBS = 2      # the fewest dev_loop.sh takes a lease of for --only
 BEFORE_SECONDS = 30
-ATTEMPTS = 3
+FAILURES = 3
 QUIET_CORES = 1.5
+SPOILED_BY = None      # --spoiled-by: a system unit beside which nothing is measured
+COMPARABLE_CORES = 1      # two readings are compared where what the others used beside them differs by less
 KIB_PER_GIB = 1024 * 1024
 BUSY_FIELDS = (0, 1, 2, 5, 6, 7)      # of /proc/stat's cpu line: user, nice, system, irq, softirq, steal (not idle or iowait)
 
@@ -75,23 +88,55 @@ def disk_counts(proc, device):
 
 
 def tree_of(proc):
-    """{pid: (parent, processor seconds, those of its ended children included)} of the processes there now."""
+    """{pid: (parent, its own processor seconds, when it started)} of the processes there now."""
     found = {}
     for pid in filter(str.isdigit, os.listdir(proc)):
         try:
             stat = read(os.path.join(proc, pid, 'stat')).rsplit(')', 1)[1].split()
         except OSError: continue      # it ended
-        found[int(pid)] = (int(stat[1]), sum(map(int, stat[11:15])) / os.sysconf('SC_CLK_TCK'))
+        found[int(pid)] = (int(stat[1]), sum(map(int, stat[11:13])) / os.sysconf('SC_CLK_TCK'), int(stat[19]))
     return found
 
 
-def own_seconds(proc, own):
-    """The processor seconds of `own` and all under it, with those of the children each has waited for: what this measurement used. A process that left the tree is counted as another's."""
-    tree = tree_of(proc)
-    def under(pid):
-        while pid in tree and pid != own: pid = tree[pid][0]
-        return pid == own
-    return sum(seconds for pid, (_, seconds) in tree.items() if under(pid))
+def group_in(proc, pid):
+    """The control group of a process, as its path under the groups' root, or None where it cannot be read."""
+    try: lines = read(os.path.join(proc, str(pid), 'cgroup')).splitlines()
+    except OSError: return None
+    return next((line[3:] for line in lines if line.startswith('0::')), None)
+
+
+def group_seconds(cgroups, group):
+    try: lines = read(os.path.join(cgroups, group.lstrip('/'), 'cpu.stat')).splitlines()
+    except OSError: return None      # the group has gone
+    return next((int(line.split()[1]) / 1e6 for line in lines if line.startswith('usage_usec ')), None)
+
+
+class OwnTime:
+    """The processor seconds this measurement used. Its groups are those of the processes in the tree under `own`, other than the one `own` is in: each is remembered once seen, with the last total read
+    from it, which holds what processes that have ended or lost their parent used. A process in `own`'s group is counted by its own time alone: its ended children ran in the counted groups."""
+
+    def __init__(self):
+        self.groups, self.processes = {}, {}
+
+    def seconds(self, proc, own, cgroups=pass_scope.CGROUPS):
+        tree = tree_of(proc)
+        def under(pid):
+            while pid in tree and pid != own: pid = tree[pid][0]
+            return pid == own
+        started_in = group_in(proc, own)
+        for pid, (_, seconds, started) in tree.items():
+            if not under(pid): continue
+            group = group_in(proc, pid)
+            if group == started_in: self.processes[pid, started] = seconds
+            elif group is not None: self.groups.setdefault(group, 0)
+        for group, last in self.groups.items():
+            now = group_seconds(cgroups, group)
+            self.groups[group] = last if now is None else now
+        outer = [seconds for group, seconds in self.groups.items() if not any(group.startswith(f'{other}/') for other in self.groups)]      # a group's total holds those of the groups under it
+        return sum(outer) + sum(self.processes.values())
+
+
+OWN = OwnTime()
 
 
 def device_of(path):
@@ -101,7 +146,7 @@ def device_of(path):
 
 def sample(proc='/proc', device=None):
     return {'at': time.time(), 'busy': busy_seconds(proc), 'availableKib': available_kib(proc), 'cpuWait': waited_seconds(proc, 'cpu'), 'ioWait': waited_seconds(proc, 'io'), 'ioFull': stalled_seconds(proc),
-            'load': float(read(os.path.join(proc, 'loadavg')).split()[0]), 'own': own_seconds(proc, os.getpid()), **disk_counts(proc, device or device_of(HERE))}
+            'load': float(read(os.path.join(proc, 'loadavg')).split()[0]), 'own': OWN.seconds(proc, os.getpid()), **disk_counts(proc, device or device_of(HERE))}
 
 
 def others_cores(first, last):
@@ -133,7 +178,7 @@ def host_figures(samples, started, finished):
     seconds = last['at'] - first['at']
     cores = [(b['busy'] - a['busy']) / (b['at'] - a['at']) for a, b in zip(window, window[1:])]
     return {'cores': (last['busy'] - first['busy']) / seconds, 'cores95': percentile(cores, 95), 'fallGib': (before['availableKib'] - min(one['availableKib'] for one in window)) / KIB_PER_GIB,
-            'cpuWait': (last['cpuWait'] - first['cpuWait']) / seconds, 'ioWait': (last['ioWait'] - first['ioWait']) / seconds, **drive_figures(window), 'others': others_cores(first, last)}
+            'cpuWait': (last['cpuWait'] - first['cpuWait']) / seconds, 'ioWait': (last['ioWait'] - first['ioWait']) / seconds, 'own': (last['own'] - first['own']) / seconds, **drive_figures(window), 'others': others_cores(first, last)}
 
 
 def drive_figures(window):
@@ -168,6 +213,13 @@ def quiet_host(deadline):
     return None
 
 
+def spoiling():
+    """Whether the unit SPOILED_BY names is running now."""
+    if not SPOILED_BY: return False
+    told = subprocess.run(['systemctl', 'show', SPOILED_BY, '--property=ActiveState', '--value'], capture_output=True, text=True, check=True, timeout=60)
+    return told.stdout.strip() not in ('inactive', 'failed')
+
+
 # ---- one reading
 
 def seconds_of(stamp): return calendar.timegm(time.strptime(stamp, '%Y-%m-%dT%H:%M:%SZ'))
@@ -189,14 +241,15 @@ def readings_of(name):
 def kept(out, name, samples):
     """What one reading gave. Where its pages were not all read there is no speed, and no count of peaks or of pages over the limit: a copy writes those as it ends, so they would be of some copies only."""
     readings = readings_of(name)
+    whole = {'ownSeconds': samples[-1]['own'] - samples[0]['own']}      # of everything the reading ran, to set beside the journal's `Consumed` lines of its scopes
     times = os.path.join(readings, BUILD, 'times.json')
     if not os.path.exists(times):
-        return {'readings': None, 'peaksGib': None, 'over': None, **host_figures(samples, samples[0]['at'], samples[-1]['at'])}      # the whole of it, the wait and the start included
+        return {**whole, 'readings': None, 'peaksGib': None, 'over': None, **host_figures(samples, samples[0]['at'], samples[-1]['at'])}      # the whole of it, the wait and the start included
     told = load(times)
     started, finished = seconds_of(told['startedAt']), seconds_of(told['finishedAt'])
     logs = [os.path.join(folder, 'copies.log') for folder in (out, f'{out}.unfinished')]      # dev_loop.sh makes `out` at once and works beside it until the pass is finished
     peaks, over = copy_figures(next((log for log in logs if os.path.exists(log)), logs[0]))
-    return {'readings': readings, 'peaksGib': peaks, 'over': over, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
+    return {**whole, 'readings': readings, 'peaksGib': peaks, 'over': over, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
 
 
 def end(child):
@@ -206,8 +259,19 @@ def end(child):
     child.wait()
 
 
+MEMORY_SHORT = 'of memory available for'
+REFUSED_LINE = 'GB is free beside'      # memory_rule's refusal, in the reading's log
+NO_MEMORY = 'the host had too little memory free to start it'
 TIME_OVER = 'the time of the measurement was over'
 NOT_STARTED = 'its copies were not started in time'
+
+
+def wait_for_the_next_sample(child):
+    """SAMPLE_SECONDS, or less where the reading ends first, with the measurement's groups read every GROUP_SECONDS: a copy's is gone when the copy ends."""
+    for _ in range(max(1, round(SAMPLE_SECONDS / GROUP_SECONDS))):
+        time.sleep(min(GROUP_SECONDS, SAMPLE_SECONDS))
+        OWN.seconds('/proc', os.getpid())
+        if child.poll() is not None: return
 
 
 def watched(command, env, log, deadline):
@@ -219,19 +283,21 @@ def watched(command, env, log, deadline):
         ended = None
         try:
             while child.poll() is None and not ended:
-                time.sleep(SAMPLE_SECONDS)
+                wait_for_the_next_sample(child)
                 samples.append(sample())
                 if copies_from is None and STARTED_LINE in read(log): copies_from = len(samples) - 1
-                if copies_from is not None and short_of_memory(samples[copies_from:]): ended = f'under {FLOOR_GIB} GB of memory available for {FLOOR_SECONDS} s'
+                if copies_from is not None and short_of_memory(samples[copies_from:]): ended = f'under {FLOOR_GIB} GB {MEMORY_SHORT} {FLOOR_SECONDS} s'
                 elif time.time() >= deadline: ended = TIME_OVER
+                elif spoiling(): ended = f'{SPOILED_BY} ran during it'
                 elif copies_from is None and time.time() - began >= START_SECONDS: ended = NOT_STARTED
         finally:
             if child.poll() is None: end(child)      # also where this script is being ended: the reading is in a process group of its own, which no signal to this one reaches
+    if ended is None and child.returncode and REFUSED_LINE in read(log): ended = NO_MEMORY      # a busy host, not a fault: it is none of the FAILURES
     return samples, ended, child.returncode
 
 
 def command_of(out, name, only, before):
-    return ['sh', os.path.join(HERE, 'dev_loop.sh'), out, '--only', only, '--before', before, '--record', '--no-build', '--pass', name, '--wait', str(TURN_WAIT_SECONDS)]
+    return ['sh', os.path.join(HERE, 'dev_loop.sh'), out, '--only', only, '--before', before, '--record', '--no-build', '--pass', name, '--wait', str(START_SECONDS)]
 
 
 def one_reading(folder, size, number, only, before, deadline):
@@ -259,65 +325,106 @@ def the_turn():
 
 # ---- the readings, and which of them are made
 
-def counted(run): return run.get('ended') != NOT_STARTED and quiet(run)
+def counted(run):
+    ended = run.get('ended')
+    return quiet(run) and (MEMORY_SHORT in ended if ended else bool(run.get('seconds')))
+
+
+def failed(run): return quiet(run) and not run.get('ended') and not run.get('seconds')
+
+
+def given_up(size, runs): return sum(failed(run) for run in runs if run['size'] == size) >= FAILURES
 
 
 def pages_an_hour(run, pages):
     return 3600 * pages / run['seconds'] if run.get('seconds') else None
 
 
-def left_out(size, runs, pages):
-    """Why a reading of `size` is not made after `runs`, or None: 16 copies are not read where the first 12 was no faster than the first 8."""
-    if size != 16: return None
-    first = {want: next((pages_an_hour(run, pages) for run in runs if run['size'] == want and counted(run)), None) for want in (8, 12)}
-    if first[8] is None or first[12] is None: return 'the first reading of 8 or of 12 copies gave no speed'
-    return None if first[12] > first[8] else 'the first 12 copies were no faster than the first 8'
+def still_wanted(runs):
+    """The sizes the round under way has no counted reading of, in its order; none where both rounds are whole but for the sizes given up."""
+    for round_number, order in enumerate((SIZES, SIZES[::-1]), 1):
+        missing = [size for size in order if not given_up(size, runs) and sum(counted(run) for run in runs if run['size'] == size) < round_number]
+        if missing: return missing
+    return odd_one_out(runs)
 
 
-def run(folder, only, before, pages):
-    os.makedirs(folder)
-    runs, numbers, not_read = [], {}, []
-    first_reading = None
+def odd_one_out(runs):
+    """[] where one counted reading of each size can be chosen with the others' cores within COMPARABLE_CORES of each other, else [the size farthest from the middle of them all]."""
+    beside = {size: [run.get('others', 0) for run in runs if run['size'] == size and counted(run)] for size in SIZES}
+    beside = {size: cores for size, cores in beside.items() if cores}
+    if any(max(chosen) - min(chosen) < COMPARABLE_CORES for chosen in itertools.product(*beside.values())): return []
+    middle = statistics.median(one for cores in beside.values() for one in cores)
+    return [max(beside, key=lambda size: min(abs(one - middle) for one in beside[size]))]
+
+
+def board_room():
+    """The MiB of memory the board can give now; 0 where a reading could not start: it is not calm, gives fewer than LEAST_JOBS jobs or cannot be asked, or the host has less than HOST_GIB available."""
+    if available_kib('/proc') < HOST_GIB * KIB_PER_GIB: return 0
+    try:
+        told = json.loads(subprocess.run(['atomaut', 'budget', '--json'], capture_output=True, text=True, check=True, timeout=60).stdout)
+        return told['memoryBytes'] / 1024 ** 2 if told['state'] == 'calm' and told['jobs'] >= LEAST_JOBS else 0
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as why:
+        print(f'capacity.py: the board could not be asked: {why}', flush=True)
+        return 0
+
+
+def next_number(folder, size, runs):
+    """A number no reading of `size` has had: not one kept, nor one a stopped run left a log of."""
+    number = 1 + max((run['number'] for run in runs if run['size'] == size), default=0)
+    while os.path.exists(os.path.join(folder, f'{size}-{number}.log')): number += 1
+    return number
+
+
+def pause(seconds, until): time.sleep(max(0, min(seconds, until - time.time())))
+
+
+def kept_runs(path, pages):
+    """The readings an earlier `run` of this folder made."""
+    if not os.path.exists(path): return []
+    told = load(path)
+    if told['pages'] != pages: sys.exit(f'capacity.py: not gone on with: {path} holds readings of {told["pages"]} pages, not of {pages}')
+    return told['runs']
+
+
+def run(folder, only, before, pages, until):
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, 'runs.json')
+    runs = kept_runs(path, pages)
 
     def keep():
-        with open(os.path.join(folder, 'runs.json'), 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'runs': runs, 'notRead': not_read}, f, indent=1)
-
-    def read_in_turn(size, deadline):
-        """A reading of `size` in a turn of its own, on a host that was quiet just before; False where the time is over first."""
-        nonlocal first_reading
-        while (host := quiet_host(deadline)) is not None:
-            with the_turn() as taken:
-                if taken:
-                    first_reading = first_reading or time.time()
-                    numbers[size] = numbers.get(size, 0) + 1
-                    runs.append({**one_reading(folder, size, numbers[size], only, before, deadline), 'before': host})
-                    return True
-            print('capacity.py: another reading holds a slot: waiting, with nothing held', flush=True)
-            time.sleep(SAMPLE_SECONDS)
-        return False
-
-    def read_one(size, deadline):
-        """A counted reading of `size`, made again while the others used too much of the processor: or why none was made."""
-        for _ in range(ATTEMPTS):
-            if not read_in_turn(size, deadline()): return TIME_OVER
-            keep()
-            write_table(folder)
-            if counted(runs[-1]): return None
-            why = runs[-1]['ended'] if runs[-1]['ended'] == NOT_STARTED else f'others used {runs[-1]["others"]:.1f} cores'
-            print(f'capacity.py: {why}: read again', flush=True)
-        return f'none of {ATTEMPTS} readings was counted: the others used more than {QUIET_CORES} cores, or its copies were not started'
+        with open(f'{path}.new', 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'quietCores': QUIET_CORES, 'runs': runs}, f, indent=1)
+        os.replace(f'{path}.new', path)      # a stop part way through leaves the readings there were
+        write_table(folder)
 
     keep()
-    started = time.time()
-    for place, size in enumerate(ORDER):
-        if place < FIRST_ROUND: deadline = lambda: started + TURN_WAIT_SECONDS
-        else: deadline = lambda: min(started + TURN_WAIT_SECONDS, (first_reading or started) + LIMIT_SECONDS)
-        why = left_out(size, runs, pages) or read_one(size, deadline)
-        if why:
-            not_read.append(f'{size} copies not read: {why}')
-            print(f'capacity.py: {not_read[-1]}', flush=True)
-            keep()
-    write_table(folder)
+    while (wanted := still_wanted(runs)) and (host := quiet_host(until)) is not None:
+        if spoiling():
+            print(f'capacity.py: {SPOILED_BY} is running: waiting, with nothing held', flush=True)
+            pause(BOARD_SECONDS, until)
+            continue
+        room = board_room()
+        size = next((size for size in wanted if room >= reading_turn.PEAKS_MIB[size]), None)
+        if size is None:
+            print(f'capacity.py: room for {room:.0f} MiB, too little to start any of {wanted} copies: waiting, with nothing held', flush=True)
+            pause(BOARD_SECONDS, until)
+            continue
+        with the_turn() as taken:
+            made = taken and time.time() < until
+            if made:
+                runs.append({**one_reading(folder, size, next_number(folder, size, runs), only, before, until), 'before': host})
+        if not taken:
+            print('capacity.py: another reading holds a slot: waiting, with nothing held', flush=True)
+            pause(SAMPLE_SECONDS, until)
+            continue
+        keep()
+        if made and not counted(runs[-1]):
+            print(f'capacity.py: not counted: {why_not(runs[-1])}', flush=True)
+            pause(PAUSE_SECONDS, until)
+
+
+def why_not(one):
+    if not quiet(one): return f'others used {one["others"]:.1f} cores'
+    return one['ended'] or f'its pages were not all read (exit {one["status"]})'
 
 
 # ---- the speech
@@ -358,11 +465,29 @@ def speech_cell(number, spoken, base):
 
 def row(one, speech, pages):
     minutes = one['seconds'] / 60 if one.get('seconds') else None
-    ended = one['ended'] or ('' if one['readings'] else f'not kept (exit {one["status"]})')
-    if not quiet(one) and one['ended'] != NOT_STARTED: ended = f'others used more than {QUIET_CORES} cores: not counted'
-    cells = [str(one['size']), cell(pages_an_hour(one, pages), '{:.0f}'), cell(minutes), cell(one.get('cores')), cell(one.get('cores95')), cell(one.get('others')), cell(one.get('fallGib')), cell(one.get('peaksGib')),
-             cell(one.get('cpuWait'), '{:.0%}'), cell(one.get('ioWait'), '{:.0%}'), speech, '-' if one['over'] is None else str(len(one['over'])), ended]
+    cells = [str(one['size']), cell(pages_an_hour(one, pages), '{:.0f}'), cell(minutes), cell(one.get('cores')), cell(one.get('cores95')), cell(one.get('own')), cell(one.get('others')), cell(one.get('fallGib')),
+             cell(one.get('peaksGib')), cell(one.get('cpuWait'), '{:.0%}'), cell(one.get('ioWait'), '{:.0%}'), speech, '-' if one['over'] is None else str(len(one['over'])), one['ended'] or '']
     return f'| {" | ".join(cells)} |'
+
+
+def others_told(runs):
+    return ', '.join(cell(run.get('others')) for run in runs)
+
+
+def missing_row(size, runs):
+    """The row of a size with no counted reading."""
+    tried = [run for run in runs if run['size'] == size]
+    said = f'no counted reading: {len(tried)} tried' + (f', in which the others used {others_told(tried)} cores' if tried else '')
+    return f'| {" | ".join([str(size), *["-"] * (len(HEADS) - 2), said])} |'
+
+
+def size_line(size, runs):
+    """What was not counted of a size."""
+    left = [run for run in runs if run['size'] == size and not counted(run)]
+    line = f'{size} copies: {len(left)} reading(s) not counted'
+    if left: line += f', in which the others used {others_told(left)} cores'
+    if given_up(size, runs): line += f'; given up after {FAILURES} that failed on a quiet host'
+    return line
 
 
 def host_row(one):
@@ -380,20 +505,26 @@ def host_table(runs):
     return ['', 'The host before and during each reading:', '', f'| {" | ".join(heads)} |', '|---' * len(heads) + '|', *map(host_row, runs)]
 
 
+HEADS = ('copies', 'pages an hour', 'minutes', 'cores, average', 'cores, 95th percentile', 'cores of the measurement', 'cores of others', 'memory fall, GB', 'copies\' peaks added, GB', 'waited for the processor',
+         'waited for the disk', 'pages told otherwise than at 8', 'pages over the limit', 'ended early')
+
+
 def table(told):
+    """A row for each counted reading, and for a size without one a row that says so."""
     runs, pages = told['runs'], told['pages']
-    spoken = [spoken_of(one) if counted(one) else None for one in runs]
-    base = [(index, spoken[index]) for index, one in enumerate(runs) if one['size'] == 8 and spoken[index] is not None]
-    lines = [f'| copies | pages an hour | minutes | cores, average | cores, 95th percentile | cores of others | memory fall, GB | copies\' peaks added, GB | waited for the processor | waited for the disk | pages told otherwise than at 8 | pages over the limit | ended early |',
-             '|---' * 13 + '|']
-    lines += [row(one, speech_cell(index, spoken[index], base), pages) for index, one in enumerate(runs)]
+    good = [one for one in runs if counted(one)]
+    spoken = [spoken_of(one) for one in good]
+    base = [(index, spoken[index]) for index, one in enumerate(good) if one['size'] == 8 and spoken[index] is not None]
+    lines = [f'| {" | ".join(HEADS)} |', '|---' * len(HEADS) + '|']
+    lines += [row(one, speech_cell(index, spoken[index], base), pages) for index, one in enumerate(good)]
+    lines += [missing_row(size, runs) for size in SIZES if not any(one['size'] == size for one in good)]
+    for size in SIZES: lines += ['', size_line(size, runs)]
     for size in (12, 16):
-        sized = [spoken[index] for index, one in enumerate(runs) if one['size'] == size and spoken[index] is not None]
+        sized = [spoken[index] for index, one in enumerate(good) if one['size'] == size and spoken[index] is not None]
         if not sized or len(base) < 2: continue
         verdicts = judged([reading for _, reading in base], sized if len(sized) > 1 else sized * 2)
         lines += ['', f'{size} copies against the two 8-copy readings, {len(sized)} reading(s), {pages} pages: ' + ', '.join(f'{verdicts.get(name, 0)} {name}' for name in reading_diff.VERDICTS)]
-    for why in told.get('notRead', []): lines += ['', why]
-    lines += host_table(runs)
+    lines += host_table(good)
     return '\n'.join(lines) + '\n'
 
 
@@ -409,17 +540,23 @@ def page_count(only, before):
 
 
 def main(argv):
+    global QUIET_CORES, SPOILED_BY
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
-    r = sub.add_parser('run'); r.add_argument('out'); r.add_argument('--only', required=True); r.add_argument('--before', required=True)
+    r = sub.add_parser('run'); r.add_argument('out'); r.add_argument('--only', required=True); r.add_argument('--before', required=True); r.add_argument('--until', type=seconds_of, required=True)
+    r.add_argument('--quiet-cores', type=float, default=QUIET_CORES)
+    r.add_argument('--spoiled-by')
     sub.add_parser('table').add_argument('out')
     a = ap.parse_args(argv)
+    QUIET_CORES = a.quiet_cores if a.command == 'run' else load(os.path.join(a.out, 'runs.json')).get('quietCores', QUIET_CORES)
     for number in (signal.SIGTERM, signal.SIGHUP): signal.signal(number, lambda number, _: sys.exit(128 + number))      # so that `watched` ends its reading
     if a.command == 'table':
         write_table(a.out)
         return 0
+    SPOILED_BY = a.spoiled_by
     pages = page_count(a.only, a.before)
-    if pages < max(ORDER): sys.exit(f'capacity.py: {pages} pages are fewer than {max(ORDER)} copies: no more copies are started than there are pages')
-    run(os.path.abspath(a.out), a.only, a.before, pages)
+    common = math.lcm(*SIZES)
+    if not pages or pages % common: sys.exit(f'capacity.py: {pages} pages do not divide evenly among {", ".join(map(str, SIZES))} copies: give a multiple of {common}, or a size is no faster only for its last, part-filled round')
+    run(os.path.abspath(a.out), a.only, a.before, pages, a.until)
     return 0
 
 
