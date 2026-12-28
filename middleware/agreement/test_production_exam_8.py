@@ -1,6 +1,7 @@
 """A11-1031: the eighth production exam. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam_8.py'   (from the repository root)"""
 import json, os, tempfile, unittest
 
+import quiet_monitoring  # noqa: F401
 import production_exam as pe
 import round2_records as records
 import test_production_exam_5 as five

@@ -6,6 +6,7 @@ A11-874: `dev_loop.sh`, started as a person starts it, leaves nothing running ho
 scoring are stand-ins, and `HOME` is a temporary folder, so that no test uses this host's loop home, reading lock or page servers."""
 import fcntl, os, shutil, signal, sys, unittest
 
+import quiet_monitoring  # noqa: F401
 from test_dev_loop import path_without_atomaut
 from test_pass_scope import ENDINGS, GIB_KB, HERE, Scoped, lines, read, write, write_json
 

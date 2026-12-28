@@ -1,0 +1,4254 @@
+{
+ "candidates": [
+  {
+   "url": "https://mediamarkt.at/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://jumia.com.ng/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://cheeseshop.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://oliverbonas.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://seedsavers.org/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://box.co.uk/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://daunt-books.co.uk/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://cultbeauty.co.uk/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://bose.co.uk/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://castorama.pl/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://booths.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://snowandrock.com/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://hamleys.com/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://power.no/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://kilimall.co.ke/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://neals-yard-dairy.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://rapanuiclothing.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://chilternseeds.co.uk/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://caseking.de/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://strandbooks.com/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://spacenk.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://framework.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://brico.be/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://farmdrop.com/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://ellis-brigham.com/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://thetoyshop.com/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://euro.com.pl/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://noon.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://murrays-cheese.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://cambridgesatchel.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://realseeds.co.uk/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://senetic.com/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://osiander.de/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://sephora.fr/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://keychron.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://gamma.nl/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://abelandcole.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://gooutdoors.co.uk/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://hattons.co.uk/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://mall.hu/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://daraz.pk/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://penhaligons.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://ally-capellino.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://baumaux.com/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://webhallen.com/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://decitre.fr/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://douglas.de/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://logitech.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://jysk.co.uk/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://riverford.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://chainreactioncycles.com/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://hornby.com/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://eprice.it/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://rokomari.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://dictum.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://folkclothing.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://kokopelli-semences.fr/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://dustin.se/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://mollat.com/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://notino.co.uk/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://vanmoof.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://habitat.co.uk/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://thorntons.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://bike24.com/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://brickowl.com/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://conrad.ch/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://shopee.sg/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://fine-tools.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://universalworks.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://franchi-sementi.it/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://multitronic.fi/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://ibs.it/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://zalando.de/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://oura.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://heals.com/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://zotter.at/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://intersport.fr/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://zatu.co.uk/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://microspot.ch/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://lazada.com.my/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://workshopheaven.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://sunspel.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://whittard.co.uk/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://scorptec.com.au/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://bertrand.pt/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://boozt.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://withings.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://loaf.com/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://leonidas.com/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://addnature.com/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://boardgameguru.co.uk/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://manor.ch/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://kaspi.kz/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://wool-warehouse.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://tricker-s.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://yunnansourcing.com/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://pccasegear.com/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://akademika.no/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://stylepit.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://sage.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://sofology.co.uk/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://laithwaites.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://kathmandu.co.uk/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://rymans.co.uk/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://migros.ch/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://n11.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://minerva.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://trickers.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://fivesenses.com.au/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://pbtech.co.nz/",
+   "category": "commerce",
+   "why": "electronics"
+  },
+  {
+   "url": "https://libris.ro/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://reserved.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://smeg.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://primrose.co.uk/",
+   "category": "commerce",
+   "why": "home and garden"
+  },
+  {
+   "url": "https://wijnvoordeel.nl/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://macpac.co.nz/",
+   "category": "commerce",
+   "why": "outdoor and sport"
+  },
+  {
+   "url": "https://staples.ca/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://coop.se/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://mercadolivre.com.br/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://sewandso.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://grensonshoes.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://borough-kitchen.com/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://booktopia.com.au/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://lpp.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://miele.co.uk/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://igourmet.com/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://zooplus.co.uk/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://ica.se/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://ripley.cl/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://cassart.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://duluthpack.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://mitsuba.com/",
+   "category": "commerce",
+   "why": "seeds, tea, coffee, kitchen"
+  },
+  {
+   "url": "https://kinokuniya.com.sg/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://whistles.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://ooni.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://kalustyans.com/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://maxizoo.ie/",
+   "category": "commerce",
+   "why": "toys, hobby, office, pets"
+  },
+  {
+   "url": "https://k-ruoka.fi/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://garbarino.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://greatart.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://ettinger.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://juno.co.uk/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://hobbs.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://traeger.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://souschef.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://rimi.lv/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://exito.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://clockworks.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://labourandwait.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://normanrecords.com/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://jigsaw-online.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://solostove.com/",
+   "category": "commerce",
+   "why": "direct brands"
+  },
+  {
+   "url": "https://melburyandappleton.co.uk/",
+   "category": "commerce",
+   "why": "food and drink"
+  },
+  {
+   "url": "https://selver.ee/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://plazavea.com.pe/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://kitronik.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://pedlars.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://boomkat.com/",
+   "category": "commerce",
+   "why": "books and media"
+  },
+  {
+   "url": "https://muji.eu/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://kaup24.ee/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://myshop.co.il/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://reichelt.de/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://tincturelondon.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://stories.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://varle.lt/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://ksp.co.il/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://botland.store/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://earlofeast.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://gudrunsjoden.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://bigbang.si/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://biccamera.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://tindie.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://norfolknaturalliving.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://marimekko.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://gjirafa50.com/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://11st.co.kr/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://pencilpeople.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://blackwellsbristol.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://samsoe.com/",
+   "category": "commerce",
+   "why": "fashion and beauty"
+  },
+  {
+   "url": "https://onbuy.com/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://hktvmall.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://penheaven.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://presentandcorrect.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://electrocosto.com/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://pchome.com.tw/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://appelboom.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://choosingkeeping.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://hifiklubben.dk/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://jd.co.th/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://fountainpenhospital.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://bestmadeco.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://netonnet.se/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://kogan.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://vanness1938.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://brooksengland.com/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://expert.de/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://thewarehouse.co.nz/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://teasenz.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://carradice.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://euronics.it/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://americanas.com.br/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://thechocolatesociety.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://millican.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://brack.li/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://kabum.com.br/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://spicemountain.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://trakke.co.uk/",
+   "category": "commerce",
+   "why": "small shops and makers"
+  },
+  {
+   "url": "https://interio.ch/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://fravega.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://seasonedpioneers.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://hema.nl/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://sodimac.cl/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://rancho/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://blokker.nl/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://alkosto.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://gordo.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://action.com/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://jumbo.cl/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://ranchogordo.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://tchibo.de/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://carrefour.com.ar/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://shipton-mill.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://weltbild.de/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://elpalaciodehierro.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://bakerybits.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://otto.de/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://sears.com.mx/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://brewuk.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://kaufland.de/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://shufersal.co.il/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://morebeer.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://rueducommerce.fr/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://jarir.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://northernbrewer.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://mrbricolage.fr/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://extra.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://candlescience.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://leclerc.com/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://sharafdg.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://brambleberry.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://auchan.fr/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://othoba.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://soapkitchen.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://electrodepot.fr/",
+   "category": "commerce",
+   "why": "regional retailers"
+  },
+  {
+   "url": "https://kapruka.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://beadsdirect.co.uk/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://sendo.vn/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://rutlands.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://thegioididong.com/",
+   "category": "commerce",
+   "why": "other countries"
+  },
+  {
+   "url": "https://classichandtools.com/",
+   "category": "commerce",
+   "why": "specialty goods"
+  },
+  {
+   "url": "https://thenational.scot/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://dailymirror.lk/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://thelensnola.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://phoronix.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://hackaday.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://dailyrecord.co.uk/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://inquirer.net/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://outliermedia.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://infoq.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://cnx-software.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://trouw.nl/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://thejakartapost.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://tucsonsentinel.com/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://thenewstack.io/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://servethehome.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://standaard.be/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://standardmedia.co.ke/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://kansasreflector.com/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://canarymedia.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://nextplatform.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://lesoir.be/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://thecitizen.co.tz/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://richmondside.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://railwaygazette.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://datacenterdynamics.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://tagesanzeiger.ch/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://guardianng.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://signalcleveland.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://gcaptain.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://lightreading.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://diepresse.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://newzimbabwe.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://thelandcle.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://thebookseller.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://fiercebiotech.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://kurier.at/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://egyptindependent.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://mirrorindy.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://publishersweekly.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://medscape.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://ouest-france.fr/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://jordantimes.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://plasticnews.com/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://pressgazette.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://pharmaphorum.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://sudouest.fr/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://gulfnews.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://vpr.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://thestage.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://nursingtimes.net/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://publico.es/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://dailysabah.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://nhpr.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://musicweek.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://pulsetoday.co.uk/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://politiken.dk/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://civil.ge/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://ideastream.org/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://constructiondive.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://vetrecord.co.uk/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://vg.no/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://azatutyun.am/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://timescolonist.com/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://retaildive.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://tes.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://svd.se/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://meduza.io/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://saltwire.com/",
+   "category": "news",
+   "why": "local US and Canada"
+  },
+  {
+   "url": "https://supplychaindive.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://schoolsweek.co.uk/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://ruv.is/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://balkaninsight.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://edsurge.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://feweek.co.uk/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://mbl.is/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://lanacion.com.ar/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://civilsociety.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://timeshighereducation.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://postimees.ee/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://elmostrador.cl/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://localgov.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://researchprofessional.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://delfi.lv/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://elespectador.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://lawgazette.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://cosmosmagazine.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://gazetawyborcza.pl/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://elcomercio.pe/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://legalcheek.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://physicsworld.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://tvn24.pl/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://jornada.com.mx/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://farmersweekly.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://chemistryworld.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://denikn.cz/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://prensalibre.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://thegrocer.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://eos.org/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://aktuality.sk/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://confidencial.digital/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://bighospitality.co.uk/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://aeon.co/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://telex.hu/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://jamaica-gleaner.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://adage.com/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://psyche.co/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://444.hu/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://islandsbusiness.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://therecord.media/",
+   "category": "news",
+   "why": "trade and specialist"
+  },
+  {
+   "url": "https://noemamag.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://hotnews.ro/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://thepeninsulaqatar.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://thehustle.co/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://g4media.ro/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://kuwaittimes.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://techmeme.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://dnevnik.bg/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://omanobserver.om/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://omgubuntu.co.uk/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://in.gr/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://khaleejtimes.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://9to5linux.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://kathimerini.gr/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://tehrantimes.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://itsfoss.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://jutarnji.hr/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://thenews.com.pk/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://macstories.net/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://delo.si/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://brecorder.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://sixcolors.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://euractiv.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://dhakatribune.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://liliputing.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://neweurope.eu/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://newagebd.net/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://notebookcheck.net/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://thebarentsobserver.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://myrepublica.nagariknetwork.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://dpreview.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://brusselstimes.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://frontiermyanmar.net/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://petapixel.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://expatica.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://phnompenhpost.com/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://soundonsound.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://thinkspain.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://vientianetimes.org.la/",
+   "category": "news",
+   "why": "world"
+  },
+  {
+   "url": "https://yachtingmonthly.com/",
+   "category": "news",
+   "why": "more specialist"
+  },
+  {
+   "url": "https://surinenglish.com/",
+   "category": "news",
+   "why": "more Europe"
+  },
+  {
+   "url": "https://icao.int/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://oireachtas.ie/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://met.ie/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parliament.scot/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://stadt-zuerich.ch/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://kingcounty.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://gov.ke/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://imo.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://vie-publique.fr/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://dwd.de/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://senedd.wales/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://reykjavik.is/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://cookcountyil.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://ega.go.tz/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://ifad.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://italia.it/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://meteofrance.com/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://niassembly.gov.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://budapest.hu/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://fairfaxcounty.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://gov.gh/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://unido.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://lamoncloa.gob.es/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://knmi.nl/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parl.ca/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://nottinghamcity.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://montgomerycountymd.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://gov.ng/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://adb.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gencat.cat/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://smhi.se/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://scc-csc.ca/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://brighton-hove.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://maricopa.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://gov.rw/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://afdb.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.pt/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://dmi.dk/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://aph.gov.au/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://york.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://ks.gov/",
+   "category": "gov",
+   "why": "US states and counties"
+  },
+  {
+   "url": "https://gov.my/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://iadb.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://valtioneuvosto.fi/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://ilmatieteenlaitos.fi/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://hcourt.gov.au/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://kent.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://thailand.go.th/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://ebrd.com/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://government.is/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://ine.es/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parliament.nz/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://essex.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://my.gov.sa/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://eib.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.lv/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://scb.se/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://courtsofnz.govt.nz/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://hants.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://egov.kz/",
+   "category": "gov",
+   "why": "world"
+  },
+  {
+   "url": "https://bis.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://lrv.lt/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://ssb.no/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://senato.it/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://surreycc.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://opcw.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://vlada.cz/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://stat.fi/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parlament.at/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://cornwall.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://icc-cpi.int/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://kormany.hu/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://dst.dk/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parlament.ch/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://norfolk.gov.uk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://icj-cij.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://government.bg/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.im/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://ft.dk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://limerick.ie/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://efta.int/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.gr/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.je/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://althingi.is/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://groningen.nl/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://nordforsk.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.hr/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.gg/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://psp.cz/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://marseille.fr/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://norden.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.si/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.fo/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://nrsr.sk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://comune.napoli.it/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://au.int/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.cy/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://naalakkersuisut.gl/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parlament.hu/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://odense.dk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://asean.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.mt/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.gi/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://parliament.bg/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://brno.cz/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://caricom.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gouvernement.lu/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.ky/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://hellenicparliament.gr/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://bratislava.sk/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://oas.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://regierung.li/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.bm/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://sabor.hr/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://ljubljana.si/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://forumsec.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://govern.ad/",
+   "category": "gov",
+   "why": "Europe"
+  },
+  {
+   "url": "https://gov.vg/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://audit-scotland.gov.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://zagreb.hr/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://commonwealth.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.ai/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://nao.org.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://ottawa.ca/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://francophonie.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.tt/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://hse.ie/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://winnipeg.ca/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://interpol.int/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.bb/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://fsai.ie/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://halifax.ca/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://upu.org/",
+   "category": "gov",
+   "why": "world and international"
+  },
+  {
+   "url": "https://gov.jm/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://environment-agency.gov.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://victoria.ca/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://gov.bs/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://historicengland.org.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://adelaidecitycouncil.com/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://gov.bz/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://english-heritage.org.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://ccc.govt.nz/",
+   "category": "gov",
+   "why": "international cities"
+  },
+  {
+   "url": "https://gov.gy/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://naturalengland.org.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://gov.lc/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://ordnancesurvey.co.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://gov.vc/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://companieshouse.gov.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://gov.ag/",
+   "category": "gov",
+   "why": "more agencies"
+  },
+  {
+   "url": "https://landregistry.gov.uk/",
+   "category": "gov",
+   "why": "courts, parliaments, agencies"
+  },
+  {
+   "url": "https://uu.nl/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://uiuc.edu/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://llyfrgell.cymru/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://eton.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://oed.com/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://chalmers.se/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ug.edu.gh/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://library.wales/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://harrowschool.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://dict.cc/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://ut.ee/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://alaska.edu/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://nli.ie/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://winchestercollege.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://treccani.it/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://lu.lv/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://umd.edu/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://nb.no/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://westminster.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://udacity.com/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://vu.lt/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://umaine.edu/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://kb.se/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://dulwich.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://iep.utm.edu/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://uw.edu.pl/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://umontreal.ca/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://kb.dk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://bedales.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://standardebooks.org/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://uj.edu.pl/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ulaval.ca/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://bncf.firenze.sbn.it/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://gordonstoun.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://librivox.org/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://cuni.cz/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://mun.ca/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://nla.gov.au/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://exeter.edu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://zenodo.org/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://muni.cz/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://uvic.ca/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://natlib.govt.nz/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://andover.edu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://doaj.org/",
+   "category": "education",
+   "why": "reference and learning"
+  },
+  {
+   "url": "https://elte.hu/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://yorku.ca/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://chipublib.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://choate.edu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unibuc.ro/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://uts.edu.au/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://lapl.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://deerfield.edu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://uni-sofia.bg/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://deakin.edu.au/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://torontopubliclibrary.ca/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://thebritishacademy.ac.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://uoa.gr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://waikato.ac.nz/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://wellcomecollection.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://asm.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unizg.hr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://vuw.ac.nz/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://nhm.ac.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://historians.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://uni-lj.si/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://massey.ac.nz/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://sciencemuseum.org.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://mla.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://stir.ac.uk/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://up.ac.za/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://khm.at/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://rgs.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://newcastle.ac.uk/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://sun.ac.za/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://natmus.dk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://rias.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://ul.ie/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ukzn.ac.za/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://getty.edu/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://linnean.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://utwente.nl/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ru.ac.za/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://clevelandart.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://rsb.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://tue.nl/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://mak.ac.ug/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://fieldmuseum.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://bcs.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://vub.be/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://udsm.ac.tz/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://amnh.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://theiet.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://uclouvain.be/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://unilag.edu.ng/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://tepapa.govt.nz/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://imeche.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://ulb.be/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ui.edu.ng/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://acmi.net.au/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://ice.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unil.ch/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://knust.edu.gh/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://mona.net.au/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://architecture.com/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://usi.ch/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://aub.edu.lb/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://ashmolean.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://raeng.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://jku.at/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://huji.ac.il/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://horniman.ac.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://euro-math-soc.eu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://uni-mainz.de/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://boun.edu.tr/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://soane.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://iau.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://fau.de/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://du.ac.in/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://wallacecollection.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://agu.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://univ-grenoble-alpes.fr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://jnu.ac.in/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://courtauld.ac.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://egu.eu/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unistra.fr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://iitd.ac.in/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://royalacademy.org.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://geolsoc.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://univ-amu.fr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://iitm.ac.in/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://liverpoolmuseums.org.uk/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://ras.ac.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://u-bordeaux.fr/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://um.edu.my/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://nationalmuseumsni.org/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://zsl.org/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unimi.it/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://ui.ac.id/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://museum.ie/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://rhs.org.uk/",
+   "category": "education",
+   "why": "schools and societies"
+  },
+  {
+   "url": "https://unifi.it/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://chula.ac.th/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://chesterbeatty.ie/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://unipi.it/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://up.edu.ph/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://imma.ie/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://uniba.it/",
+   "category": "education",
+   "why": "world universities"
+  },
+  {
+   "url": "https://osaka-u.ac.jp/",
+   "category": "education",
+   "why": "more universities"
+  },
+  {
+   "url": "https://mauritshuis.nl/",
+   "category": "education",
+   "why": "libraries and museums"
+  },
+  {
+   "url": "https://play.golang.org/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://sketch.io/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://convertunits.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://opentopomap.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://zoopla.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://pingdom.com/",
+   "category": "app-like",
+   "why": "more utilities"
+  },
+  {
+   "url": "https://fontshare.com/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://httpstatus.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://autodraw.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://oanda.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://plotaroute.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://daft.ie/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://onetimesecret.com/",
+   "category": "app-like",
+   "why": "more utilities"
+  },
+  {
+   "url": "https://flaticon.com/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://quicktype.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://sumopaint.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://freeconvert.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://gpsvisualizer.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://funda.nl/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://qr-code-generator.com/",
+   "category": "app-like",
+   "why": "more utilities"
+  },
+  {
+   "url": "https://lottiefiles.com/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://json2csharp.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://vectr.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://moneysavingexpert.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://omio.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://immoweb.be/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://play2048.co/",
+   "category": "app-like",
+   "why": "more utilities"
+  },
+  {
+   "url": "https://freesound.org/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://curlconverter.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://boxy-svg.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://thecalculatorsite.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://campsites.co.uk/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://hemnet.se/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://jigsawplanet.com/",
+   "category": "app-like",
+   "why": "more utilities"
+  },
+  {
+   "url": "https://musopen.org/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://it-tools.tech/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://method.ac/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://mathpapa.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://trenitalia.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://finn.no/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://imslp.org/",
+   "category": "app-like",
+   "why": "more design and media"
+  },
+  {
+   "url": "https://gchq.github.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://onlinenotepad.org/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://quickmath.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://renfe.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://carwow.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://guidgenerator.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://bpmn.io/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://integral-calculator.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://cyclestreets.net/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://treatwell.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://md5hashgenerator.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://noteflight.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://derivative-calculator.net/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://graphhopper.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://ticketmaster.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://sha1-online.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://online-sequencer.net/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://matrixcalc.org/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://mapy.cz/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://dice.fm/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://htpasswdgenerator.net/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://wordtothehtml.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://gradecalculator.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://viamichelin.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://reed.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://crontab.cronhub.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://htmleditor.online/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://tdeecalculator.net/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://streetmap.co.uk/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://totaljobs.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://cleancss.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://onlinehtmleditor.dev/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://bmi-calculator.net/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://gridreferencefinder.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://cwjobs.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://csstriggers.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://hedgedoc.org/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://calculator-online.net/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://latlong.net/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://workingnomads.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://csslayout.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://zerobin.net/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://easycalculation.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://freemaptools.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://weworkremotely.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://cssreference.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://controlc.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://metric-conversions.org/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://daftlogic.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://gumtree.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://htmlreference.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://justpaste.it/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://unitjuggler.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://mapshaper.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://vinted.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://flexboxfroggy.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://write.as/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://convertlive.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://kepler.gl/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://spareroom.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://cssgridgarden.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://telegra.ph/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://asknumbers.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://wheelmap.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://openrent.co.uk/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://specificity.keegan.st/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://notepad.pw/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://currencyconverter.io/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://opensnowmap.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://onthemarket.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://neumorphism.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://shrib.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://exchange-rates.org/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://waymarkedtrails.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://propertypal.com/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://animista.net/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://protectedtext.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://x-rates.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://peakfinder.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://kijiji.ca/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://gitignore.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://ethercalc.net/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://salarycalculator.co.uk/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://stellarium-web.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://realtor.ca/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://choosealicense.com/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://sketchpad.app/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://listentotaxman.com/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://heavens-above.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://domain.com.au/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://shields.io/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://aggie.io/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://thesalarycalculator.co.uk/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://suncalc.org/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://realestate.com.au/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://readme.so/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://magma.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://stampdutycalculator.org.uk/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://moonphases.co.uk/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://trademe.co.nz/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://sqlite/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://pixelartmaker.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://drinkaware.co.uk/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://tide-forecast.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  },
+  {
+   "url": "https://blocket.se/",
+   "category": "app-like",
+   "why": "booking, listings, finder apps"
+  },
+  {
+   "url": "https://viewer.sqliteviewer.app/",
+   "category": "app-like",
+   "why": "developer tools"
+  },
+  {
+   "url": "https://pixilart.com/",
+   "category": "app-like",
+   "why": "editors and drawing"
+  },
+  {
+   "url": "https://caloriecounter.co.uk/",
+   "category": "app-like",
+   "why": "calculators and converters"
+  },
+  {
+   "url": "https://magicseaweed.com/",
+   "category": "app-like",
+   "why": "maps, travel, time"
+  }
+ ]
+}

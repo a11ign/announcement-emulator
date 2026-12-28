@@ -402,10 +402,8 @@ class Converter(TreeSets):
             if not out.get('selected'): state['invisible'] = True
         focusable = bool(state.get('focusable'))
         if dom.is_offscreen(backend, viewport, focusable): state['offscreen'] = True
-        if focusable and dom.cut_at_edge(backend): out['cutAtEdge'] = True      # read for a focus move alone (predictor/off_screen.py `cut_off`)
-        if dom.screen_box(backend, focusable) != b: out['boxFromContents'] = True      # its own box is a point, and a scroll still brings it onto the screen (predictor/off_screen.py `is_point`)
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
-        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `stays_off_screen`)
+        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `out_of_view`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True

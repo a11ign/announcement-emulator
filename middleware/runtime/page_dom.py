@@ -2,7 +2,7 @@
 import collections, re, unicodedata
 
 # `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
-from predictor.off_screen import is_point_box, is_offscreen, shown_by_children, clips, overflows, element_off_screen, cut_at_edge, node_shown_by_children
+from predictor.off_screen import is_point_box, is_offscreen, shown_by_children, clips, overflows, box_off_screen
 from page_raw import NATIVE_CLICK_TAGS, STYLES, document_language
 
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
@@ -62,12 +62,26 @@ class Dom:
         """The elements of what `fetch` read."""
         return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''))
 
+    @classmethod
+    def of_reading(cls, elements):
+        """The elements of a reading the page took (page_script.py `LISTENER`), each under its place in the list, with only what `predictor/off_screen.py` `box_off_screen` asks of: tag, attributes, style, box, the
+        element it is in (`up`), what it holds where that was read (`children`), whether it is of the top document (`main`) and the frame it is in (`frame`)."""
+        dom = cls.__new__(cls); dom.by_backend = {}
+        for number, element in enumerate(elements):
+            info = {'tag': element.get('tag'), 'attrs': element.get('attrs', {}), 'style': element.get('style', {}), 'up': element.get('up'), 'children': element.get('children', [])}
+            if element.get('box'): info['bounds'] = element['box']
+            if element.get('main'): info['seq'] = number
+            if element.get('frame'): info['frame'] = tuple(element['frame'])
+            dom.by_backend[number] = info
+        return dom
+
     def __init__(self, snapshot, listeners=(), browser_language=''):
         strings = snapshot['strings']; table = strings + [None]; s = table.__getitem__      # a string by its number; -1, which the snapshot gives for none, is the last of the table
         listeners = set(listeners)
         self.by_backend = {}; self.frame_of_owner = {}      # frame_of_owner: the backend id of an iframe element -> the id of the frame it holds
         self.elements = []      # the backend ids of the main document's elements in document order, as the page's `querySelectorAll('*')` lists them: not the pseudo-elements, and none in a shadow tree (the numbers cdp.py's probe gives)
         self.shadowed = False      # whether the page has a shadow tree (the numbers above do not hold for it)
+        owners = {}      # the number of a frame's document -> the backend id of the element that holds it
         for number, doc in enumerate(snapshot['documents']):
             nodes = doc['nodes']
             layout = {}
@@ -88,7 +102,10 @@ class Dom:
                         'clickable': i in clickable and (tag not in NATIVE_CLICK_TAGS or backend in listeners)}      # the page's own click listener, which is what makes a node `click`
                 if number == 0: info['seq'] = i      # where the node is in the main document, which the snapshot lists in document order: what a node the browser's tree leaves out is placed by (`Converter.top_links`)
                 if kinds[i] == 3 and i < len(node_values): info['text'] = s(node_values[i]) or ''
-                if i in contents: self.frame_of_owner[backend] = snapshot['documents'][contents[i]].get('frameId') and strings[snapshot['documents'][contents[i]]['frameId']]
+                if i in contents:
+                    self.frame_of_owner[backend] = snapshot['documents'][contents[i]].get('frameId') and strings[snapshot['documents'][contents[i]]['frameId']]
+                    owners[contents[i]] = backend
+                if number in owners: info['frame'] = (owners[number], doc.get('scrollOffsetX', 0), doc.get('scrollOffsetY', 0))      # the frame element it is in, and how far that frame's document is scrolled
                 row = layout.get(i)
                 if row is not None:
                     values = [s(x) for x in doc['layout']['styles'][row]]
@@ -216,15 +233,29 @@ class Dom:
             element = self.get(element.get('up'))
         return pinned
 
-    # `off screen` is decided in `predictor/off_screen.py`: these ask it, of this page's elements
-    def is_offscreen(self, backend, viewport, focusable): return element_off_screen(self, backend, viewport, focusable)
-    def cut_at_edge(self, backend): return cut_at_edge(self, backend)
-    def shown_by_children(self, node, backend, children, viewport): return node_shown_by_children(self, node, backend, children, viewport)
+    # `off screen` is decided in `predictor/off_screen.py`
+    def is_offscreen(self, backend, viewport, focusable):
+        """Whether the element of a node is off the screen. A node the focus can reach is judged by the rule (`predictor/off_screen.py` `box_off_screen`), which is all NVDA's words hang on: it says `off screen` of
+        a stop alone. Any other is judged by its own box against the window, which only tells whether the page moved between two trees."""
+        box = self.screen_box(backend, focusable)
+        if focusable and box and viewport: return box_off_screen(self, backend, viewport)
+        return is_offscreen(box, viewport, self.is_pinned(backend))
+
+    def shown_by_children(self, node, backend, children, viewport):
+        """Whether the children of a node whose box has no size put it on the screen (`shown_by_children`). A node the focus can reach has had its children asked already (`box_off_screen`)."""
+        return not node['state'].get('focusable') and shown_by_children(node, self.get(backend), children, viewport, self.is_pinned(backend))
 
     def offset_container(self, backend):
+        """`_offset_container`, asked once a node: the rule of `off screen` walks the chain of them for every link of a page."""
+        known = self.__dict__.setdefault('_containers', {})
+        if backend not in known: known[backend] = self._offset_container(backend)
+        return known[backend]
+
+    def _offset_container(self, backend):
         """The box Chromium measures an element's box from (`AXObject::GetRelativeBounds`): the nearest box above it that scrolls or has a paint layer, and for an absolute element a positioned one. None where
         that is the document, which a fixed element is measured from."""
         position = self.get(backend).get('style', {}).get('position'); above = self.get(backend).get('up')
+        if 'popover' in self.get(backend).get('attrs', {}): return None      # in the top layer: no box above it holds it
         while position != 'fixed' and above is not None:
             holder = self.get(above); style = holder.get('style', {})
             if holder.get('tag') in ('html', 'body'): break
@@ -233,6 +264,10 @@ class Dom:
             if holder.get('bounds') and style.get('display') not in ('inline', 'contents') and layered and (positioned or position != 'absolute'): return above
             above = holder.get('up')
         return None
+
+    def clips_contents(self, backend):
+        """Whether the element's box cuts off what it holds (`clips`)."""
+        return clips(self.get(backend))
 
     def clipped_by(self, backend):
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen

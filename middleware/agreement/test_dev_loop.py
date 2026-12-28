@@ -3,6 +3,7 @@ import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unitt
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 import dev_loop as dl
 
@@ -919,8 +920,9 @@ class PagesReadAFewAtATime(unittest.TestCase):
 
     def test_runs_are_joined_into_one_report_and_summary_and_a_failed_runtime_is_still_told(self):
         runs = [{'label': 'x', 'wallMs': 5, 'tests': 2, 'workers': [{'startup': 1}]}, {'label': 'x', 'wallMs': 7, 'tests': 1, 'workers': [{'failure': 'SIGKILL'}]}]
-        report, run = dl.merge_runs([{'config': 1, 'suites': ['a']}, {'config': 2, 'suites': ['b', 'c']}], runs)
-        self.assertEqual((report, run['wallMs'], run['tests'], len(run['workers'])), ({'config': 1, 'suites': ['a', 'b', 'c']}, 12, 3, 2))
+        suites = [{'title': name} for name in 'abc']
+        report, run = dl.merge_runs([{'config': 1, 'suites': suites[:1]}, {'config': 2, 'suites': suites[1:]}], runs)
+        self.assertEqual((report, run['wallMs'], run['tests'], len(run['workers'])), ({'config': 1, 'suites': suites}, 12, 3, 2))
         self.assertEqual(dl.broken_runtimes(run), ['SIGKILL'])
 
 
@@ -1084,7 +1086,7 @@ class Share(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.agreement(d, 'b', 'devtools-linux', [*dl.sweep_plans.UNIT_KINDS, 'fleet-vs-fleet', 'passive-vs-passive'])
             self.agreement(d, 'b', 'devtools-linux-second', ['fleet-vs-passive'] * 5)
-            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 8}})
+            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 9}})
 
     def scored(self, d, name, units, every):
         folder = os.path.join(d, name); os.makedirs(folder)

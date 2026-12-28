@@ -1,6 +1,7 @@
 """A11-824: the sixth production exam. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam_6.py'   (from the repository root)"""
 import glob, json, os, subprocess, tempfile, unittest
 
+import quiet_monitoring  # noqa: F401
 import test_production_exam_5 as five
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))

@@ -10,6 +10,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import pass_scope
 
 SUPERVISOR = os.path.join(HERE, 'pass_scope.py')
@@ -74,6 +75,15 @@ def clear_scopes(scopes, there_before):
         try: write(os.path.join(group, 'cgroup.kill'), '1')
         except OSError: pass      # it ended meanwhile
     return refused
+
+
+def parent_of(pid): return int(read(f'/proc/{pid}/stat').rsplit(')', 1)[1].split()[1])
+
+
+def is_child_in_own_session(pid, parent):
+    try: fields = read(f'/proc/{pid}/stat').rsplit(')', 1)[1].split()
+    except (FileNotFoundError, ProcessLookupError): return False
+    return int(fields[1]) == parent and int(fields[3]) == pid
 
 
 class Scoped(unittest.TestCase):
@@ -243,6 +253,23 @@ class Supervisor(Scoped):
         self.assertIn('other processes are in', self.output())
 
 
+class Descriptors(Scoped):
+    def test_the_watcher_holds_no_lock_of_the_caller(self):
+        """A lock the caller holds on a descriptor, as the exam's shell holds its reading locks: the pass's watcher outlives the pass for a moment, and must not hold it (A11-1070)."""
+        lock, body_pid = os.path.join(self.home, 'reading.lock'), os.path.join(self.home, 'body_pid')
+        self.start(['sh', '-c', f'exec 9>> "{lock}"; exec "$@"', 'holder', *self.supervised(f'{self.leave}echo $$ > "{body_pid}"; exec sleep 300')])
+        self.wait_for('the body', lambda: lines(body_pid))
+        body = int(lines(body_pid)[0])
+        supervisor = parent_of(body)
+
+        def watchers(): return [pid for pid in map(int, filter(str.isdigit, os.listdir('/proc'))) if pid != body and is_child_in_own_session(pid, supervisor)]
+        self.wait_for('the watcher', watchers)
+        holds = lambda pid: any(os.path.realpath(f'/proc/{pid}/fd/{fd}') == lock for fd in os.listdir(f'/proc/{pid}/fd'))
+        self.assertTrue(holds(supervisor) and holds(body), 'the pass itself holds its caller\'s lock')
+        (watcher,) = watchers()
+        self.wait_for('the watcher to let go of the lock', lambda: not holds(watcher), 10)
+
+
 class With(Scoped):
     def test_a_command_in_a_scope_of_its_own_ends_when_the_pass_is_killed(self):
         first = self.start(self.supervised(f'touch "{self.home}/ready"; sleep 300\n'))
@@ -377,7 +404,7 @@ class Exam(Scoped):
         self.npx_reads()
         done = self.script('read', 'frozen', '160')
         self.assertEqual(done.wait(60), 0, self.output())
-        self.assertEqual(sorted(os.listdir(self.reading)), ['report.json', 'run.json', 'served.json', 'times.json'])
+        self.assertEqual(sorted(os.listdir(self.reading)), ['repeated.json', 'report.json', 'run.json', 'served.json', 'times.json'])
         self.assertIn('keyboard walk of http://capture-host:18105/', read(os.path.join(self.reading, 'report.json')))
         self.assert_nothing_is_left()
         self.assert_the_lock_is_free()

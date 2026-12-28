@@ -1,6 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 What each page of a reading held in memory (A11-940), read from the reports of hand-made readings."""
+import quiet_monitoring  # noqa: F401
 import base64, contextlib, io, json, os, tempfile, unittest
 
 import page_memory

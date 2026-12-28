@@ -4,6 +4,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import dev_loop as dl
 
 A, B = '160.0.8195.19', '159.0.8154.6'
@@ -105,6 +106,14 @@ class LostPages(unittest.TestCase):
         self.assertEqual((status, saved['met'], saved['lostPages']), (0, True, []))
         self.assertIn(f'they do not fail the figure):\n  {B} {READING}: 18609 (not comparable)', text)
         self.assertEqual([row['address'] for row in saved['secondaryLostPages']], [PAGES[1]])
+
+
+class AReadingThatContradictsItsPage(unittest.TestCase):
+    def test_a_page_not_read_for_it_in_one_build_and_compared_in_the_other_is_lost(self):
+        """A11-1064: the figure is not met, by the rule there is."""
+        status = dl.lost_pages.CONTRADICTS
+        found = dl.lost_pages.lost_in_round('r', {A: {READING: {PAGES[0]: 'comparable'}}, B: {READING: {PAGES[0]: status}}})
+        self.assertEqual([(row['build'], row['status']) for row in found], [(B, status)])
 
 
 if __name__ == '__main__': unittest.main()

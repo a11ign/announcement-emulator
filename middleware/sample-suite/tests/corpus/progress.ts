@@ -4,6 +4,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { stripVTControlCharacters } from "node:util";
 import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
 const TITLE = "keyboard walk of ";
@@ -27,7 +28,10 @@ export function numberOf(address: string, places: Map<string, number>): number |
 }
 
 type Failing = Pick<TestResult, "status" | "errors">;
-/** The kind of failure of a page that was not read, or none where it was. `overLimit` is its `test-memory.json`'s. */
+// the check of the text field, which is the walk's last step: a test that fails only there has read its page. Playwright's messages hold colour codes.
+const TYPING_CHECK = /^(Error: )?expect\(locator\)\.(toHaveValue|toContainText)\(/;
+const onlyTypingFailed = ({ status, errors }: Failing) => status === "failed" && errors.length > 0 && errors.every((e) => TYPING_CHECK.test(stripVTControlCharacters(e.message ?? "")));
+/** The kind of failure of a page that was not read, or none where it was (a failed typing check alone is none). `overLimit` is its `test-memory.json`'s. */
 export function kindsOf({ status, errors }: Failing, overLimit: boolean): string[] {
   if (overLimit) return ["memory-limit"];
   if (status === "passed") return [];
@@ -35,7 +39,7 @@ export function kindsOf({ status, errors }: Failing, overLimit: boolean): string
   const said = errors.map((e) => e.message ?? "").join("\n");
   if (/browserType\.launch|Failed to launch|Executable doesn't exist/.test(said)) return ["browser-not-started"];
   if (/Page crashed|Target crashed|Target page, context or browser has been closed|Browser closed|browser has been closed|browser has disconnected/i.test(said)) return ["browser-crashed"];
-  return ["page-failed"];
+  return onlyTypingFailed({ status, errors }) ? [] : ["page-failed"];
 }
 
 const COUNTED_BY_CENSUS: [list: string, census: string][] = [["headings", "heading"], ["links", "link"], ["graphics", "graphic"], ["landmarks", "landmark"]];
@@ -93,7 +97,8 @@ export default class ProgressReporter implements Reporter {
     const page = numberOf(test.title.slice(TITLE.length), this.places);
     this.seen.push({ result, page });
     const memory = attached<{ overLimit?: unknown; peak?: { copy?: { mb: number } } }>(result, "test-memory.json");
-    this.emit("page", { page, result: result.status === "passed" ? "read" : "failed", seconds: result.duration / 1000, copyMb: memory?.peak?.copy?.mb, errors: kindsOf(result, !!memory?.overLimit) });
+    const kinds = kindsOf(result, !!memory?.overLimit);
+    this.emit("page", { page, result: kinds.length ? "failed" : "read", seconds: result.duration / 1000, copyMb: memory?.peak?.copy?.mb, errors: kinds });
   }
 
   // Foresay's own reporter is first in the list and has attached each test's sweeps by now

@@ -145,32 +145,11 @@ jobs:
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1053_launched_browser.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The page's note that a focused element stood outside the window, told by the listener in a real browser (A11-1027): the same rule for a skip.
-      - name: The runtime's outside-window test, in a real Chromium
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1027_outside_window.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The page's note that the next element the Tab key reaches stands outside the window, told by the listener in a real browser (A11-1030): the same rule for a skip.
-      - name: The runtime's next-outside test, in a real Chromium
+      # The page's reading of the boxes at NVDA's moment, and the walk of `off screen` beside Chromium's own tree, in a real browser (A11-1030, A11-1058): the same rule for a skip.
+      - name: The runtime's off-screen test, in a real Chromium
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1030_off_screen.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The page's note that a box above the focused element cut it off whole, told by the listener in a real browser (A11-1039): the same rule for a skip.
-      - name: The runtime's cut-off test, in a real Chromium
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1039_cut_off.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The page's note that the window scrolled the focused element in, told by the listener in a real browser (A11-1045): the same rule for a skip.
-      - name: The runtime's scrolled-in test, in a real Chromium
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1045_seen_with_the_focus.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
