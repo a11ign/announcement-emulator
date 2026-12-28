@@ -16,6 +16,8 @@ PAGES = {
     'described': '<p><a id="next" href="#handbook">Handbook</a></p>\n' + DESCRIBE.format(when=''),
     # a link that is described only where its focus shows (`:focus-visible`)
     'visible': '<p><a id="next" href="#handbook">Handbook</a></p>\n' + DESCRIBE.format(when="if (this.matches(':focus-visible')) "),
+    # a link that is described only where the page heard the Tab key that brought the focus: NVDA's Tab never reaches the page
+    'keyed': '<p><a id="next" href="#handbook">Handbook</a></p>\n<script>let tabbed = false; addEventListener(\'keydown\', event => { tabbed = event.key === \'Tab\'; }, true);</script>\n' + DESCRIBE.format(when='if (tabbed) '),
 }
 
 
