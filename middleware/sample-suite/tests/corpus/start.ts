@@ -37,10 +37,21 @@ async function nvdasControlHome(page: Page): Promise<void> {
     window.addEventListener("keydown", taken, true);
   });
   await page.keyboard.press("Control+Home");
-  await page.evaluate(() => {
+  if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
+}
+
+/** Scrolls the window as far as it takes to show the document's first content, where it is out of view; says whether it did. With `scrollBy` and never `scrollIntoView`, which in Chromium also moves the place the browser's
+ * next Tab starts from, to after the element. */
+async function scrollToWhatTheDocumentStartsWith(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
     const hasText = (element: Element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
     const isContent = (element: Element) => element.checkVisibility({ visibilityProperty: true }) && !element.closest('[aria-hidden="true"]') && (element.matches("img, input, select, textarea") || hasText(element));
-    [...document.body.querySelectorAll(":not(script, style)")].find(isContent)?.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
+    const first = [...(document.body?.querySelectorAll(":not(script, style)") ?? [])].find(isContent);
+    if (!first) return false;
+    const { top, bottom } = first.getBoundingClientRect();
+    const before = scrollY;
+    if (bottom <= 0) scrollBy({ top, behavior: "instant" });
+    else if (top >= innerHeight) scrollBy({ top: bottom - innerHeight, behavior: "instant" });
+    return scrollY !== before;
   });
-  await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
 }

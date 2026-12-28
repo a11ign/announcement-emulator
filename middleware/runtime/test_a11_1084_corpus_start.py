@@ -25,6 +25,8 @@ const PAGES = {
     await page.evaluate(() => { scrollTo(0, 2000); window.heard = []; document.addEventListener('keydown', (e) => window.heard.push(e.key)); });
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => ({scrollY, heard: window.heard.filter((key) => key === 'Home')}));
+    await page.keyboard.press('Tab');
+    got[name].firstStop = await page.evaluate(() => document.activeElement.textContent);
   }
   await browser.close();
   console.log(JSON.stringify(got));
@@ -45,9 +47,10 @@ class TheCorpusWalkStart(unittest.TestCase):
         got = self.got['starts at the top of the document']
         self.assertLess(got['scrollY'], 50)      # as far as the first link, under the body's margin
         self.assertEqual(got['heard'], [])
+        self.assertEqual(got['firstStop'], 'Skip to content')      # the scroll did not move where the browser's Tab starts
 
     def test_a_page_whose_start_is_in_view_is_left_where_it_was(self):
-        self.assertEqual(self.got['starts with what stays in view'], {'scrollY': 2000, 'heard': []})
+        self.assertEqual(self.got['starts with what stays in view'], {'scrollY': 2000, 'heard': [], 'firstStop': 'Menu'})
 
 
 if __name__ == '__main__': unittest.main()
