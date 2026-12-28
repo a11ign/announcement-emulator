@@ -8,7 +8,9 @@ The measured use against the lease, and the speech against main's, are in `middl
 
 Acceptance:
 ```bash
-for t in test_budget.py test_reading_turn.py test_dev_loop.py test_pass_time.py test_capacity.py; do
-  python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p "$t" || exit 1
-done
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_budget.py
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_reading_turn.py
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_dev_loop.py
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_pass_time.py
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_capacity.py
 ```
