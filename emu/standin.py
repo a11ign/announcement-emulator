@@ -250,6 +250,8 @@ class PN:
     def msaa_state(self):
         s, r = self.state, self.role
         out = 0
+        # ax_platform_node_win.cc:8070-8076 (MSAAState): `aria-busy` is the busy state, but not on a document that has content, where NVDA would build no buffer of it
+        if self.raw.get('liveBusy') and not (r == 'rootWebArea' and self.kids): out |= CONST['STATE_SYSTEM_BUSY']
         if s.get('collapsed'): out |= CONST['STATE_SYSTEM_COLLAPSED']
         if s.get('expanded'): out |= CONST['STATE_SYSTEM_EXPANDED']
         if s.get('focusable'): out |= CONST['STATE_SYSTEM_FOCUSABLE']
