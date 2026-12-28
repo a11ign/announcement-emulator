@@ -10,7 +10,7 @@ import json, os, unittest
 
 from predictor.tabs import as_nvdas_focus_leaves
 from test_aria_hidden import HAVE
-from test_a11_797_tab_from_the_caret import URL, focusin, node, page, run, tab, text, told
+from test_a11_797_tab_from_the_caret import URL, focusin, lost, node, page, run, tab, text, told
 from test_a11_1084_walk_start import control_home
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-1093', 'first-stop', 'nvda.json'), encoding='utf-8') as f: NVDA = json.load(f)
@@ -142,6 +142,11 @@ class TheEscapeBeforeTheWalk(unittest.TestCase):
 
     def test_a_field_that_the_focus_comes_back_to_after_escape_is_typed_into_in_focus_mode(self):
         self.assertEqual(typed_after_a_return(ESCAPE), ['x'])
+
+    def test_an_escape_in_browse_mode_leaves_a_report_of_the_same_node_no_stop(self):
+        body = (text(1, 'Harbour'), node(2, 'link', 'Tides', focusable=True))
+        records = run(('snap', page(*body, focus=2, t=100)), ('page', focusin(2, 101)), ('page', tab(200, key='Escape')), ('page', focusin(2, 300)), ('snap', page(*body, focus=2, t=400)))
+        self.assertEqual(lost(records), [('focusin', 'same-node')])
 
     def test_a_field_that_nothing_brings_the_focus_back_to_stays_in_browse_mode(self):
         self.assertEqual(typed_after_a_return(ESCAPE, returns=False), [])
