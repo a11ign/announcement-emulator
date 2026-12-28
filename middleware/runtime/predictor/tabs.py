@@ -242,10 +242,14 @@ class Tabs:
         left, page.left_by_escape = page.left_by_escape, None
         if left is None or not left == node['uid'] == page.focus_uid: return
         self.document_for(page, page.last)
-        self.read_from(with_no_focus(page.last, page.last['nodes'][0]['uid']))
-        self.give_the_document_the_focus_unheard()
+        self.put_the_focus_on_the_document(page.last)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = page.root_uid, None
+
+    def put_the_focus_on_the_document(self, snap):
+        """NVDA's focus on the document of the tree `snap`, unheard; the document in use is left reading that tree without a focus."""
+        self.read_from(with_no_focus(snap, snap['nodes'][0]['uid']))
+        self.give_the_document_the_focus_unheard()
 
     def note_caret_to_top(self, page, event):
         """Control+Home in browse mode is NVDA's own key: its caret goes to the top of the document and the focus stays (cursorManager.py `script_startOfDocument`), so the next Tab is taken from there (`_tabOverride`,
@@ -257,9 +261,7 @@ class Tabs:
     def caret_to_top(self, snap):
         """NVDA's caret at the top, and the document for its focus: the override is asked whether the caret is in the focused node, and from the top it is in none that a page's script or load focused further down."""
         import textInfos
-        document = with_no_focus(snap, snap['nodes'][0]['uid'])
-        self.read_from(document)
-        self.give_the_document_the_focus_unheard()
+        self.put_the_focus_on_the_document(snap)
 
         def to_top():
             top = self.doc.b.makeTextInfo(textInfos.POSITION_FIRST)

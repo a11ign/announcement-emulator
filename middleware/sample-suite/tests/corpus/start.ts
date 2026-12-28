@@ -71,15 +71,7 @@ const AFTER_SCROLL_MS = 500;
 
 /** NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the page has before this one, and stopped before the page or the browser acts on it. */
 async function nvdasControlHome(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const taken = (event: KeyboardEvent) => {
-      if (event.key !== "Home") return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      window.removeEventListener("keydown", taken, true);
-    };
-    window.addEventListener("keydown", taken, true);
-  });
+  await keepFromThePage(page, "Home");
   await page.keyboard.press("Control+Home");
   if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
 }
