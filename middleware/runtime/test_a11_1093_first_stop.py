@@ -120,6 +120,14 @@ def after_a_focus_on_load(focused, escape):
 ESCAPE = ({'key': 'Escape'},)
 
 
+def after_focus_mode_by_hand(escape):
+    """As `after_a_focus_on_load`, the focus on a link and focus mode turned on by hand: (the node told first at the next Tab, whether NVDA sent the key on to the page)."""
+    body = (text(1, 'Harbour'), node(2, 'link', 'Tides', focusable=True), node(3, 'link', 'Terms', focusable=True), node(4, 'link', 'Wind', focusable=True))
+    pressed = [('page', tab(200, **keys)) for keys in escape]
+    records = run(('snap', page(*body, focus=3, t=100)), ('page', focusin(3, 101)), ('focus mode by hand', None), *pressed, ('page', control_home(250)), ('page', tab(300)), ('page', focusin(4, 301)), ('snap', page(*body, focus=4, t=400)))
+    return next(ix for ix, words in told(records) if ix != 3), {'kind': 'sent on'} in records
+
+
 def typed_after_a_return(escape, returns=True):
     """What is said of a character typed into the editor the load left the focus on, after `escape`; with `returns`, the focus left it unheard and came back, as the walk does before it types."""
     body = (text(1, 'Harbour'), editor())
@@ -150,6 +158,10 @@ class TheEscapeBeforeTheWalk(unittest.TestCase):
 
     def test_a_field_that_nothing_brings_the_focus_back_to_stays_in_browse_mode(self):
         self.assertEqual(typed_after_a_return(ESCAPE, returns=False), [])
+
+    def test_focus_mode_turned_on_by_hand_is_not_left_by_escape(self):
+        """The state NVDA+Space leaves (`passThrough` and `disableAutoPassThrough`). The runtime calls NVDA's own `script_disablePassThrough`, which sends the key on to the page; the first Tab is still the browser's."""
+        self.assertEqual(after_focus_mode_by_hand(ESCAPE), (4, True))
 
     def test_a_modified_escape_is_not_nvdas_gesture_and_the_mode_stays(self):
         self.assertEqual(after_a_focus_on_load(editor(), ({'key': 'Escape', 'shift': True},)), 4)
