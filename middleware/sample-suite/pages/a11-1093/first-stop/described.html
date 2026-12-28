@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>First stop: described</title></head>
+<body>
+<a href="#top">Top of the page</a>
+<h1>First stop: described</h1>
+<p><a id="next" href="#handbook">Handbook</a></p>
+<span id="tip" hidden>opens the handbook</span>
+<script>document.getElementById('next').addEventListener('focus', function () { this.setAttribute('aria-describedby', 'tip'); });</script>
+<p><a href="#after">After</a></p>
+</body>
+</html>
