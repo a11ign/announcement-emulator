@@ -5,7 +5,8 @@
 The hash file is a manifest of the shape round2_records.py reads, `<SHA-256>  <name>`, in the order of the hashes and with numbers for names: a record's own name carries its page's port and part of its path,
 and neither may be committed for a learning page.
 
-In each home it writes accepted.json (frozen-pages-real.json cut to the pages read, which holds addresses and stays on the host) and share-records/, links to their records under the names fleet_share.py looks for.
+In each home it writes accepted.json (frozen-pages-real.json cut to the pages read, which holds addresses and stays on the host), share-records/, links to their records under the names fleet_share.py looks for, and, where the home
+holds its gate (frozen-gate.json), frozen-pages.json: the gate cut to the same pages, which is what `production_exam.sh score` takes. The gate lists sealed pages too, and none of them is in it.
 The records are read from <home>/records, where a later job's record of a page has replaced an earlier one.
 """
 import collections, glob, hashlib, json, os, re, shutil, sys
@@ -42,6 +43,14 @@ def refusal(records):
     return None
 
 
+def write_scored(home, read):
+    """frozen-pages.json: the gate's entries of the pages read, by their live address."""
+    gate = os.path.join(home, 'frozen-gate.json')
+    if not os.path.exists(gate): return
+    frozen, live = load(gate), {page['live'] for page in read}
+    with open(os.path.join(home, 'frozen-pages.json'), 'w', encoding='utf-8') as f: json.dump({**frozen, 'sample': [p for p in frozen['sample'] if p['live'] in live]}, f, indent=1)
+
+
 def accept(home):
     """Writes the home's accepted.json and share-records/. Returns (the record files of the pages read, Counter of why the others are not)."""
     listed = load(os.path.join(home, 'frozen-pages-real.json'))
@@ -61,6 +70,7 @@ def accept(home):
             link = os.path.join(share, capture_fleet.file_name(page['url'], k))
             os.symlink(os.path.abspath(path), link)
     with open(os.path.join(home, 'accepted.json'), 'w', encoding='utf-8') as f: json.dump({**listed, 'sample': read}, f, indent=1)
+    write_scored(home, read)
     return files, refused
 
 
