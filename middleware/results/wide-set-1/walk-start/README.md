@@ -10,7 +10,7 @@
 
 **The boxes' records are right and stay as they are** (the ticket's Decision of 2026-12-28). One thing to know about 20001: its clean walks differ from its record, which began where earlier probes had left the focus and not at the top.
 
-**Foresay is not changed here.** That is step 3, a pull request of its own. The 450 stops still miss. The wide set's figure with the settled records is therefore **97.85% of 76,714 units, coverage 98.52%**, the same as the first reading's.
+**Foresay was not changed when this was settled**; step 3 changes it ([below](#step-3-foresay-follows-nvdas-rule)). At the settling the 450 stops still missed, and the wide set's figure with the settled records was **97.85% of 76,714 units, coverage 98.52%**, the same as the first reading's.
 
 ## The captures
 
@@ -43,7 +43,7 @@ self.doc.b.selection = top; self.doc.b._lastCaretMoveWasFocus = False
 
 NVDA's override then asks for **the clean walks' first stop on all six pages** (on each of the three pages, the first control after the banner).
 
-## What is left
+## What was left at the settling
 
 Foresay's walk with that rule has the right first stop and is back in the banner from the second Tab on all three. NVDA moved the browser's focus to its target; Foresay only listens, so the test's browser stays where the page's trap holds it. **Step 3** moves the focus of the test's browser wherever NVDA's override moves it, under the conditions in the ticket's Decision. For 20001: a walk that starts at the top is the clean walks', and its record starts elsewhere.
 
@@ -85,3 +85,45 @@ The new captures are of worker 0.35.1 and the rest of 0.30.7. A clean record is 
 | 19205 | 0 of 150, 0 of 150 | 10 of 10 | 1 of 49 (65) |
 | 19535 | 0 of 150, 0 of 150 | 23 of 23 | 7 of 19 (151) |
 | 20001 | 0 of 150, 0 of 150 | 11 of 11 | 1 of 13 (148) |
+
+## Step 3: Foresay follows NVDA's rule
+
+Foresay now takes NVDA's `Control+Home` as NVDA does (the caret goes to the top and the focus stays), so its `_tabOverride` decides the next Tab from the top. One rule says where NVDA lands, and two things use it:
+
+* **`followNvdaFocus` off (the default):** the test's focus is not moved. Where NVDA's Tab goes elsewhere than the browser's, the report has a note at that key that names both elements.
+* **`followNvdaFocus` on:** the Tab is held in its own `keydown` until the focus is on NVDA's element. The page's focus handlers run, and nothing is waited by a clock. The report says so at the key. A 5 s guard is recorded as an error if it is ever reached.
+
+The corpus walk presses `Control+Home` as the boxes' worker does, and brings what the page starts with into view, as NVDA does when its caret moves (`browseMode.py` `_set_selection`, `obj.scrollIntoView()`). Without that, a page whose header hides while it is scrolled down read "off screen" with the option on.
+
+Two readings changed with it, both found on 19205: an unnamed focused list (or another element Blink names only while it has the focus) is named from what it holds, and `aria-keyshortcuts` is said.
+
+### The three pages
+
+Chromium 160, three workers, each page read once per column. Records: the settled ones. "Before" is `main` without this change.
+
+| page | stops agreed: before | off | **on** | all units: before | off | **on** | seconds per page: before / off / on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 19205 | 0 of 150 | 1 | **150** | 10 of 160 | 11 | **160** | 84 / 74 / 112 |
+| 19535 | 0 of 150 | 1 | **150** | 23 of 173 | 24 | **173** | 88 / 82 / 158 |
+| 20001 | 0 of 150 | 0 | **150** | 11 of 161 | 11 | **161** | 80 / 72 / 87 |
+
+With the option off each of the three reports has one note; with it on each has one moved focus and no runtime error. Against the clean captures' records the three pages agree on 12 of 531 units with it off and 459 with it on (all 450 stops; the rest are sweep lists of the clean captures).
+
+### The wide set's figure, both ways
+
+Only the three pages were read again; every other page's units are taken as they were, which is not checked.
+
+| `followNvdaFocus` | agreed, of 76,714 | share |
+| --- | --- | --- |
+| off (the default, and the headline) | 75,069 | **97.86%** |
+| on | 75,517 | 98.44% |
+
+### Development pages
+
+The 33 development pages with a Tab-walk miss, and 6 guard pages, Chromium 160. Units agreed on the 33, of 7,468: before 7,423, off 7,427, on 7,429. No page was worse in every reading of it: each unit that one reading lost was also lost by `main` when read again, or came back when the branch read the page again (a combo box's state, "off screen" at one stop, a counter caught as it counts up).
+
+Median seconds per page over the 39: before 68, off 66, on 115. Holding a Tab costs time on every Tab, moved or not: the page stays paused until the runtime has read the tree for that key.
+
+### Generated pages
+
+`skip-link` joins the three above. `runtime/test_a11_1084_follow_live.py` walks all four in a real Chromium, off and on.
