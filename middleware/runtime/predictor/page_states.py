@@ -164,8 +164,10 @@ class PageStates:
     def rest_at_the_key(self, page, key):
         """A key of the test's is told: what the page rested on before it is swept (`sweep_at_rest`), and the `load` is not opened again. A tree read after the key can come first (A11-1079): a late state that such a
         tree left open goes back to what it held before the key, and where the tree was the key's own, which ends the rest itself, the `Quiet` it cleared is used once more here."""
-        kept, page.quiet_at_keyed_tree = page.quiet_at_keyed_tree, None
-        if kept and key['t'] <= kept[1]: page.quiet = kept[0]      # a key pressed after that read ended is not the one it was read for
+        at_keyed_tree, page.quiet_at_keyed_tree = page.quiet_at_keyed_tree, None
+        if at_keyed_tree:
+            quiet, read_ended = at_keyed_tree
+            if key['t'] <= read_ended: page.quiet = quiet      # a key pressed after that read ended is not the one the tree was read for
         if page.quiet and page.state and page.state.get('late'): self.end_before_the_key(page, key['t'])      # with no `quiet`, an earlier key has been here: the late state is from before that one
         before = tree_before_the_key(page, key)
         if before is not None: self.sweep_at_rest(page, before, key['t'])

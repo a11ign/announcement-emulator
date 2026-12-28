@@ -224,7 +224,7 @@ def read_by(snap, t):
 
 
 def trees_since(trees, t):
-    """Of trees in the order they were read, the one in force at `t` (the newest that had been read by then: a tree is dated when its read began) and every one after it."""
+    """Of trees in the order they were read, the one in force at `t` (the newest that had been read by then, `read_by`) and every one after it."""
     in_force = next((i for i in reversed(range(len(trees))) if read_by(trees[i], t)), 0)
     return trees[in_force:]
 
