@@ -231,6 +231,9 @@ class WhatADomAnswers(unittest.TestCase):
         self.assertTrue(off(past, tag='div', inner=on, display='block', **{'overflow-y': 'hidden'}))
         self.assertTrue(off(past, inner=on, display='block'))      # nothing of an <img> is looked into
         self.assertFalse(off(None, tag='div', inner=on, display='contents'))
+        self.assertFalse(off(on, tag='span', display='inline', position='relative'))      # moved, it is outside the lines it was in
+        for cut in ({'contain': 'paint'}, {'contain': 'strict'}, {'content-visibility': 'auto'}, {'content-visibility': 'hidden'}):
+            self.assertTrue(off(past, tag='div', inner=on, display='block', **cut), cut)
 
     def test_a_reading_cut_short_says_nothing_of_an_inline_elements_box(self):
         def answered(display):
