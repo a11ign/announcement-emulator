@@ -126,11 +126,23 @@ Captured 2026-12-28. Page text is not quoted (ADR 0047): the words are in the ru
 | The page types its search placeholder one character at a time, for ever; ours asks sooner | 18109 `field` 0 | 1 | unexplained (neither reader is wrong; Part 1 has no class for that) | the page's script was read |
 | Route-change probe: after Tab on the new view, guidepup hears the document and ours a button | 18132 `routeChange` 5, 8 | 2 | unexplained | not traced |
 | Form-field sweep: ours also met a carousel button while it was enabled; the page enables it from the scroll position | 18123 `formFields` 37 | 1 | unexplained | why only ours met it is not traced |
-| Link sweep: 0.6 to 1.3 s into our walk, NVDA's caret is several links further back than the last key left it, so the next Shift+K starts past links. Seen in all 7 of our captures, in our add-on's record of the caret at each utterance (NVDA speaks, then moves: `browseMode.py`, `_quickNavScript`). Ours lists 22 to 24 links, guidepup, walking about 20 s later, all 29, and the page holds them. That a change of the page moves the caret is inferred; what changes is not identified | 18180 `links` | 3 | ours is wrong | the caret's jumps are recorded; their trigger is not |
+| Link sweep: the page types a sample line into its empty code editor, one character at a time, and the editor stands before the link list in the page. Our walk starts while it types; NVDA's caret is then several links further back than the last key left it, so the next Shift+K starts past links. See "18180, traced" below | 18180 `links` | 3 | ours is wrong | the typing and the jumps are recorded together; that the inserted text is what displaces the caret is inferred |
 | Tab walk: one more stop in ours, the consent dialog's own container | 18654 `stops` | 1 | unexplained | not traced |
 | Focus-context probe: each reader ends on a different control of the browser, outside the page | 18654 `focusContext` | 2 | unexplained | not traced |
 
 The sum is 89. Nothing is fixed on this ticket.
+
+### 18180, traced
+
+One more pair was taken on box 6 (the ticket's Decision of 2026-12-28): our reader and guidepup, both through a proxy of the frozen page that adds a recorder of DOM mutations, focus and scroll. Both reproduced it: ours listed 24 links, guidepup 31.
+
+* **Our walk** ran while `pre.codePlaceholderText`, the editor's placeholder, was being typed: 249 insertions, the last 20.4 s after the page loaded. The first jumps of the caret fall at about 20 to 21 s. From 17 to 24 s the only changes to the page's structure were that typing and the editor's own widget, with no focus move and no scroll.
+* **guidepup's walk** ran after the typing had ended (22.2 s on its load) and listed every link.
+* **The caret.** Our add-on records where it is at each utterance. NVDA speaks, then moves (`browseMode.py`, `_quickNavScript`), so each record shows where the last key left it. NVDA's buffer takes a change in after the page makes it, which is why the last jumps follow the last insertion by under a second.
+* **Clocks.** The page's clock is a replay clock. The recorder's times were set against the capture's by the focus event that follows the read-through, so they are good to about half a second.
+* **The same rule** as the units above: our reader walks before the page has finished, as on 18111's counting figure.
+
+The record is on the host with the two captures; it holds page text and is not committed. Neither capture is counted.
 
 ### Refusals
 
@@ -160,11 +172,11 @@ No record is replaced.
 
 ### Every capture, and the boxes
 
-* 956 captures and the 4 void ones are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code (none for the 6 captures that failed), and add-on build (run 52179708849). The file names are without the page server's address.
-* All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest (worker code `e0750baae1d7c498`) and its trial record cleared, the last at 18:54Z. Boxes 10 and 14 went to another ticket's trial after that.
+* 956 captures, the 4 void ones and the 2 taken to trace 18180 are kept in the host's fleet records, and `captures.csv` lists each with its SHA-256, job, port, reader, box, worker version and code (none for the 6 captures that failed), and add-on build (run 52179708849). The file names are without the page server's address.
+* All boxes used were put back: add-on removed, a deploy without `--trial`, each read back on the manifest (worker code `e0750baae1d7c498`) and its trial record cleared, the last at 19:43Z. Boxes 10 and 14 went to another ticket's trial after that.
 
 ### What is left to decide
 
-* Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind 8 of the 11 units that are ours, and it would cost part of the time saved. The other 3, the link list, need the walk to notice that NVDA's caret moved.
+* Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind 8 of the 11 units that are ours, and it would cost part of the time saved. The other 3, the link list, come from the same early start: waiting for the page to stop changing, or noticing that NVDA's caret moved, would cover them.
 * Whether a difference that the page's own movement explains may be given a class of its own. Part 1 has none, so it counts as unexplained.
 * Whether any box is switched. These figures do not decide it.

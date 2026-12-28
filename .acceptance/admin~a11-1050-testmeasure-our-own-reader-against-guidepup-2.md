@@ -12,7 +12,7 @@ python3 -c "
 import json, csv
 r = json.load(open('middleware/results/two-readers-a11-1050/report.json'))
 assert r['units']['caused by a reader'] == 89 and r['verdicts']['not compared'] == 1, (r['units'], r['verdicts'])
-assert len(list(csv.DictReader(open('middleware/results/two-readers-a11-1050/captures.csv')))) == 960
+assert len(list(csv.DictReader(open('middleware/results/two-readers-a11-1050/captures.csv')))) == 962
 print('figures as reported')
 "
 ```
