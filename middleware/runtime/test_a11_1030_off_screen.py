@@ -158,8 +158,9 @@ class TheNextElementsReadingIsOfTheTargetOnly(unittest.TestCase):
         part = tabs.Tabs()
         part.tab_target_of = lambda *_: target(snap)
         part.node_info = lambda node: {}
+        part.emit = lambda record: None
         part.move_focus = lambda *_, judged_at, **__: judged.append(judged_at)
-        part.tab_override(type('Page', (), {})(), snap, snap['nodes'][1], {'t': 10, 'reading': {**reading(10), 'next': {'names': ['Home'], 'elements': [box(-48)]}}})
+        part.tab_override(type('Page', (), {'uid': 1, 'url': 'http://pages.test/p'})(), snap, snap['nodes'][1], {'t': 10, 'reading': {**reading(10), 'next': {'names': ['Home'], 'elements': [box(-48)]}}})
         self.assertEqual(off_screen.off_screen_at_stop([page(off=False)], target(snap), judged[0]), True)
 
 

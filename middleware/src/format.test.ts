@@ -8,6 +8,20 @@ import type { RuntimeRecord } from "./runtime.ts";
 const speech = (t: number, page: number, text: string): RuntimeRecord => ({ kind: "speech", t, page, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });
 const w = (title: string, start: number, end: number): Window => ({ title, start, end });
 
+test("a tab-differs record is a note at its key that names both elements, adds no stop and no flag", () => {
+  const differs: RuntimeRecord = { kind: "tab-differs", t: 1200, page: 1, nvda: { role: "link", name: "Tides" }, browser: { role: "link", name: null } };
+  const output = describe(w("t", 1000, 2000), [speech(1100, 1, "Save"), differs, speech(1300, 1, "More")], null);
+  const lines = output.text.split("\n");
+  const at = lines.findIndex((line) => line.includes("note"));
+  assert.equal(lines[at], '+0.20s  note    NVDA\'s Tab lands on link "Tides", the browser\'s own Tab went to link (unnamed). The test\'s focus was not moved.');
+  assert.match(lines[at - 1]!, /Save/);
+  assert.match(lines[at + 1]!, /More/);
+  assert.deepEqual(output.json.tabDifferences, [{ atMs: 200, nvda: { role: "link", name: "Tides" }, browser: { role: "link", name: null } }]);
+  assert.equal((output.json.predictedSpeech as unknown[]).length, 2);
+  assert.deepEqual(output.flags, []);
+  assert.equal(describe(w("t", 1000, 2000), [speech(1100, 1, "Save")], null).json.tabDifferences, undefined);
+});
+
 test("a focus-left record replaces what NVDA+Tab says of the stop it names, keeps the first phrase, and adds no stop", () => {
   const stop = (t: number, page: number, text: string): RuntimeRecord => ({ ...speech(t, page, text), repeatFocus: `${text}, focused`, repeatFocusShape: ["NAME"] });
   const left = (page: number, stopAt: number): RuntimeRecord => ({ kind: "focus-left", t: 1500, page, stopAt, repeatFocus: "document", repeatFocusShape: ["ROLE"] });

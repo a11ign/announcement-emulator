@@ -222,6 +222,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
   const dialogs = dialogMarksIn(mine).map(({ t, ...rest }) => ({ atMs: ms(t, w), ...rest }));
+  const tabDifferences = tabDifferencesIn(mine).map(({ t, nvda, browser }) => ({ atMs: ms(t, w), nvda, browser }));
   const pageFacts = pageFactsOf(w, mine);
   const runtimeErrors = errorsIn(w, mine);
   const json = {
@@ -229,6 +230,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
     notes: [TREE_NOTE],
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
     ...(dialogs.length ? { dialogs } : {}),
+    ...(tabDifferences.length ? { tabDifferences } : {}),
     ...(pageFacts.length ? { pageFacts } : {}),
     ...(runtimeErrors.length ? { runtimeErrors } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
@@ -259,10 +261,21 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   return `${lines.join("\n")}\n`;
 }
 
-/** The predicted speech and the dialog marks of a test, one line each, in the order they happened. */
+/** An element NVDA or the browser put the focus on, as a `tab-differs` record names it (predictor/speaking.py `node_info`). */
+interface TabTarget { role: string; name: string | null }
+
+/** The keys at which NVDA's Tab lands on another element than the browser's own Tab did (predictor/tabs.py `tab_override`). A note and no flag: the test's focus is not moved. */
+const tabDifferencesIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "tab-differs") as (RuntimeRecord & { nvda: TabTarget; browser: TabTarget })[];
+
+const targetName = ({ role, name }: TabTarget) => `${role} ${name ? `"${name}"` : "(unnamed)"}`;
+
+const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTarget }) => `note    NVDA's Tab lands on ${targetName(nvda)}, the browser's own Tab went to ${targetName(browser)}. The test's focus was not moved.`;
+
+/** The predicted speech, the dialog marks and the notes of a test, one line each, in the order they happened. */
 function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {
-  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m }))].sort((a, b) => a.t - b.t);
+  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((differs) => ({ t: differs.t, differs }))].sort((a, b) => a.t - b.t);
   return timeline.map((item) => {
+    if ("differs" in item) return `${seconds(item.t, w)}  ${tabDifferenceLine(item.differs)}`;
     if ("m" in item) return `${seconds(item.t, w)}  ${dialogLine(item.m)}`;
     const rate = shapeRateFor(note.agreement, item.r.shape);
     return `${seconds(item.t, w)}  ${String(item.r.cause).padEnd(6)}  ${item.r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`;
