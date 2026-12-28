@@ -33,7 +33,7 @@ The last page showed one more cause: the tree reader gave `alt=""` as no name at
 | lists | 78 | 78 | 79 |
 | typed, title, frames | 87 | 87 | 87 |
 
-Two units agreed on `main` and not on the branch: a `selected` state on a stop (19943) and a typed field (20085). Both pages were read again on both sides: the branch missed neither, and its 2 misses there (of 529 units; `main` 36) were misses of `main` too.
+One unit agreed on `main` and not on the branch: a `selected` state on a stop (19943). An earlier reading of the branch, before the `alt=""` change, missed it too, with a typed field (20085); both pages were then read again on both sides, and the branch missed neither (its 2 misses there, of 529 units where `main` had 36, were misses of `main` too).
 
 ## A11-765's page (18509)
 
