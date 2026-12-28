@@ -2,7 +2,7 @@
 import collections, re, unicodedata
 
 # `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
-from predictor.off_screen import is_point_box, is_offscreen, shown_by_children, clips, overflows, box_off_screen, is_ignored
+from predictor.off_screen import is_offscreen, shown_by_children, clips, overflows, box_off_screen, is_ignored
 from page_raw import NATIVE_CLICK_TAGS, STYLES, document_language
 
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
@@ -18,6 +18,21 @@ def union(boxes):
     if not boxes: return None
     left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
     return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
+
+
+# the elements Blink draws as a box of their own whatever their `display` says (LayoutReplaced, and the form controls)
+REPLACED_TAGS = frozenset(('audio', 'canvas', 'embed', 'iframe', 'img', 'input', 'meter', 'object', 'progress', 'select', 'svg', 'textarea', 'video'))
+
+
+def is_inline_box(element):
+    """Whether Blink lays the element out as a `LayoutInline`: its `display` is `inline`, and it is not one that is a box of its own."""
+    return element.get('style', {}).get('display') == 'inline' and element.get('tag') not in REPLACED_TAGS
+
+
+def cuts_off(element):
+    """Whether nothing a block holds reaches out of it: it clips, or it contains its paint."""
+    style = element.get('style', {})
+    return clips(element) or bool(set((style.get('contain') or '').split()) & {'paint', 'strict', 'content'}) or style.get('content-visibility') in ('auto', 'hidden')
 
 
 def passes_by(position, style):
@@ -206,22 +221,27 @@ class Dom:
             boxes += [self.extent(child) for child in element.get('children', []) if self.get(child).get('style', {}).get('position') not in ('absolute', 'fixed')]
         return union([box for box in boxes if box and box[2] and box[3]])
 
-    def held_boxes(self, backend):
-        """The boxes of what is laid out inside an element: of each element below it that has a width and a height, looked for through those that have not and do not clip (a block that holds only floats has no
-        height). What is positioned out of the line is not counted, as in `extent`."""
-        boxes = []
-        for child in self.get(backend).get('children', []):
-            element = self.get(child); box = element.get('bounds')
-            if element.get('style', {}).get('position') in ('absolute', 'fixed'): continue
-            if box and box[2] and box[3]: boxes.append(box)
-            elif not clips(element): boxes += self.held_boxes(child)
-        return boxes
-
     def screen_box(self, backend, focusable):
-        """The box an element is on or off the screen by: its own, but for an inline element the focus can reach whose own box is a point, the box round what it holds, where it holds any (a link round blocks, A11-902)."""
+        """The box an element is on or off the screen by: its own, and for an inline element the focus can reach Blink's box of it, which holds the boxes of what is in it too
+        (`LayoutInline::LocalBoundingBoxRectForAccessibility`, layout_inline.cc:942-950, 160): a link round blocks (A11-902), or round a picture far taller than its line."""
         element = self.get(backend); box = element.get('bounds')
-        if not (focusable and box and is_point_box(box) and element.get('style', {}).get('display') == 'inline') or clips(element): return box      # an <svg> of 0x0 is inline and shows nothing of what it holds
-        return union(self.held_boxes(backend)) or box
+        if not (focusable and box and is_inline_box(element)): return box
+        return union([each for each in (box, *self.child_outlines(backend)) if each[2] and each[3]]) or box
+
+    def child_outlines(self, backend):
+        """`LayoutBoxModelObject::AddOutlineRectsForNormalChildren` (layout_box_model_object.cc:380-440, 160): the box of each element in the flow that is in this one, and of what is in that one where it cuts off
+        nothing (`LayoutBlock::AddOutlineRects`). Text adds nothing of its own, nor does an inline element that is not moved: the line boxes of the element asked about cover them. What is positioned out of the flow is not
+        looked into."""
+        for child in self.get(backend).get('children', []):
+            element = self.get(child)
+            if element.get('tag') == '#text' or element.get('style', {}).get('position') in ('absolute', 'fixed'): continue
+            if not is_inline_box(element):
+                box = element.get('bounds')
+                if box: yield box
+                if box and (element.get('tag') in REPLACED_TAGS or cuts_off(element)): continue
+            elif element.get('bounds') and element.get('style', {}).get('position') in ('relative', 'sticky'):
+                yield element['bounds']      # one with a paint layer of its own gives its lines itself (layout_box_model_object.cc:407-415): moved, it is outside the lines it was in
+            yield from self.child_outlines(child)
 
     def is_pinned(self, backend):
         """Whether no scroll of the page moves the element: it is `position: fixed`, or inside such a box, and no element above that box holds it (`holds_fixed`), which would scroll with it. Only of the main

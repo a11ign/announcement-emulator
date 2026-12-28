@@ -144,8 +144,8 @@ LISTENER = r"""(() => {
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float'];      // as page_raw.py STYLES names them
-  const MOST_HELD = 500;      // the most nodes read of what an element with an empty side holds
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility'];      // as page_raw.py STYLES names them
+  const MOST_HELD = 500;      // the most nodes read of what an element holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
   // One element or text as the walk asks of it: its box where it is on its document's page, as DOMSnapshot says it, or none where it has no layout box.
@@ -190,15 +190,16 @@ LISTENER = r"""(() => {
     return blocks;
   };
   const holdsOnlyInline = el => { const blocks = laidOut(el, []); return blocks.length > 0 && !blocks.includes(true); };
-  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`).
+  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
     const elements = [], add = (n, up) => { const read = {...readOf(n), up: null, children: []}; const view = n.ownerDocument.defaultView; if (view === view.top) read.main = true;      // of the top document, as `page_dom.Dom.is_pinned` asks
        elements.push(read); if (up !== null) elements[up].children.push(elements.length - 1); return elements.length - 1; };
-    const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (elements.length > MOST_HELD || (child.nodeType !== 1 && child.nodeType !== 3)) continue; const i = add(child, at); elements[i].up = at; hold(child, i); } };
+    let cut = false;      // whether something held was left unread
+    const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (child.nodeType !== 1 && child.nodeType !== 3) continue; if (elements.length > MOST_HELD) { cut = true; continue; } const i = add(child, at); elements[i].up = at; hold(child, i); } };
     add(el, null);
-    const own = elements[0].box;
-    if (!own || !(own[2] > 0 && own[3] > 0)) hold(el, 0);
+    const {box: own, style} = elements[0];      // an inline element's box holds those of what is in it (predictor/off_screen.py, `page_dom.Dom.screen_box`)
+    if (!own || !(own[2] > 0 && own[3] > 0) || style.display === 'inline') hold(el, 0);
     let level = elements.map((_, i) => i), at = 0, node = el, frame = null;
     for (;;) {
       for (let n = flatParent(node); n; n = flatParent(n)) { const i = add(n, null); elements[at].up = i; level.push(i); at = i; }
@@ -210,7 +211,7 @@ LISTENER = r"""(() => {
       for (const i of level) elements[i].frame = [owner, view.scrollX, view.scrollY];
       level = [owner]; at = owner; node = holder;
     }
-    return {elements, frame};
+    return {elements, frame, cut};
   };
   const viewportOf = () => {
     let view = window;
@@ -414,7 +415,7 @@ LISTENER = r"""(() => {
       let h = Math.round((r.x + sx) * 64);
       h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
       h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
-      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float, cs.contentVisibility]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
       boxes[i] = h;
       if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
       if (el === focus) active = i;
