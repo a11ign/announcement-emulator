@@ -1,0 +1,56 @@
+"""The captures of fetched fleet jobs (`fleet job fetch <id> --to <dir>`), one object a capture."""
+import dataclasses, datetime, json, os, urllib.parse
+
+from two_readers.design import GUIDEPUP
+
+
+@dataclasses.dataclass
+class Capture:
+    job: str
+    port: int
+    path: str
+    box: str
+    number: int      # the pass
+    reader: str
+    body: dict
+    edge: str      # the Edge the job's manifest names
+    started: str
+    finished: str
+    record: dict
+
+    @property
+    def capture(self): return (self.record or {}).get('capture') or {}
+
+    @property
+    def seconds(self): return (instant(self.finished) - instant(self.started)).total_seconds()
+
+    @property
+    def name(self): return f'{self.job} {self.port} {self.reader} {self.box} pass {self.number}'
+
+
+def instant(text): return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+
+
+def load_job(folder):
+    with open(os.path.join(folder, 'manifest.json'), encoding='utf-8') as f: manifest = json.load(f)
+    body = manifest.get('body') or {}
+    edge = (((manifest.get('pins') or {}).get('pins') or {}).get('fleetVersions') or {}).get('edge', {}).get('version')
+    found = []
+    for entry in manifest['captures']:
+        url = urllib.parse.urlsplit(entry['page'])
+        record = None
+        if entry.get('file') and os.path.exists(os.path.join(folder, entry['file'])):
+            with open(os.path.join(folder, entry['file']), encoding='utf-8') as f: record = json.load(f)
+        found.append(Capture(job=manifest['job'], port=url.port, path=url.path + (f'?{url.query}' if url.query else ''), box=entry.get('box'), number=entry['pass'],
+                             reader=body.get('screenReaderBackend') or GUIDEPUP, body=body, edge=edge, started=entry.get('startedAt'), finished=entry.get('finishedAt'), record=record))
+    return found
+
+
+def load(folders):
+    """Every capture of the job folders, in the order the jobs were submitted (their ids are stamped with the time)."""
+    return sorted((c for folder in folders for c in load_job(folder)), key=lambda c: (c.job, c.port, c.number))
+
+
+def job_folders(root):
+    """The folders under `root` that hold a manifest.json."""
+    return sorted(path for path, _, files in os.walk(root) if 'manifest.json' in files)
