@@ -177,6 +177,20 @@ copies_that_fit() {
   echo "$fit"
 }
 
+# A11-1064: the pages of the joined reading `$5` whose lists contradict their own page (own_page.py) are read once more, as one more batch with one worker, a browser and a runtime of its own, and each takes its
+# first reading's place
+repeat_contradicted() {
+  again="$4/repeat.json"
+  python3 "$HERE/own_page.py" again "$5/report.json" "$3" "$again"
+  if [ -f "$again" ]; then
+    stamp "reading again in $2: its lists contradict its own page"
+    # in a process of its own, so that a repeat that is not kept (read_one ends it) does not end the reading it was for: its pages keep their first, which the measure names as not read
+    sh "$0" read-one "$1" "$2" "$again" "$4/repeat" 1 "$4/repeat.log" || { stamp "the repeat in $2 was not kept"; rm -rf "${4:?}/repeat"; }
+  fi
+  python3 "$HERE/own_page.py" replace "$5" "$4/repeat"
+  python3 "$HERE/own_page.py" say "$5/repeated.json"
+}
+
 # the readings of every batch or shard, one after the other for batches of 25 pages (SHARDS 1) and side by side for shards
 read_batches() {
   side="$1"; name="$2"; workers="$3"; walk="${4:-}"
@@ -219,11 +233,14 @@ read_batches() {
   python3 "$HERE/merge_shards.py" "$work/shards" "$work/merged" --pages "$pages" --shards "$count" > /dev/null
   whole="$work/reading"; mkdir -p "$whole" "$(dirname "$dest")"      # renamed to $dest once it holds everything
   merged="$work/merged/held-out/$name/devtools-1"
+  repeat_contradicted "$project" "$name" "$pages" "$work" "$merged"
   if [ "$side" = frozen ]; then
     host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
     python3 "$HERE/frozen_pages.py" name-report "$merged/report.json" "$host" "$whole/report.json"
   else cp "$merged/report.json" "$whole/report.json"; fi
   cp "$merged/run.json" "$merged/times.json" "$whole/"
+  if [ "$side" = frozen ]; then python3 "$HERE/frozen_pages.py" name-report "$merged/repeated.json" "$host" "$whole/repeated.json"
+  else cp "$merged/repeated.json" "$whole/repeated.json"; fi
   if [ "$side" = frozen ]; then
     python3 "$HERE/served_by.py" identity "$whole/served.json" "$HOME_DIR/serve.json"
     cmp -s "$work/served-before.json" "$whole/served.json" || die "what served the copies changed during the reading in $name: not kept"
@@ -271,6 +288,15 @@ scored_sides() {
   echo "$found"
 }
 
+# A11-1064: which pages of each reading that was scored were read again, into the results
+keep_repeated() {
+  for side in $1; do
+    for spec in $BUILDS; do
+      [ ! -f "$2/$side/${spec%%=*}/repeated.json" ] || cp "$2/$side/${spec%%=*}/repeated.json" "$3/repeated-$side-${spec%%=*}.json"
+    done
+  done
+}
+
 score() {
   pages="$(realpath "${1:?the frozen pages file}")"; out="$(realpath -m "${2:?the results directory}")"
   walk="$(walk_suffix "${3:-}")"
@@ -285,6 +311,7 @@ score() {
   done
   case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$results/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
   python3 "$HERE/production_exam.py" keep "$SCORE" "$results"
+  keep_repeated "$sides" "$READINGS" "$results"
   # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
   [ -z "$walk" ] || rm -f "${results:?}/fleet-records.tar.gz" "${results:?}/fleet-records.sha256" "${results:?}/fleet-job.json"
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"

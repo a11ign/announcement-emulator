@@ -216,6 +216,21 @@ class Measure(unittest.TestCase):
             self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('over-memory', False, None)})
         self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
 
+    def test_a_page_whose_lists_contradict_its_own_page_is_not_read_and_every_unit_of_it_counts_against_coverage(self):
+        """A11-1064: neither agreed nor missed, whichever of the runs it is that contradicts itself and however well its lists would have scored."""
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        read, _ = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        units = [(r['channel'], r['i']) for r in read if r['kind'] in measure.sweep_plans.UNIT_KINDS]
+        bad = prediction(); bad['sweeps'][0]['nearlyEmpty'] = {'treeNodes': 416}      # its lists are the fleet's: the score plays no part
+        for runs in ([{a: bad}], [{a: prediction()}, {a: bad}]):
+            rows, status = measure.measure([a], fleet, runs)
+            self.assertEqual((status[a]['status'], status[a]['reasons']), ('not read, its lists contradict its own page', ['almost nothing found on a page whose tree had 416 nodes']))
+            self.assertEqual(sorted((r['channel'], r['i']) for r in rows), sorted(units))
+            self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('contradicts-itself', False, None)})
+        self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
+        self.assertIn(f'not read, its lists contradict its own page: {a} almost nothing found on a page whose tree had 416 nodes', measure.report(rows, status))
+
     def test_the_command_reads_the_marks_from_the_reports_it_is_given(self):
         a = 'https://x.test/p'
         def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
