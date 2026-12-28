@@ -1,5 +1,5 @@
 """Which captures count, and why each other one does not."""
-import collections
+import collections, json
 
 import load_state
 import measure
@@ -10,6 +10,20 @@ from two_readers.design import GUIDEPUP, OWN
 NVDA = '2026.3.2'
 BUFFER = ['virtualBuffer']
 MAX_MS = 480000
+EDGE_NOTICE = 'send feedback button removed from toolbar'      # said by Edge in a capture's new browser profile (A11-1046's to fix)
+EDGE_NOTICE_REASON = "Edge's notice about its toolbar is in what the comparison reads"
+
+
+def heard_edge_notice(capture):
+    """Whether the notice stands in the title, the transcript, the structure or the interaction. The reader's own log is not compared, so it does not refuse."""
+    read = [(measure.last_mark(capture, 'documentReady') or {}).get('title'), *(capture.get(key) for key in ('transcript', 'structure', 'interaction'))]
+    return EDGE_NOTICE in json.dumps(read, ensure_ascii=False).lower()
+
+
+def edge_notice_count(refused):
+    """{reader: captures refused for the notice}, both readers named."""
+    found = collections.Counter(row['capture'].reader for row in refused if EDGE_NOTICE_REASON in row['reasons'])
+    return {reader: found[reader] for reader in (GUIDEPUP, OWN)}
 
 
 def frames_swept(capture):
@@ -42,6 +56,7 @@ def reasons(capture, code, records, served_logs):
     for what, got, want in (('worker code', environment.get('workerCode'), code), ('NVDA', environment.get('screenReaderVersion'), NVDA), ('Edge', environment.get('browserVersion'), capture.edge),
                             ('reader', environment.get('screenReaderBackend') or GUIDEPUP, capture.reader)):
         if got != want: out.append(f'{what} {got}, not {want}')
+    if heard_edge_notice(cap): out.append(EDGE_NOTICE_REASON)
     started = cap.get('cleanStart') or {}
     if (started.get('screenReader'), started.get('browserProfile')) != ('new', 'new'): out.append('it did not start clean')
     if load_state.load_state(record) != load_state.ENDED: out.append("the page's load did not end, or is not said to have")

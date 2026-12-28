@@ -42,12 +42,14 @@ def do_check(a):
     for row in refused: print(f"{row['capture'].name}: {'; '.join(row['reasons'])}")
     print(f'{sum(len(c) for by_reader in counted.values() for c in by_reader.values())} captures count, {len(refused)} do not; {len(retries)} to try again on the same box:')
     for retry in retries: print(f"  {retry['port']} {retry['reader']} {retry['box']}")
+    print(f'refused for the Edge notice, by reader: {check.edge_notice_count(refused)}')
 
 
 def do_compare(a):
-    counted, _, _ = counted_of(a, records.current())
+    counted, refused, _ = counted_of(a, records.current())
     plan = design.design(design.development_pages())
     report, words = compare.compare(counted, plan['compared'], plan['apart'])
+    report['refused for the Edge notice'] = check.edge_notice_count(refused)
     write(a.out, report); write(a.detail, words)
     print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'read again', 'how often')}, indent=1))
 
