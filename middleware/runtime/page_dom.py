@@ -87,7 +87,7 @@ class Dom:
             if element.get('box'): info['bounds'] = element['box']
             if element.get('main'): info['seq'] = number
             if element.get('frame'): info['frame'] = tuple(element['frame'])
-            for name in ('inlineOnly', 'siblings'):
+            for name in ('inlineOnly', 'siblings', 'unscaled'):
                 if name in element: info[name] = element[name]
             if 'siblings' not in element: info['unsaid'] = True
             dom.by_backend[number] = info

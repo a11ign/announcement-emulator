@@ -9,10 +9,12 @@ slots; the exam's readings take both, slot 1 first. Two readings never share a D
     python3 reading_turn.py mine <lock>                                                    exit 0 when the process $DEV_LOOP_TURN_HELD names holds both slots (A11-1057)
     python3 reading_turn.py beside <lock>                                                  prints the shards left for a second reading; exit 1 when none may start beside slot 1's holder
     python3 reading_turn.py promote <pid> <shards>                                         (slot 2's reading) waits for slot 1 on descriptor 9, writes <pid> <shards> there and lets slot 2 (descriptor 8) go
-    python3 reading_turn.py jobs                                                           the most jobs a reading takes (WORKERS, SHARDS)
-    python3 reading_turn.py start <lock> --home <dir> --wait <seconds> --min-jobs <n> --copy-mib <n> [--pages <n>] [--alone] -- <command>...
+    python3 reading_turn.py copies                                                         the most copies a reading takes (WORKERS, SHARDS, DEV_LOOP_COPIES)
+    python3 reading_turn.py share <copies>                                                 the MiB a copy of more than 8 held, as measured
+    python3 reading_turn.py start <lock> --home <dir> --wait <seconds> --min-copies <n> --copy-mib <n> --copy-cores-percent <n> [--pages <n>] [--alone] -- <command>...
                                                                                           waits for a slot and the home to be free, then runs the command under a lease of its own:
-                                                                                          a job and --copy-mib of memory to each shard, no more shards than --pages
+                                                                                          the cores of its copies (--copy-cores-percent each, rounded up) and --copy-mib of memory to each,
+                                                                                          no more copies than --pages. More than 8 copies ask for the measured memory and wait to be alone
 
     python3 reading_turn.py wait <who>                                                    waits while a full pass or an exam is being read (A11-1036), as `<who>` on stderr
 
@@ -38,10 +40,11 @@ TURN_HELD = 'DEV_LOOP_TURN_HELD'
 # what says that the caller holds a lease already (`atomaut budget run` sets the first two; the third is its older name's)
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
 LEASE_NAME = 'foresay-reading'      # one for every ticket: the board learns what a command takes by its name
-MOST_JOBS = 8
-# A11-1057: DEV_LOOP_COPIES=<n> (dev_loop.sh) reads in more than that, to measure it. The lease then asks for what the 24 pages of the 2026-12-23 measurement held, not --copy-mib to each copy, which no idle host would
+MOST_COPIES = 8      # what a reading takes by default; SHARDS=<n> takes more, up to the largest size measured
+# A11-1057: DEV_LOOP_COPIES=<n> (dev_loop.sh) reads in more than that, to measure it, and so does SHARDS=<n> (A11-1090). The lease then asks for what the 24 pages of the 2026-12-23 measurement held, not --copy-mib to each copy, which no idle host would
 # hold for 16: {copies: MiB}, from the largest peak each of the 8, 12 and 16 largest pages had (9.2, 13.0 and 16.7 GB)
 PEAKS_MIB = {8: 9421, 12: 13312, 16: 17101}
+HOST_KEEPS_MIB = 8 * 1024      # pass_scope.sh's less_headroom
 UNKNOWN = 'a reading whose holder is unknown'
 COMMAND_LETTERS = 80
 PR_SET_PDEATHSIG = 1
@@ -230,18 +233,46 @@ def copies_asked():
     return int(os.environ.get('DEV_LOOP_COPIES') or 0)
 
 
-def memory_to_ask(jobs, copy_mib):
-    """The MiB of the lease: a copy's to each job, or for DEV_LOOP_COPIES what the pages of the next measured size held, however many jobs the board is asked for."""
-    copies = copies_asked()
-    return next(mib for size, mib in PEAKS_MIB.items() if copies <= size) if copies else jobs * copy_mib
+def measured_size(copies):
+    """(the copies, the MiB) of the smallest measured size that holds that many."""
+    return next((size, mib) for size, mib in PEAKS_MIB.items() if copies <= size)
 
 
-def jobs_to_ask():
-    """DEV_LOOP_COPIES where set, else 8, or fewer where SHARDS, else WORKERS, takes fewer: as dev_loop.sh's choose_shards, where SHARDS overrides. SHARDS=1 names the batch path, not a number of jobs, and leaves it to WORKERS."""
+def share_of(copies):
+    """The MiB a copy held in the measured size that holds that many, rounded down."""
+    size, mib = measured_size(copies)
+    return mib // size
+
+
+def memory_to_ask(copies, copy_mib):
+    """The MiB of the lease: --copy-mib to each copy. Above MOST_COPIES, and for DEV_LOOP_COPIES, what the pages of the next measured size held, however many copies the pages leave."""
+    measured = copies_asked() or (copies if copies > MOST_COPIES else 0)
+    return measured_size(measured)[1] if measured else copies * copy_mib
+
+
+def copies_to_read():
+    """DEV_LOOP_COPIES where set, else SHARDS (at most the largest size measured), else WORKERS (at most MOST_COPIES), else MOST_COPIES: as dev_loop.sh's choose_shards. SHARDS=1 names the batch path, not a number of
+    copies, and leaves it to WORKERS."""
     if copies_asked(): return copies_asked()
     shards = os.environ.get('SHARDS', '')
-    asked = shards if shards not in ('', '1') else os.environ.get('WORKERS', '')
-    return min(MOST_JOBS, int(asked)) if asked.isdigit() and int(asked) > 0 else MOST_JOBS
+    asked, most = (shards, max(PEAKS_MIB)) if shards not in ('', '1') else (os.environ.get('WORKERS', ''), MOST_COPIES)
+    return min(most, int(asked)) if asked.isdigit() and int(asked) > 0 else MOST_COPIES
+
+
+def cores_for(copies, percent):
+    """The cores a lease asks for: `percent` hundredths of one to each copy, rounded up (budget.sh's COPY_CORES_PERCENT, whose `copies_on` rounds down)."""
+    return (copies * percent + 99) // 100
+
+
+def held_in_memory(copies, copy_mib):
+    """The copies, of `copies`, that the pass will be able to start: its MemoryHigh is what is free less HOST_KEEPS_MIB (pass_scope.sh's memory_rule), counted as budget.sh's memory_holds counts it. A lease
+    for more would hold cores that nothing uses."""
+    with open(os.environ.get('MEMINFO', f'{PROC}/meminfo'), encoding='utf-8') as f:
+        available = next(int(line.split()[1]) for line in f if line.startswith('MemAvailable:'))
+    room = available // 1024 - HOST_KEEPS_MIB
+    holds = room // (share_of(copies) if copies > MOST_COPIES else copy_mib)
+    if holds <= MOST_COPIES: holds = room // copy_mib
+    return max(1, min(copies, holds))
 
 
 def end_with_parent():
@@ -282,7 +313,7 @@ def promote(pid, shards):
     fcntl.flock(8, fcntl.LOCK_UN)
 
 
-def start(lock, home, wait, min_jobs, copy_mib, pages, command, alone=False):
+def start(lock, home, wait, min_copies, copy_mib, copy_cores_percent, pages, command, alone=False):
     if any(os.environ.get(name) for name in IN_A_LEASE):
         if blocking := in_the_way(lock, home, alone):
             say(f'another reading is running: {holders(blocking)[1]}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
@@ -290,13 +321,18 @@ def start(lock, home, wait, min_jobs, copy_mib, pages, command, alone=False):
             return NOT_YOURS
         hand_over(command)
     atomaut = shutil.which('atomaut')
-    jobs = min(jobs_to_ask(), pages or jobs_to_ask())      # one job to a shard, and no shard without a page
+    copies = min(copies_to_read(), pages or copies_to_read())      # no copy without a page
+    alone = alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
     waited = 0
     while True:
         with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
-        asked = min(jobs, room_beside(lock)) if is_held(lock) and not turn_held(lock) else jobs      # beside another reading, no more than it leaves
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={memory_to_ask(asked, copy_mib)}M', '--'] if atomaut else []
+        asked = min(copies, room_beside(lock)) if is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
+        if atomaut and not copies_asked() and (held := held_in_memory(asked, copy_mib)) < asked:      # DEV_LOOP_COPIES is never lowered
+            say(f'the memory free beside what the host keeps holds {held} of {asked} copies: the lease asks for those')
+            asked = held
+        cores, fewest = (cores_for(n, copy_cores_percent) for n in (asked, min(min_copies, asked)))
+        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={cores}', f'--min-jobs={fewest}', f'--memory={memory_to_ask(asked, copy_mib)}M', '--'] if atomaut else []
         status = run_child([*lease, *command])
         if status not in (LOST_TURN, NEEDS_ALONE): return status
         alone = alone or status == NEEDS_ALONE
@@ -309,9 +345,10 @@ def main(argv):
     sub.add_parser('beside').add_argument('lock')
     sub.add_parser('mine').add_argument('lock')
     m = sub.add_parser('promote'); m.add_argument('pid', type=int); m.add_argument('shards', type=int)
-    sub.add_parser('jobs')
+    sub.add_parser('copies')
+    sub.add_parser('share').add_argument('copies', type=int)
     sub.add_parser('wait').add_argument('who')
-    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--home', required=True); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('--alone', action='store_true'); s.add_argument('command', nargs='+')
+    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--home', required=True); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-copies', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--copy-cores-percent', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('--alone', action='store_true'); s.add_argument('command', nargs='+')
     a = ap.parse_args(argv)
     if a.verb == 'holder':
         print(holders(a.locks)[1])
@@ -329,11 +366,14 @@ def main(argv):
         signal.signal(signal.SIGINT, signal.SIG_DFL)
         end_with_parent()      # a kill of the script that waits leaves no wait behind
         return wait_while_alone(a.who)
-    if a.verb == 'jobs':
-        print(jobs_to_ask())
+    if a.verb == 'copies':
+        print(copies_to_read())
+        return 0
+    if a.verb == 'share':
+        print(share_of(a.copies))
         return 0
     signal.signal(signal.SIGINT, signal.SIG_DFL)      # an interrupted wait ends as a signal does, without a traceback
-    return start(a.lock, a.home, a.wait, a.min_jobs, a.copy_mib, a.pages, a.command, a.alone)
+    return start(a.lock, a.home, a.wait, a.min_copies, a.copy_mib, a.copy_cores_percent, a.pages, a.command, a.alone)
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

@@ -26,8 +26,8 @@
 # At its end a pass tidies the passes before it (A11-904, `dev_loop.py tidy`; results/dev-loop/README.md), and before it reads it says where the drive is low.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
-# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each COPY_MIB (budget.sh) of the run's share (2 to 8; under `atomaut budget run` no more than
-# the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each COPY_MIB (budget.sh) of the run's share (2 to 8; under `atomaut budget run` no more copies than
+# the cores leased carry, at COPY_CORES_PERCENT each (A11-1090), the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read by default in min(8, the copies the lease carries) SHARDS (the opening line of each build says how many and why); SHARDS=<n> (up to 16; more than 8 reads alone) overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 # The scope runs under pass_scope.py (A11-874): however the pass ends, nothing it started is left running. It works in <out dir>.unfinished, moved into <out dir> once it is finished, and reads into readings/unfinished/,
 # renamed to readings/pass-<n> once every build was read. A pass that failed leaves what <out dir> holds as it was. No script deletes unfinished readings.
 set -eu
@@ -84,6 +84,7 @@ read_arguments "$@"
 COPIES="${DEV_LOOP_COPIES:-}"
 case "$COPIES" in ''|8|9|1[0-6]) ;; *) refused "DEV_LOOP_COPIES is 8 to 16, not $COPIES" ;; esac
 [ -z "$COPIES" ] || [ -n "$ONLY" ] || refused "DEV_LOOP_COPIES is for --only: a full pass is read in at most 8"
+case "${SHARDS:-}" in *[!0-9]*) refused "SHARDS is a number of copies (1 is the batch path), not $SHARDS" ;; esac
 [ -z "$COPIES" ] || [ -z "${SHARDS:-}${WORKERS:-}" ] || refused "DEV_LOOP_COPIES says how many copies: give no SHARDS or WORKERS beside it"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
@@ -107,13 +108,13 @@ ALONE="$FULL_ASKED"
 [ -n "$SCORE_ONLY" ] || sh "$HERE/frozen_pages.sh" serving || ALONE=1
 # the turn comes before the lease (A11-947): reading_turn.py waits for the lock, then starts this script again under a lease (DEV_LOOP_TURN says it was)
 if [ -z "$IN_SCOPE" ] && [ -z "$SCORE_ONLY" ] && [ -z "${DEV_LOOP_TURN:-}" ]; then
-  # the fewest jobs a reading starts with: a few pages do not wait for a wide lease
-  min_jobs=4; [ -z "$ONLY" ] || min_jobs=2
-  # a job and COPY_MIB of memory to each shard, and no more shards than pages. Where the pages cannot be counted, as many are asked for as a reading may take, and the run says what is wrong
+  # the fewest copies a reading starts with: a few pages do not wait for a wide lease
+  min_copies=4; [ -z "$ONLY" ] || min_copies=2
+  # the cores and COPY_MIB of memory of each copy, and no more copies than pages. Where the pages cannot be counted, as many are asked for as a reading may take, and the run says what is wrong
   pages=""; [ -z "$ONLY" ] || pages="$(python3 "$HERE/only_pages.py" count "$ONLY" ${BEFORE:+--before "$BEFORE"} 2>/dev/null)" || pages=""
   . "$HERE/budget.sh"
   # a full pass is not narrowed to fit beside another reading, and where no shared server serves the saved pages each reading would start its own on one port: both wait to be alone
-  exec python3 "$HERE/reading_turn.py" start "$LOCK" --home "$HOME_DIR" --wait "${WAIT:-0}" --min-jobs "$min_jobs" --copy-mib "$COPY_MIB" ${pages:+--pages "$pages"} ${ALONE:+--alone} -- sh "$0" "$@"
+  exec python3 "$HERE/reading_turn.py" start "$LOCK" --home "$HOME_DIR" --wait "${WAIT:-0}" --min-copies "$min_copies" --copy-mib "$COPY_MIB" --copy-cores-percent "$COPY_CORES_PERCENT" ${pages:+--pages "$pages"} ${ALONE:+--alone} -- sh "$0" "$@"
 fi
 if [ -z "$IN_SCOPE" ]; then
   properties="$(memory_rule)" || { echo "dev_loop.sh: not read" >&2; exit 1; }
@@ -181,8 +182,10 @@ SLOT=""; PROMOTER=""; ROOM=""
 # the most shards this reading takes: what WORKERS or SHARDS and the lease allow, and no more than the pages of --only
 most_shards() {
   [ -z "$COPIES" ] || { echo "$COPIES"; return 0; }
-  n="$(python3 "$HERE/reading_turn.py" jobs)" || return 1
-  [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$ATOMAUT_BUDGET_JOBS" -ge "$n" ] || n="$ATOMAUT_BUDGET_JOBS"
+  n="$(SHARDS="$SHARDS_ASKED" python3 "$HERE/reading_turn.py" copies)" || return 1      # SHARDS was set to 1 above, over what was asked
+  if [ -n "${ATOMAUT_BUDGET_JOBS:-}" ]; then
+    carried="$(copies_on "$ATOMAUT_BUDGET_JOBS")"; [ "$carried" -ge "$n" ] || n="$carried"
+  fi
   if [ -n "$ASKED" ]; then pages=$(echo "$ASKED${GUARD:+,$GUARD}" | tr ',' '\n' | sort -u | wc -l); [ "$pages" -ge "$n" ] || n="$pages"; fi
   echo "$n"
 }
@@ -191,6 +194,7 @@ take_turn() {
   exec 7>> "$HOME_DIR/reading.lock"; flock -n 7 || return 1
   exec 9>> "$LOCK"      # appended to: opening it empties nothing that a holder wrote
   shards="$(most_shards)" || return 1
+  [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$shards" -le 8 ] || ALONE=1      # A11-1090: the memory of more than 8 copies was measured alone
   ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
   if flock -n 9; then
     flock -n "$LOCK2" true || return 1      # slot 2's reading is about to take this one
@@ -263,20 +267,22 @@ PAGES="$OUT/dev-pages.json"
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 [ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ASKED${GUARD:+,$GUARD}" || exit 2
 
-# ---- how long the pass should take, said as it starts (A11-947, pass_time.py): the pages, each once for each build, and the cores it has: those leased (at most 8, fewer where SHARDS or WORKERS take fewer), else the workers it picks
+# ---- how long the pass should take, said as it starts (A11-947, pass_time.py): the pages, each once for each build, and the copies that will be started (A11-1090), worked out without asking the board
 SCOPE=full; [ -z "$ONLY" ] || SCOPE=only
 page_reads() {
   builds=0; for spec in $BUILDS; do builds=$((builds + 1)); done
   echo $(( $(grep -o '"address"' "$PAGES" | wc -l) * builds ))
 }
 say_time() {
-  cores="${ATOMAUT_BUDGET_JOBS:-}"; [ -n "$cores" ] || cores="$(pick_workers)" || return 0
-  most="$(python3 "$HERE/reading_turn.py" jobs)" || return 0
-  [ "${cores:-0}" -le "${most:-0}" ] || cores="$most"
-  python3 "$HERE/pass_time.py" say reading "$SCOPE" --pages "$(page_reads)" --cores "$cores" || true
+  shards_for "${ATOMAUT_BUDGET_JOBS:-}"
+  copies="$SHARDS"; [ "$copies" -gt 1 ] || copies="$(workers_on "${ATOMAUT_BUDGET_JOBS:-}")"
+  pages=$(grep -o '"address"' "$PAGES" | wc -l); [ "$copies" -le "$pages" ] || [ "$pages" -eq 0 ] || copies="$pages"      # no build is read in more copies than it has pages
+  python3 "$HERE/pass_time.py" say reading "$SCOPE" --pages "$(page_reads)" --copies "$copies" || true
 }
 record_time() {
-  python3 "$HERE/pass_time.py" record reading "$SCOPE" --pages "$(page_reads)" --cores "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" --seconds "$1" || true
+  widest="$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)"
+  [ "$widest" -le 8 ] || return 0      # A11-1090: a pass alone on a quiet host: not what the next one should be timed by
+  python3 "$HERE/pass_time.py" record reading "$SCOPE" --pages "$(page_reads)" --copies "$widest" --seconds "$1" || true
 }
 
 # ---- the package of the working tree, in one project for each build
@@ -324,43 +330,62 @@ give_up() {
 }
 
 # ---- how many workers: one to each COPY_MIB (budget.sh) of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
-# short), and no more than the jobs the board gives the run now (budget.sh: asked again each time, never past what `atomaut budget run` leased, $ATOMAUT_BUDGET_JOBS); WORKERS=<n> takes fewer
-pick_workers() {
+# short), and no more copies than the cores the board gives the run now carry (budget.sh: asked again each time, never past what `atomaut budget run` leased, $ATOMAUT_BUDGET_JOBS) and the lease's memory holds; WORKERS=<n> takes fewer
+# `$1` is the cores, or nothing where there is no lease
+workers_on() {
   n=$(( $(cat "$CGROUP/memory.high") / (COPY_MIB * 1048576) ))
   [ "$n" -ge 2 ] || n=2
   [ "$n" -le 8 ] || n=8
-  jobs="$(budget_jobs)" || return $?
-  [ -z "$jobs" ] || [ "$jobs" -ge "$n" ] || n="$jobs"
+  if [ -n "$1" ]; then
+    carried="$(copies_on "$1")"; [ "$carried" -ge "$n" ] || n="$carried"
+    n="$(within_leased_memory "$n" "$COPY_MIB")"
+  fi
   [ -z "${WORKERS:-}" ] || [ "$WORKERS" -ge "$n" ] || n="$WORKERS"
   [ -z "$ROOM" ] || [ "$ROOM" -ge "$n" ] || n="$ROOM"
   echo "$n"
 }
+pick_workers() {
+  jobs="$(budget_jobs)" || return $?
+  workers_on "$jobs"
+}
 
-# ---- how many shards one build is read in (A11-786), chosen at the start of each build, so that a build that begins under pressure does not narrow the next one.
-# SHARDS=<n> is the override (lowered to the jobs the board gives, as ever). Unset, under `atomaut budget run`: min(8, the jobs the board gives), lowered to WORKERS where the caller set it, never under 1.
-# Unset with no budget: 1, the batch path. It sets SHARDS and SHARDS_FROM (what the opening line says).
-choose_shards() {
+# ---- how many shards one build is read in (A11-786), each a copy, chosen at the start of each build, so that a build that begins under pressure does not narrow the next one.
+# A11-1090: `$1` is the cores the board gives (nothing where there is no lease), which carry `copies_on` copies. SHARDS=<n> is the override (at most 16, and lowered to what the lease carries, as ever). Unset,
+# under `atomaut budget run`: min(8, what the lease carries), lowered to WORKERS where the caller set it, never under 1. Unset with no budget: 1, the batch path. Each is lowered again to what the lease's memory,
+# the pass's MemoryHigh and another reading leave. It sets SHARDS and SHARDS_FROM (what the opening line says).
+lower_to_memory() {      # SHARDS to `$1`, which is what `$2` (the words)
+  counted="$each"; [ "$1" -gt 8 ] || counted="$COPY_MIB"
+  SHARDS="$1"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $1 copies of $counted MiB $2"
+}
+shards_for() {
   SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
-  if [ -n "$COPIES" ]; then      # the board is still asked, so that nothing starts while it gives no job
-    jobs="$(budget_jobs)" || give_up
-    SHARDS="$COPIES"; SHARDS_FROM="DEV_LOOP_COPIES=$COPIES, on a lease of ${ATOMAUT_BUDGET_JOBS:-no} jobs"; return 0
-  fi
+  if [ -n "$COPIES" ]; then SHARDS="$COPIES"; SHARDS_FROM="DEV_LOOP_COPIES=$COPIES, on a lease of ${ATOMAUT_BUDGET_JOBS:-no} cores"; return 0; fi
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
-  jobs="$(budget_jobs)" || give_up
+  carried=""; [ -z "$1" ] || carried="$(copies_on "$1")"
+  each="$COPY_MIB"      # the MiB of a copy. More than 8 asked for are counted at what each was measured to hold (reading_turn.py): at COPY_MIB each, 12 would need more than the host ever has free
   if [ -n "$SHARDS_ASKED" ]; then
     SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
-    if [ -n "$jobs" ] && [ "$jobs" -lt "$SHARDS" ]; then SHARDS="$jobs"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $jobs jobs the board gives"; fi
-  elif [ -n "$jobs" ]; then
-    SHARDS=8; [ "$jobs" -ge 8 ] || { SHARDS="$jobs"; SHORT_LEASE=1; }; SHARDS_FROM="default: min of 8 and $jobs jobs"
-    if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
+    if [ "$SHARDS" -gt 16 ]; then SHARDS=16; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the 16 copies a reading may take"; fi
+    [ "$SHARDS" -le 8 ] || each="$(python3 "$HERE/reading_turn.py" share "$SHARDS")"      # of what was asked, as the lease's memory is, so that cores that leave 8 or fewer do not cut them again
+    if [ -n "$carried" ] && [ "$carried" -lt "$SHARDS" ]; then SHARDS="$carried"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $carried copies a lease of $1 cores carries"; fi
+  elif [ -n "$carried" ]; then
+    SHARDS=8; [ "$carried" -ge 8 ] || { SHARDS="$carried"; SHORT_LEASE=1; }; SHARDS_FROM="default: min of 8 and the $carried copies a lease of $1 cores carries"
+    if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHORT_LEASE=""; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
   else
     SHARDS=1; SHARDS_FROM="default: no budget"
   fi
   [ "$SHARDS" -ge 1 ] || SHARDS=1
+  fit="$(within_leased_memory "$SHARDS" "$each")"
+  if [ "$SHARDS" -gt "$fit" ]; then lower_to_memory "$fit" "the lease's memory holds"; fi
   # A11-1057: each shard is a copy with a limit of its own, in a scope beside the pass's, so no more are started than the pass's MemoryHigh holds
-  fit=$(( $(cat "$CGROUP/memory.high") / (COPY_MIB * 1048576) )); [ "$fit" -ge 1 ] || fit=1
-  if [ "$SHARDS" -gt "$fit" ]; then SHARDS="$fit"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $fit copies of $COPY_MIB MiB the run may hold"; fi
+  fit="$(memory_holds $(( $(cat "$CGROUP/memory.high") / 1048576 )) "$each")"
+  if [ "$SHARDS" -gt "$fit" ]; then lower_to_memory "$fit" "the run may hold"; fi
   if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $ROOM shards the other reading leaves"; fi
+}
+choose_shards() {
+  jobs=""
+  if [ -n "$COPIES" ] || [ "$SHARDS_ASKED" != 1 ]; then jobs="$(budget_jobs)" || give_up; fi      # with DEV_LOOP_COPIES too, so that nothing starts while the board gives no job
+  shards_for "$jobs"
 }
 
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
@@ -594,7 +619,7 @@ read_pages() {
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
     else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of at most 8"
+    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS cores are leased, which carry $SHARDS of 8 copies: started outside a lease, this script asks for its own"
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)

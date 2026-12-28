@@ -33,6 +33,15 @@ class Expected(unittest.TestCase):
         self.assertEqual(pt.line('replay', 'full', 200, 8, 13 * 3600, self.times),
                          'expected to take about 48 min and to end at about 13:48 UTC (200 pages on 8 cores, from the time a page of the last full replay). Do not wrap it in a `timeout`')
 
+    def test_a_reading_is_timed_by_its_copies_and_a_replay_by_its_cores_under_the_one_key(self):
+        """A11-1090. Every checkout on the host reads the file, so the key stays `cores`."""
+        self.assertEqual(self.run_main('record', 'reading', 'full', '--pages', '10', '--copies', '5', '--seconds', '100')[0], 0)
+        with open(self.times) as f: self.assertEqual(json.load(f)['reading-full'], {'pages': 10, 'cores': 5, 'seconds': 100})
+        self.assertIn('(10 pages on 10 copies, ', self.run_main('say', 'reading', 'full', '--pages', '10', '--copies', '12')[1])
+        self.assertEqual(pt.expected('reading', 'full', 10, 10, self.times), (50, 'full'))
+        for mode, wrong in (('reading', '--cores'), ('replay', '--copies')):
+            with self.subTest(mode), self.assertRaises(SystemExit): self.run_main('say', mode, 'full', '--pages', '2', wrong, '2')
+
     def test_with_no_pass_timed_it_says_that_it_is_not_known(self):
         self.assertIn('how long this reading takes is not known', pt.line('reading', 'only', 2, 8, 0, self.times))
 
@@ -51,7 +60,7 @@ class Expected(unittest.TestCase):
     def test_a_damaged_file_is_said_and_is_not_taken_for_no_pass_timed(self):
         for text in self.damaged():
             with self.subTest(text):
-                status, out, _ = self.run_main('say', 'reading', 'full', '--pages', '2', '--cores', '2')
+                status, out, _ = self.run_main('say', 'reading', 'full', '--pages', '2', '--copies', '2')
                 self.assertEqual(status, 1)
                 self.assertIn(f'how long this reading takes is not known: {self.times} cannot be read', out)
                 self.assertIn('repair or remove it', out)
@@ -60,7 +69,7 @@ class Expected(unittest.TestCase):
     def test_a_damaged_file_is_left_as_it_is_and_the_time_that_was_not_kept_is_said(self):
         for text in self.damaged():
             with self.subTest(text):
-                status, _, err = self.run_main('record', 'reading', 'only', '--pages', '2', '--cores', '2', '--seconds', '9')
+                status, _, err = self.run_main('record', 'reading', 'only', '--pages', '2', '--copies', '2', '--seconds', '9')
                 self.assertEqual(status, 1)
                 self.assertIn(f"this pass's time is not kept: {self.times} cannot be read", err)
                 with open(self.times) as f: self.assertEqual(f.read(), text)
