@@ -44,6 +44,11 @@ def image_in_link(nodes):
     return False
 
 
+def busy(nodes):
+    """Whether an element other than a document is marked `aria-busy`."""
+    return any(node.get('liveBusy') and node.get('role') != 'rootWebArea' for node in nodes)
+
+
 def first_focusable(nodes):
     """{name, role} of the first node of the document that takes the focus and is not invisible, or None. The nodes are listed depth first. A document (the page's own, or a frame's) is no stop: a Tab goes on to what is in it."""
     for node in nodes:
@@ -68,6 +73,7 @@ def first_stop_is_another(fact, stops):
 Construct = collections.namedtuple('Construct', 'meaning of_tree decide')
 CONSTRUCTS = {
     'image-in-link': Construct('an image with no name inside a link that has an address', image_in_link, lambda fact, stops: (fact, None)),
+    'busy': Construct('an element marked aria-busy', busy, lambda fact, stops: (fact, None)),
     'first-stop-not-first-focusable': Construct("the boxes' first Tab stop is another control than the first focusable node of the document", first_focusable, first_stop_is_another),
 }
 

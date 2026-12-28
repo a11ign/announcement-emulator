@@ -47,6 +47,12 @@ class ImageInLink(unittest.TestCase):
         self.assertFalse(self.holds(link(node('canvas'))))
 
 
+class Busy(unittest.TestCase):
+    def test_an_element_marked_busy_and_not_a_document(self):
+        self.assertTrue(cp.busy(tree(node('genericContainer', node('image', liveBusy=True)))))
+        self.assertFalse(cp.busy(tree(node('image'), node('rootWebArea', liveBusy=True))))
+
+
 class FirstStop(unittest.TestCase):
     def test_the_first_node_that_takes_the_focus_is_not_the_document_nor_an_invisible_one(self):
         nodes = tree(focusable('rootWebArea', 'a frame'), focusable('link', 'hidden', invisible=True), node('staticText', name='words'), focusable('button', 'Close'), focusable('link', 'later'))
