@@ -112,7 +112,7 @@ With `followNvdaFocus: true`, Foresay does what NVDA does: such a Tab is held in
 +0.20s  note    followNvdaFocus: the test's focus was moved to link "Tides", where NVDA's Tab goes.
 ```
 
-To hold a Tab, Foresay turns on the browser's debugger for your pages and pauses on a `debugger` statement of its own. A `debugger` statement of your page's is resumed at once. An element in a frame of another site is not moved to: the report has an error, and your browser's own Tab goes on. A run with this on is not the same run as one without, so compare like with like.
+NVDA takes such a Tab when its cursor is not in the focused element, so it can take one that would have gone to the same place; your page does not hear that key either. To hold a Tab, Foresay turns on the browser's debugger for your pages and pauses on a `debugger` statement of its own. Any other pause is resumed at once, so a `debugger` statement of your page's and a breakpoint of yours do not hold. A Tab pressed while the page is still loading is not held. An element in a frame of another site is not moved to: the report has an error, and your browser's own Tab goes on. A run with this on is not the same run as one without, so compare like with like.
 
 The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 

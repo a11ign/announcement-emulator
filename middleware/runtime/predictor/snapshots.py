@@ -63,6 +63,7 @@ class Snapshots:
             self.document_for(page, snap)
             if route_change: self.begin_state(page, snap, t, 'route')
         page.last = snap
+        if not loaded: self.release_held_tabs(snap)
         self.focus_moved_during(page, snap)
         if loaded:
             page.trees.append(snap)
@@ -91,6 +92,11 @@ class Snapshots:
             elif (focus_node(snap) or {}).get('uid') == page.focus_uid: self.speak('state', t, page, self.node_info(focus_node(snap)), lambda: self.doc.settle(acted=True))
             self.alert_the_new(page, page.last, t)      # `page.last`: the tree as it names the focus (`name_the_focus`)
         self.drop_trees(page, t)
+
+    def release_held_tabs(self, snap):
+        """A page that is still loading answers no key yet, and a held one stops its loading: the browser's own Tab goes on (tab_hold.py)."""
+        for e in self.events:
+            if e.get('held') and e.get('page') == snap.get('page'): self.release_tab(e.get('hold'), None)
 
     def name_the_focus(self, page):
         """The page's newest tree as it names the node that has the focus (`named_while_focused`): the one the document is read from, and the one a later move is answered from."""

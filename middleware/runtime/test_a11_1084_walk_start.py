@@ -62,6 +62,19 @@ class AHeldTab(unittest.TestCase):
     def test_nothing_is_moved_where_nvda_sends_the_tab_on(self):
         self.assertEqual(followed(run(*banner_focused_then(('page', held(200))))), [])
 
+    def test_the_tab_after_one_that_kept_the_focus_is_not_taken_from_the_top_again(self):
+        body = skip_then_links()
+        records = run(('snap', page(*body)), ('page', focusin(2, 150)), ('snap', page(*body, focus=2, t=170)), ('page', control_home(180)), ('page', held(200)),
+                      ('snap', page(*body, focus=2, t=220)), ('page', held(300)), ('page', focusin(3, 301)))
+        self.assertEqual(followed(records), [(200, 'Tides')])
+
+    def test_a_held_tab_is_let_go_at_once_while_the_page_loads(self):
+        loading = page(*skip_then_links())
+        loading['nodes'][0]['docLoaded'] = False
+        records = run(('page', held(90)), ('snap', loading), released=True)
+        before_the_end = records[:records.index({'kind': 'finishing'})]
+        self.assertEqual([r['hold'] for r in before_the_end if r['kind'] == 'released'], [1])
+
     def test_the_element_that_has_the_focus_already_is_where_nvda_stays(self):
         """NVDA takes the Tab and asks for no focus, as the next node from the top is the focused one: the browser is not to go on to the one after it."""
         body = skip_then_links()

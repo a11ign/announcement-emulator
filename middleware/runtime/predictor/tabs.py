@@ -178,6 +178,7 @@ class Tabs:
         node = snap['_pos'].get(asked[0]) if asked else None
         if node is None: return
         page.tab_target = {'uid': node['uid'], 't': event['t']}
+        page.caret_top = None      # NVDA's caret goes with the focus it takes: the next Tab is not taken from the top again, also where no `focusin` follows (the element had the focus, or the page cancels Tab)
         return node
 
     # ---- where NVDA's caret is, and the test's focus following NVDA's (A11-1084)
@@ -204,11 +205,12 @@ class Tabs:
 
     def follow_nvdas_focus(self, page, event, node):
         """Where the test asked to follow NVDA's focus, the page holds the Tab `event` (LISTENER) until it is told which element NVDA's override goes to, or that there is none. The move is recorded: a reading that
-        moved the test's focus says so."""
+        moved the test's focus says so, once the move is made (cdp.py tells of it)."""
+        followed = None
         if node is not None:
-            self.emit({'kind': 'focus-followed', 't': event['t'], 'page': page.uid, 'url': page.url, 'node': self.node_info(node)})
+            followed = {'kind': 'focus-followed', 't': event['t'], 'page': page.uid, 'url': page.url, 'node': self.node_info(node)}
             if node['uid'] == page.focus_uid: self.move_focus(page, page.last, node, event['t'])      # the browser has it already: no focus move will tell the stop, and NVDA reads it
-        self.release_tab(event.get('hold'), None if node is None else node.get('backendId'))
+        self.release_tab(event.get('hold'), None if node is None else node.get('backendId'), followed)
 
     def tab_target_of(self, page, snap, node, e):
         """The node NVDA's override of the Tab that `e` answers focused, in `snap`, where it is another node than the browser's `node`: None where no override is pending, where the move came long after the key (a Tab that moved no focus), or where `snap` has no such node."""

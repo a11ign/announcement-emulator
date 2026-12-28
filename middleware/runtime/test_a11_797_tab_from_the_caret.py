@@ -18,10 +18,12 @@ scenario = json.load(open(sys.argv[1]))
 records = []
 if scenario.get('noOverride'): Predictor.tab_from_the_caret = lambda self, page, event: None      # the predictor as it was before A11-797, for what must not change
 predictor = Predictor(records.append, sweeps=False, report_focus=scenario.get('reportFocus', False))
+if scenario.get('released'): predictor.release_tab = lambda hold, backend, followed=None: records.append({'kind': 'released', 'hold': hold})      # A11-1084: when a held Tab is let go
 for kind, body in scenario['feed']:
     if kind == 'snap': predictor.on_snapshot(body)
     elif kind == 'settle': predictor.settle_events(body)
     else: predictor.on_page_event(body)
+records.append({'kind': 'finishing'})
 predictor.finish()
 print(json.dumps(records))"""
 

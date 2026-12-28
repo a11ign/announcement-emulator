@@ -180,6 +180,7 @@ class Feed:
             if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
             elif kind == 'page': self.predictor.on_page_event(body, self.dated(body, arrived_at))
             elif kind == 'swept': self.collect_sweeps()
+            elif kind == 'followed': self.predictor.emit(body)      # the focus was moved (tab_hold.py); not recorded, as a replay tells it from the predictor
             elif kind in ('error', 'verify'): self.send({'type': 'record', 'rec': {'kind': kind, **body}})
             elif kind == 'facts': self.send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
             elif kind in ('ready', 'attached'): self.send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
@@ -305,7 +306,7 @@ def main():
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
-                             follow=args.follow_nvda_focus, on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())))
+                             follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())))
         predictor.release_tab = cdp.decide
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})

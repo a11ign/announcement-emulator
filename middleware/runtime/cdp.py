@@ -75,11 +75,12 @@ class Cdp(FrameListening, TabHolds, Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
-    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_hold_failed=lambda message: None):
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=None, on_hold_failed=lambda message: None):
         self.follow, self.on_hold_failed, self.holds, self.hold_count, self.holding = follow, on_hold_failed, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
+        self.on_followed = on_followed      # told a `focus-followed` record once a held Tab's move is made (tab_hold.py)
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
@@ -156,7 +157,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
             self._note_focus(frame['page'] if frame else session, session if frame else None, event)
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
-            if event.get('held'): event['hold'] = self._new_hold(session)
+            if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
             if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))

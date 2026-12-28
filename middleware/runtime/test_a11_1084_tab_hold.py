@@ -1,13 +1,15 @@
 """A11-1084: a held Tab is let go once, when both the page's pause and the predictor's answer are in (tab_hold.py)."""
 import threading, unittest
 
+from frame_tree import namespaced
 from tab_hold import LISTENER_FUNCTION, TabHolds
 
 
 class Browser(TabHolds):
     """A `TabHolds` whose commands are kept, and answered with `answers` by method."""
     def __init__(self, answers=None):
-        self.holds, self.hold_count, self.holding, self.sent, self.failed = {}, 0, threading.Lock(), [], []
+        self.holds, self.hold_count, self.holding, self.sent, self.failed, self.told = {}, 0, threading.Lock(), [], [], []
+        self.on_followed = self.told.append
         self.answers = answers or {}
         self.on_hold_failed = self.failed.append
 
@@ -33,6 +35,31 @@ class HeldTabs(unittest.TestCase):
                 for step in steps if pause_first else steps[::-1]: step()
                 self.assertEqual(browser.methods(), ['DOM.resolveNode', 'Runtime.callFunctionOn', 'Debugger.resume'])
                 self.assertEqual(browser.sent[0][1], {'backendNodeId': 7})
+
+    def test_the_move_is_told_once_it_is_made_and_not_where_it_fails(self):
+        for answers, told in (({}, ['moved']), ({'DOM.resolveNode': {'error': {'message': 'No node'}}}, [])):
+            with self.subTest(answers=answers):
+                browser = Browser(answers)
+                number = browser._new_hold('s')
+                browser.decide(number, 7, 'moved')
+                self.assertEqual(browser.told, [])
+                browser._paused('s', pause())
+                self.assertEqual(browser.told, told)
+
+    def test_an_element_of_a_frame_is_asked_of_its_frame_by_its_own_number(self):
+        browser = Browser()
+        number = browser._new_hold('frame', 2)
+        browser._paused('frame', pause()); browser.decide(number, namespaced(7, 2))
+        self.assertEqual(browser.sent[0][1], {'backendNodeId': 7})
+
+    def test_an_element_of_another_process_than_the_keys_is_not_looked_up_by_its_number(self):
+        for key_in, element in ((2, 7), (0, namespaced(7, 2))):
+            with self.subTest(key_in=key_in):
+                browser = Browser()
+                number = browser._new_hold('s', key_in)
+                browser._paused('s', pause()); browser.decide(number, element, 'moved')
+                self.assertEqual((browser.methods(), browser.told), (['Debugger.resume'], []))
+                self.assertIn('another process', browser.failed[0])
 
     def test_a_tab_nvda_sends_on_is_only_resumed(self):
         browser = Browser()
