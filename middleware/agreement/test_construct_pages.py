@@ -52,6 +52,10 @@ class Busy(unittest.TestCase):
         self.assertTrue(cp.busy(tree(node('genericContainer', node('image', liveBusy=True)))))
         self.assertFalse(cp.busy(tree(node('image'), node('rootWebArea', liveBusy=True))))
 
+    def test_guards_lists_a_page_that_holds_it(self):
+        self.assertEqual(cp.judged('busy', [{'busy': True}], []), (True, None))
+        self.assertEqual(cp.judged('busy', [{'busy': False}], []), (False, None))
+
 
 class FirstStop(unittest.TestCase):
     def test_the_first_node_that_takes_the_focus_is_not_the_document_nor_an_invisible_one(self):
