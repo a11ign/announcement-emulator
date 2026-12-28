@@ -174,6 +174,40 @@ LISTENER = r"""(() => {
     return blocks;
   };
   const holdsOnlyInline = el => { const blocks = laidOut(el, []); return blocks.length > 0 && !blocks.includes(true); };
+  // Inside a box scaled to nothing every box drawn is a point, and Chromium still clips the boxes as they are laid out (predictor/off_screen.py `clipped_unscaled`). The layout's own measures say those without
+  // touching the page: each offset from the one above, the translations on the way and the scrolls.
+  const matrixOf = style => { const inside = /^matrix(3d)?\((.*)\)$/.exec(style.transform); if (!inside) return [1, 0, 0, 1, 0, 0]; const m = inside[2].split(',').map(Number); return inside[1] ? [m[0], m[1], m[4], m[5], m[12], m[13]] : m; };
+  const toNothing = n => { const style = getComputedStyle(n), [a, b, c, d] = matrixOf(style); return (style.scale !== 'none' && style.scale.split(' ').some(v => parseFloat(v) === 0)) || (a === 0 && b === 0) || (c === 0 && d === 0); };
+  const translation = n => {
+    const style = getComputedStyle(n), [, , , , x, y] = matrixOf(style), by = style.translate === 'none' ? [] : style.translate.split(' ');
+    const px = (said, side) => !said ? 0 : said.endsWith('%') ? parseFloat(said) * side / 100 : parseFloat(said);
+    return [x + px(by[0], n.offsetWidth), y + px(by[1], n.offsetHeight)];
+  };
+  // (left, top, width, height) of `n` from the corner of `root`, which holds it, before any scale: null where the offsets do not lead there.
+  const unscaled = (n, root) => {
+    if (typeof n.offsetWidth !== 'number') return null;
+    let x = 0, y = 0;
+    for (let at = n; at !== root; at = at.offsetParent) {
+      if (!at || !at.offsetParent) return null;
+      x += at.offsetLeft + at.offsetParent.clientLeft; y += at.offsetTop + at.offsetParent.clientTop;
+    }
+    for (let at = n; at && at !== root; at = at.parentElement) {
+      const [tx, ty] = translation(at); x += tx; y += ty;
+      if (at !== n) { x -= at.scrollLeft; y -= at.scrollTop; }
+    }
+    return [x, y, n.offsetWidth, n.offsetHeight];
+  };
+  const readUnscaled = (el, elements) => {
+    let root = null, node = el;
+    for (let at = 0; at !== null; at = elements[at].up, node = node && flatParent(node)) if (node && toNothing(node)) root = {node, at};      // the outermost
+    if (!root) return;
+    node = el;
+    for (let at = 0; ; at = elements[at].up, node = flatParent(node)) {
+      const box = node === root.node ? [0, 0, node.offsetWidth, node.offsetHeight] : unscaled(node, root.node);
+      if (box) elements[at].unscaled = box;
+      if (at === root.at) return;
+    }
+  };
   // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
@@ -195,6 +229,7 @@ LISTENER = r"""(() => {
       for (const i of level) elements[i].frame = [owner, view.scrollX, view.scrollY];
       level = [owner]; at = owner; node = holder;
     }
+    readUnscaled(el, elements);
     return {elements, frame, cut};
   };
   const viewportOf = () => {

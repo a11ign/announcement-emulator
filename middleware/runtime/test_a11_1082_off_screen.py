@@ -20,6 +20,9 @@ AT_ONCE = 40      # the pages one browser is asked of, within `ask_chromium`'s l
 RIGHT, BELOW, LEFT, ABOVE, IN = 'margin-left:200px', 'margin-top:200px', 'margin-left:-60px', 'margin-top:-40px', 'margin-left:10px'
 
 
+LAID_OUT = 'what is outside its box inside a box scaled to nothing'
+
+
 def page(body, css='', body_style=''): return f'<body style="margin:0;{body_style}"><style>{css}</style>{body}'
 def div(style, inner, attrs=''): return f'<div {attrs} style="{style}">{inner}</div>'
 def target(style='', inner='x'): return f'<a href="#t" id="target" aria-label="target" style="display:block;width:40px;height:20px;{style}">{inner}</a>'
@@ -82,6 +85,18 @@ def families():
         for edge, left in (('in', 10), ('past the window', 948)):
             flat[f'{name}, {edge}'] = page(div(f'position:fixed;left:{left}px;top:0;width:300px;height:200px;overflow:hidden;{scaled}', div('position:relative;width:100px;height:50px;overflow:hidden', target(''))))
     found['a box scaled to nothing'] = flat
+    laid = {}
+    def panel(scaled, inner, left=948): return page(div(f'position:fixed;left:{left}px;top:0;width:300px;height:200px;overflow:hidden;{scaled}', inner))
+    wrap = lambda moved, inner, style='': div(f'position:relative;width:300px;height:200px;overflow:hidden;{style}', div(f'position:relative;{moved}', inner))
+    rows = ''.join('<div style="height:40px">row</div>' for _ in range(8))
+    for scaled in ('scale:0', 'transform:scale(0)'):
+        for name, inner in (('held where it is', wrap('', target(''))), ('moved out by a translate', wrap('transform:translateX(-100%)', target(''))),
+                            ('moved out by translate in pixels', wrap('transform:translate(400px, 0)', target(''))), ('moved out by the translate property', wrap('translate:-100% 0', target(''))),
+                            ('moved within it', wrap('transform:translateX(20px)', target(''))), ('placed far out', wrap('', target('position:absolute;left:-9999px'))),
+                            ('below the end of a list that scrolls', wrap('', rows + target(''), 'overflow:auto')), ('at the start of a list that scrolls', wrap('', target('') + rows, 'overflow:auto')),
+                            ('below the end of a box that hides', wrap('', rows + target(''))), ('two boxes down', wrap('', wrap('transform:translateX(-100%)', target(''))))):
+            laid[f'{scaled}, {name}'] = panel(scaled, inner)
+    found[LAID_OUT] = laid
 
     spans = {}
     for tag in ('div', 'span'):
@@ -199,7 +214,7 @@ class TheRuleBesideWhatChromiumSays(unittest.TestCase):
         self.assertEqual(differ, [])
 
     def test_the_walk_over_a_tree_says_what_chromium_says(self):
-        differ = [name for name, (chromiums, _, foresays) in self.answers.items() if foresays.get('target') != chromiums['target']]
+        differ = [name for name, (chromiums, _, foresays) in self.answers.items() if foresays.get('target') != chromiums['target'] and not name.startswith(LAID_OUT)]      # a tree has no boxes as laid out
         self.assertEqual(differ, [])
 
 
@@ -409,6 +424,20 @@ class WhatADomAnswers(unittest.TestCase):
                                                    2: {'tag': 'a', 'up': 1, 'attrs': {'href': 'set'}, 'style': {'display': 'block'}, 'bounds': [200, 0, 40, 20]}}), 2, AT)
         self.assertFalse(off({}))
         self.assertTrue(off({'id': 'set'}))
+
+    def test_inside_a_box_scaled_to_nothing_the_boxes_as_laid_out_clip(self):
+        def off(left, top=0, clips='hidden', said=True):
+            def point(**rest): return {'style': {'display': 'block'}, 'bounds': [500, 0, 0, 0], **rest}
+            elements = {1: point(tag='a', up=2, attrs={'href': 'set'}), 2: point(tag='div', up=3, style={'display': 'block', 'position': 'relative', 'overflow-x': clips, 'overflow-y': clips}),
+                        3: point(tag='div', style={'display': 'block', 'position': 'fixed', 'overflow-x': 'hidden', 'overflow-y': 'hidden', 'scale': '0'})}
+            if said:
+                for number, box in ((1, [left, top, 40, 20]), (2, [0, 0, 300, 200]), (3, [0, 0, 300, 200])): elements[number]['unscaled'] = box
+            return off_screen.box_off_screen(made(elements), 1, AT, True)
+        self.assertTrue(off(-300))
+        self.assertTrue(off(0, top=320))
+        self.assertFalse(off(0))
+        self.assertFalse(off(-20))      # half inside
+        self.assertFalse(off(-300, said=False))      # a tree says no box as laid out
 
     def test_a_box_scaled_to_nothing_is_flat_on_the_axis(self):
         for style, flat in (({}, [False, False]), ({'scale': 'none', 'transform': 'none'}, [False, False]), ({'scale': '0'}, [True, True]), ({'scale': '0 1'}, [True, False]),

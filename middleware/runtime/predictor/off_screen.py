@@ -101,6 +101,7 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
     assume_a_bar = 'windowWidth' not in viewport      # a tree's viewport is without its scroll bar, and Chromium's root box holds it (`strip`)
     # A side is empty as Chromium's tree has it, before the transforms: what a transform scales to nothing is not looked for among the children.
     empty = not sized(box) and any(side <= 0 and not flat for side, flat in zip(box[2:], flat_at(dom, backend)))
+    if clipped_unscaled(dom, backend): return True
     if empty and frame is None and writes_its_value(dom.get(backend)): return False      # the text is a child with both sides
     held = clipped_children(dom, backend, window, frame is None and assume_a_bar) if empty else []
     both_sides = [each for each in held if sized(each)]
@@ -122,6 +123,22 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
         if not holder: return offscreen
         ends, at = (holder[0] + ends[0] - scroll_x, holder[1] + ends[1] - scroll_y, ends[2], ends[3]), owner
         box, (window, frame) = ends, window_of(dom, owner, viewport, scrolled)
+
+
+def clipped_unscaled(dom, backend):
+    """Whether, inside a box scaled to nothing, a box it is measured from clips it off screen as they are laid out. Chromium clips a box before it maps it by a matrix (`ax_tree.cc:1027-1103`), so what stands outside a
+    box inside one scaled to nothing is off screen though every box drawn is a point. The page's reading says the laid-out boxes (`unscaled`, page_script.py `readUnscaled`); a tree has none."""
+    box = dom.get(backend).get('unscaled')
+    if box is None: return False
+    number, offscreen = dom.offset_container(backend), False
+    while number is not None and 'unscaled' in dom.get(number):
+        element, outer = dom.get(number), dom.offset_container(number)
+        if dom.clips_contents(number):
+            origin = dom.get(outer).get('unscaled', (0, 0)) if outer is not None else (0, 0)
+            box, off = clipped_once(box, element['unscaled'], origin, (False, False), False)
+            offscreen = offscreen or off
+        number = outer
+    return offscreen
 
 
 def writes_its_value(element):
