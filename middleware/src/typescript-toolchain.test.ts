@@ -11,13 +11,13 @@ import { parse } from "yaml";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as { devDependencies: Record<string, string>; exports: Record<string, string | { types?: string; default?: string }> };
-const lock = parse(readFileSync(join(PACKAGE, "pnpm-lock.yaml"), "utf8")) as { importers: Record<string, { devDependencies: Record<string, { version: string }> }>; snapshots: Record<string, { dependencies?: Record<string, string> }> };
+const lock = parse(readFileSync(join(PACKAGE, "..", "pnpm-lock.yaml"), "utf8")) as { importers: Record<string, { devDependencies: Record<string, { version: string }> }>; snapshots: Record<string, { dependencies?: Record<string, string> }> };
 
 const run = (bin: string, args: string[]) => spawnSync(join(PACKAGE, "node_modules", ".bin", bin), args, { cwd: PACKAGE, encoding: "utf8" });
 
 test("the package asks for TypeScript 7, and the install resolves it", () => {
   assert.match(manifest.devDependencies.typescript!, /^\^7\./);
-  assert.match(lock.importers["."]!.devDependencies.typescript!.version, /^7\./);
+  assert.match(lock.importers.middleware!.devDependencies.typescript!.version, /^7\./);
 });
 
 test("the `tsc` the typecheck step runs reports TypeScript 7", () => {

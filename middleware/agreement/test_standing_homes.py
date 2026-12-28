@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
-A11-1059: the standing page server serves every home rounds.txt names. The real program over generated pages, a HOME of the test's own, on 127.0.0.1 and free ports: never the real homes or the recorded ports."""
-import fcntl, json, os, socket, subprocess, sys, tempfile, time, unittest, urllib.request
+A11-1059: the standing page server serves every home rounds.txt names. The real program over generated pages, a HOME of the test's own, on 127.0.0.1 and ports the test holds: never the real homes or the recorded ports."""
+import fcntl, json, os, re, socket, subprocess, sys, tempfile, time, unittest, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -9,11 +9,11 @@ sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
 import dev_loop
 import frozen_pages as fp
+import held_ports
 import page_ports
 import served_by
 import snapshot_homes
 import test_frozen_pages as fixtures
-import test_page_ports as ports
 
 BIND = '127.0.0.1'
 COMMITTED_ROUNDS = os.path.join(HERE, '..', 'results', 'dev-loop', 'rounds.txt')
@@ -41,7 +41,7 @@ class Homes(unittest.TestCase):
 
     def record(self, home, first=None):
         addresses = [fp.load(os.path.join(d, 'index.json'))['address'] for d in fp.snapshot_dirs(os.path.join(home, 'snapshots'))]
-        first = first or ports.free_block(len(addresses))
+        first = first or held_ports.block(self, len(addresses))
         fp.write_json(os.path.join(home, 'serve.json'), {'bind': BIND, 'pages': [{'address': a, 'port': first + i} for i, a in enumerate(addresses)]})
 
     def name_rounds(self, *folders):
@@ -53,12 +53,14 @@ class Homes(unittest.TestCase):
         words = [sys.executable, os.path.join(HERE, 'frozen_pages.py'), 'serve', os.path.join(self.first, 'snapshots'), '--bind', BIND, '--base-port', str(base_port), '--out', os.path.join(self.first, 'serve.json')]
         return words + (['--rounds', self.rounds, '--retry-seconds', '0.2'] if rounds else [])
 
-    def serve(self, **options):
-        """The program, once it says it is ready."""
+    def serve(self, refused=(), **options):
+        """The program, once it says it is ready and that it serves every home but those of `refused`."""
         with open(self.log, 'w') as log: process = subprocess.Popen(self.command(**options), stdout=subprocess.PIPE, stderr=log, text=True, env={**os.environ, 'HOME': self.root})
         self.addCleanup(self.end, process)
         self.ready = process.stdout.readline()
         self.assertTrue(self.ready.startswith('ready '), self.said())
+        # each refused home is named before `ready`, so a home lost by accident fails here, in the server's own words
+        self.assertEqual(sorted(re.findall(r'^not serving (.+?): ', self.said(), re.MULTILINE)), sorted(refused), self.said())
         return process
 
     def end(self, process):
@@ -85,7 +87,7 @@ class EveryHome(Homes):
         with open(os.path.join(broken, 'snapshots', 'page-001', 'index.json'), 'w') as f: f.write('{')
         self.name_rounds('exam-4', 'broken', 'exam-5')
         recorded = {home: self.recorded(home) for home in (self.four, self.five)}
-        self.serve()
+        self.serve(refused=('broken',))
         first = fp.load(os.path.join(self.first, 'serve.json'))['pages']
         self.assertEqual([self.status(port) for port in (first[0]['port'], recorded[self.four][1], recorded[self.five][0])], [200, 200, 200])
         self.assertIn('not serving broken: ', self.said())
@@ -113,7 +115,7 @@ class EveryHome(Homes):
         fp.write_json(os.path.join(self.five, 'serve.json'), listed)
         with open(os.path.join(self.five, 'serve.json')) as f: before = f.read()
         self.name_rounds('gone', 'unrecorded', 'exam-5', 'exam-4')
-        self.serve()
+        self.serve(refused=('gone', 'unrecorded', 'exam-5'))
         self.assertIn(f'not serving gone: no folder {self.shared}/gone/snapshots', self.said())
         self.assertIn(f'not serving unrecorded: no {unrecorded}/serve.json', self.said())
         self.assertIn(f'not serving exam-5: {self.five}/serve.json records other pages or ports', self.said())
@@ -124,7 +126,7 @@ class EveryHome(Homes):
     def test_a_home_whose_pages_cannot_be_hashed_lets_its_ports_go_and_the_others_are_served(self):
         document = fp.load(os.path.join(self.five, 'snapshots', 'page-001', 'index.json'))['entries']['GET https://www.example.test/guide/?lang=en']['file']
         os.remove(os.path.join(self.five, 'snapshots', 'page-001', document))
-        process = self.serve()
+        process = self.serve(refused=('exam-5',))
         self.assertIn('not serving exam-5: ', self.said())
         self.assertFalse(any(page_ports.is_held(BIND, port) for port in self.recorded(self.five)))
         self.assertTrue(self.ready.startswith('ready 4 pages, '), self.ready)
@@ -136,13 +138,13 @@ class EveryHome(Homes):
         with open(os.path.join(self.five, 'serve.json')) as f: listed = json.load(f)
         for page, address in zip(listed['pages'], [p['address'] for p in listed['pages']][::-1]): page['address'] = address
         fp.write_json(os.path.join(self.five, 'serve.json'), listed)
-        self.serve()
+        self.serve(refused=('exam-5',))
         self.assertIn('not serving exam-5: ', self.said())
 
     def test_a_held_home_is_tried_again_and_said_once_and_leaves_none_of_its_ports_bound(self):
         low, high = self.recorded(self.five)
         with socket.create_server((BIND, high)):
-            self.serve()
+            self.serve(refused=('exam-5',))
             self.assertFalse(page_ports.is_held(BIND, low), 'a home served in part')
             time.sleep(1)
         self.wait(lambda: page_ports.is_held(BIND, low) and page_ports.is_held(BIND, high), 'the freed home being served')
@@ -153,21 +155,21 @@ class EveryHome(Homes):
         low = self.recorded(self.five)[0]
         with open(os.path.join(self.five, snapshot_homes.STARTING), 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            self.serve()
+            self.serve(refused=('exam-5',))
             self.assertFalse(page_ports.is_held(BIND, low))
             self.assertIn('not serving exam-5: a reading is starting a server of it', self.said())
         self.wait(lambda: page_ports.is_held(BIND, low), 'the home being served')
 
     def test_the_services_own_home_recorded_otherwise_is_refused_and_the_others_are_served(self):
-        base = ports.free_block(2)
+        base = held_ports.block(self, 2)
         self.record(self.first, first=base + 100)
-        self.serve(base_port=base)
+        self.serve(refused=('frozen-pages',), base_port=base)
         self.assertIn('not serving frozen-pages: ', self.said())
         self.assertFalse(page_ports.is_held(BIND, base))
         self.assertEqual(self.status(self.recorded(self.four)[0]), 200)
 
     def test_the_services_own_home_with_nothing_recorded_is_served_from_its_base_port(self):
-        base = ports.free_block(2)
+        base = held_ports.block(self, 2)
         self.serve(base_port=base)
         self.assertEqual(self.status(base), 200)
 
@@ -206,6 +208,11 @@ class EveryHome(Homes):
         self.first = mine
         self.serve()
         self.assertFalse(page_ports.is_held(BIND, self.recorded(self.four)[0]))
+
+    def test_a_port_taken_between_its_choice_and_the_bind_fails_the_start_and_names_the_home(self):
+        """A11-1087: without the look at what was refused, the server says `ready` and the test reads a home nobody serves."""
+        with socket.create_server((BIND, self.recorded(self.five)[1])):
+            with self.assertRaisesRegex(AssertionError, 'not serving exam-5: '): self.serve()
 
     def test_without_rounds_one_home_is_served_and_it_is_not_the_standing_server(self):
         self.serve(rounds=False)

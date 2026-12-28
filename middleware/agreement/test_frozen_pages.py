@@ -8,6 +8,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import frozen_pages as fp
+import held_ports
 
 TOOL = os.path.join(HERE, 'frozen_pages.py')
 NODE = shutil.which('node')
@@ -929,7 +930,7 @@ class CensusDialogsInABrowser(Base):
                  'quiet.html': '<!doctype html><title>Q</title><h1>Hi</h1><a href="/x">x</a>'}
         for name, html in pages.items():
             with open(self.path(name), 'w', encoding='utf-8') as f: f.write(html)
-        with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+        port = held_ports.block(self, 1)
         server = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1', '--directory', self.path('.')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(server.wait); self.addCleanup(server.kill)      # cleanups run last in, first out
         for _ in range(50):
