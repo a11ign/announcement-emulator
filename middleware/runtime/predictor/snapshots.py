@@ -5,7 +5,7 @@ from .quiet import scrolled_on, left_by_a_scroll
 from .keys import read_for_a_key
 from .names import named_while_focused
 from .modals import dialog_with_the_focus
-from .page import Page
+from .page import Page, kept_for_a_key
 
 
 class Snapshots:
@@ -40,7 +40,7 @@ class Snapshots:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = page.quiet_at_keyed_tree = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
             page.keys_since = t if replaced else 0; page.modal_dialogs = set(); page.moved_during_read = {}; page.focused_dialogs = {}
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         dialog = dialog_with_the_focus(snap)
@@ -71,9 +71,10 @@ class Snapshots:
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
         if keyed:
             self.sweep_at_rest(page, before)
+            if page.quiet: page.quiet_at_keyed_tree = (page.quiet, t + snap.get('ms', 0))
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if loaded and not keyed: self.keep_scrolled_trees(page, snap)
-        if loaded and not keyed and page.quiet and not left_by_a_scroll(page.quiet, snap): page.quiet = page.quiet._replace(rested=snap)
+        if loaded and not keyed and page.quiet and not left_by_a_scroll(page.quiet, snap): page.quiet = page.quiet._replace(rested=kept_for_a_key(page.quiet.rested, snap))
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted') and not (page.state.get('late') and scrolled_on(page.quiet, snap)):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before

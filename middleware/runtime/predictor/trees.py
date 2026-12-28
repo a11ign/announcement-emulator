@@ -218,12 +218,17 @@ def node_of_element(snap, event):
     return None if backend is None else next((n for n in snap['nodes'] if n.get('backendId') == backend), None)
 
 
+def read_by(snap, t):
+    """Whether the read of the tree had ended by `t`. A tree is dated when its read began, so one dated before `t` can show what happened after it; one of a recording of before says no length, and counts as read at its date."""
+    return snap['t'] + snap.get('ms', 0) <= t
+
+
 def trees_since(trees, t):
-    """Of trees in the order they were read, the one in force at `t` (the newest that had been read by then: a tree is dated when its read began) and every one after it."""
-    in_force = next((i for i in reversed(range(len(trees))) if trees[i]['t'] + trees[i].get('ms', 0) <= t), 0)
+    """Of trees in the order they were read, the one in force at `t` (the newest that had been read by then, `read_by`) and every one after it."""
+    in_force = next((i for i in reversed(range(len(trees))) if read_by(trees[i], t)), 0)
     return trees[in_force:]
 
 
 def tree_in_force(trees, t):
     """The newest of the trees whose read had ended by `t`, or None."""
-    return next((snap for snap in reversed(trees) if snap['t'] + snap.get('ms', 0) <= t), None)
+    return next((snap for snap in reversed(trees) if read_by(snap, t)), None)
