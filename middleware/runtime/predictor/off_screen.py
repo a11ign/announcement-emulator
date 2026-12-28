@@ -336,8 +336,9 @@ def off_in_tree(trees, node, event):
     """The walk's answer in one tree (`tree_after`), which is all there is to say of a move with no reading. A tree's `offscreen` is `box_off_screen` of its boxes (axtree.py). A frame's document is judged apart (`frame_document_off`)."""
     snap = tree_after(trees, event['t'])
     if snap is None: return False
-    if (node_of(snap, node['uid']) or node).get('role') == 'rootWebArea' and frame_holding(snap, node['uid']) is not None: return frame_document_off(trees, node, event)
-    return is_off(node_of(snap, node['uid']) or node)
+    now = node_of(snap, node['uid']) or node
+    if now.get('role') == 'rootWebArea' and frame_holding(snap, node['uid']) is not None: return frame_document_off(trees, node, event)
+    return is_off(now)
 
 
 def frame_document_off(trees, node, event):
