@@ -6,10 +6,12 @@ from .trees import focus_node, index_children, subtree
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (page_script.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
 NO_PART_OF_A_NAME = ('inlineTextBox', 'listMarker')
 SKIPPED_IN_A_NAME = ('alert', 'application', 'article', 'banner', 'blockquote', 'complementary', 'dialog', 'document', 'feed', 'figure', 'form', 'grid', 'group', 'header', 'listBox', 'log', 'main', 'menu', 'navigation',
-                     'radioGroup', 'sectionHeader', 'status', 'tabPanel', 'toolbar', 'tree')      # Blink leaves what these hold out of a name made from contents
+                     'radioGroup', 'sectionHeader', 'status', 'tabPanel', 'toolbar', 'tree')      # Blink leaves what these hold out of a name made from contents (not the name an author gave one)
 VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', 'comboBoxMenuButton', 'comboBoxGrouping', 'spinButton', 'slider')      # a control inside a name is said by its value
-OWN_NAME = ('attribute', 'relatedElement', 'value')
-NAMED_WHILE_FOCUSED = ('listItem', 'genericContainer', 'section')
+AUTHOR_NAMED = ('attribute', 'relatedElement')      # `aria-label`, `aria-labelledby`: the part says it whatever its role, though what it holds is left out
+OWN_NAME = (*AUTHOR_NAMED, 'value')
+NAMED_WHILE_FOCUSED = ('abbr', 'canvas', 'caption', 'code', 'contentDeletion', 'contentInsertion', 'definition', 'descriptionList', 'details', 'emphasis', 'figcaption', 'footer', 'genericContainer', 'labelText', 'layoutTable', 'layoutTableRow', 'legend',
+                       'list', 'listItem', 'mark', 'none', 'paragraph', 'region', 'ruby', 'section', 'sectionWithoutName', 'strong', 'subscript', 'superscript', 'svgRoot', 'time')      # the roles of Blink's repair of an unnamed focused element (`ax_object.cc` `SupportsNameFromContents`)
 
 
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
@@ -62,7 +64,8 @@ def drawn_on_focus(snap, node, event):
 def left_out_of_a_name(child, node):
     """Whether `child` of `node` is no part of a name made from contents: a line box or a marker, a container Blink leaves out, what the page hides, or an image it did not name (the name it has is the browser's prompt)."""
     hidden = child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden')
-    return hidden or child['role'] in NO_PART_OF_A_NAME + SKIPPED_IN_A_NAME or bool(child.get('unnamedImage'))
+    unnamed = child.get('nameFrom') not in AUTHOR_NAMED or not child.get('name')
+    return hidden or child['role'] in NO_PART_OF_A_NAME or (child['role'] in SKIPPED_IN_A_NAME and unnamed) or bool(child.get('unnamedImage'))
 
 
 def named_from_contents(snap, node):
@@ -106,16 +109,16 @@ def renamed_on_focus(snap, node, event):
 def named_when_overridden(snap, node):
     """The name of a node NVDA's own Tab focused where the browser's did not (`tab_override`), else None: no `focusin` asked the browser for it, and a focusable paragraph is one more that Blink names from what it
     holds only while it has the focus."""
-    if normal(node.get('name')) or not named_by_contents_when_focused(node, NAMED_WHILE_FOCUSED + ('paragraph',)): return None
+    if normal(node.get('name')) or not named_by_contents_when_focused(node): return None
     name = normal(named_from_contents(snap, node))
     return name or None
 
 
-def named_by_contents_when_focused(node, roles=NAMED_WHILE_FOCUSED):
-    """Whether Blink names `node` from what it holds while it has the focus, of the roles asked about here (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list item or
-    section, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
+def named_by_contents_when_focused(node):
+    """Whether Blink names `node` from what it holds while it has the focus, of Blink's roles (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list, list item or
+    section, say, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
     state = node.get('state', {})
-    if node['role'] not in roles or not state.get('focusable'): return False
+    if node['role'] not in NAMED_WHILE_FOCUSED or not state.get('focusable'): return False
     return not (state.get('editable') or node.get('htmlTag') in ('body', 'html'))
 
 

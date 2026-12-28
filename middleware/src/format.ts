@@ -41,11 +41,11 @@ export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "obser
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 
-/** Where the element of a focus move was in the trees the runtime had (predictor/off_screen.py `focus_geometry`, agreement mode only), with each tree's time the test's own. */
+/** Where the element of a focus move was in the trees the runtime had (predictor/off_screen.py `focus_geometry`, agreement mode only), with each tree's time the test's own. `reading` is how the page's reading at NVDA's moment ended, or null where the page sent none; `answeredBy` is what `off screen` was answered from. */
 function focusGeometry(found: unknown, w: Window): Record<string, unknown> {
-  const { before, after, staysOffScreen } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean };
+  const { before, after, staysOffScreen, reading, answeredBy } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean; reading?: object | null; answeredBy?: string };
   const side = (tree: { treeAt: number } | null) => { if (!tree) return null; const { treeAt, ...rest } = tree; return { ...rest, treeAtMs: ms(treeAt, w) }; };
-  return { before: side(before), after: side(after), staysOffScreen };
+  return { before: side(before), after: side(after), staysOffScreen, ...(reading === undefined ? {} : { reading }), ...(answeredBy === undefined ? {} : { answeredBy }) };
 }
 
 /** What the runtime read of each document a test opened (predictor/page_events.py, agreement mode only). */
@@ -222,6 +222,8 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
   const dialogs = dialogMarksIn(mine).map(({ t, ...rest }) => ({ atMs: ms(t, w), ...rest }));
+  const tabDifferences = tabDifferencesIn(mine).map(({ t, nvda, browser }) => ({ atMs: ms(t, w), nvda, browser }));
+  const focusFollowed = focusFollowedIn(mine).map(({ t, node }) => ({ atMs: ms(t, w), node }));
   const pageFacts = pageFactsOf(w, mine);
   const runtimeErrors = errorsIn(w, mine);
   const json = {
@@ -229,6 +231,8 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
     notes: [TREE_NOTE],
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
     ...(dialogs.length ? { dialogs } : {}),
+    ...(tabDifferences.length ? { tabDifferences } : {}),
+    ...(focusFollowed.length ? { focusFollowed } : {}),
     ...(pageFacts.length ? { pageFacts } : {}),
     ...(runtimeErrors.length ? { runtimeErrors } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
@@ -259,10 +263,28 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   return `${lines.join("\n")}\n`;
 }
 
-/** The predicted speech and the dialog marks of a test, one line each, in the order they happened. */
+/** An element NVDA or the browser put the focus on, as a `tab-differs` record names it (predictor/speaking.py `node_info`). */
+interface TabTarget { role: string; name: string | null }
+
+/** The keys at which NVDA's Tab lands on another element than the browser's own Tab did (predictor/tabs.py `tab_override`). A note and no flag: the test's focus is not moved. */
+const tabDifferencesIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "tab-differs") as (RuntimeRecord & { nvda: TabTarget; browser: TabTarget | null })[];
+
+const targetName = ({ role, name }: TabTarget) => `${role} ${name ? `"${name}"` : "(unnamed)"}`;
+
+/** `browser` is null where the browser's own Tab moved no focus (a page that cancels it). */
+const tabDifferenceLine = ({ nvda, browser }: { nvda: TabTarget; browser: TabTarget | null }) => `note    NVDA's Tab lands on ${targetName(nvda)}, the browser's own Tab ${browser ? `went to ${targetName(browser)}` : "moved no focus"}. The test's focus was not moved.`;
+
+/** The keys at which the test's focus was moved to where NVDA's Tab goes (the option `followNvdaFocus`, predictor/tabs.py `follow_nvdas_focus`). */
+const focusFollowedIn = (mine: RuntimeRecord[]) => mine.filter((r) => r.kind === "focus-followed") as (RuntimeRecord & { node: TabTarget })[];
+
+const focusFollowedLine = (node: TabTarget) => `note    followNvdaFocus: the test's focus was moved to ${targetName(node)}, where NVDA's Tab goes.`;
+
+/** The predicted speech, the dialog marks and the notes of a test, one line each, in the order they happened. */
 function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {
-  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m }))].sort((a, b) => a.t - b.t);
+  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m })), ...tabDifferencesIn(mine).map((differs) => ({ t: differs.t, differs })), ...focusFollowedIn(mine).map((followed) => ({ t: followed.t, followed }))].sort((a, b) => a.t - b.t);
   return timeline.map((item) => {
+    if ("differs" in item) return `${seconds(item.t, w)}  ${tabDifferenceLine(item.differs)}`;
+    if ("followed" in item) return `${seconds(item.t, w)}  ${focusFollowedLine(item.followed.node)}`;
     if ("m" in item) return `${seconds(item.t, w)}  ${dialogLine(item.m)}`;
     const rate = shapeRateFor(note.agreement, item.r.shape);
     return `${seconds(item.t, w)}  ${String(item.r.cause).padEnd(6)}  ${item.r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`;

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics r</title>
+<style>
+.before::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); }
+.after::after { content: url("pics/after.png"); }
+.block::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); display: inline-block; }
+.absolute { position: relative; display: inline-block; width: 16px; height: 16px; }
+.absolute::after { content: url("pics/absolute.png"); position: absolute; left: 0; top: 0; }
+.named::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg==") / "spoken"; }
+</style></head>
+<body><main>
+<p>case r0x0</p>
+<a href="/to/r0x0"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span> words r0x0</a>
+<p>case r0x1</p>
+<a href="/to/r0x1"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></a>
+<p>case r0x2</p>
+<a href="/to/r0x2" aria-label="name r0x2"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></a>
+<p>case r0x3</p>
+<a href="/to/r0x3" title="title r0x3"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></a>
+<p>case r0x4</p>
+<a><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></a>
+<p>case r0x5</p>
+<button type="button"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></button>
+<p>case r0x6</p>
+<div onclick="void 0"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></div>
+<p>case r0x7</p>
+<span tabindex="0"><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></span>
+<p>case r0x8</p>
+<a href="/to/r0x8"><h2><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></h2></a>
+<p>case r0x9</p>
+<div><span role="img" style="display:inline-block;width:16px;height:16px;background:#336"></span></div>
+<p>case r1x0</p>
+<a href="/to/r1x0"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas> words r1x0</a>
+<p>case r1x1</p>
+<a href="/to/r1x1"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></a>
+<p>case r1x2</p>
+<a href="/to/r1x2" aria-label="name r1x2"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></a>
+<p>case r1x3</p>
+<a href="/to/r1x3" title="title r1x3"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></a>
+<p>case r1x4</p>
+<a><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></a>
+<p>case r1x5</p>
+<button type="button"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></button>
+<p>case r1x6</p>
+<div onclick="void 0"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></div>
+<p>case r1x7</p>
+<span tabindex="0"><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></span>
+<p>case r1x8</p>
+<a href="/to/r1x8"><h2><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></h2></a>
+<p>case r1x9</p>
+<div><canvas width="16" height="16" role="img" style="display:inline-block;width:16px;height:16px;background:#336"></canvas></div>
+<p>case r2x0</p>
+<a href="/to/r2x0"><span role="link"><span class="after"></span></span> words r2x0</a>
+<p>case r2x1</p>
+<a href="/to/r2x1"><span role="link"><span class="after"></span></span></a>
+<p>case r2x2</p>
+<a href="/to/r2x2" aria-label="name r2x2"><span role="link"><span class="after"></span></span></a>
+<p>case r2x3</p>
+<a href="/to/r2x3" title="title r2x3"><span role="link"><span class="after"></span></span></a>
+<p>case r2x4</p>
+<a><span role="link"><span class="after"></span></span></a>
+<p>case r2x5</p>
+<button type="button"><span role="link"><span class="after"></span></span></button>
+<p>case r2x6</p>
+<div onclick="void 0"><span role="link"><span class="after"></span></span></div>
+<p>case r2x7</p>
+<span tabindex="0"><span role="link"><span class="after"></span></span></span>
+<p>case r2x8</p>
+<a href="/to/r2x8"><h2><span role="link"><span class="after"></span></span></h2></a>
+<p>case r2x9</p>
+<div><span role="link"><span class="after"></span></span></div>
+</main></body></html>

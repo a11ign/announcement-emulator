@@ -1,5 +1,5 @@
 """A11-909: two pictures the fleet's NVDA reads otherwise than Foresay did. An image with an image map is one graphic with its name, and none of its areas is in the buffer (18105, 18125). An unnamed `<svg>` that is all a
-link holds is a graphic of no text in it (18180): its graphics list has `graphic, link`.
+link holds is a graphic of no text in it (18180): its graphics list has `graphic, link`. A11-1083 made that, and the image's below, one rule: test_a11_1083_graphics.py has NVDA's words for it.
 
 The buffer is built by the stand-in alone, from trees made by hand: no NVDA. `WithNvda` puts the focus on an area with NVDA, and is skipped without it. An area takes no focus (A11-1007, test_a11_1007_focus.py)."""
 import json, os, pathlib, subprocess, sys, unittest
@@ -72,7 +72,7 @@ class AnUnnamedSvgInALink(unittest.TestCase):
         self.assertEqual(self.graphics(link(node('genericContainer', svg(), htmlTag='span', display='inline'))), [standin.EMPTY_TEXT])
 
     def test_one_beside_other_content_stays_out(self):
-        self.assertEqual(self.graphics(link(svg(), node('staticText', name='Shop'))), [''])
+        self.assertEqual(self.graphics(link(svg(), node('staticText', name='Shop'), name='Shop', nameFrom='contents')), [''])
 
     def test_one_in_a_link_with_a_name_of_its_own_is_not_rendered(self):
         self.assertEqual(self.graphics(link(svg(), name='Shop')), [])
@@ -86,8 +86,8 @@ class AnUnnamedSvgInALink(unittest.TestCase):
     def test_one_outside_a_link_stays_out(self):
         self.assertEqual(self.graphics(node('paragraph', svg(), display='block')), [''])
 
-    def test_an_unnamed_picture_that_is_no_svg_stays_out(self):
-        self.assertEqual(self.graphics(link(node('image', htmlTag='canvas'))), [''])
+    def test_an_unnamed_canvas_stays_out(self):
+        self.assertEqual(self.graphics(link(node('canvas', htmlTag='canvas'))), [''])      # Chromium marks no canvas linked (A11-1083)
 
 
 def picture(**raw): return node('image', htmlTag='img', display='inline', url='http://x/bluehat.png', **raw)

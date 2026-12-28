@@ -19,6 +19,26 @@ Where the service does not serve a home, a pass starts its own server, as below.
 * **Comparing two trees** (`compare_replays.py`, A11-1034): the ticket's pages, plus the pages where the change fires, then the pull request; the next full pass proves the rest. It refuses a whole pass unless `--whole "<why>"` says why.
 * **A ticket's acceptance asks for its pages' before and after**, not for a new figure.
 * **The keep rule** (below) judges the batch's full pass, not each fix.
+* **A change to a rule names its construct** (A11-1093) and reads the pages that hold it, beside the ticket's own pages: below.
+
+## Guards chosen by the rule's construct (A11-1093)
+
+A fix is judged on its failing pages, and a page that holds what the rule decides can break unseen where none of the guards holds it. So **a change to a rule names its construct in the pull request and reads the pages this lists**, beside the ticket's own:
+
+```sh
+atomaut budget run --name=construct-guards -- python3 middleware/agreement/next_batch.py guards <construct>
+```
+
+| Construct | A page holds it where |
+| --- | --- |
+| `image-in-link` | an image with no name is inside a link that has an address |
+| `first-stop-not-first-focusable` | the boxes' first Tab stop is another control than the first focusable node of the document |
+
+Where no construct says what the change touches, add a row to `CONSTRUCTS` in `middleware/agreement/construct_pages.py`, and one here.
+
+The first line it prints is the ports, as `--only` takes them. The second says how many, of which pass and build, and **which pages could not be judged, and why**: they are not proven free of the construct. It reads the last full pass on the host (`dev-loop-last-full.json`): for each page, the last loaded tree of the newest build's recording whose read had ended by the first key, and for the boxes' words the pass's units table. The first question of a pass takes about a minute on one core; what a recording says is kept, so the next takes seconds. It prints ports and counts only (ADR 0047).
+
+Where it lists more than 24 pages, replay them all (`compare_replays.py`, the pages named) and read only those whose answers differ.
 
 ## From a merged batch to the next tickets (A11-1015)
 

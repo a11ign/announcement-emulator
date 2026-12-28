@@ -2,7 +2,7 @@
 import collections, re, unicodedata
 
 # `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
-from predictor.off_screen import is_point_box, is_offscreen, shown_by_children, clips, overflows, box_off_screen
+from predictor.off_screen import is_offscreen, shown_by_children, clips, overflows, box_off_screen, is_ignored
 from page_raw import NATIVE_CLICK_TAGS, STYLES, document_language
 
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
@@ -18,6 +18,21 @@ def union(boxes):
     if not boxes: return None
     left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
     return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
+
+
+# the elements Blink draws as a box of their own whatever their `display` says (LayoutReplaced, and the form controls)
+REPLACED_TAGS = frozenset(('audio', 'canvas', 'embed', 'iframe', 'img', 'input', 'meter', 'object', 'progress', 'select', 'svg', 'textarea', 'video'))
+
+
+def is_inline_box(element):
+    """Whether Blink lays the element out as a `LayoutInline`: its `display` is `inline`, and it is not one that is a box of its own."""
+    return element.get('style', {}).get('display') == 'inline' and element.get('tag') not in REPLACED_TAGS
+
+
+def cuts_off(element):
+    """Whether nothing a block holds reaches out of it: it clips, or it contains its paint."""
+    style = element.get('style', {})
+    return clips(element) or bool(set((style.get('contain') or '').split()) & {'paint', 'strict', 'content'}) or style.get('content-visibility') in ('auto', 'hidden')
 
 
 def passes_by(position, style):
@@ -72,6 +87,9 @@ class Dom:
             if element.get('box'): info['bounds'] = element['box']
             if element.get('main'): info['seq'] = number
             if element.get('frame'): info['frame'] = tuple(element['frame'])
+            for name in ('inlineOnly', 'siblings'):
+                if name in element: info[name] = element[name]
+            if 'siblings' not in element: info['unsaid'] = True
             dom.by_backend[number] = info
         return dom
 
@@ -203,22 +221,27 @@ class Dom:
             boxes += [self.extent(child) for child in element.get('children', []) if self.get(child).get('style', {}).get('position') not in ('absolute', 'fixed')]
         return union([box for box in boxes if box and box[2] and box[3]])
 
-    def held_boxes(self, backend):
-        """The boxes of what is laid out inside an element: of each element below it that has a width and a height, looked for through those that have not and do not clip (a block that holds only floats has no
-        height). What is positioned out of the line is not counted, as in `extent`."""
-        boxes = []
-        for child in self.get(backend).get('children', []):
-            element = self.get(child); box = element.get('bounds')
-            if element.get('style', {}).get('position') in ('absolute', 'fixed'): continue
-            if box and box[2] and box[3]: boxes.append(box)
-            elif not clips(element): boxes += self.held_boxes(child)
-        return boxes
-
     def screen_box(self, backend, focusable):
-        """The box an element is on or off the screen by: its own, but for an inline element the focus can reach whose own box is a point, the box round what it holds, where it holds any (a link round blocks, A11-902)."""
+        """The box an element is on or off the screen by: its own, and for an inline element the focus can reach Blink's box of it, which holds the boxes of what is in it too
+        (`LayoutInline::LocalBoundingBoxRectForAccessibility`, layout_inline.cc:942-950, 160): a link round blocks (A11-902), or round a picture far taller than its line."""
         element = self.get(backend); box = element.get('bounds')
-        if not (focusable and box and is_point_box(box) and element.get('style', {}).get('display') == 'inline') or clips(element): return box      # an <svg> of 0x0 is inline and shows nothing of what it holds
-        return union(self.held_boxes(backend)) or box
+        if not (focusable and box and is_inline_box(element)): return box
+        return union([each for each in (box, *self.child_outlines(backend)) if each[2] and each[3]]) or box
+
+    def child_outlines(self, backend):
+        """`LayoutBoxModelObject::AddOutlineRectsForNormalChildren` (layout_box_model_object.cc:380-440, 160): the box of each element in the flow that is in this one, and of what is in that one where it cuts off
+        nothing (`LayoutBlock::AddOutlineRects`). Text adds nothing of its own, nor does an inline element that is not moved: the line boxes of the element asked about cover them. What is positioned out of the flow is not
+        looked into."""
+        for child in self.get(backend).get('children', []):
+            element = self.get(child)
+            if element.get('tag') == '#text' or element.get('style', {}).get('position') in ('absolute', 'fixed'): continue
+            if not is_inline_box(element):
+                box = element.get('bounds')
+                if box: yield box
+                if box and (element.get('tag') in REPLACED_TAGS or cuts_off(element)): continue
+            elif element.get('bounds') and element.get('style', {}).get('position') in ('relative', 'sticky'):
+                yield element['bounds']      # one with a paint layer of its own gives its lines itself (layout_box_model_object.cc:407-415): moved, it is outside the lines it was in
+            yield from self.child_outlines(child)
 
     def is_pinned(self, backend):
         """Whether no scroll of the page moves the element: it is `position: fixed`, or inside such a box, and no element above that box holds it (`holds_fixed`), which would scroll with it. Only of the main
@@ -252,7 +275,7 @@ class Dom:
         return known[backend]
 
     def _offset_container(self, backend):
-        """The box Chromium measures an element's box from (`AXObject::GetRelativeBounds`): the nearest box above it that scrolls or has a paint layer, and for an absolute element a positioned one. None where
+        """The box Chromium measures an element's box from (`AXObject::GetRelativeBounds`): the nearest box above it that its tree does not ignore and that scrolls or has a paint layer, and for an absolute element a positioned one. None where
         that is the document, which a fixed element is measured from."""
         position = self.get(backend).get('style', {}).get('position'); above = self.get(backend).get('up')
         if 'popover' in self.get(backend).get('attrs', {}): return None      # in the top layer: no box above it holds it
@@ -260,10 +283,50 @@ class Dom:
             holder = self.get(above); style = holder.get('style', {})
             if holder.get('tag') in ('html', 'body'): break
             positioned = style.get('position') not in (None, 'static')
-            layered = positioned or clips(holder) or style.get('transform') not in (None, 'none')
-            if holder.get('bounds') and style.get('display') not in ('inline', 'contents') and layered and (positioned or position != 'absolute'): return above
+            layered = positioned or clips(holder) or any(style.get(name) not in (None, 'none') for name in ('transform', 'translate', 'rotate', 'scale'))
+            if holder.get('bounds') and style.get('display') not in ('inline', 'contents') and layered and (positioned or position != 'absolute') and not self.is_ignored(above): return above
             above = holder.get('up')
         return None
+
+    def is_ignored(self, backend):
+        """Whether Chromium's accessibility tree ignores the element (`predictor/off_screen.py` `is_ignored`), asked once a node. A reading says what only the page can, `inlineOnly` and `siblings`; one taken before
+        it did (`unsaid`) holds no box to be ignored."""
+        known = self.__dict__.setdefault('_ignored', {})
+        if backend not in known:
+            element = self.get(backend)
+            known[backend] = not element.get('unsaid') and is_ignored(element, lambda: element['inlineOnly'] if 'inlineOnly' in element else self.holds_only_inline(backend),
+                                                                      lambda: element['siblings'] if 'siblings' in element else self.elements_held(element.get('up')))
+        return known[backend]
+
+    def elements_held(self, backend):
+        """How many elements an element holds in the DOM: no text, and no pseudo-element. Asked once a node."""
+        known = self.__dict__.setdefault('_held', {})
+        if backend not in known:
+            children = (self.get(child) for child in self.get(backend).get('children', ()))
+            known[backend] = sum(1 for child in children if not child.get('tag', '#').startswith('#') and 'pseudo' not in child)
+        return known[backend]
+
+    def holds_only_inline(self, backend):
+        """Whether what an element lays out in itself is inline, and there is something (`LayoutBlockFlow::ChildrenInline` with a first child)."""
+        blocks = list(self.laid_out(backend))
+        return bool(blocks) and not any(blocks)
+
+    def laid_out(self, backend):
+        """For each thing laid out in an element, whether it is a block in the flow: what floats or is positioned out of the flow is not one. An element with no box is passed through, as `display: contents` is,
+        which a snapshot gives no style (under `display: none` nothing has a box)."""
+        for child in self.get(backend).get('children', ()):
+            element = self.get(child)
+            if element.get('tag') == '#text':
+                if element.get('bounds') and element.get('text', '').strip(): yield False
+            elif not element.get('bounds'): yield from self.laid_out(child)
+            else:
+                style = element.get('style', {})
+                out_of_flow = style.get('position') in ('absolute', 'fixed') or style.get('float') not in (None, 'none')
+                yield not (out_of_flow or (style.get('display') or '').startswith(('inline', 'ruby')))
+
+    def forget_answers(self):
+        """What was answered of each node from attributes and styles that have since changed (`incremental.py`)."""
+        for name in ('_containers', '_ignored'): self.__dict__.pop(name, None)
 
     def clips_contents(self, backend):
         """Whether the element's box cuts off what it holds (`clips`)."""

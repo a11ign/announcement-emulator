@@ -25,11 +25,32 @@ LISTENER = r"""(() => {
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
   const onScroll = () => { last.scroll = Date.now(); };
+  // Where the test asked to follow NVDA's focus (`followNvdaFocus`), a plain Tab is held here, inside its own keydown: the page is paused, the runtime says which element NVDA's override goes to (tab_hold.py), and it
+  // is focused before the key's handling ends, so the focus events have been heard by then and no time is waited. The runtime knows its pause by this function's name. With no runtime to pause it, it says nothing.
+  const follows = window.__aeFollowsNvda === true;
+  const topWindow = () => { let w = window; try { while (w !== w.parent && w.parent.document) w = w.parent; } catch (x) {} return w; };
+  function __aeHeldTab() { const top = topWindow(); top.__aeTarget = null; debugger; const target = top.__aeTarget; top.__aeTarget = null; return target; }
+  // Focuses the element and says whether it was seen to take the focus: its own `focus` event, or the focus read back where it had it already.
+  const takesTheFocus = target => {
+    let heard = false;
+    const hear = () => { heard = true; };
+    target.addEventListener('focus', hear, true);
+    target.focus();
+    target.removeEventListener('focus', hear, true);
+    return heard || target.getRootNode().activeElement === target;
+  };
   const onKeydown = e => {
     if (!e.isTrusted) return;
     take('next-key');      // the state this stop ended in, read before the page hears the key
     last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
-    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
+    const held = follows && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
+    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where(), ...(held ? {held: true} : {})});
+    if (!held) return;
+    const target = __aeHeldTab();
+    send({e: 'let-go'});      // the pause can outlast the time a focus move has to be its key's: that time starts here
+    const seen = !!target && takesTheFocus(target);      // the move is told only where it was seen (tab_hold.py): an element of a frame of another origin is not handed to this window
+    if (seen) { e.preventDefault(); e.stopImmediatePropagation(); }      // NVDA does not send the page a Tab it overrides; one that moved nothing is the browser's
+    send({e: 'moved', seen});
   };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
   // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
@@ -123,8 +144,8 @@ LISTENER = r"""(() => {
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change'];      // as page_raw.py STYLES names them
-  const MOST_HELD = 500;      // the most nodes read of what an element with an empty side holds
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility'];      // as page_raw.py STYLES names them
+  const MOST_HELD = 500;      // the most nodes read of what an element holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
   // One element or text as the walk asks of it: its box where it is on its document's page, as DOMSnapshot says it, or none where it has no layout box.
@@ -139,18 +160,46 @@ LISTENER = r"""(() => {
   const readOf = n => {
     if (n.nodeType === 3) return {tag: '#text', box: boxOf(n)};
     const style = n.ownerDocument.defaultView.getComputedStyle(n), attrs = {};
-    for (const name of ['popover', 'aria-hidden']) if (n.hasAttribute(name)) attrs[name] = n.getAttribute(name);
-    return {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n)};
+    // What says whether Chromium's accessibility tree holds the element (predictor/off_screen.py `is_ignored`): the values read of four attributes, and of the rest that there is one.
+    // Asked through the prototype: a form's `attributes` or `getAttribute` may be a control of that name.
+    const proto = n.ownerDocument.defaultView.Element.prototype, valueOf = name => proto.getAttribute.call(n, name);
+    for (const name of proto.getAttributeNames.call(n)) {
+      if (['role', 'popover', 'aria-hidden', 'contenteditable'].includes(name)) attrs[name] = valueOf(name);
+      else if (name.startsWith('aria-') || ['tabindex', 'onclick', 'onmousedown', 'onmouseup', 'href', 'id', 'name', 'title', 'alt'].includes(name)) attrs[name] = valueOf(name) ? 'set' : '';
+    }
+    const above = n.parentNode, beside = above ? above.childElementCount : 1;      // a shadow root counts what it holds too
+    const read = {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n), siblings: typeof beside === 'number' ? beside : 2};
+    // Only asked of a box that may clip or place what it holds and is no scroll container.
+    if (/clip/.test(read.style['overflow-x'] + read.style['overflow-y']) || ['transform', 'translate', 'rotate', 'scale'].some(name => read.style[name] !== 'none')) read.inlineOnly = holdsOnlyInline(n);
+    return read;
   };
-  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`).
+  // For each thing laid out in the element, whether it is a block in the flow (`page_dom.Dom.laid_out`, the same asked of a snapshot).
+  const laidOut = (el, blocks) => {
+    const inFlowBlock = style => style.position !== 'absolute' && style.position !== 'fixed' && style.float === 'none' && !/^(inline|ruby)/.test(style.display);
+    for (const pseudo of ['::before', '::after']) {      // a clearfix is a block of its own
+      const style = el.ownerDocument.defaultView.getComputedStyle(el, pseudo);
+      if (style.content !== 'none' && style.content !== 'normal' && style.display !== 'none') blocks.push(inFlowBlock(style));
+    }
+    for (const child of flatChildren(el)) {
+      if (child.nodeType === 3 && child.data.trim()) blocks.push(false);
+      if (child.nodeType !== 1) continue;
+      const style = child.ownerDocument.defaultView.getComputedStyle(child);
+      if (style.display === 'contents') laidOut(child, blocks);
+      else if (style.display !== 'none') blocks.push(inFlowBlock(style));
+    }
+    return blocks;
+  };
+  const holdsOnlyInline = el => { const blocks = laidOut(el, []); return blocks.length > 0 && !blocks.includes(true); };
+  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
     const elements = [], add = (n, up) => { const read = {...readOf(n), up: null, children: []}; const view = n.ownerDocument.defaultView; if (view === view.top) read.main = true;      // of the top document, as `page_dom.Dom.is_pinned` asks
        elements.push(read); if (up !== null) elements[up].children.push(elements.length - 1); return elements.length - 1; };
-    const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (elements.length > MOST_HELD || (child.nodeType !== 1 && child.nodeType !== 3)) continue; const i = add(child, at); elements[i].up = at; hold(child, i); } };
+    let cut = false;      // whether something held was left unread
+    const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (child.nodeType !== 1 && child.nodeType !== 3) continue; if (elements.length > MOST_HELD) { cut = true; continue; } const i = add(child, at); elements[i].up = at; hold(child, i); } };
     add(el, null);
-    const own = elements[0].box;
-    if (!own || !(own[2] > 0 && own[3] > 0)) hold(el, 0);
+    const {box: own, style} = elements[0];      // an inline element's box holds those of what is in it (predictor/off_screen.py, `page_dom.Dom.screen_box`)
+    if (!own || !(own[2] > 0 && own[3] > 0) || style.display === 'inline') hold(el, 0);
     let level = elements.map((_, i) => i), at = 0, node = el, frame = null;
     for (;;) {
       for (let n = flatParent(node); n; n = flatParent(n)) { const i = add(n, null); elements[at].up = i; level.push(i); at = i; }
@@ -162,7 +211,7 @@ LISTENER = r"""(() => {
       for (const i of level) elements[i].frame = [owner, view.scrollX, view.scrollY];
       level = [owner]; at = owner; node = holder;
     }
-    return {elements, frame};
+    return {elements, frame, cut};
   };
   const viewportOf = () => {
     let view = window;
@@ -366,7 +415,7 @@ LISTENER = r"""(() => {
       let h = Math.round((r.x + sx) * 64);
       h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
       h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
-      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float, cs.contentVisibility]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
       boxes[i] = h;
       if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
       if (el === focus) active = i;

@@ -9,7 +9,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import follow_service as follow
-import test_page_ports as ports
+import held_ports
 import test_frozen_pages_service as service
 
 REPO = service.REPO
@@ -274,7 +274,7 @@ class MovingEveryHome(Following):
         self.exam = self.path('.local', 'share', 'a11ign', 'exam')
         archive = self.path('exam.har'); service.fp.write_json(archive, service.fixtures.har())
         service.fp.build(archive, os.path.join(self.exam, 'snapshots', 'page-000'), self.ADDRESS)
-        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'pages': [{'address': self.ADDRESS, 'port': ports.free_block(1)}]})
+        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'pages': [{'address': self.ADDRESS, 'port': held_ports.block(self, 1)}]})
         rounds = os.path.join(self.source, 'middleware', 'results', 'dev-loop', 'rounds.txt')
         os.makedirs(os.path.dirname(rounds))
         with open(rounds, 'w') as f: f.write('results/exam snapshots=exam\n')

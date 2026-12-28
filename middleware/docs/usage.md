@@ -28,6 +28,7 @@ On Chromium 160 and later, Foresay answers for an image whose `alt` is white spa
 | option | default | |
 |---|---|---|
 | `sweeps` | `true` | At each new state (a page, a route change, a dialog), list the page's headings, landmarks, form fields, graphics, links, lists and frames. `false` leaves the lists out. No key is sent to your browser either way |
+| `followNvdaFocus` | `false` | Move your test's focus to where NVDA's Tab goes, when it is not where the browser's own Tab would go (see [the note on Tab](#the-report)) |
 | `verify` | `false` | A check for debugging Foresay: compare each incremental read of the page's accessibility tree with one made from scratch |
 | `viewport` | `{ width: 1920, height: 1009 }` | The window a Chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the viewport of the maximised 1920x1080 window the agreement is measured at. It is given only to a project that has no `viewport` of its own (a `devices[...]` descriptor's counts): yours is kept. `null` leaves Playwright's default (1280 x 720) alone |
 
@@ -95,6 +96,24 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 
 The first Tab may be reported on the control after the skip link. In browse mode NVDA does not send a Tab on to the browser while its cursor is away from the focus: it moves the focus to the next focusable control after the cursor itself, and the cursor starts at the top of the page. The browser's focus goes to the skip link, so the report tells the control after it, in its place, as NVDA would, and does not tell the skip link. A test that then types or presses Enter on the browser's focus has that stop told first. After a Tab that took the focus to a field, or a click, the cursor is where the focus is and a Tab is told where the browser's focus goes.
 
+Where NVDA's Tab lands on another element than the browser's own Tab did, the report says so at that key and names both. It is a note, not a failure or a flag, and Foresay does not move your test's focus unless you ask it to (`followNvdaFocus`, below):
+
+```
++0.20s  note    NVDA's Tab lands on link "Tides", the browser's own Tab went to link "Skip to content". The test's focus was not moved.
+```
+
+NVDA keeps `Control+Home` for itself: in browse mode its cursor goes to the top and the focus stays, so the next Tab is taken from the top, whatever had the focus. Press it in your test (`await page.keyboard.press("Control+Home")`) and Foresay takes the next Tab from the top too. Your browser gets the key as well, and may scroll.
+
+A Tab your page cancels, so that the browser's focus does not move, gets the note too, and says the browser's own Tab moved no focus. A Tab after a script took the focus back to the page itself gets none: that does not move NVDA's cursor, so NVDA sends the Tab to the browser (read from NVDA's source, `browseMode.py`, and not observed on NVDA). Where your page's own script moves the focus on a Tab (a focus trap), the element it moved it to is the one named as where the browser's Tab went.
+
+With `followNvdaFocus: true`, Foresay does what NVDA does: such a Tab is held in the page until the focus is on NVDA's element, so your page's focus handlers run, your page does not hear the key, and the focus is there when `press` returns, with nothing for your test to wait for. The report says so at the key:
+
+```
++0.20s  note    followNvdaFocus: the test's focus was moved to link "Tides", where NVDA's Tab goes.
+```
+
+NVDA takes such a Tab when its cursor is not in the focused element, so it can take one that would have gone to the same place; your page does not hear that key either. To hold a Tab, Foresay turns on the browser's debugger for your pages and pauses on a `debugger` statement of its own. Any other pause is resumed at once, so a `debugger` statement of your page's and a breakpoint of yours do not hold. A Tab pressed while the page is still loading is not held: NVDA's browse mode is not ready then either. An element in a frame of another origin than the page's (another site, another subdomain or port, or a sandboxed frame) is not moved to: the report has an error that names it, and your browser's own Tab goes on. A move is reported only once the element was seen to take the focus. A run with this on is not the same run as one without, so compare like with like.
+
 The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 
 When a page opens a dialog of its own while the test is running (a signup offer on a timer, a consent notice that comes late), the speech has a line of its own at that moment, in the same time order:
@@ -118,6 +137,8 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `agreement` | `line` (the header's sentence), `measured`, `chromium`, `source`, and where measured `playwright`, `agreement`, `units`, `date`, `figure`, `population`, `ceiling`, `shapes` |
 | `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
 | `dialogs[]` | a dialog that opened or closed while the test ran: `atMs`, `scope` (`page`, `frame` or `native`), `event` (`opened` or `closed`), `step`, `name`, `modal`, and for a page dialog `role`, `focusMovedIn` and `trigger` (the same fields the fleet's capture records) |
+| `tabDifferences[]` | present only when there is one: a key at which NVDA's Tab lands on another element than the browser's: `atMs`, `nvda` and `browser` (role, name and `uid`, the runtime's own number for the element, of each); `browser` is `null` where the browser's Tab moved no focus |
+| `focusFollowed[]` | present only when there is one, with `followNvdaFocus`: a Tab at which your test's focus was moved: `atMs` and `node` (role, name and `uid`) |
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |

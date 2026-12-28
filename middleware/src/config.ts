@@ -12,6 +12,11 @@ export interface Options {
   /** Check every incremental read of a page's accessibility tree against one made from scratch, and say where they differ (the tests turn it on). */
   verify?: boolean;
   /**
+   * Move the test's focus to where NVDA's Tab would go (default false). NVDA does not send the browser a Tab it takes over (from the top of a page, after `Control+Home`, or past a focus trap): it focuses the element itself.
+   * With this on, such a Tab is held in the page until that element has the focus, so the page's focus handlers run and the test goes on from there. Off, the test's browser is left alone and the report only notes the difference.
+   */
+  followNvdaFocus?: boolean;
+  /**
    * The window a chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the fleet's, 1920 x 1009, the window the agreement is measured at.
    * It is given only to a project that has no `viewport` of its own, a `devices[...]` descriptor's included: a team's own choice is never overridden. `null` leaves Playwright's default (1280 x 720) alone.
    */

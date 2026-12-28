@@ -23,6 +23,7 @@ XML_ROLES = {'article': 'article', 'figure': 'figure', 'region': 'region', 'swit
 PRESENTATION_ROLE = re.compile(r'\bpresentation\b')      # REGEX_PRESENTATION_ROLE (gecko_ia2.cpp:445), over the words of `xml-roles`
 EMBED = '￼'
 EMPTY_TEXT = ' '
+IMAGE_ROLES = ('docCover', 'graphicsSymbol', 'image', 'svgRoot')      # ui::IsImage (ax_role_properties.cc), of which Blink leaves out the canvas
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
 
 
@@ -88,25 +89,10 @@ class PN:
         """A richly editable root: editable, richly editable, and its parent is not itself editable (AXNodeData::IsNonAtomicTextField)."""
         return bool(self.state.get('richlyEditable') and self.state.get('editable') and not (self.parent and self.parent.state.get('editable')))
 
-    def is_pseudo_element_image_in_link(self):
-        """An image in a `::before` or `::after` box that sits in a link (A11-765): `a.button::after { content: url(...) }`."""
-        box = self.parent
-        if box is None or box.raw.get('htmlTag') not in ('::before', '::after'): return False
-        while box is not None and box.role != 'link': box = box.parent
-        return box is not None
-
-    def is_unnamed_svg_alone_in_a_link(self):
-        """An `<svg>` of no name that is all a link of no name holds (A11-909): `<a href=...><svg/></a>`. A named or explicitly empty one is not, and nor is one in an `<a>` with no address, which the fleet says as `link` alone."""
-        if self.raw.get('htmlTag') != 'svg' or self.name() is not None: return False
-        box = self
-        while box.parent is not None and len([k for k in box.parent.kids if k.role != 'inlineTextBox']) == 1:
-            box = box.parent
-            if box.role == 'link': return bool(box.raw.get('url')) and not box.raw.get('name')
-        return False
-
-    def is_unnamed_img_in_a_link(self):
-        """An `<img>` of no name, not even an empty one, anywhere in a link that has an address."""
-        if self.raw.get('htmlTag') != 'img' or self.name() is not None: return False
+    def is_linked_image(self):
+        """An image inside a link that goes somewhere, which Chromium marks linked (A11-1083): `AXNodeObject::IsLinked` asks it of links, images and text, with an `href` on the anchor, which is the nearest link above (`AnchorElement`, ax_node_object.cc:6890; a `role="link"` element has none), and
+        `AXObject::IsImage` leaves a canvas out (ax_object.cc:3509). The tree read marks the link and its text alone (axtree.py), so the image's state is made here."""
+        if self.role not in IMAGE_ROLES: return False
         box = self.parent
         while box is not None and box.role != 'link': box = box.parent
         return box is not None and bool(box.raw.get('url'))
@@ -255,7 +241,8 @@ class PN:
     def keyboard_shortcut(self):
         """IAccessible::accKeyboardShortcut (ax_platform_node_win.cc:1901-1910 and :8412-8424: the node's kKeyShortcuts string, else S_FALSE, which gecko_ia2 records as an empty shortcut). Blink fills kKeyShortcuts from aria-keyshortcuts, else
         from AXObject::KeyboardShortcut() (third_party/blink/renderer/modules/accessibility/ax_object.cc:1877-1925): the platform's access-key modifiers (KeyboardEventManager::kAccessKeyModifiers, Alt on Windows),
-        '+', and the element's `accesskey`. chrome.automation exposes the second as `accessKey` and not `keyShortcuts` (q1/out-rich-155.json), so aria-keyshortcuts is not ported here."""
+        '+', and the element's `accesskey`. A tree of chrome.automation has the second alone (`accessKey`, q1/out-rich-155.json); the middleware's has `aria-keyshortcuts` too (axtree.py `keyShortcuts`)."""
+        if self.raw.get('keyShortcuts'): return self.raw['keyShortcuts']
         key = self.raw.get('accessKey')
         return 'Alt+' + key if key else None
 
@@ -268,7 +255,7 @@ class PN:
         if s.get('focusable'): out |= CONST['STATE_SYSTEM_FOCUSABLE']
         if self.raw.get('hasPopup'): out |= CONST['STATE_SYSTEM_HASPOPUP']
         if s.get('invisible'): out |= CONST['STATE_SYSTEM_INVISIBLE']
-        if s.get('linked') or r == 'link': out |= CONST['STATE_SYSTEM_LINKED']      # ax_platform_node_win.cc:8242-8245 (MSAAState): `if (role == ax::mojom::Role::kLink) msaa_state |= STATE_SYSTEM_LINKED`, for every link, with an href or without (the AX state kLinked is only the former)
+        if s.get('linked') or r == 'link' or self.is_linked_image(): out |= CONST['STATE_SYSTEM_LINKED']      # ax_platform_node_win.cc:8242-8245 (MSAAState): `if (role == ax::mojom::Role::kLink) msaa_state |= STATE_SYSTEM_LINKED`, for every link, with an href or without (the AX state kLinked is only the former)
         if s.get('multiselectable'): out |= CONST['STATE_SYSTEM_MULTISELECTABLE']
         if s.get('offscreen'): out |= CONST['STATE_SYSTEM_OFFSCREEN']
         if s.get('protected'): out |= CONST['STATE_SYSTEM_PROTECTED']
@@ -820,7 +807,6 @@ class Builder:
         has_action = (not never_inter) and any(an in ('click', 'showlongdesc') for an in action_names)
         interactive = not never_inter and (is_editable or in_link or bool(states & (C['STATE_SYSTEM_FOCUSABLE'] | C['STATE_SYSTEM_UNAVAILABLE'])) or is_embedded_app or role == C['ROLE_SYSTEM_EQUATION'] or has_action)
         # (IAccessibleAction: Chromium implements no IAccessibleAction, so no `IAccessibleAction_*` attributes and no click-interactive.)
-        if role == C['ROLE_SYSTEM_GRAPHIC'] and pn.is_unnamed_img_in_a_link(): interactive = not never_inter      # NOT from the states, as `inLink` is in gecko_ia2.cpp: the tree does not mark the image linked, and the fleet says each by its file's name. In a link with a name it is dropped all the same (`ign`, below)
         hidden_aria = False  # aria-hidden: such nodes are not in the platform tree, so never reached here
         name_explicit = a.get('IAccessible2::attribute_explicit-name') == 'true'
         label_visible_cached = self._label_visible(pn)
@@ -912,8 +898,6 @@ class Builder:
                             previous = sub
                             sub.attrs['ia2TextStartOffset'] = str(i); sub.attrs['ia2TextWindowHandle'] = str(self.doc_handle); sub.attrs['ia2TextUniqueID'] = str(ID)
                 i += 1
-        elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and 'IAccessible2::attribute_src' not in a and (pn.is_pseudo_element_image_in_link() or pn.is_unnamed_svg_alone_in_a_link()):
-            previous = self.add_text(node, previous, EMPTY_TEXT)      # NOT as the lines below say (A11-765, A11-909): the tree does not mark these images linked (`inLink`, gecko_ia2.cpp:744), so they would be dropped as uninteresting; the fleet's NVDA keeps each, a graphic of no text, as it would an interactive one of no name and no source (gecko_ia2.cpp:1266-1274, 1310-1325)
         elif role == C['ROLE_SYSTEM_GRAPHIC']:      # gecko_ia2.cpp:1257
             if name:
                 previous = self.add_text(node, previous, name)

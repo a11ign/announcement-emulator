@@ -3,6 +3,7 @@
     python3 next_batch.py batch                                                              the batch, and whether a full pass may start now. Starts nothing
     python3 next_batch.py start  <out dir> --tickets <file> [--pass <name>] [--wait <s>] [--exam <name>]     the checks, one full pass (dev_loop.sh --full), then the report
     python3 next_batch.py report <out dir> --before <out dir> --tickets <file> [--to <dir>] [--exam <name>]  the report alone, on passes already read
+    python3 next_batch.py guards <construct>                                                                 the pages of the last full pass that hold what a change touches (construct_pages.py, A11-1093)
 
 It ends with 3 where the batch is empty, 4 where a full pass or an exam runs or waits, 5 where a pass for this batch was already read, 2 where anything else is wrong, and `start` with the status of a pass that failed.
 The report is next-batch.md and next-batch.json: the figures and their coverage beside the last exam's (--exam, a folder under middleware/results; without it, the exam of the highest number), the units lost and won,
@@ -745,6 +746,7 @@ def start(out_dir, tickets_file, name=None, wait=1800, exam=None):
 def command_line():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     sub.add_parser('batch')
+    g = sub.add_parser('guards'); g.add_argument('construct', help='what a change touches; an unknown name lists the known ones')
     s = sub.add_parser('start'); s.add_argument('out'); s.add_argument('--tickets', required=True); s.add_argument('--pass', dest='name'); s.add_argument('--wait', type=int, default=1800); s.add_argument('--exam')
     r = sub.add_parser('report'); r.add_argument('out'); r.add_argument('--before', required=True); r.add_argument('--tickets', required=True); r.add_argument('--to'); r.add_argument('--exam')
     return ap
@@ -755,11 +757,14 @@ def main(argv):
     try:
         if a.command == 'start': return start(a.out, a.tickets, a.name, a.wait, a.exam)
         if a.command == 'report': report(a.out, a.before, a.tickets, a.to, a.exam)
+        elif a.command == 'guards':
+            import construct_pages      # here: it loads the runtime's modules, which no other command wants
+            print('\n'.join(construct_pages.run(a.construct)))
         else: print('\n'.join([*batch_lines(*may_start()[:2]), 'a full pass may start now']))
     except Refused as e:
         print(f'next_batch.py: {e}', file=sys.stderr)
         return e.status
-    except (mg.Refused, OSError, ValueError) as e:
+    except (mg.Refused, only_pages.Refused, OSError, ValueError) as e:
         print(f'next_batch.py: {e}', file=sys.stderr)
         return FAILED
     return 0

@@ -158,8 +158,9 @@ class TheNextElementsReadingIsOfTheTargetOnly(unittest.TestCase):
         part = tabs.Tabs()
         part.tab_target_of = lambda *_: target(snap)
         part.node_info = lambda node: {}
+        part.emit = lambda record: None
         part.move_focus = lambda *_, judged_at, **__: judged.append(judged_at)
-        part.tab_override(type('Page', (), {})(), snap, snap['nodes'][1], {'t': 10, 'reading': {**reading(10), 'next': {'names': ['Home'], 'elements': [box(-48)]}}})
+        part.tab_override(type('Page', (), {'uid': 1, 'url': 'http://pages.test/p'})(), snap, snap['nodes'][1], {'t': 10, 'reading': {**reading(10), 'next': {'names': ['Home'], 'elements': [box(-48)]}}})
         self.assertEqual(off_screen.off_screen_at_stop([page(off=False)], target(snap), judged[0]), True)
 
 
@@ -324,13 +325,14 @@ const PAGES = JSON.parse(require('fs').readFileSync(0, 'utf8')), STYLES = JSON.p
 """
 
 
-def ask_chromium(pages, listener=''):
-    """{name: (what Chromium says, what Foresay says)} of `{name: (html, id to focus or None)}`: each a {control's name: whether it is off screen}. None where there is no Chromium to ask."""
+def ask_chromium(pages, listener='', trees=False):
+    """{name: (what Chromium says, what Foresay says)} of `{name: (html, id to focus or None)}`: each a {control's name: whether it is off screen}. With a `listener`, the page's readings stand in Foresay's place, and with `trees` too each name has all three. None where there is no Chromium to ask."""
     out = subprocess.run([NODE, '-e', ASK, json.dumps(page_raw.STYLES), json.dumps(WINDOW), page_raw.PAGE_JS, listener], input=json.dumps({name: [f'<title>{name}</title>{html}', focus] for name, (html, focus) in pages.items()}),
                          capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE)
     if out.returncode: raise RuntimeError(out.stderr)
     got = json.loads(out.stdout)
     if 'skip' in got: return None
+    if listener and trees: return {name: (chromiums(page['dump']), page['readings'], foresays(page)) for name, page in got.items()}      # both of the walk's inputs, of one page
     if listener: return {name: (chromiums(page['dump']), page['readings']) for name, page in got.items()}
     return {name: (chromiums(page['dump']), foresays(page)) for name, page in got.items()}
 
