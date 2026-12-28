@@ -75,3 +75,33 @@ python3 -m two_readers records <jobs dir> --code <worker code> --homes <page hom
 ### Tried on captures that are no result
 
 Before any job of this comparison, the tool was run on the 36 captures of eight A11-1046 jobs on 0.33.1 (another body; our add-on there names no document API, so that one check was left out for the trial). It read all of them. It is a test of the tool, and no figure of it belongs to the comparison.
+
+## Part 2: results
+
+The run is not finished. What stands here so far is the first pass at causes, made while other pages were still being read. Page text is not quoted (ADR 0047); the words are in the run's detail file on the host.
+
+### Causes: the eight units put down to a reader
+
+A unit here is separated six captures against six. "What tells a person" is which reader says what NVDA would say to someone using the page. Line numbers are worker 0.35.2 and NVDA 2026.3.2.
+
+**The rule behind most of them.** guidepup 0.41.1 silences NVDA with Control, and waits until it stays quiet, before every key (`NVDAClient.js`, `#stopReading`). Our reader does that before Enter only (`own-nvda/session.ts`, `act()`), not before any other key (`press()`), and a browse-mode step ends as soon as NVDA's script is done (`settle()`). So ours moves on, or asks, sooner after the page last changed. On a line-by-line read it takes about 0.15 s a line against about 0.37 s.
+
+| Group | Units | What each reader did just before | What tells a person | Rule | Under Part 1 | How sure |
+|---|---|---|---|---|---|---|
+| Figures that count up | 18111 `transcript` 66, 80 | Both arrowed down to the line. The page counts each figure up over 2.5 s once it scrolls into view. Ours reached the line during the count, guidepup after it. | guidepup: at a person's pace the count has ended. guidepup also caught other figures on this page mid-count. | the rule above | ours is wrong | seen: the page's script |
+| A graphic left out | 18141 `transcript` 101, 158 (one missing line) | Both arrowed down from the same link. guidepup read a named graphic, then the heading; ours read the heading. Our own graphics sweep, later, lists the graphic. | guidepup: the graphic is on the page, and NVDA renders a named graphic as text (`gecko_ia2.cpp:1257`). | the rule above: ours is taken to pass the place before the page had put the graphic into NVDA's buffer | ours is wrong | inferred, not seen |
+| Escape probe, focus before | 18133 `escape` 2, 3 (one answer, two values) | Both: the worker reloaded the page, then asked for the focus. Ours asked 1 s after the reload, guidepup 6 s after. Ours lacks `off screen`; its own next answer, after two Escapes, has it. NVDA says that state only when asked (`processAndLabelStates.py:67`, `globalCommands.py:2966`). | guidepup: the settled page is off screen. | the rule above | ours is wrong | seen: both readers' timings and our own later answer |
+| Typed probe, the field | 18109 `field` 0 | Both pressed the next-edit-field key and heard the same placeholder. Then the worker asked for the focus, later for guidepup. The page's script types the placeholder one character at a time, for ever. | Neither is wrong: NVDA says what the field holds when asked. | the page's animation; the rule above only moves the moment of asking | unexplained (Part 1 has no class for this) | seen: the page's script |
+| A button listed twice | 18123 `formFields` 37 | Both swept by the form-field key, forwards and back. Ours also heard a carousel button as available. The page enables it from the scroll position. | Not known: the state was real when NVDA said it. | a sweep keeps each distinct phrase; why only ours met the enabled state is not traced | unexplained | not traced |
+
+So far: ours is wrong 6 units (three differences), unexplained 2, guidepup is wrong 0. Nothing is fixed on this ticket.
+
+### Candidates named so far (3 against 3, second captures still to come)
+
+| Pages | Units | First reading |
+|---|---|---|
+| 18182 `escape` 2, 3 | 2 | The same rule as 18133: ours asked 1 s after the reload, guidepup 6 s. |
+| 18132 `routeChange` 5, 8 | 2 | One answer: after Tab on the new view, guidepup hears the document and ours a button. Not traced. |
+| 18155 `routeChange` 0, 8 | 2 | A different answer of the same probe from 18132's, so not one rule: ours records the page's loading announcement and guidepup records nothing. guidepup looks wrong; not traced. |
+| 18176 `transcript` | 24 | One thing at about ten places, not 24 faults: ours hears advertisement slots that guidepup, reading later, does not, and the line after each then begins with leaving the grouping. |
+| 18632, 18708 `transcript` | some or all | Figures again, as on 18111; their scripts are not checked. |
