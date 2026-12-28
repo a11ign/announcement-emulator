@@ -1,5 +1,5 @@
 """A11-1050: the design, which captures count, how a unit is sorted and the records part, on small made-up records."""
-import copy, json, os, tempfile, unittest
+import copy, dataclasses, json, os, tempfile, unittest
 
 from two_readers import captures, channels, check, compare, design, records
 from two_readers.design import GUIDEPUP, OWN
@@ -85,6 +85,17 @@ class Committed(unittest.TestCase):
         self.assertEqual((len(committed['compared']), committed['apart']), (127, [18129, 18149]))
 
 
+class Loaded(unittest.TestCase):
+    def test_a_capture_that_never_started_is_not_a_capture(self):
+        """A cancelled job lists the captures it never ran; taken for failed ones, each would be owed a try."""
+        ran = {'page': 'http://h:18100/', 'pass': 1, 'box': 'b1', 'status': 'done', 'file': 'ran.json', 'startedAt': '2026-12-28T01:00:00Z', 'finishedAt': '2026-12-28T01:01:00Z'}
+        waiting = dict(ran, page='http://h:18101/', status='pending', file='waiting.json', startedAt=None, finishedAt=None)
+        failed = dict(ran, page='http://h:18102/', status='failed', file=None)
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8') as f: json.dump({'job': 'fj-1', 'captures': [ran, waiting, failed]}, f)
+            self.assertEqual([c.port for c in captures.load([folder])], [18100, 18102])
+
+
 class Counts(unittest.TestCase):
     def test_a_good_capture_of_each_reader_counts(self):
         self.assertEqual(why(a_capture()), [])
@@ -130,11 +141,36 @@ class Counts(unittest.TestCase):
 
     def test_one_more_try_on_the_same_box_and_no_more(self):
         bad = a_capture(); bad.record['capture'].pop('cleanStart')
+        again_bad = dataclasses.replace(bad, job='fj-retry')
         args = (CODE, records_of_page(), [SERVED])
-        self.assertEqual(check.check([bad], *args)[2], [{'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}])
-        for failures in (2, 3, 4): self.assertEqual(check.check([bad] * failures, *args)[2], [], failures)
-        counted, refused, retries = check.check([bad, a_capture()], *args)
+        slot = {'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}
+        self.assertEqual(check.check([bad], *args)[2], [slot])
+        for failures in (1, 2, 3): self.assertEqual(check.check([bad] + [again_bad] * failures, *args, retry_jobs={'fj-retry'})[2], [], failures)
+        counted, refused, retries = check.check([bad, dataclasses.replace(a_capture(), job='fj-retry')], *args, retry_jobs={'fj-retry'})
         self.assertEqual((len(counted[18100][GUIDEPUP]), len(refused), retries), (1, 1, []))
+
+    def test_the_edge_notice_is_refused_wherever_the_comparison_reads_it(self):
+        notice = 'Send feedback button removed from toolbar'
+        places = {'title': lambda c: c['diagnostics'][1].update(title=notice), 'transcript': lambda c: c['transcript'].append(notice),
+                  'structure': lambda c: c['structure']['links'].append(notice), 'interaction': lambda c: c['interaction']['focusOrder'].append(notice)}
+        for reader in (GUIDEPUP, OWN):
+            for where, plant in places.items():
+                capture = a_capture(reader); plant(capture.record['capture'])
+                self.assertIn(check.EDGE_NOTICE_REASON, why(capture), (reader, where))
+            logged = a_capture(reader); logged.record['capture']['diagnostics'].append({'event': 'spoke', 'text': notice})
+            self.assertEqual(why(logged), [], reader)
+
+    def test_the_edge_notice_is_counted_by_reader(self):
+        refused = [{'capture': a_capture(OWN), 'reasons': [check.EDGE_NOTICE_REASON, 'another']}, {'capture': a_capture(), 'reasons': ['another']}]
+        self.assertEqual(check.edge_notice_count(refused), {GUIDEPUP: 0, OWN: 1})
+
+    def test_a_later_pass_on_the_same_box_is_not_the_retry(self):
+        bad = a_capture(); bad.record['capture'].pop('cleanStart')
+        other_passes = [dataclasses.replace(a_capture(), job=f'fj-pass-{n}') for n in (2, 3)]
+        slot = {'port': 18100, 'reader': GUIDEPUP, 'box': 'w1'}
+        args = (CODE, records_of_page(), [SERVED])
+        self.assertEqual(check.check([bad] + other_passes, *args)[2], [slot])
+        self.assertEqual(check.check([bad, bad] + other_passes, *args)[2], [slot, slot])
 
     def test_a_longer_reread_replaces_the_pages_first_captures(self):
         longer = a_capture(box='w2', body={'screenReaderBackend': GUIDEPUP, 'maxMs': 480000})

@@ -37,6 +37,7 @@ def load_job(folder):
     edge = (((manifest.get('pins') or {}).get('pins') or {}).get('fleetVersions') or {}).get('edge', {}).get('version')
     found = []
     for entry in manifest['captures']:
+        if entry.get('status') == 'pending': continue      # never started, e.g. left in a cancelled job: not a failed capture
         url = urllib.parse.urlsplit(entry['page'])
         record = None
         if entry.get('file') and os.path.exists(os.path.join(folder, entry['file'])):
