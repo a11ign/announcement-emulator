@@ -75,7 +75,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
-    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=None, on_hold_failed=lambda message: None):
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None):
         self.follow, self.on_hold_failed, self.holds, self.hold_count, self.holding = follow, on_hold_failed, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed

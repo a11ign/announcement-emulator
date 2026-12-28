@@ -13,7 +13,7 @@ HAND_OVER = 'function () { let w = window; try { while (w !== w.parent && w.pare
 
 
 class Hold:
-    def __init__(self): self.frame = self.answer = self.timer = self.followed = None; self.answered = False; self.frame_number = 0
+    def __init__(self): self.paused = self.answered = False; self.answer = self.timer = self.followed = None; self.frame_number = 0
 
 
 class TabHolds:
@@ -33,8 +33,8 @@ class TabHolds:
         frames = params.get('callFrames') or []
         ours = bool(frames) and frames[0].get('functionName') == LISTENER_FUNCTION
         with self.holding:
-            number = next((n for n, hold in self.holds.items() if hold.session == session and hold.frame is None), None) if ours else None
-            if number is not None: self.holds[number].frame = frames[0]['callFrameId']
+            number = next((n for n, hold in self.holds.items() if hold.session == session and not hold.paused), None) if ours else None
+            if number is not None: self.holds[number].paused = True
         if number is None: return self._send('Debugger.resume', {}, session)
         self._let_go_if_both(number)
 
@@ -50,12 +50,12 @@ class TabHolds:
         with self.holding: hold = self.holds.pop(number, None)
         if hold is None: return
         self.on_hold_failed(f'no answer for a held Tab within {GUARD_S} s: the browser\'s own Tab went on')
-        if hold.frame is not None: self._resume(hold.session)
+        if hold.paused: self._resume(hold.session)
 
     def _let_go_if_both(self, number):
         with self.holding:
             hold = self.holds.get(number)
-            if hold is None or hold.frame is None or not hold.answered: return
+            if hold is None or not hold.paused or not hold.answered: return
             del self.holds[number]
         hold.timer.cancel()
         if hold.answer is None: return self._resume(hold.session)
