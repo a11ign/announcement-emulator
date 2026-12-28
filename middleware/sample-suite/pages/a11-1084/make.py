@@ -1,0 +1,48 @@
+"""The three generated pages of A11-1084: a banner that takes the focus at load and keeps it, one that takes it and lets it go, and one that takes none.
+
+Run `python3 make.py` in this folder to write them again. Each has two links before the banner and two after it, so where a Tab walk began can be read off its first stop.
+"""
+from pathlib import Path
+
+TAKE = "document.getElementById('accept').focus();"
+TRAP = TAKE + """
+const banner = document.getElementById('banner');
+banner.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const all = [...banner.querySelectorAll('button')];
+  const at = all.indexOf(document.activeElement);
+  e.preventDefault();
+  all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+});"""
+
+PAGES = {'trap': TRAP, 'let-go': TAKE, 'none': ''}
+
+# More links than the worker's walk presses (150): a walk that leaves a short page loses the keyboard, and the worker then fails the capture.
+TAIL = '\n'.join(f'<li><a href="#t{i}">Further {i}</a></li>' for i in range(1, 161))
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Walk start: {name}</title></head>
+<body>
+<p><a href="#one">Before one</a> <a href="#two">Before two</a></p>
+<div id="banner" role="dialog" aria-label="Cookie notice">
+<p>This page uses cookies.</p>
+<button type="button" id="accept">Accept all</button>
+<button type="button">Reject all</button>
+<button type="button">Settings</button>
+</div>
+<h1>Walk start: {name}</h1>
+<p><a href="#three">After one</a> <a href="#four">After two</a></p>
+<ul>
+{tail}
+</ul>
+<script>
+{script}
+</script>
+</body>
+</html>
+"""
+
+if __name__ == '__main__':
+    for name, script in PAGES.items():
+        Path(__file__).with_name(f'{name}.html').write_text(PAGE.format(name=name, script=script, tail=TAIL), encoding='utf-8')
