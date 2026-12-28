@@ -102,7 +102,7 @@ Where NVDA's Tab lands on another element than the browser's own Tab did, the re
 +0.20s  note    NVDA's Tab lands on link "Tides", the browser's own Tab went to link "Skip to content". The test's focus was not moved.
 ```
 
-`Control+Home` is NVDA's own key: in browse mode its cursor goes to the top and the focus stays, so the next Tab is taken from the top, whatever had the focus. Press it in your test (`await page.keyboard.press("Control+Home")`) and Foresay takes the next Tab from the top too. Your browser gets the key as well, and may scroll.
+NVDA keeps `Control+Home` for itself: in browse mode its cursor goes to the top and the focus stays, so the next Tab is taken from the top, whatever had the focus. Press it in your test (`await page.keyboard.press("Control+Home")`) and Foresay takes the next Tab from the top too. Your browser gets the key as well, and may scroll.
 
 A Tab your page cancels, so that the browser's focus does not move, gets the note too, and says the browser's own Tab moved no focus. A Tab after a script took the focus back to the page itself gets none: that does not move NVDA's cursor, so NVDA sends the Tab to the browser (read from NVDA's source, `browseMode.py`, and not observed on NVDA). Where your page's own script moves the focus on a Tab (a focus trap), the element it moved it to is the one named as where the browser's Tab went.
 
