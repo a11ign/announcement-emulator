@@ -90,6 +90,16 @@ The ticket (updated 2026-12-28 09:12 UTC) replaced the read of every development
 
 18507 was read with `dev_loop.sh --only` against the last full pass (owner-13): 218 of 218 units before and after in both builds, and no miss gained on the six guard pages.
 
+### Part 3's read
+
+**No development page lost a unit on a repeated read.** One read of page 18150 in 159 missed two units that are not `off screen` units (`landmarks` #0 and `frames` #0), and both agreed on the next read.
+
+* One DOM snapshot, as loaded, of each of the 129 development pages: the old and new walk differ on 1 page (18110, 2 nodes). A snapshot does not show the frame or step 7 changes.
+* So 24 pages were read with `dev_loop.sh --only` against owner-14, in both builds: the 11 with a frame document among their stops (18103, 18104, 18107, 18110, 18135, 18150, 18155, 18509, 18515, 18660, 18712), the 6 with a focusable node inside a box scaled to nothing (18507, 18535, 18536, 18676, 18678, 18688), 18663, and the 6 guard pages read beside them (18113, 18137, 18179, 18502, 18510, 18609). The ticket's Decisions accept the count, which is over its limit of 12.
+* 18515 gains 2 units in 160 and 1 in 159, 18660 gains 1 in each. The guard pages gained no miss.
+* 18663 stops 23 and 55 agreed before this ticket and are still missed (below).
+* These reads were made before #418 was merged.
+
 ## Part 2: it was not the moment
 
 ### What decides the moment
