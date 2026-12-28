@@ -1,4 +1,4 @@
-# A11-783: how many jobs the board's jobserver gives this reading right now. Sourced by dev_loop.sh, run_round_readings.sh and run_round2_readings.sh (POSIX sh).
+# A11-783: how many jobs (cores) the board's jobserver gives this reading right now. Sourced by dev_loop.sh, run_round_readings.sh and run_round2_readings.sh (POSIX sh).
 #
 # `atomaut budget run` holds $ATOMAUT_BUDGET_JOBS jobs for the whole command: that lease is what a reader may use. `budget_jobs` asks the board again (`atomaut budget --json`). Its answer is what is free after
 # every lease, the reader's own included, so any number above 0 gives the whole lease: reading it as the reader's share would cut a lease of 11 to 1 on a calm host (A11-786). An answer of 0 (the host is under
@@ -10,6 +10,25 @@
 # 258 readings of the full pass owner-6 (129 pages in both builds) was 1646 MB (bostonglobe.com); times 1.25 and rounded up to the next 0.25 GB (page_memory.py suggest). TAB_LIMIT_MB (sample-suite/tests/corpus/memory.ts)
 # keeps one tab inside it.
 COPY_MIB=2304
+
+# The processor a copy uses, in hundredths of a core (A11-1090): a board job is one core, and a copy is more than that. A11-1069 (results/dev-loop/a11-1069/copies.md) measured 9.7 cores for 8 copies, where the
+# copies waited least for the processor: 1.2 a copy. The full pass owner-14 used 1.49 a copy. Its 1.0 at 12 copies is not used: they waited 40% of the time. reading_turn.py asks for the cores of its copies with
+# this figure, rounded up, and `copies_on` turns cores into copies, rounded down, so that a lease given in full carries what was asked.
+COPY_CORES_PERCENT=120
+
+# the copies a lease of `$1` cores carries, at least 1
+copies_on() {
+  on=$(( $1 * 100 / COPY_CORES_PERCENT )); [ "$on" -ge 1 ] || on=1
+  echo "$on"
+}
+
+# `$1` copies, or the fewer of `$2` MiB each that $ATOMAUT_BUDGET_MEMORY holds where it is set (at least 1)
+within_leased_memory() {
+  case "${ATOMAUT_BUDGET_MEMORY:-}" in
+    ''|*[!0-9]*) echo "$1" ;;
+    *) holds=$(( ATOMAUT_BUDGET_MEMORY / ($2 * 1048576) )); [ "$holds" -ge 1 ] || holds=1; [ "$1" -le "$holds" ] && echo "$1" || echo "$holds" ;;
+  esac
+}
 
 budget_answer() {
   timeout 10 atomaut budget --json 2> /dev/null | node -e 'let s = ""; process.stdin.on("data", (d) => { s += d }).on("end", () => { try { const { jobs, reason } = JSON.parse(s); if (Number.isInteger(jobs) && jobs >= 0) console.log(`${jobs} ${String(reason ?? "no reason given").replace(/\s+/g, " ")}`) } catch {} })' 2> /dev/null
@@ -35,17 +54,14 @@ budget_jobs() {
   echo "$ATOMAUT_BUDGET_JOBS"
 }
 
-# The workers of one run of the corpus in a round reader: the jobs `budget_jobs` gives (and its 75 where it gave up), at most one to each $COPY_MIB MiB of $ATOMAUT_BUDGET_MEMORY where it is set (at least 1), and never more than 8 (A11-738, and the
+# The workers of one run of the corpus in a round reader, each a copy: what the jobs `budget_jobs` gives carry (and its 75 where it gave up), at most one to each $COPY_MIB MiB of $ATOMAUT_BUDGET_MEMORY where it is set (at least 1), and never more than 8 (A11-738, and the
 # ticket's MEMORY LIMIT: eight workers took the agents host down). It prints nothing where the reader is not under `atomaut budget run`, or where the caller set WORKERS: the run then keeps the caller's count, or the
 # sample suite's default of 2.
 budget_workers() {
   [ -z "${WORKERS:-}" ] || return 0
-  workers="$(budget_jobs)" || return $?
-  [ -n "$workers" ] || return 0
-  case "${ATOMAUT_BUDGET_MEMORY:-}" in
-    ''|*[!0-9]*) ;;
-    *) by_memory=$(( ATOMAUT_BUDGET_MEMORY / (COPY_MIB * 1048576) )); [ "$by_memory" -ge 1 ] || by_memory=1; [ "$workers" -le "$by_memory" ] || workers="$by_memory" ;;
-  esac
+  jobs="$(budget_jobs)" || return $?
+  [ -n "$jobs" ] || return 0
+  workers="$(within_leased_memory "$(copies_on "$jobs")" "$COPY_MIB")"
   [ "$workers" -le 8 ] || workers=8
   echo "$workers"
 }

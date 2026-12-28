@@ -103,7 +103,7 @@ class Turn(Holders):
         self.assertEqual(self.asked(), [])
         self.release(holder)
         self.assertEqual(waiting.wait(30), 0, self.output())
-        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=7 --min-jobs=2 --memory=16128M -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
+        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=9 --min-jobs=3 --memory=16128M -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
 
     def test_with_no_wait_a_held_lock_is_refused_at_once_with_the_holder_named(self):
         self.holding(ticket='')
@@ -124,7 +124,7 @@ class Turn(Holders):
 
     def turn(self, *command, wait='0', pages=None, **env):
         counted = ['--pages', str(pages)] if pages else []
-        return [sys.executable, TURN, 'start', self.lock, '--home', os.path.join(self.home, 'loop'), '--wait', wait, '--min-jobs', '4', '--copy-mib', '2304', *counted, '--', *command], self.env(**env)
+        return [sys.executable, TURN, 'start', self.lock, '--home', os.path.join(self.home, 'loop'), '--wait', wait, '--min-copies', '4', '--copy-mib', '2304', '--copy-cores-percent', '120', *counted, '--', *command], self.env(**env)
 
     def sizes(self, started):
         """The jobs and memory of the one lease that the run `started` asks for."""
@@ -133,22 +133,42 @@ class Turn(Holders):
         self.assertEqual((done.returncode, len(self.asked())), (0, 1), done.stderr)
         return re.search(r'--jobs=(\d+) .*--memory=(\d+M) --', self.asked()[0]).groups()
 
-    def test_a_job_and_the_memory_of_a_copy_are_asked_for_each_shard_and_there_are_no_more_shards_than_pages(self):
-        for pages, env, asked in ((2, {}, ('2', '4608M')), (20, {}, ('8', '18432M')), (20, {'WORKERS': '3'}, ('3', '6912M')), (2, {'SHARDS': '6'}, ('2', '4608M'))):
+    def test_the_cores_and_the_memory_of_each_copy_are_asked_for_and_there_are_no_more_copies_than_pages(self):
+        for pages, env, asked in ((2, {}, ('3', '4608M')), (3, {}, ('4', '6912M')), (20, {}, ('10', '18432M')), (7, {}, ('9', '16128M')), (20, {'WORKERS': '3'}, ('4', '6912M')), (20, {'WORKERS': '12'}, ('10', '18432M')), (2, {'SHARDS': '6'}, ('3', '4608M'))):
             with self.subTest(pages=pages, env=env):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, **env)), asked)
 
-    def test_a_reading_of_a_few_pages_asks_for_a_shard_to_each_of_them_and_of_the_guard_pages(self):
+    def test_shards_above_8_ask_for_their_cores_and_the_measured_memory_and_no_more_than_16(self):
+        """A11-1090. The tier is chosen after the page count: 12 asked over 7 pages is 7 copies at COPY_MIB each."""
+        for pages, shards, asked in ((48, '12', ('15', '13312M')), (48, '9', ('11', '13312M')), (48, '16', ('20', '17101M')), (48, '40', ('20', '17101M')), (7, '12', ('9', '16128M'))):
+            with self.subTest(pages=pages, shards=shards):
+                self.assertEqual(self.sizes(self.turn('true', pages=pages, SHARDS=shards)), asked)
+
+    def test_more_than_8_copies_wait_to_be_alone_and_those_the_pages_leave_under_9_do_not(self):
+        self.holding(how='written', shards=2)      # another reading would start beside this one
+        done = self.run_it(self.turn('true', pages=48, SHARDS='12'))
+        self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
+        done = self.run_it(self.turn('true', pages=7, SHARDS='12'))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('--jobs=5 --min-jobs=5 --memory=9216M --', self.asked()[0])      # the 4 shards the other leaves
+
+    def test_with_no_budget_tool_shards_above_8_read_beside_another_as_before(self):
+        os.remove(os.path.join(self.bin, 'atomaut'))
+        self.holding(how='written', shards=2)
+        done = self.run_it(self.turn('sh', '-c', 'echo read', pages=48, SHARDS='12'))
+        self.assertEqual((done.returncode, done.stdout), (0, 'read\n'), done.stderr)
+
+    def test_a_reading_of_a_few_pages_asks_for_a_copy_to_each_of_them_and_of_the_guard_pages(self):
         six_guards = '18113'      # one of the six guard pages: asked for, it is still read once
-        for selector, asked in ((six_guards, ('6', '13824M')), ('18527', ('7', '16128M')), ('18527,18521,18522', ('8', '18432M')), ('worst:3', ('8', '18432M'))):      # worst: with no pass to choose from: the run refuses, and the lease does not guess low
+        for selector, asked in ((six_guards, ('8', '13824M')), ('18527', ('9', '16128M')), ('18527,18521,18522', ('10', '18432M')), ('worst:3', ('10', '18432M'))):      # worst: with no pass to choose from: the run refuses, and the lease does not guess low
             with self.subTest(selector):
                 argv, env = self.only()
                 argv[argv.index('--only') + 1] = selector
                 self.assertEqual(self.sizes((argv, env)), asked)
-        self.assertEqual(self.sizes(self.full()), ('8', '18432M'))
+        self.assertEqual(self.sizes(self.full()), ('10', '18432M'))
 
-    def test_with_dev_loop_copies_the_lease_asks_for_a_job_to_each_copy_and_for_what_the_measured_pages_held(self):
-        for copies, pages, asked in (('8', 24, ('8', '9421M')), ('9', 24, ('9', '13312M')), ('12', 24, ('12', '13312M')), ('16', 24, ('16', '17101M')), ('16', 7, ('7', '17101M')), ('12', None, ('12', '13312M'))):
+    def test_with_dev_loop_copies_the_lease_asks_for_the_cores_of_each_copy_and_for_what_the_measured_pages_held(self):
+        for copies, pages, asked in (('8', 24, ('10', '9421M')), ('9', 24, ('11', '13312M')), ('12', 24, ('15', '13312M')), ('16', 24, ('20', '17101M')), ('16', 7, ('9', '17101M')), ('12', None, ('15', '13312M'))):
             with self.subTest(copies=copies, pages=pages):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, DEV_LOOP_COPIES=copies)), asked)
 
@@ -156,7 +176,7 @@ class Turn(Holders):
         for lock in (self.lock, self.second()):
             f = open(lock, 'a'); self.addCleanup(f.close)
             fcntl.flock(f, fcntl.LOCK_EX)
-        self.assertEqual(self.sizes(self.only(DEV_LOOP_COPIES='12', DEV_LOOP_TURN_HELD=str(os.getpid()))), ('7', '13312M'))
+        self.assertEqual(self.sizes(self.only(DEV_LOOP_COPIES='12', DEV_LOOP_TURN_HELD=str(os.getpid()))), ('9', '13312M'))
 
     def test_a_reading_with_dev_loop_copies_waits_to_be_alone(self):
         self.holding(how='written', shards=2)      # another reading would start beside this one
@@ -172,7 +192,7 @@ class Turn(Holders):
         with open(budget, 'w') as f: f.write(text.replace('\nCOPY_MIB=2304\n', '\nCOPY_MIB=2000\n'))
         argv, env = self.full()
         argv[1] = os.path.join(agreement, 'dev_loop.sh')
-        self.assertEqual(self.sizes((argv, env)), ('8', '16000M'))
+        self.assertEqual(self.sizes((argv, env)), ('10', '16000M'))
 
     def test_inside_a_lease_a_free_turn_is_read_in_that_lease_and_no_second_one_is_asked_for(self):
         done = self.run_it(self.turn('sh', '-c', 'echo read', ATOMAUT_BUDGET_RUN='1:mine'))
@@ -222,12 +242,13 @@ class Turn(Holders):
             self.assertEqual(done.returncode, status, done.stderr)
         self.assertIn("another reading is running: A11-941's reading", done.stderr)
 
-    def test_the_jobs_asked_for_follow_workers_and_shards_and_the_fewest_never_pass_them(self):
-        for started, env, jobs, fewest in ((self.full, {}, 8, 4), (self.only, {}, 7, 2), (self.full, {'WORKERS': '3'}, 3, 3), (self.only, {'SHARDS': '6'}, 6, 2), (self.only, {'SHARDS': '1'}, 7, 2), (self.only, {'SHARDS': '12'}, 7, 2), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 7, 2), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 2, 2)):
+    def test_the_cores_asked_for_follow_workers_and_shards_and_the_fewest_never_pass_them(self):
+        for started, env, cores, fewest, copies in ((self.full, {}, 10, 5, 8), (self.only, {}, 9, 3, 7), (self.full, {'WORKERS': '3'}, 4, 4, 3), (self.only, {'SHARDS': '6'}, 8, 3, 6), (self.only, {'SHARDS': '1'}, 9, 3, 7),
+                                                    (self.only, {'SHARDS': '12'}, 9, 3, 7), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 9, 3, 7), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 3, 3, 2), (self.only, {'SHARDS': '1', 'WORKERS': '1'}, 2, 2, 1)):
             with self.subTest(env=env, fewest=fewest):
                 if os.path.exists(self.leases): os.remove(self.leases)
                 self.assertEqual(self.run_it(started(**env)).returncode, 0)
-                self.assertIn(f'--jobs={jobs} --min-jobs={fewest} --memory={jobs * 2304}M --', self.asked()[0])
+                self.assertIn(f'--jobs={cores} --min-jobs={fewest} --memory={copies * 2304}M --', self.asked()[0])
 
     def test_a_wait_that_is_not_seconds_or_is_for_a_pass_that_only_scores_is_refused(self):
         for args, words in ((('--only', '1', '--wait', 'soon'), 'whole seconds'), (('--score-only', self.home, 'devtools-macos', '--wait', '5'), 'takes no turn')):
@@ -295,14 +316,14 @@ class Turn(Holders):
 class TwoAtOnce(Holders):
     """A11-947, step 3: a second reading beside one of this code, never a third."""
     def test_beside_a_reading_that_wrote_its_line_a_second_one_leases_the_shards_that_one_leaves(self):
-        for held, jobs in ((3, 3), (4, 2), (2, 4)):
+        for held, copies, cores in ((3, 3, 4), (4, 2, 3), (2, 4, 5)):
             with self.subTest(held=held):
                 if os.path.exists(self.leases): os.remove(self.leases)
                 holder = self.holding(how='written', shards=held)
                 done = self.run_it(self.only())
                 self.release(holder)      # before anything can fail: the next case's holder would wait for this one for ever
                 self.assertEqual(done.returncode, 0, done.stderr)
-                self.assertIn(f'--jobs={jobs} --min-jobs=2 --memory={jobs * 2304}M --', self.asked()[0])
+                self.assertIn(f'--jobs={cores} --min-jobs=3 --memory={copies * 2304}M --', self.asked()[0])
 
     def test_beside_a_reading_that_leaves_fewer_than_two_shards_a_second_one_waits(self):
         for held in (5, 8):

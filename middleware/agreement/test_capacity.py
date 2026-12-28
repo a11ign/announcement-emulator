@@ -492,10 +492,10 @@ class Board(unittest.TestCase):
             return capacity.board_room()
 
     def test_the_room_is_what_a_calm_board_gives_in_mib_and_nothing_otherwise(self):
-        calm = {'state': 'calm', 'memoryBytes': 3 * 1024 ** 2, 'jobs': 2}
+        calm = {'state': 'calm', 'memoryBytes': 3 * 1024 ** 2, 'jobs': 3}
         self.assertEqual(self.room(json.dumps(calm)), 3)
         self.assertEqual(self.room(json.dumps({**calm, 'state': 'pressure'})), 0)
-        self.assertEqual(self.room(json.dumps({**calm, 'jobs': 1})), 0)
+        self.assertEqual(self.room(json.dumps({**calm, 'jobs': 2})), 0)
         self.assertEqual((self.room(json.dumps(calm), available=11.9), self.room(json.dumps(calm), available=12)), (0, 3))
         self.assertEqual((self.room('not json'), self.room('{}'), self.room('', status=1)), (0, 0, 0))
 

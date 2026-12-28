@@ -3,6 +3,8 @@
 budget.sh (A11-783): how many jobs the board gives a reader now, never past the lease `atomaut budget run` took, and what a round reader's run is given."""
 import os, re, subprocess, tempfile, unittest
 
+import reading_turn
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = os.path.join(HERE, 'budget.sh')
 GIB = 1024 ** 3
@@ -117,12 +119,21 @@ class BudgetWorkers(unittest.TestCase):
     def test_no_budget_leaves_the_count_to_the_suite(self):
         self.assertEqual(self.workers(), '')
 
-    def test_the_jobs_the_board_gives_are_the_count(self):
-        self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='5'), '5')
+    def test_the_count_is_the_copies_the_cores_the_board_gives_carry(self):
+        """A11-1090: a copy is 1.2 cores."""
+        self.assertEqual([self.workers(ATOMAUT_BUDGET_JOBS=cores) for cores in ('1', '2', '3', '5', '7', '9', '10')], ['1', '1', '2', '4', '5', '7', '8'])
+
+    def test_the_cores_asked_for_carry_exactly_the_copies_they_were_asked_for(self):
+        """reading_turn.py rounds copies to cores upwards and `copies_on` cores to copies downwards, with the one figure budget.sh names."""
+        percent = int(ask('echo "$COPY_CORES_PERCENT"', self.dir.name, atomaut=False))
+        cores = [reading_turn.cores_for(copies, percent) for copies in range(1, 17)]
+        self.assertEqual(percent, 120)
+        self.assertEqual([cores[n - 1] for n in (1, 2, 3, 4, 5, 6, 7, 8, 12, 16)], [2, 3, 4, 5, 6, 8, 9, 10, 15, 20])
+        self.assertEqual(ask('; '.join(f'copies_on {n}' for n in cores), self.dir.name, atomaut=False).split(), [str(n) for n in range(1, 17)])
 
     def test_one_worker_to_each_copy_of_the_budgets_memory_at_least_one(self):
         self.assertEqual((self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * GIB)), self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(GIB)),
-                          self.workers(ATOMAUT_BUDGET_JOBS='2', ATOMAUT_BUDGET_MEMORY=str(64 * GIB))), ('3', '1', '2'))
+                          self.workers(ATOMAUT_BUDGET_JOBS='3', ATOMAUT_BUDGET_MEMORY=str(64 * GIB))), ('3', '1', '2'))
 
     def test_a_tab_at_its_limit_stays_inside_a_copys_memory(self):
         """A11-940: the rest of a copy beside its largest renderer held at most 1076 MB over the corpus."""
