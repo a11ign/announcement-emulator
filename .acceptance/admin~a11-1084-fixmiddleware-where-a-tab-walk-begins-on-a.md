@@ -1,10 +1,12 @@
-# A11-1084
+# A11-1084, first pull request of step 3
+
+The report says, at the key, where NVDA's Tab lands on another element than the browser's own Tab did, and names both. The test's focus is not moved.
+
+The second command boots the pinned NVDA from the agents host's copy.
 
 Acceptance:
 
 ```bash
-python3 middleware/sample-suite/pages/a11-1084/make.py
-git diff --exit-code -- middleware/sample-suite/pages/a11-1084
-grep -q '97.85%' middleware/results/wide-set-1/walk-start/README.md
-grep -q '97.76%' middleware/results/wide-set-1/walk-start/README.md
+(cd middleware && node --test src/format.test.ts)
+(cd middleware/runtime && EMU_DOWNLOADS="$HOME/spikes/announcement-emulator-a11-832" python3 test_a11_1084_tab_differs.py 2>&1 | grep -x OK)
 ```
