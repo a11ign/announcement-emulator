@@ -24,9 +24,7 @@ def keyed(t, n, read=0): return slide(t, n, read, why=['keydown'])
 
 def scrolled(t, n, y, read=0):
     """The same, scrolled `y` down the page."""
-    snap = slide(t, n, read)
-    snap['nodes'][0]['scrollY'] = y
-    return snap
+    return slide(t, n, read, viewport={'pageY': y})
 
 
 def key_report(t): return {'e': 'keydown', 't': t, 'page': 1, 'url': 'http://x/', 'pageUrl': 'http://x/', 'key': 'Tab', 'code': 'Tab', 'ctrl': False, 'alt': False, 'meta': False, 'shift': False}
@@ -126,6 +124,40 @@ class AReadOverTheKey(StandInNvda):
         self.see(*[slide(2000 + n, 2) for n in range(3 * KEPT_TREES)])
         self.assertEqual(len(self.predictor.pages[1].state['kept']), KEPT_TREES)
 
+    def test_with_no_tree_left_from_before_the_key_none_is_taken_for_the_page_at_rest(self):
+        self.quiet_on(slide(1000, 1))
+        self.see(*[slide(KEY + n, 2) for n in range(KEPT_TREES + 4)])      # more than are kept
+        self.press()
+        self.assertEqual(self.loads(), ['Slide 1'])
+
+    def test_a_tree_read_for_a_key_is_not_the_page_at_rest_though_it_ended_by_this_key(self):
+        self.quiet_on(slide(1000, 1))
+        self.see(keyed(KEY - 100, 2, read=100))
+        self.press()
+        self.assertEqual(self.loads()[-1], 'Slide 1')
+
+    def test_the_key_of_a_tree_that_was_being_read_as_it_was_pressed_is_its_own(self):
+        self.quiet_on(slide(1000, 1))
+        self.see(slide(KEY - 20, 2, read=50), keyed(KEY - 5, 2, read=100))
+        self.press()
+        self.assertEqual(self.loads()[-1], 'Slide 1')
+
+    def test_a_late_state_that_goes_back_keeps_nothing_of_the_tree_read_over_the_key(self):
+        self.quiet_on(slide(1000, 1))
+        self.see(slide(LATE_NOTICE - 500, 2), modal(LATE_NOTICE), slide(LATE_NOTICE + 530, 3))
+        self.press(LATE_NOTICE + 500)
+        state = self.predictor.pages[1].state
+        self.assertEqual({part: state[part]['t'] for part in ('snap', 'fullest', 'last')}, dict.fromkeys(('snap', 'fullest', 'last'), LATE_NOTICE - 500))
+
+    def test_a_late_state_read_before_the_key_is_left_as_it_is(self):
+        self.quiet_on(slide(1000, 1))
+        fuller = slide(2000, 2)
+        fuller['nodes'].append(node(3, 'link', 'Once'))
+        fuller['nodes'][0]['childrenIx'].append(3)
+        self.see(fuller, slide(2100, 1))
+        self.press()
+        self.assertEqual(self.predictor.pages[1].state['fullest']['t'], 2000)
+
     def test_a_late_state_is_not_dropped_by_a_later_key(self):
         self.quiet_on(slide(1000, 1))
         self.see(slide(2000, 2), slide(2100, 1))      # a late state that changed back: the first key has nothing to sweep, and leaves it open
@@ -157,7 +189,7 @@ class AReadOverTheKey(StandInNvda):
         self.quiet_on(slide(1000, 1))
         self.see(slide(KEY + 50, 2), keyed(KEY + 60, 2))
         other = slide(KEY + 100, 7, url='http://x/b')
-        other['nodes'][0]['uid'] = 100
+        other['nodes'][0].update(uid=100, docLoaded=False)      # nothing of it is a state yet
         self.see(other)
         self.assertIsNone(self.predictor.pages[1].quiet_at_keyed_tree)
 
