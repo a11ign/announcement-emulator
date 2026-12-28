@@ -285,6 +285,35 @@ class WhatADomAnswers(unittest.TestCase):
         self.assertFalse(off(500, child=False))
         self.assertFalse(off(0, child=True))
 
+    def test_the_box_counted_twice_is_the_last_childs_as_the_window_shows_it(self):
+        def off(first, last, top=0, scrolled=0):
+            elements = {1: {'tag': 'div', 'attrs': {'id': 'set'}, 'style': self.CLIP, 'bounds': [0, top, 800, 100], 'children': [2]},
+                        2: {'tag': 'div', 'up': 1, 'style': {'display': 'block', 'position': 'relative'}, 'bounds': [500, top, 300, 20], 'children': [3]},
+                        3: {'tag': 'a', 'up': 2, 'attrs': {'href': 'set'}, 'style': {'display': 'inline'}, 'bounds': [540, top, 0, 20], 'children': [4, 5]},
+                        4: {'tag': 'b', 'up': 3, 'style': {'display': 'inline'}, 'bounds': [first, top, 0, 20]},
+                        5: {'tag': 'i', 'up': 3, 'style': {'display': 'inline'}, 'bounds': [last, top, 0, 20]}}
+            return off_screen.box_off_screen(made(elements), 3, {**AT, 'pageY': scrolled}, True)
+        self.assertTrue(off(first=10, last=540))      # 500 + 540 is past the 800 that cuts off
+        self.assertFalse(off(first=540, last=10))
+        self.assertTrue(off(first=10, last=540, top=2000, scrolled=2000))
+
+    def test_the_box_counted_twice_has_the_scroll_taken_off_it_both_ways(self):
+        def off(scroll_x, scroll_y):      # an empty child in the window: the box lands where the window shows the child, which is before the scrolled window's start
+            flat = [10 + scroll_x, 10 + scroll_y, *((20, 0) if scroll_y else (0, 20))]
+            elements = {1: {'tag': 'div', 'attrs': {'id': 'set'}, 'style': self.CLIP, 'bounds': [0, 0, 100 + scroll_x, 100 + scroll_y], 'children': [2]},
+                        2: {'tag': 'a', 'up': 1, 'attrs': {'href': 'set'}, 'style': {'display': 'block'}, 'bounds': flat, 'children': [3]},
+                        3: {'tag': 'b', 'up': 2, 'style': {'display': 'inline'}, 'bounds': flat}}
+            return off_screen.box_off_screen(made(elements), 2, {**AT, 'pageX': scroll_x, 'pageY': scroll_y}, True)
+        self.assertTrue(off(0, 2000))
+        self.assertTrue(off(2000, 0))
+        self.assertFalse(off(0, 0))
+
+    def test_an_input_button_of_no_size_is_on_the_screen_by_its_words(self):
+        def off(**attrs):
+            return off_screen.box_off_screen(made({1: {'tag': 'input', 'attrs': attrs, 'style': {'display': 'inline-block'}, 'bounds': [10, 10, 0, 0]}}), 1, AT, True)
+        self.assertFalse(off(type='submit', value='set'))
+        self.assertTrue(off(type='submit', value=''))
+
     def test_a_turned_box_is_as_far_off_as_its_matrix_maps_the_scroll(self):
         def off(transform, scrolled):
             dom = made({1: {'tag': 'button', 'style': {'position': 'fixed', 'transform': transform}, 'bounds': [750, 300 + scrolled, 40, 110]}})
