@@ -179,6 +179,7 @@ class Turn(Holders):
                 self.assertEqual(self.sizes(self.turn('true', pages=48, **env)), asked)
         self.free_memory(21)
         self.assertIn('holds 5 of 8 copies', self.run_it(self.turn('true', pages=48)).stderr)
+        self.free_memory(17)      # room for 4 copies, as SHARDS=12 is given above
         self.assertEqual(self.sizes(self.turn('true', pages=48, DEV_LOOP_COPIES='12')), ('15', '13312M'))      # never lowered
 
     def test_with_dev_loop_copies_the_lease_asks_for_the_cores_of_each_copy_and_for_what_the_measured_pages_held(self):
