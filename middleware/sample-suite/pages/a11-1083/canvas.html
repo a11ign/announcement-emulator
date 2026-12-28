@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Graphics c</title>
+<style>
+.before::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); }
+.after::after { content: url("pics/after.png"); }
+.block::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg=="); display: inline-block; }
+.absolute { position: relative; display: inline-block; width: 16px; height: 16px; }
+.absolute::after { content: url("pics/absolute.png"); position: absolute; left: 0; top: 0; }
+.named::before { content: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGNQSKwgCTGMahjVMHw1AAAZ0YQBbuQ3bwAAAABJRU5ErkJggg==") / "spoken"; }
+</style></head>
+<body><main>
+<p>case c0x0</p>
+<a href="/to/c0x0"><canvas width="16" height="16"></canvas> words c0x0</a>
+<p>case c0x1</p>
+<a href="/to/c0x1"><canvas width="16" height="16"></canvas></a>
+<p>case c0x2</p>
+<a href="/to/c0x2" aria-label="name c0x2"><canvas width="16" height="16"></canvas></a>
+<p>case c0x3</p>
+<a href="/to/c0x3" title="title c0x3"><canvas width="16" height="16"></canvas></a>
+<p>case c0x4</p>
+<a><canvas width="16" height="16"></canvas></a>
+<p>case c0x5</p>
+<button type="button"><canvas width="16" height="16"></canvas></button>
+<p>case c0x6</p>
+<div onclick="void 0"><canvas width="16" height="16"></canvas></div>
+<p>case c0x7</p>
+<span tabindex="0"><canvas width="16" height="16"></canvas></span>
+<p>case c0x8</p>
+<a href="/to/c0x8"><h2><canvas width="16" height="16"></canvas></h2></a>
+<p>case c0x9</p>
+<div><canvas width="16" height="16"></canvas></div>
+<p>case c1x0</p>
+<a href="/to/c1x0"><canvas width="16" height="16" aria-label="label c1x0"></canvas> words c1x0</a>
+<p>case c1x1</p>
+<a href="/to/c1x1"><canvas width="16" height="16" aria-label="label c1x1"></canvas></a>
+<p>case c1x2</p>
+<a href="/to/c1x2" aria-label="name c1x2"><canvas width="16" height="16" aria-label="label c1x2"></canvas></a>
+<p>case c1x3</p>
+<a href="/to/c1x3" title="title c1x3"><canvas width="16" height="16" aria-label="label c1x3"></canvas></a>
+<p>case c1x4</p>
+<a><canvas width="16" height="16" aria-label="label c1x4"></canvas></a>
+<p>case c1x5</p>
+<button type="button"><canvas width="16" height="16" aria-label="label c1x5"></canvas></button>
+<p>case c1x6</p>
+<div onclick="void 0"><canvas width="16" height="16" aria-label="label c1x6"></canvas></div>
+<p>case c1x7</p>
+<span tabindex="0"><canvas width="16" height="16" aria-label="label c1x7"></canvas></span>
+<p>case c1x8</p>
+<a href="/to/c1x8"><h2><canvas width="16" height="16" aria-label="label c1x8"></canvas></h2></a>
+<p>case c1x9</p>
+<div><canvas width="16" height="16" aria-label="label c1x9"></canvas></div>
+</main></body></html>
