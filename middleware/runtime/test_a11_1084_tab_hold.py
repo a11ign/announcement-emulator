@@ -2,6 +2,7 @@
 import threading, unittest
 
 from frame_tree import namespaced
+from predictor.answers import Answers
 from tab_hold import LISTENER_FUNCTION, TabHolds
 
 
@@ -99,6 +100,15 @@ class HeldTabs(unittest.TestCase):
         self.assertEqual(len(browser.failed), 1)
         browser.decide(number, 7)      # an answer that comes late moves nothing
         self.assertEqual(browser.methods(), ['Debugger.resume'])
+
+
+class AHeldKeyThatCannotBeHeard(unittest.TestCase):
+    def test_it_is_let_go_all_the_same(self):
+        predictor, released = Answers(), []
+        def fails(page, event): raise ValueError('a tree NVDA was not made for')
+        predictor.hear_key, predictor.release_tab = fails, lambda hold, backend: released.append((hold, backend))
+        with self.assertRaises(ValueError): predictor.on_key(None, {'held': True, 'hold': 4})
+        self.assertEqual(released, [(4, None)])
 
 
 if __name__ == '__main__': unittest.main()

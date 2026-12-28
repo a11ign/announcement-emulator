@@ -2,11 +2,14 @@
 (`followNvdaFocus`) the predictor says which element the held Tab goes to.
 
 Real NVDA runs here, on trees of the test's own (ADR 0021)."""
-import unittest
+import types, unittest
+
+from predictor.tabs import Tabs
 
 from test_aria_hidden import HAVE
 from test_a11_797_tab_from_the_caret import focusin, node, page, run, skip_then_links, stops, tab
 from test_a11_1084_tab_differs import notes
+from test_a11_942_boxes_state import cancelled_tabs
 
 
 def control_home(t, **keys): return {'e': 'keydown', 't': t, 'page': 1, 'url': 'http://pages.test/p', 'pageUrl': 'http://pages.test/p', 'key': 'Home', 'ctrl': True, 'at': {'editable': False}, **keys}
@@ -48,6 +51,16 @@ class AfterControlHome(unittest.TestCase):
         self.assertEqual(notes(records), [])
 
 
+class ControlHomeAndFocusMode(unittest.TestCase):
+    def test_it_moves_the_caret_in_browse_mode_alone(self):
+        for focus_mode, caret_top in ((False, 180), (True, None)):
+            with self.subTest(focus_mode=focus_mode):
+                predictor, document = Tabs(), types.SimpleNamespace(last={}, caret_top=None)
+                predictor.document_for, predictor.doc = lambda page, snap: None, types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
+                predictor.note_caret_to_top(document, control_home(180))
+                self.assertEqual(document.caret_top, caret_top)
+
+
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class AHeldTab(unittest.TestCase):
     def test_the_move_is_recorded_where_nvda_takes_the_tab(self):
@@ -68,6 +81,12 @@ class AHeldTab(unittest.TestCase):
                       ('snap', page(*body, focus=2, t=220)), ('page', held(300)), ('page', focusin(3, 301)))
         self.assertEqual(followed(records), [(200, 'Tides')])
 
+    def test_after_a_cancelled_tab_it_still_takes_the_next_from_the_top(self):
+        """NVDA holds the focus of the Tab the page cancelled, and Control+Home takes the caret away from it."""
+        _, feed = cancelled_tabs()
+        records = run(*feed, ('page', control_home(5000)), ('page', held(5100)), reportFocus=True)
+        self.assertEqual([t for t, _ in followed(records)], [5100])
+
     def test_a_held_tab_is_let_go_at_once_while_the_page_loads(self):
         loading = page(*skip_then_links())
         loading['nodes'][0]['docLoaded'] = False
@@ -80,7 +99,7 @@ class AHeldTab(unittest.TestCase):
         body = skip_then_links()
         records = run(('snap', page(*body)), ('page', focusin(2, 150)), ('snap', page(*body, focus=2, t=170)), ('page', control_home(180)), ('page', held(200)))
         self.assertEqual(followed(records), [(200, 'Tides')])
-        self.assertEqual(stops(records)[-1], 'Tides, link')      # NVDA reads it, and no focus move of the browser's will
+        self.assertEqual(stops(records)[-2:], ['Tides, link'] * 2)      # the load's focus, and NVDA reading it again at the Tab: no focus move of the browser's will
 
 
 if __name__ == '__main__': unittest.main()
