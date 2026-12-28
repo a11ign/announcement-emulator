@@ -385,6 +385,7 @@ class Reader:
         """The attributes the page says an element has now (a `title`, `class`, `style` or `data-*` one changed), in the elements held. The text below the element must be drawn where the snapshot has it drawn, or not
         drawn where it has none: a class can show text that was not shown, and then the snapshot has no box or style for it. Returns the DOM nodes."""
         out = []
+        page.dom.forget_answers()
         for index, tag, attrs, texts in probe['soft']:
             backend = page.dom.elements[index]; held = page.dom.get(backend)
             if held.get('tag') != tag: raise Stale('an element is not the one the page numbers')
@@ -411,6 +412,7 @@ class Reader:
         """The style the focused element has now, with the ones above it and below it (a :focus rule changes it, and what inherits it), in the elements held, in their pseudo-elements and in the text each holds: a text takes
         the style of the element or pseudo-element it is in. Returns the DOM nodes it set the style of."""
         dom = page.dom; touched = set()
+        dom.forget_answers()
         if probe['looks'] is None: raise Stale('the focus chain holds a great deal')
         for index, tag, values, pseudo in probe['looks']:
             backend = dom.elements[index]; held = dom.get(backend)

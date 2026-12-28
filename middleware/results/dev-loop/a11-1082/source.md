@@ -1,0 +1,91 @@
+# What gives NVDA `off screen`, step by step (A11-1082)
+
+Sources: NVDA 2026.3.2 (`source/`), Chromium 160.0.8195.19 (`chromium.googlesource.com`, the tag).
+
+## When NVDA reads it
+
+* NVDA+Tab is `script_reportCurrentFocus` (`source/globalCommands.py:2948`), which asks for the focus object's speech with `OutputReason.QUERY` (`:2966`).
+* For QUERY every state is kept (`source/controlTypes/processAndLabelStates.py:62`). For every other reason `OFFSCREEN` is thrown away (`:67`).
+* `OFFSCREEN` is MSAA's `STATE_SYSTEM_OFFSCREEN` (`source/IAccessibleHandler/__init__.py:227`). IAccessible2 adds nothing to it.
+* So the moment is that of the key: after the browser has scrolled to the element and the page's handlers have run.
+
+## What Chromium computes
+
+| step | where | what it does | where Foresay takes the input |
+|---|---|---|---|
+| 1. the state | `ax_platform_node_win.cc:8134`, `browser_accessibility.cc:936` | `IsOffscreen` asks `RelativeToAbsoluteBounds`, clipped | |
+| 2. a frame | `browser_accessibility.cc:871-904` | the box goes on into the frame element's tree, and is clipped there | the page's reading; across sites, the frame element's box from a tree |
+| 3. the node's own box | `ax_object.cc` `GetRelativeBounds` (`:7966`), `ax_tree.cc:995-1022` | its box in its offset container; with an empty side, the box round its children where that has both sides | the reading; a DOMSnapshot |
+| 4. **which box is the offset container** | `ax_object.cc:8057-8081` | the nearest ancestor **in the tree, ignored ones passed over** (`ParentObjectUnignored`), that is a box with a paint layer or a scroller, positioned where the element is absolute | the reading; a DOMSnapshot |
+| 5. **which boxes the tree ignores** | `ax_node_object.cc:939-1326` (by what the element is), `:1368-1610` (else by its layout) | see below | the element's tag and attributes, and its layout: read by the page (`inlineOnly`, `siblings`), or worked out from a DOMSnapshot |
+| 6. scroll of a container | `ax_object.cc:8103-8105`, `ax_tree.cc` | added to the box, then taken off again | the boxes are already as scrolled |
+| 7. a transform | `ax_object.cc:8108-8120`, `ax_tree.cc:1027-1028` | each box maps what it holds by its matrix after it has clipped it; in a scroller the local box is mapped **with the scroll offset added** | where a matrix or `scale` leaves no width or height: `off_screen.flat_at`. The scroll offset is **nowhere** (see "Not reproduced") |
+| 8. clipping | `ax_tree.cc:1058-1100` | a container that clips (`HasNonVisibleOverflow`, `ax_object.cc:8004`) cuts the box to what they share; sharing nothing is a 1 px strip and `off screen` | the reading; a DOMSnapshot |
+| 9. no size left | `ax_tree.cc:1104-1140` | an ancestor's box, and `off screen` | the reading; a DOMSnapshot |
+
+### Step 5, the elements the tree ignores
+
+An element stays where its own semantics keep it: a tag with a role of its own, any `aria-*` attribute or `role`, a non-empty `title`, an `id` (empty too), `tabindex`, a mouse handler, a link, a form control, a `label`, an inline-block with a sibling.
+A `span` with none of these goes, whatever its style. Any other element stays where it is a scroller (`overflow` hidden, auto or scroll, not `clip`), is positioned, or is a block whose content is inline.
+So **a static `overflow: clip` box that holds only blocks is ignored: it clips nothing that Chromium asks of**, and so does a `span` made a 1 px absolute box.
+
+## What differed in Foresay
+
+* **Steps 4 and 5 were missing**: `page_dom.Dom.offset_container` took the nearest layered box, ignored or not. On 247 generated pages before the change, 19 differed from Chromium: 18 by these steps and 1 by step 7.
+* **Step 7, a box scaled to nothing, was missing**: Foresay read `transform` and the drawn boxes, so a clip left its 1 px strip where Chromium has a box of no size, and `scale` (the property) was read for nothing but fixed boxes. On 96 generated pages with content moved about inside such a box the old walk differed on 74, the new one on 22.
+
+## Not reproduced
+
+* **Step 7, content outside its box inside a box scaled to nothing.** Chromium's clip there is of the unscaled boxes, and still says `off screen`. Every box the page reads there is a point, so Foresay cannot tell (the 22 of 96 above).
+* **Step 7, scroll.** A box under a `scale` or `rotate`, inside a box or a page that has been scrolled: Chromium maps the scroll offset through the matrix. Foresay's boxes are where the element is drawn. One generated page shows it (`scale(.1)` in a hidden box that the focus scrolled).
+* **A click listener added by script** keeps a box in Chromium's tree. The page's reading sees an `onclick` attribute and not a listener.
+
+## The units, sorted
+
+The 38 pages of the wide set that held these units were read twice, with `main` and with this change, in Chromium 160.0.8195.19 (NVDA's side is the fleet's captures). `main`'s reading had **122** units that differ in nothing but `off screen`, on 36 pages (the wide set said 123 on 37). NVDA alone said it on 68.
+
+| | units | pages |
+|---|---|---|
+| `main` | 122 | 36 |
+| with this change | 92 | 35 |
+
+**The ticket's aim, under 30, is not met.** Of the 122, 33 now agree: 30 by steps 4 and 5 (read before step 7 was added) and 3 on 19755 with step 7 (read after it, so a page that moved could count among them). 3 of the 92 were not among the 122.
+
+Why each of the 92 is left. "Later capture" is one more load of the page, in which Chromium's own answer and the walk over that moment's reading were taken together; it does not prove what the page held when NVDA read it.
+
+| units | NVDA alone / Foresay alone | cause | ports (units) |
+|---|---|---|---|
+| 41 | 0 / 41 | page moved: in a later capture the walk and Chromium both answer as NVDA did | 19255 (1), 19437 (1), 19446 (2), 19494 (2), 19556 (3), 19725 (5), 19755 (13), 19759 (3), 19824 (3), 20054 (4), 20109 (3), 20200 (1) |
+| 10 | 10 / 0 | step 7: content outside its box, inside a box scaled to nothing | 19215 (10) |
+| 10 | 10 / 0 | not found: no reading came and a tree answered | 19569 (3), 19730 (3), 20087 (1), 20106 (3) |
+| 9 | 7 / 2 | not found: the unit holds no geometry | 19218, 19241, 19446, 19517, 19753, 19846, 20048, 20081, 20145 (1 each) |
+| 8 | 1 / 7 | page moved: it was not still when the reading was taken | 19751 (1), 19888 (1), 19893 (6) |
+| 6 | 6 / 0 | not found: the walk and Chromium agree in a later capture, against NVDA | 19215, 19403, 19734, 19778, 20022, 20051 (1 each) |
+| 4 | 0 / 4 | not found: no later capture of that stop | 19461 (2), 19755 (1), 20158 (1) |
+| 4 | 2 / 2 | not found: **the walk differs from Chromium** in a later capture too | 20022 (2), 20054 (2) |
+
+## Every channel
+
+Units in the figure and how many agree. The second reading counted 144 more units of port 19753 (`main`'s had left them out as page state), so the two columns are over different sets; over the 8,176 both count, agreement goes from 7,976 to 8,006.
+
+| channel | `main` | with this change |
+|---|---|---|
+| field | 30 of 33 | 31 of 34 |
+| formFields | 316 of 321 | 343 of 348 |
+| frames | 17 of 17 | 17 of 17 |
+| graphics | 612 of 614 | 613 of 615 |
+| headings | 894 of 897 | 919 of 922 |
+| landmarks | 193 of 194 | 201 of 202 |
+| links | 2716 of 2765 | 2784 of 2833 |
+| lists | 177 of 179 | 182 of 184 |
+| stops | 2800 of 2935 | 2830 of 2938 |
+| title | 37 of 37 | 38 of 38 |
+| typed | 184 of 184 | 189 of 189 |
+
+Three units, all on `stops`, agreed on `main` and not with the change; each was read again on both sides. 19248 agreed on both (noise). 19893 missed on `main` too. **19755, one unit, is lost**: a link inside a box scaled to nothing, which the walk and Chromium (a later capture) call `off screen` and the fleet's NVDA did not. Step 7 gains 3 units of the same kind on that page.
+
+## Development pages
+
+The ticket (updated 2026-12-28 09:12 UTC) replaced the read of every development page that says `off screen`. The old and new walk were run over one DOM snapshot, as loaded, of each of the 129 development pages (18,725 focusable nodes): they differ on one page, 18507 (7 nodes), which has no `off screen` miss.
+
+18507 was read with `dev_loop.sh --only` against the last full pass (owner-13): 218 of 218 units before and after in both builds, and no miss gained on the six guard pages.

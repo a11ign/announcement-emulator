@@ -43,7 +43,7 @@ class WhatTheClippersLeaveLeavesAlone(unittest.TestCase):
 
     def test_a_box_that_clips_one_way_clips_the_other_too(self):
         dom = clipped_link([10, -10, 50, 40], [0, -50, 1000, 50])
-        dom.by_backend[2]['style'] = {'overflow-x': 'clip', 'overflow-y': 'visible'}
+        dom.by_backend[2].update(style={'overflow-x': 'clip', 'overflow-y': 'visible'}, attrs={'id': 'kept'})      # a plain static `clip` box of blocks is ignored, and clips nothing (A11-1082)
         self.assertTrue(dom.is_offscreen(3, WINDOW, True))
 
     def test_the_children_of_a_box_of_no_size_do_not_show_it_through_a_clipper_outside_the_window(self):
