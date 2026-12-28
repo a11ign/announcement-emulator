@@ -35,10 +35,10 @@ async function walk(name, follow) {
   const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
   const page = await browser.newPage();
   await attached;
-  await page.route('http://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${name}.html`, 'utf8')}));
-  await page.route('http://pages.test:81/**', (route) => route.fulfill({contentType: 'text/html', body: '<!doctype html><title>Offer</title><button>Take the offer</button>'}));
+  await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${name}.html`, 'utf8')}));
+  await page.route('https://pages.test:81/**', (route) => route.fulfill({contentType: 'text/html', body: '<!doctype html><title>Offer</title><button>Take the offer</button>'}));
   const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
-  await page.goto('http://pages.test/');
+  await page.goto('https://pages.test/');
   await loaded;
   await page.waitForTimeout(1500);      // the load has gone quiet, as a test's first assertion would have it
   await page.evaluate(() => {
@@ -117,6 +117,7 @@ class FollowingNvdasFocus(unittest.TestCase):
                 self.assertEqual(got['followed'], [])
                 self.assertEqual(len(got['errors']), 1)
                 self.assertIn('"Offer"', got['errors'][0])
+                self.assertIn('frame of another origin', got['errors'][0])      # the page's own process: a frame of another one is refused before anything is handed over
                 self.assertEqual(got['stops'][0], 'Reject all')      # the browser's own Tab went on
 
 

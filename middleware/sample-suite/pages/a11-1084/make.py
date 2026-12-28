@@ -18,14 +18,14 @@ banner.addEventListener('keydown', (e) => {
 PAGES = {'trap': TRAP, 'let-go': TAKE, 'none': '', 'skip-link': ''}
 SKIP = '<p><a href="#main">Skip to content</a></p>\n'
 
-# NVDA's first element is in a frame of another origin than the page's: sandboxed, or of another port and so in the page's own process. `http://pages.test:81/` is served by the test.
+# NVDA's first element is in a frame of another origin than the page's: sandboxed, or of another port and so in the page's own process. `https://pages.test:81/` is served by the test, as is the page, on the same scheme: across schemes the frame would be of another site, and in a process of its own.
 FRAMES = {'sandboxed-frame': ' sandbox="allow-scripts"', 'other-origin-frame': ''}
 FRAMED = """<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Walk start: {name}</title></head>
 <body>
 <p>An offer.</p>
-<iframe title="Offer"{sandbox} src="http://pages.test:81/"></iframe>
+<iframe title="Offer"{sandbox} src="https://pages.test:81/"></iframe>
 <p><button type="button" id="accept">Accept all</button> <button type="button">Reject all</button></p>
 <script>
 document.getElementById('accept').focus();
