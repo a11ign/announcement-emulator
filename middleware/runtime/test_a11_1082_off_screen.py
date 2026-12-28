@@ -1,0 +1,274 @@
+"""A11-1082: `off screen` is Chromium's walk, and the walk measures a box from the nearest box above it that Chromium's accessibility tree does not ignore (`AXObject::GetRelativeBounds`, `ParentObjectUnignored`).
+A static box with `overflow: clip` that holds only blocks is ignored, so it clips nothing that Chromium asks of; `predictor/off_screen.py` `is_ignored` says which are.
+
+Small generated pages, each case on and off the screen. What a page's control `target` should say is what Chromium's own dump says of it, never a value typed here (`test_a11_1030_off_screen.py` `ask_chromium`).
+Skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing.
+"""
+import unittest
+
+import incremental
+import page_script
+from page_dom import Dom
+from predictor import off_screen
+from predictor import off_screen
+from test_a11_1030_off_screen import MIDDLEWARE, NODE, ask_chromium
+
+SIZE = 'width:100px;height:50px;'
+AT_ONCE = 40      # the pages one browser is asked of, within `ask_chromium`'s limit
+
+# where the target is put, from the start of the box that holds it: one step past each edge of a box of SIZE, and inside it
+RIGHT, BELOW, LEFT, ABOVE, IN = 'margin-left:200px', 'margin-top:200px', 'margin-left:-60px', 'margin-top:-40px', 'margin-left:10px'
+
+
+def page(body, css='', body_style=''): return f'<body style="margin:0;{body_style}"><style>{css}</style>{body}'
+def div(style, inner, attrs=''): return f'<div {attrs} style="{style}">{inner}</div>'
+def target(style='', inner='x'): return f'<a href="#t" id="target" aria-label="target" style="display:block;width:40px;height:20px;{style}">{inner}</a>'
+
+
+def held(style, where, attrs='', tag='div', inner='{}'):
+    """The target in a box of SIZE and `style` that holds only blocks, unless `inner` says more."""
+    return page(f'<{tag} {attrs} style="display:block;margin:0;padding:0;{SIZE}{style}">{inner.format(target(where))}</{tag}>')
+
+
+def both(name, make, out=RIGHT): return {f'{name} in': make(IN), f'{name} out': make(out)}
+
+
+def families():
+    """{family: {case: page}}: in each family Chromium says `off screen` of one page and not of another."""
+    found = {}
+    edges = {}
+    for side, out in (('right', RIGHT), ('below', BELOW), ('left', LEFT), ('above', ABOVE)):
+        for overflow in ('hidden', 'clip', 'scroll', 'visible'):
+            edges.update(both(f'{overflow} {side}', lambda where: held(f'overflow:{overflow};position:relative', where), out))
+    found['each edge of a clipping box'] = edges
+
+    ignored = {}
+    for name, style in (('plain', ''), ('transform', 'transform:translateX(0)'), ('flex', 'display:flex')):
+        ignored.update(both(f'a clip box of blocks, {name}', lambda where: held(f'overflow:clip;{style}', where)))
+        ignored.update(both(f'a hidden box of blocks, {name}', lambda where: held(f'overflow:hidden;{style}', where)))
+    ignored.update(both('a margin it may draw in', lambda where: held('overflow:clip;overflow-clip-margin:500px', where)))
+    for axis in ('x', 'y'):
+        ignored.update(both(f'clip one way, {axis}', lambda where: held(f'overflow-{axis}:clip', where), RIGHT if axis == 'x' else BELOW))
+    ignored.update(both('the same box kept by an id', lambda where: held('overflow:clip', where, 'id="c"')))      # what `off screen` of this family is: the box clips where it is in the tree
+    found['a box the tree ignores'] = ignored
+
+    kept = {}
+    for tag in ('div', 'span', 'p', 'b', 'address', 'summary', 'custom-el', 'form', 'blockquote', 'aside', 'label', 'em', 'output', 'legend', 's', 'dfn', 'details'):
+        kept.update(both(f'tag {tag}', lambda where: held('overflow:clip', where, 'open' if tag == 'details' else '', tag)))      # a tag of its own role stays; one of none goes
+    for name, attrs in (('id', 'id="c"'), ('empty id', 'id=""'), ('name', 'name="n"'), ('title', 'title="t"'), ('empty title', 'title=""'), ('aria', 'aria-label="l"'), ('role', 'role="group"'),
+                        ('role none', 'role="none"'), ('tabindex', 'tabindex="-1"'), ('click', 'onclick="x()"'), ('editable false', 'contenteditable="false"'), ('class', 'class="c"'), ('data', 'data-x="1"')):
+        kept.update(both(f'attribute {name}', lambda where: held('overflow:clip', where, attrs)))
+    for name, inner in (('words before', 'words {}'), ('words after', '{} words'), ('a comment', '<!-- c -->{}'), ('an inline beside it', '<b>x</b>{}'), ('a float beside it', '<i style="float:left;width:5px;height:5px"></i>{}')):
+        kept.update(both(f'holds {name}', lambda where: held('overflow:clip', where, inner=inner)))
+    kept.update(both('holds floats alone', lambda where: held('overflow:clip', where, inner='<div style="float:left">{}</div>')))
+    kept.update(both('holds what is out of the flow alone', lambda where: held('overflow:clip', where, inner='<div style="position:absolute;left:200px">{}</div>')))
+    for name, css, inner in (('a clearfix table', '.c::after{content:"";display:table;clear:both}', '<div style="float:left">{}</div>'), ('a block after words', '.c::after{content:"";display:block}', 'w {}'),
+                             ('an inline before', '.c::before{content:"b"}', '{}'), ('an inline after words', '.c::after{content:"z"}', 'w {}')):
+        kept.update(both(name, lambda where: page(div(SIZE + 'overflow:clip', inner.format(target(where)), 'class="c"'), css=css)))
+    for display in ('inline-block', 'inline-flex'):
+        for sibling in ('', '<i>s</i>'):
+            kept.update(both(f'{display}{" beside another" if sibling else " alone"}', lambda where: page(f'<div>{div(f"{SIZE}overflow:clip;display:{display};vertical-align:top", target(where))}{sibling}</div>')))
+    for name, inner in (('a contents wrapper of words', '<div style="display:contents">words</div>{}'), ('an empty contents wrapper and words', '<span style="display:contents"><!----></span>words {}'),
+                        ('a contents wrapper of a block', '<div style="display:contents"><p>p</p></div>{}'), ('a hidden block and words', '<div style="display:none">d</div>words {}')):
+        kept.update(both(f'holds {name}', lambda where: held('overflow:clip', where, inner=inner)))
+    kept.update(both('inline-block beside a pseudo-element', lambda where: page(div('', div(SIZE + 'overflow:clip;display:inline-block;vertical-align:top', target(where)), 'class="w"'), css='.w::after{content:"";display:block}')))
+    kept.update(both('inline-block beside another in a shadow root', lambda where: page(
+        f'<div><template shadowrootmode="open">{div(SIZE + "overflow:clip;display:inline-block;vertical-align:top", target(where))}<i>s</i></template></div>')))
+    kept.update(both('a form whose control is named attributes', lambda where: held('overflow:clip', where, tag='form', inner='{}<input type="hidden" name="attributes"><input type="hidden" name="getAttribute">')))
+    found['what keeps a box in the tree'] = kept
+    flat = {}
+    for name, scaled in (('scale 0', 'scale:0'), ('scale 0 across', 'scale:0 1'), ('scale 0 down', 'scale:1 0'), ('a transform to nothing', 'transform:scale(0)'), ('a transform to no width', 'transform:scaleX(0)'),
+                         ('half', 'scale:0.5'), ('a quarter turn', 'rotate:90deg')):
+        for edge, left in (('in', 10), ('past the window', 948)):
+            flat[f'{name}, {edge}'] = page(div(f'position:fixed;left:{left}px;top:0;width:300px;height:200px;overflow:hidden;{scaled}', div('position:relative;width:100px;height:50px;overflow:hidden', target(''))))
+    found['a box scaled to nothing'] = flat
+
+    spans = {}
+    for tag in ('div', 'span'):
+        for overflow in ('hidden', 'clip'):      # the focus scrolls a hidden box to what it holds, and not a clip one
+            for name, attrs in (('', ''), (' with an id', 'id="q"')):
+                spans.update(both(f'a 1 px absolute {tag}{name}, {overflow}', lambda where: page(f'<{tag} {attrs} style="position:absolute;width:1px;height:1px;overflow:{overflow};display:block">{target(where)}</{tag}>')))
+    found['a visually hidden holder'] = spans
+
+    scrolled = {}
+    for overflow in ('auto', 'hidden'):
+        for name, style in (('start', 'margin-left:0'), ('end', 'margin-left:250px')):
+            scrolled[f'{overflow} scrolled, {name}'] = page(div(f'{SIZE}overflow:{overflow};position:relative', div('width:600px', target(style))) + '<script>document.querySelector("div").scrollLeft = 250</script>')
+            scrolled[f'{overflow} not scrolled, {name}'] = page(div(f'{SIZE}overflow:{overflow};position:relative', div('width:600px', target(style))))
+    scrolled['page scrolled to it'] = page(target('position:absolute;left:10px;top:2000px'), body_style='height:3000px')
+    scrolled['fixed below the window of a scrolled page'] = page(target('position:fixed;left:10px;top:2000px'), body_style='height:3000px')
+    scrolled['scrolls smoothly to it'] = page(target('margin-top:2000px'), css='html{scroll-behavior:smooth}')
+    scrolled['a clip box does not scroll to it'] = held('overflow:clip;position:relative', 'margin-top:500px')
+    found['scrolled and not'] = scrolled
+
+    placed = {}
+    placed.update(both('nested, the inner one out', lambda where: page(div('position:relative;overflow:hidden;width:200px;height:100px', div(f'position:absolute;left:{0 if where == IN else 300}px;top:0;{SIZE}overflow:hidden', target())))))
+    placed.update(both('nested, past the outer one', lambda where: page(div('position:relative;overflow:hidden;width:200px;height:100px', div('position:absolute;left:100px;top:0;width:300px;height:50px',
+                                                                                                                                             target(f'position:absolute;left:{0 if where == IN else 150}px;top:0'))))))
+    placed.update(both('an absolute one leaves a clip box', lambda where: held('overflow:hidden', where + ';position:absolute'), 'margin-left:900px'))
+    placed.update(both('a fixed one leaves a clip box', lambda where: page(div(SIZE + 'overflow:hidden;position:relative', target(f'position:fixed;top:0;left:{0 if where == IN else 900}px')))))
+    placed.update(both('a transformed holder', lambda where: page(div(f'{SIZE}overflow:hidden;position:relative;transform:translateX({0 if where == IN else 900}px)', target()))))
+    placed.update(both('sticky', lambda where: page(div('position:sticky;top:0;' + where, target()), body_style='height:3000px'), 'margin-left:900px'))
+    placed.update(both('display contents', lambda where: held('overflow:hidden', where, inner='<div style="display:contents">{}</div>')))
+    placed.update(both('visually hidden', lambda where: page(div(where, target('position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)'))), 'margin-left:900px'))
+    placed.update(both('clip-path', lambda where: page(div(where, target('clip-path:inset(50%)'))), 'margin-left:900px'))
+    placed.update(both('an inline link round blocks', lambda where: page(f'<div style="{where}"><a href="#t" id="target" aria-label="target"><div style="width:30px;height:30px">b</div></a></div>'), 'margin-left:900px'))
+    placed.update(both('a box of no size', lambda where: page(div('width:0;height:0;overflow:hidden', target()) if where != IN else div('width:0;height:0', target()))))
+    frame = '<iframe style="border:0;width:300px;height:100px" srcdoc="<body style=margin:0><a href=#a>a</a>"></iframe>'
+    placed.update(both('beside a frame', lambda where: page(frame + target(where)), 'margin-left:900px'))
+    found['placed'] = placed
+
+    sizes = {}
+    for name, width, height in (('no width', 0, 20), ('no height', 40, 0), ('neither', 0, 0)):
+        for where, left in (('in', 10), ('out', 900)):
+            style = f'position:absolute;left:{left}px;top:10px;width:{width}px;height:{height}px'
+            block = '<span style="display:block;width:30px;height:30px">c</span>'
+            sizes[f'{name}, empty, {where}'] = page(target(style, ''))
+            sizes[f'{name}, a child, {where}'] = page(target(style, block))
+            sizes[f'{name}, a clipped child, {where}'] = page(target(style + ';overflow:hidden', block))
+            sizes[f'{name}, words, {where}'] = page(target(style, 'some text'))
+    found['a box with an empty side'] = sizes
+    return found
+
+
+FAMILIES = families()
+
+
+class TheRuleBesideWhatChromiumSays(unittest.TestCase):
+    """The same pages through both of the walk's inputs: the page's reading (`page_script.py`) and a DOMSnapshot's tree."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not NODE: raise unittest.SkipTest('node is not installed')
+        if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): raise unittest.SkipTest('playwright is not installed: pnpm --dir middleware install')
+        cases = [(f'{family}: {case}', html) for family, pages in FAMILIES.items() for case, html in pages.items()]
+        cls.answers = {}
+        for start in range(0, len(cases), AT_ONCE):
+            batch = {name: (html, 'target') for name, html in cases[start:start + AT_ONCE]}
+            answers = ask_chromium(batch, page_script.LISTENER, trees=True)
+            if answers is None: raise unittest.SkipTest('no Chromium')
+            cls.answers.update(answers)
+
+    def test_each_family_has_a_page_chromium_calls_off_screen_and_one_it_does_not(self):
+        for family, pages in FAMILIES.items():
+            with self.subTest(family): self.assertEqual({self.answers[f'{family}: {case}'][0]['target'] for case in pages}, {True, False})
+
+    def test_the_walk_over_the_pages_reading_says_what_chromium_says(self):
+        differ = [name for name, (chromiums, readings, _) in self.answers.items()
+                  if off_screen.off_in_reading([], {'uid': 1}, {'t': 0, 'reading': readings[-1]}) != chromiums['target']]
+        self.assertEqual(differ, [])
+
+    def test_the_walk_over_a_tree_says_what_chromium_says(self):
+        differ = [name for name, (chromiums, _, foresays) in self.answers.items() if foresays.get('target') != chromiums['target']]
+        self.assertEqual(differ, [])
+
+
+def made(by_backend):
+    """A `Dom` of these elements, as a snapshot would hold them: no `siblings` and no `inlineOnly` said."""
+    dom = Dom.__new__(Dom)
+    dom.by_backend = {number: {'attrs': {}, 'style': {}, 'children': [], 'up': None, **element} for number, element in by_backend.items()}
+    return dom
+
+
+AT = {'pageX': 0, 'pageY': 0, 'clientWidth': 800, 'clientHeight': 600, 'windowWidth': 800, 'windowHeight': 600}
+
+
+class WhatADomAnswers(unittest.TestCase):
+    """Needs no browser."""
+    CLIP = {'position': 'static', 'overflow-x': 'clip', 'overflow-y': 'clip', 'display': 'block'}
+
+    def test_a_reading_taken_before_it_said_holds_no_box_to_be_ignored(self):
+        box = {'tag': 'div', 'attrs': {}, 'style': dict(self.CLIP), 'box': [0, 0, 100, 50], 'children': []}
+        self.assertFalse(Dom.of_reading([box]).is_ignored(0))
+        self.assertTrue(Dom.of_reading([{**box, 'siblings': 1, 'inlineOnly': False}]).is_ignored(0))
+
+    def test_each_box_is_judged_once_and_its_parents_elements_are_counted_once(self):
+        dom = made({1: {'tag': 'div', 'children': list(range(2, 402))}, **{n: {'tag': 'div', 'up': 1, 'style': {'display': 'inline-block'}, 'bounds': [0, 0, 1, 1]} for n in range(2, 402)}})
+        asked, get = [], dom.get
+        dom.get = lambda backend: asked.append(backend) or get(backend)
+        for number in range(2, 402): self.assertFalse(dom.is_ignored(number))
+        self.assertLess(len(asked), 2000)
+
+    def test_attributes_that_changed_are_asked_again(self):
+        dom = made({1: {'tag': 'div', 'style': dict(self.CLIP), 'bounds': [0, 0, 100, 50]}})
+        self.assertTrue(dom.is_ignored(1))
+        page = type('Page', (), {'dom': dom})()
+        dom.elements = [1]
+        incremental.Reader.rewrite(page, {'soft': [(0, 'div', {'id': 'c'}, [])]})
+        self.assertFalse(dom.is_ignored(1))
+
+
+    def test_what_keeps_a_box_in_the_tree(self):
+        plain = {'position': 'static', 'overflow-x': 'clip', 'overflow-y': 'clip', 'display': 'block'}
+        def ignored(tag='div', attrs=(), inline=False, beside=1, **style):
+            return off_screen.is_ignored({'tag': tag, 'attrs': dict(attrs), 'style': {**plain, **{name.replace('_', '-'): value for name, value in style.items()}}}, lambda: inline, lambda: beside)
+        self.assertTrue(ignored())
+        for kept in (dict(tag='li'), dict(attrs={'id': None}), dict(attrs={'role': 'group'}), dict(attrs={'aria-label': 'set'}), dict(attrs={'title': 'set'}), dict(attrs={'tabindex': None}),
+                     dict(attrs={'onclick': None}), dict(tag='a', attrs={'href': None}), dict(tag='a', attrs={'name': 'set'}), dict(attrs={'contenteditable': ''}), dict(position='relative'),
+                     dict(overflow_x='hidden'), dict(overflow_y='scroll'), dict(inline=True), dict(display='inline-block', beside=2)):
+            self.assertFalse(ignored(**kept), kept)
+        for gone in (dict(tag='span', inline=True, position='absolute'), dict(display='inline-block', beside=1), dict(display='flex', inline=True), dict(attrs={'title': None}),
+                     dict(attrs={'role': 'none'}), dict(tag='p', attrs={'role': 'presentation'}), dict(attrs={'contenteditable': 'false'})):
+            self.assertTrue(ignored(**gone), gone)
+        self.assertFalse(ignored(tag='p', attrs={'role': 'none', 'tabindex': None}))
+        self.assertTrue(ignored(tag='img', attrs={'alt': None}))      # `alt=""`, as a snapshot holds it
+        self.assertFalse(ignored(tag='img'))
+        self.assertFalse(ignored(tag='img', attrs={'alt': 'set'}))
+
+    def test_what_is_laid_out_in_a_box_is_read_through_what_has_no_box(self):
+        def inline_only(*children):
+            elements = {1: {'tag': 'div', 'children': [number for number, _ in children]}, **{number: element for number, element in children}}
+            for number, element in list(elements.items()):
+                for grandchild, inner in element.pop('held', ()):
+                    elements[grandchild] = inner; element.setdefault('children', []).append(grandchild)
+            return made(elements).holds_only_inline(1)
+        words = {'tag': '#text', 'text': 'w', 'bounds': [0, 0, 9, 9]}
+        block = {'tag': 'p', 'style': {'display': 'block'}, 'bounds': [0, 0, 9, 9]}
+        self.assertTrue(inline_only((2, dict(words))))
+        self.assertFalse(inline_only())
+        self.assertFalse(inline_only((2, dict(words)), (3, dict(block))))
+        self.assertTrue(inline_only((2, dict(words)), (3, {**block, 'style': {'display': 'block', 'float': 'left'}})))
+        self.assertTrue(inline_only((2, dict(words)), (3, {**block, 'style': {'display': 'block', 'position': 'absolute'}})))
+        self.assertTrue(inline_only((2, {'tag': 'span', 'held': [(4, dict(words))]})))
+        self.assertFalse(inline_only((2, {'tag': 'div', 'held': [(4, dict(block))]})))
+        self.assertTrue(inline_only((2, {'tag': 'span', 'held': []}), (3, dict(words))))
+        self.assertTrue(inline_only((2, {'tag': '#text', 'text': ' ', 'bounds': [0, 0, 1, 1]}), (3, dict(words))))
+
+    def test_a_pseudo_element_is_no_element_beside_a_box(self):
+        dom = made({1: {'tag': 'div', 'children': [2, 3, 4]}, 2: {'tag': 'div', 'up': 1, 'style': {**self.CLIP, 'display': 'inline-block'}, 'bounds': [0, 0, 1, 1]},
+                    3: {'tag': 'div', 'up': 1, 'pseudo': 'after'}, 4: {'tag': '#text', 'up': 1}})
+        self.assertTrue(dom.is_ignored(2))
+
+    def test_an_ignored_box_is_no_box_to_measure_from(self):
+        style = dict(self.CLIP)
+        def off(attrs):
+            return off_screen.box_off_screen(made({1: {'tag': 'div', 'attrs': attrs, 'style': style, 'bounds': [0, 0, 100, 50], 'children': [2]},
+                                                   2: {'tag': 'a', 'up': 1, 'attrs': {'href': 'set'}, 'style': {'display': 'block'}, 'bounds': [200, 0, 40, 20]}}), 2, AT)
+        self.assertFalse(off({}))
+        self.assertTrue(off({'id': 'set'}))
+
+    def test_a_box_scaled_to_nothing_is_flat_on_the_axis(self):
+        for style, flat in (({}, [False, False]), ({'scale': 'none', 'transform': 'none'}, [False, False]), ({'scale': '0'}, [True, True]), ({'scale': '0 1'}, [True, False]),
+                            ({'scale': '1 0'}, [False, True]), ({'scale': '0.5'}, [False, False]), ({'transform': 'matrix(0, 0, 0, 1, 5, 5)'}, [True, False]),
+                            ({'transform': 'matrix(1, 0, 0, 0, 5, 5)'}, [False, True]), ({'transform': 'matrix(0, 1, -1, 0, 0, 0)'}, [False, False]),
+                            ({'transform': 'matrix3d(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)'}, [False, True])):
+            self.assertEqual(list(off_screen.flat_axes(style)), flat, style)
+
+    def test_a_clip_inside_a_box_scaled_to_nothing_leaves_no_strip(self):
+        def off(scale, left):
+            across, down = scale.split()[0], scale.split()[-1]
+            box = [left, 100, 0 if across == '0' else 40, 0 if down == '0' else 20]
+            return off_screen.box_off_screen(made({1: {'tag': 'div', 'attrs': {'id': 'set'}, 'style': {**self.CLIP, 'scale': scale}, 'bounds': box, 'children': [2]},
+                                                   2: {'tag': 'a', 'up': 1, 'attrs': {'href': 'set'}, 'style': {'display': 'block'}, 'bounds': list(box)}}), 2, AT)
+        self.assertTrue(off('0', 10))       # no size left, in the window
+        self.assertFalse(off('0', 948))      # past the right edge: a strip across, and none down
+        self.assertFalse(off('1 0', 10))      # no height and a width: not both gone
+        self.assertTrue(off('0 1', 948))       # past the right edge with a height: the strip has both sides
+
+    def test_a_box_scaled_to_nothing_is_not_looked_for_among_what_it_holds(self):
+        dom = made({1: {'tag': 'a', 'attrs': {'href': 'set'}, 'style': {'display': 'block', 'scale': '0'}, 'bounds': [10, 100, 0, 0], 'children': [2]},
+                    2: {'tag': 'span', 'up': 1, 'style': {'display': 'block'}, 'bounds': [10, 100, 40, 20]}})
+        self.assertTrue(off_screen.box_off_screen(dom, 1, AT))
+
+
+if __name__ == '__main__': unittest.main()

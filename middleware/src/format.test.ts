@@ -430,6 +430,14 @@ test("a focus move's geometry and a page's facts are reported with the test's ow
   assert.deepEqual((json as Record<string, unknown>).pageFacts, [{ atMs: 200, url: "http://x/", scrollBehavior: "smooth" }]);
 });
 
+test("a focus move's geometry says how the page's reading ended, or that there was none (A11-1082)", () => {
+  for (const reading of [{ ended: "still", waitedMs: 112, costMs: 1.5 }, null]) {
+    const moved = { ...speech(1100, 1, "Fees, link"), focusGeometry: { before: null, after: null, staysOffScreen: true, reading, answeredBy: "tree" } };
+    const { json } = describe(w("t", 1000, 2000), [moved], null);
+    assert.deepEqual((json.predictedSpeech as Record<string, unknown>[])[0].focusGeometry, { before: null, after: null, staysOffScreen: true, reading, answeredBy: "tree" });
+  }
+});
+
 test("a run that records neither has a report without them", () => {
   const { json } = describe(w("t", 1000, 2000), [speech(1100, 1, "Fees, link")], null);
   assert.equal("focusGeometry" in (json.predictedSpeech as object[])[0], false);

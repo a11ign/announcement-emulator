@@ -145,7 +145,8 @@ def geometry_columns(record):
     """The columns of the trees a focus record names (`focusGeometry`, runtime/predictor/off_screen.py `focus_geometry`); none for a reading made before it."""
     found = (record or {}).get('focusGeometry')
     if not found: return {}
-    out = {'stays_off_screen': found.get('staysOffScreen')}
+    reading = found.get('reading')
+    out = {'stays_off_screen': found.get('staysOffScreen'), 'answered_by': found.get('answeredBy'), 'reading_ended': (reading or {}).get('ended'), 'reading_waited_ms': (reading or {}).get('waitedMs')}
     viewports = {}
     for side in ('before', 'after'):
         tree = found.get(side)

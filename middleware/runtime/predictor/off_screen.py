@@ -56,6 +56,38 @@ def overflows(style):
     return [style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y')]
 
 
+# What Chromium's accessibility tree holds (`AXNodeObject::ShouldIncludeBasedOnSemantics` and `ComputeIsIgnored`, ax_node_object.cc, 160): a box is measured from the nearest box above it that the tree does not
+# ignore (`AXObject::GetRelativeBounds`, `ParentObjectUnignored`), so an ignored box neither places nor clips what it holds.
+INCLUDED_TAGS = frozenset((      # the elements whose own role, or tag, keeps them in the tree
+    'abbr', 'acronym', 'article', 'aside', 'audio', 'blockquote', 'button', 'caption', 'code', 'dd', 'del', 'details', 'dfn', 'dialog', 'dir', 'dl', 'dt', 'em', 'embed', 'fieldset', 'figcaption', 'figure',
+    'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'iframe', 'input', 'ins', 'label', 'legend', 'li', 'main', 'mark', 'math', 'menu', 'meter', 'nav', 'object', 'ol', 'optgroup',
+    'option', 'output', 'progress', 'ruby', 's', 'search', 'section', 'select', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'ul', 'video'))
+INCLUDED_ATTRIBUTES = ('tabindex', 'onclick', 'onmousedown', 'onmouseup')
+BLOCK_FLOWS = ('block', 'inline-block', 'list-item', 'flow-root', 'table-cell', 'table-caption')      # the values of `display` that make a LayoutBlockFlow
+ATOMIC_INLINES = ('inline-block', 'inline-flex', 'inline-grid', 'inline-table')
+SCROLLS = ('hidden', 'auto', 'scroll', 'overlay')      # `clip` cuts off and does not make a scroll container
+
+
+def is_ignored(element, holds_only_inline, held_beside):
+    """Whether Chromium's accessibility tree ignores an element with a box (of `page_dom.Dom`). `holds_only_inline`: a function that says whether what it holds is laid out inline, asked only where nothing else
+    decides. `held_beside`: a function that says how many elements its parent holds, itself among them, asked only of an inline-block."""
+    tag, attrs, style = element.get('tag'), element.get('attrs', {}), element.get('style', {})
+    role = (attrs.get('role') or '').strip().lower()
+    aria = any(name.startswith('aria-') for name in attrs)
+    if role in ('none', 'presentation') and not (aria or 'tabindex' in attrs): return True
+    # an attribute with an empty value is None in a snapshot's elements: whether it is there is asked of the name
+    if role or aria or tag in INCLUDED_TAGS or attrs.get('title') or any(name in attrs for name in INCLUDED_ATTRIBUTES): return False
+    if tag == 'a' and ('href' in attrs or attrs.get('name')): return False
+    if tag == 'img': return 'alt' in attrs and not (attrs['alt'] or '').strip()
+    if 'contenteditable' in attrs and (attrs['contenteditable'] or '').lower() in ('', 'true', 'plaintext-only'): return False
+    if 'id' in attrs: return False      # a target a link may go to, `id=""` too (`IsPotentialInPageLinkTarget`)
+    display = style.get('display')
+    if display in ATOMIC_INLINES and held_beside() > 1: return False
+    if tag == 'span': return True      # whatever its style
+    if style.get('position') not in (None, 'static') or any(style.get(axis) in SCROLLS for axis in ('overflow-x', 'overflow-y')): return False
+    return not (display in BLOCK_FLOWS and holds_only_inline())
+
+
 def box_off_screen(dom, backend, viewport, scrolled=False):
     """Whether Chromium calls the element `backend` of `dom` off screen, with the page scrolled as `viewport` says.
 
@@ -72,7 +104,9 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
     if not box: return False
     window, frame = window_of(dom, backend, viewport, scrolled)
     assume_a_bar = 'windowWidth' not in viewport      # a tree's viewport is without its scroll bar, and Chromium's root box holds it (`strip`)
-    held = None if sized(box) else box_of_children(dom, backend, window, frame is None and assume_a_bar)
+    # A side is empty as Chromium's tree has it, before the transforms: what a transform scales to nothing is not looked for among the children.
+    empty = not sized(box) and any(side <= 0 and not flat for side, flat in zip(box[2:], flat_at(dom, backend)))
+    held = box_of_children(dom, backend, window, frame is None and assume_a_bar) if empty else None
     if held:
         if frame is None: return False      # where the children give it both sides it is returned before anything is asked of it (`ax_tree.cc:1018-1021`)
         box = held      # in a frame, the box its children give is still composed out of it
@@ -142,13 +176,55 @@ def clipped_up(dom, backend, box, window, assume_a_bar):
             holder, clipping = element['bounds'], dom.clips_contents(number)
         if clipping:
             origin = window if outer is None else dom.get(outer)['bounds']      # Chromium compares the place as measured from what the clipping box is measured from, against that box's size
-            shared = shared_area(box, holder)
-            if shared: box = shared
-            else:
-                box = stripped(box, origin, holder, number is None and assume_a_bar)
-                offscreen = offscreen or sized(box)
+            flat = (False, False) if number is None else flat_at(dom, number)
+            box, off = clipped_once(box, holder, origin, flat, number is None and assume_a_bar)
+            offscreen = offscreen or off
         if number is None: return box, offscreen
         number = outer
+
+
+def clipped_once(box, holder, origin, flat, assume_a_bar):
+    """The box after `holder` has clipped it, and whether that made it off screen. Each box a box is measured from maps it by its transform after it has clipped it (`ax_tree.cc:1027-1028`): on an axis that a
+    transform scales to nothing (`flat`), the clip is of the unscaled boxes and cuts nothing there."""
+    given, against = on_the_line(box, box, flat), on_the_line(holder, box, flat)
+    clipped, off = shared_area(given, against), False
+    if not clipped:
+        clipped = stripped(given, origin, against, assume_a_bar)
+        off = sized(clipped)
+    return tuple(box[axis] if flat[axis % 2] else clipped[axis] for axis in range(4)), off
+
+
+def flat_at(dom, backend):
+    """Whether the element, or one above it, is scaled to no width, and to no height."""
+    flat = (False, False)
+    while backend is not None:
+        element = dom.get(backend)
+        flat = tuple(was or is_flat for was, is_flat in zip(flat, flat_axes(element.get('style', {}))))
+        backend = element.get('up')
+    return flat
+
+
+def on_the_line(box, at, flat):
+    """`box` given a side of 1 pixel at `at`'s place on each flat axis, so that a clip by `at` cuts nothing there."""
+    x, y, width, height = box
+    if flat[0]: x, width = at[0], 1
+    if flat[1]: y, height = at[1], 1
+    return x, y, width, height
+
+
+def flat_axes(style):
+    """Whether `scale` or `transform` leaves an element no width, and no height."""
+    flat = [False, False]
+    scale = (style.get('scale') or 'none').split()
+    if scale and scale[0] != 'none':
+        factors = [float(each.rstrip('%')) for each in scale[:2]]
+        flat = [factors[0] == 0, factors[-1] == 0]
+    name, _, inside = (style.get('transform') or 'none').partition('(')
+    if inside:
+        matrix = [float(each) for each in inside.rstrip(')').split(',')]
+        columns = (matrix[:2], matrix[2:4]) if name == 'matrix' else (matrix[:3], matrix[4:7])
+        flat = [was or not any(column) for was, column in zip(flat, columns)]
+    return flat
 
 
 def stripped(box, origin, holder, assume_a_bar):
@@ -181,9 +257,15 @@ def off_screen_at_stop(trees, node, event):
     """Whether NVDA says `off screen` of the stop `node`, moved to by `event`: the one question the predictor asks of this rule about a stop. The reading the page took for NVDA+Tab answers
     (`event['reading']`), and where there is none, one tree (`off_in_tree`). A node NVDA's Tab focused and the browser did not, of which the page read nothing outside the window (`unreached`, `tabs.seen_as_next`), is on the
     screen: NVDA's focus of it (`browseMode.py:2121`) scrolls to it and draws its focus style, and no tree of the test's browser shows either."""
-    if event.get('unreached'): return False
+    return answer_at_stop(trees, node, event)[0]
+
+
+def answer_at_stop(trees, node, event):
+    """(`off_screen_at_stop`, what answered it: `reading`, `tree`, or `none` where neither was asked or there was no tree)."""
+    if event.get('unreached'): return False, 'none'
     answer = off_in_reading(trees, node, event)
-    return off_in_tree(trees, node, event) if answer is None else answer
+    if answer is not None: return answer, 'reading'
+    return off_in_tree(trees, node, event), 'tree' if tree_after(trees, event['t']) else 'none'
 
 
 def off_in_reading(trees, node, event):
@@ -258,11 +340,13 @@ def out_of_view(node):
 
 def focus_geometry(trees, node, event, stays):
     """Where the answer `stays` came from, and what the two trees round the move hold of where `node` is: a diagnostic of agreement mode, for the table of units (A11-645). NVDA is told nothing of it. `after` is None
-    where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told. `reading` is how the page's reading ended, how long after the focus, and what it cost, or None."""
+    where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told. `reading` is how the page's reading ended, how long after the focus, and what it cost, or None;
+    `answeredBy` is what `off_screen_at_stop` answered from (`answer_at_stop`), which is not the reading where the reading could not say (`off_in_reading`)."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     reading = event.get('reading')
+    answered = answer_at_stop(trees, node, event)[1]
     ended = None if not reading else {key: reading.get(key) for key in ('ended', 'waitedMs', 'costMs')}
-    return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays, 'reading': ended}
+    return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays, 'reading': ended, 'answeredBy': answered}
 
 
 def geometry_in(snap, uid):
