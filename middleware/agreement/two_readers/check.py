@@ -1,0 +1,75 @@
+"""Which captures count, and why each other one does not."""
+import collections
+
+import load_state
+import measure
+import served_by
+
+from two_readers.design import GUIDEPUP, OWN
+
+NVDA = '2026.3.2'
+BUFFER = ['virtualBuffer']
+MAX_MS = 480000
+
+
+def frames_swept(capture):
+    """Whether guidepup's frame key was really pressed: the sweep was asked, ended on no deadline, and where the plan's budget ended it a step had been taken."""
+    entry = (capture.get('observed') or {}).get('frames') or {}
+    stops = list((entry.get('stop') or {}).values())
+    if not entry.get('asked') or not stops or 'deadline' in stops: return False
+    if 'budget' not in stops: return True
+    sweep = next((e for e in reversed(capture.get('diagnostics') or []) if e.get('event') == 'sweep' and e.get('type') == 'frame'), {})
+    return (sweep.get('prevTrips') or 0) + (sweep.get('nextTrips') or 0) > 0
+
+
+def title_of(record):
+    return measure.norm(measure.page_title((measure.last_mark((record or {}).get('capture') or {}, 'documentReady') or {}).get('title')))
+
+
+def served(capture, served_logs):
+    """The hash of what the page server answered for the page when this was captured, or None where no log says."""
+    for events in served_logs:
+        found = served_by.served_at(events, capture.port, capture.path, capture.record.get('capturedAt') or capture.started)
+        if found: return found['served']
+    return None
+
+
+def reasons(capture, code, records, served_logs):
+    """Why this capture does not count, or [] where it does. `code` is the trial release's worker code, `records` the current records by port, `served_logs` the page server's logs."""
+    record, cap = capture.record, capture.capture
+    if measure.fleet_channels(record) is None: return [f"it did not succeed: {cap.get('error') or (record or {}).get('error') or 'no structure'}"]
+    environment, out = cap.get('environment') or {}, []
+    for what, got, want in (('worker code', environment.get('workerCode'), code), ('NVDA', environment.get('screenReaderVersion'), NVDA), ('Edge', environment.get('browserVersion'), capture.edge),
+                            ('reader', environment.get('screenReaderBackend') or GUIDEPUP, capture.reader)):
+        if got != want: out.append(f'{what} {got}, not {want}')
+    started = cap.get('cleanStart') or {}
+    if (started.get('screenReader'), started.get('browserProfile')) != ('new', 'new'): out.append('it did not start clean')
+    if load_state.load_state(record) != load_state.ENDED: out.append("the page's load did not end, or is not said to have")
+    if title_of(record) not in {title_of(r) for r in records.get(capture.port, [])} - {''}: out.append('its title is not the one the current record of this page has')
+    if served(capture, served_logs) in (None, served_by.UNKNOWN): out.append("what served the page is not in the page server's log")
+    if capture.reader == GUIDEPUP and not frames_swept(cap): out.append('no frame sweep')
+    if capture.reader == OWN and (measure.last_mark(cap, 'documentReadThrough') or {}).get('documentApis') != BUFFER: out.append('not shown to be read through the virtual buffer')
+    return out
+
+
+def check(captures, code, records, served_logs):
+    """(counted {port: {reader: [capture]}}, refused [{capture, reasons}], retries [{port, reader, box}]). `captures` are in the order their jobs were submitted. A capture that does not count gets one more try on
+    its box: the next of its page and reader there is that try, and a second failure ends it. Where a page was read again with `maxMs`, only those captures are its own."""
+    longer = {c.port for c in captures if c.body.get('maxMs') == MAX_MS}
+    passed, refused, owed, hashes = [], [], {}, collections.defaultdict(set)
+    for capture in captures:
+        if capture.port in longer and capture.body.get('maxMs') != MAX_MS: continue
+        why = reasons(capture, code, records, served_logs)
+        slot = (capture.port, capture.reader, capture.box)
+        if why:
+            refused.append({'capture': capture, 'reasons': why})
+            owed[slot] = slot not in owed or not owed[slot]
+            continue
+        owed.pop(slot, None)
+        passed.append(capture); hashes[capture.port].add(served(capture, served_logs))
+    changed = {port for port, found in hashes.items() if len(found) > 1}
+    counted = {}
+    for capture in passed:
+        if capture.port not in changed: counted.setdefault(capture.port, {GUIDEPUP: [], OWN: []})[capture.reader].append(capture)
+    refused += [{'capture': c, 'reasons': ['what served this page changed between its captures']} for c in passed if c.port in changed]
+    return counted, refused, [{'port': port, 'reader': reader, 'box': box} for (port, reader, box), open_ in owed.items() if open_]
