@@ -101,14 +101,18 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
     assume_a_bar = 'windowWidth' not in viewport      # a tree's viewport is without its scroll bar, and Chromium's root box holds it (`strip`)
     # A side is empty as Chromium's tree has it, before the transforms: what a transform scales to nothing is not looked for among the children.
     empty = not sized(box) and any(side <= 0 and not flat for side, flat in zip(box[2:], flat_at(dom, backend)))
-    held = box_of_children(dom, backend, window, frame is None and assume_a_bar) if empty else None
-    if held:
+    if empty and frame is None and writes_its_value(dom.get(backend)): return False      # the text is a child with both sides
+    held = clipped_children(dom, backend, window, frame is None and assume_a_bar) if empty else []
+    both_sides = [each for each in held if sized(each)]
+    if both_sides:
         if frame is None: return False      # where the children give it both sides it is returned before anything is asked of it (`ax_tree.cc:1018-1021`)
-        box = held      # in a frame, the box its children give is still composed out of it
+        box = united(both_sides)      # in a frame, the box its children give is still composed out of it
+    elif held:
+        box = placed_twice(dom, backend, held[-1], viewport, frame)
     offscreen = False
     at = backend
     while True:
-        ends, off = clipped_up(dom, at, box, window, frame is None and assume_a_bar)
+        ends, off = clipped_up(dom, at, box, window, frame is None and assume_a_bar, document_scroll(viewport, frame))
         offscreen = offscreen or off
         if ends[2] <= 0 and ends[3] <= 0: return True
         if frame is None: return offscreen
@@ -120,11 +124,32 @@ def box_off_screen(dom, backend, viewport, scrolled=False):
         box, (window, frame) = ends, window_of(dom, owner, viewport, scrolled)
 
 
-def box_of_children(dom, backend, window, assume_a_bar):
-    """The box round what the element's children leave after clipping, of those left with both sides (`ax_tree.cc:1006-1022`), or None."""
-    held = [clipped_up(dom, child, dom.get(child)['bounds'], window, assume_a_bar)[0] for child in held_children(dom, backend)]
-    held = [each for each in held if sized(each)]
-    return united(held) if held else None
+def writes_its_value(element):
+    """Whether the element is an `input` button with words on it: Chromium writes them as a text inside it, which its tree holds as a child and the page's reading cannot measure. `submit` and `reset` have words of
+    their own where the page gives none."""
+    attrs = element.get('attrs', {})
+    kind = (attrs.get('type') or '').lower()
+    if element.get('tag') != 'input' or kind not in ('button', 'submit', 'reset'): return False
+    return bool(attrs['value']) if 'value' in attrs else kind != 'button'
+
+
+def clipped_children(dom, backend, window, assume_a_bar):
+    """The box each of the element's children leaves after clipping, in their order (`ax_tree.cc:1006-1022`)."""
+    return [clipped_up(dom, child, dom.get(child)['bounds'], window, assume_a_bar)[0] for child in held_children(dom, backend)]
+
+
+def placed_twice(dom, backend, child_box, viewport, frame):
+    """Where the walk starts from when the element's box has an empty side and so has every child's. `gfx::RectF::Union` (rect_f.cc:135-139) gives an empty box the other one, empty or not: the last child's box is left
+    in the element's place, as the window shows it, and is then taken for a box as the element's own is, measured from what that one is measured from (`ax_tree.cc:1006-1045`). So the offsets count twice."""
+    scroll_x, scroll_y = document_scroll(viewport, frame)
+    number = dom.offset_container(backend)
+    origin = (0, 0) if number is None else dom.get(number)['bounds']
+    return (origin[0] + child_box[0] - scroll_x, origin[1] + child_box[1] - scroll_y, child_box[2], child_box[3])
+
+
+def document_scroll(viewport, frame):
+    """How far the document the element is in is scrolled: the page's (`viewport`), or the frame's (`page_dom.Dom`'s `frame`)."""
+    return (viewport.get('pageX', 0), viewport.get('pageY', 0)) if frame is None else (frame[1], frame[2])
 
 
 def held_children(dom, backend):
@@ -160,22 +185,26 @@ def united(boxes):
 def sized(box): return box[2] > 0 and box[3] > 0
 
 
-def clipped_up(dom, backend, box, window, assume_a_bar):
-    """The box (left, top, width, height) after each box it is measured from has clipped it, and whether that made it off screen (`ax_tree.cc:1029-1103`). `assume_a_bar`: `window` is the browser's window as a tree has it, without the scroll bar."""
+def clipped_up(dom, backend, box, window, assume_a_bar, scroll=(0, 0)):
+    """The box (left, top, width, height) after each box it is measured from has clipped it, and whether that made it off screen (`ax_tree.cc:1029-1103`). `assume_a_bar`: `window` is the browser's window as a tree has it, without the scroll bar. `scroll`: how far the document is scrolled (`mapped_scroll`)."""
     offscreen = False
     number = dom.offset_container(backend)
+    at = backend
     while True:
-        if number is None: holder, outer, clipping = window, None, True
+        if number is None:
+            box = mapped_scroll(dom, at, box, scroll)
+            holder, outer, clipping = window, None, True
         else:
             element, outer = dom.get(number), dom.offset_container(number)
             holder, clipping = element['bounds'], dom.clips_contents(number)
         if clipping:
-            origin = window if outer is None else dom.get(outer)['bounds']      # Chromium compares the place as measured from what the clipping box is measured from, against that box's size
+            # Chromium compares the place as measured from what the clipping box is measured from, against that box's size. Where that is the document, the place is the page's, which no scroll moves.
+            origin = dom.get(outer)['bounds'] if outer is not None else window if number is None else (0, 0)
             flat = (False, False) if number is None else flat_at(dom, number)
             box, off = clipped_once(box, holder, origin, flat, number is None and assume_a_bar)
             offscreen = offscreen or off
         if number is None: return box, offscreen
-        number = outer
+        at, number = number, outer
 
 
 def clipped_once(box, holder, origin, flat, assume_a_bar):
@@ -187,6 +216,26 @@ def clipped_once(box, holder, origin, flat, assume_a_bar):
         clipped = stripped(given, origin, against, assume_a_bar)
         off = sized(clipped)
     return tuple(box[axis] if flat[axis % 2] else clipped[axis] for axis in range(4)), off
+
+
+def mapped_scroll(dom, backend, box, scroll):
+    """`box` of an element measured from the document, as Chromium has it where the element is turned, scaled or skewed: the document's scroll offset is added to its local box before the matrix maps it, and taken off again
+    after (`AXObject::GetRelativeBounds`, ax_object.cc:8103-8120; `ax_tree.cc:1027-1045`). So it lands the mapped offset less the offset away from where it is drawn."""
+    mapped_x, mapped_y = scroll
+    while backend is not None:
+        element = dom.get(backend)
+        a, b, c, d = linear_part(element.get('style', {}))
+        mapped_x, mapped_y = a * mapped_x + c * mapped_y, b * mapped_x + d * mapped_y
+        backend = element.get('up')
+    return (box[0] + mapped_x - scroll[0], box[1] + mapped_y - scroll[1], box[2], box[3])
+
+
+def linear_part(style):
+    """(a, b, c, d) of `transform`'s matrix: all of it but the translation."""
+    name, _, inside = (style.get('transform') or 'none').partition('(')
+    if not inside: return 1, 0, 0, 1
+    matrix = [float(each) for each in inside.rstrip(')').split(',')]
+    return tuple(matrix[:4]) if name == 'matrix' else (matrix[0], matrix[1], matrix[4], matrix[5])
 
 
 def flat_at(dom, backend):
@@ -284,15 +333,23 @@ def off_in_reading(trees, node, event):
 
 
 def off_in_tree(trees, node, event):
-    """The walk's answer in one tree (`tree_after`), which is all there is to say of a move with no reading. A tree's `offscreen` is `box_off_screen` of its boxes (axtree.py). A frame's document is off the screen where its frame element is (`browser_accessibility.cc:869-903/871-905`): its own box is in the
-    frame's coordinates, and always on the screen."""
+    """The walk's answer in one tree (`tree_after`), which is all there is to say of a move with no reading. A tree's `offscreen` is `box_off_screen` of its boxes (axtree.py). A frame's document is judged apart (`frame_document_off`)."""
     snap = tree_after(trees, event['t'])
     if snap is None: return False
-    now = node_of(snap, node['uid']) or node
-    if now.get('role') == 'rootWebArea':
-        frame = frame_holding(snap, node['uid'])
-        if frame is not None: return is_off(frame)
-    return is_off(now)
+    if (node_of(snap, node['uid']) or node).get('role') == 'rootWebArea' and frame_holding(snap, node['uid']) is not None: return frame_document_off(trees, node, event)
+    return is_off(node_of(snap, node['uid']) or node)
+
+
+def frame_document_off(trees, node, event):
+    """Whether a frame's document that takes the focus is off the screen. The browser scrolls to nothing as it gives a frame the focus (`FocusController::AdvanceFocusInDocumentOrder`, focus_controller.cc:2269-2299, 160: it
+    clears the focused element and focuses the frame, with no `Element::Focus`), so the tree in force at the key shows the window NVDA asks in, and a later one can show what the next key scrolled to.
+    The document is off where its own walk, which goes out through its frames, says so (`browser_accessibility.cc:869-903/871-905`), and where a frame element above it is: one of another site's document has no walk here."""
+    snap = trees_around(trees, event['t'], SCROLL_SETTLED_MS)[0]
+    if snap is None or node_of(snap, node['uid']) is None: snap = tree_after(trees, event['t'])
+    uid, offscreen = node['uid'], is_off(node_of(snap, node['uid']) or node)
+    while (frame := frame_holding(snap, uid)) is not None:
+        offscreen, uid = offscreen or is_off(frame), frame['uid']
+    return offscreen
 
 
 def tree_after(trees, t):

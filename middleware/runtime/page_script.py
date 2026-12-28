@@ -146,6 +146,11 @@ LISTENER = r"""(() => {
       if (['role', 'popover', 'aria-hidden', 'contenteditable'].includes(name)) attrs[name] = valueOf(name);
       else if (name.startsWith('aria-') || ['tabindex', 'onclick', 'onmousedown', 'onmouseup', 'href', 'id', 'name', 'title', 'alt'].includes(name)) attrs[name] = valueOf(name) ? 'set' : '';
     }
+    // An input button's words are a child of it in Chromium's tree that nothing here measures: its kind, and whether it is given words (`off_screen.writes_its_value`).
+    if (n.localName === 'input' && /^(button|submit|reset)$/.test(n.type)) {
+      attrs.type = n.type;
+      if (proto.hasAttribute.call(n, 'value')) attrs.value = valueOf('value') ? 'set' : '';
+    }
     const above = n.parentNode, beside = above ? above.childElementCount : 1;      // a shadow root counts what it holds too
     const read = {tag: n.localName.toLowerCase(), attrs, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: boxOf(n), siblings: typeof beside === 'number' ? beside : 2};
     // Only asked of a box that may clip or place what it holds and is no scroll container.

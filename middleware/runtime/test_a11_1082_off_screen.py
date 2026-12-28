@@ -144,6 +144,30 @@ def families():
         for where, top in (('near', near), ('far', far)):
             inline[f'{name}, {where}'] = page(div(f'position:fixed;left:10px;top:{top}px;width:400px;font-size:16px;line-height:20px', f'<a href="#t" id="target" aria-label="target">{inner}t</a>'))
     found['an inline link and what it holds'] = inline
+
+    nothing = 'width:0;height:0;padding:0;border:0;margin:0;'
+    past = {}
+    for name, top in (('its place in the page past the box height', 2000), ('its place in the page inside the box height', 0)):      # a box of no size, in the window of a page scrolled to it
+        past[name] = page(div(f'position:absolute;left:0;top:{top}px;width:300px;height:200px;overflow:hidden', f'<button id="target" aria-label="target" style="{nothing}position:absolute;left:10px;top:50px"></button>'),
+                          body_style='height:3000px') + f'<script>scrollTo(0, {max(top - 100, 0)})</script>'
+    found['a box of no size in a clipping box down the page'] = past
+
+    twice = {}
+    for name, left in (('in', 0), ('out', 500)):      # an empty link whose child is empty too: its offsets count twice, past the box that cuts off
+        twice[name] = page(div('width:800px;height:100px;overflow:hidden;position:relative', div(f'position:relative;margin-left:{left}px;width:300px', 'word <a href="#t" id="target" aria-label="target"><strong></strong></a>')))
+        twice[f'{name}, no child'] = page(div('width:800px;height:100px;overflow:hidden;position:relative', div(f'position:relative;margin-left:{left}px;width:300px', 'word <a href="#t" id="target" aria-label="target"></a>')))
+    found['an empty box that holds only empty boxes'] = twice
+
+    turned = {}
+    for name, style in (('turned', 'transform:rotate(-90deg)'), ('turned about', 'transform:rotate(180deg)'), ('moved', 'transform:translateX(-5px)'), ('plain', '')):
+        for where, scroll in (('not scrolled', 0), ('scrolled', 1500)):
+            turned[f'{name}, {where}'] = page(f'<button id="target" aria-label="target" style="position:fixed;right:5px;top:300px;width:40px;height:110px;{style}">x</button>', body_style='height:4000px') + f'<script>scrollTo(0, {scroll})</script>'
+    found['a turned box on a scrolled page'] = turned
+
+    worded = {}
+    for name, attrs in (('words', 'type="submit" value="Search"'), ('no words', 'type="submit" value=""'), ('its own words', 'type="reset"'), ('a plain button of none', 'type="button"')):
+        worded[name] = page(f'<input {attrs} id="target" aria-label="target" style="{nothing}margin:50px;display:inline-block">')
+    found['an input button of no size'] = worded
     return found
 
 
@@ -241,6 +265,58 @@ class WhatADomAnswers(unittest.TestCase):
             return off_screen.off_in_reading([], {'uid': 1}, {'t': 0, 'reading': {'elements': [link], 'viewport': AT, 'frame': None, 'cut': True}})
         self.assertIsNone(answered('inline'))
         self.assertTrue(answered('block'))
+
+    def test_the_place_a_clipping_box_is_compared_with_is_the_pages_where_the_box_is_measured_from_the_document(self):
+        def off(holder_top, scrolled):
+            dom = made({1: {'tag': 'div', 'attrs': {'id': 'set'}, 'style': self.CLIP, 'bounds': [0, holder_top, 300, 200], 'children': [2]},
+                        2: {'tag': 'button', 'up': 1, 'style': {'display': 'block'}, 'bounds': [10, holder_top + 50, 0, 0]}})
+            return off_screen.box_off_screen(dom, 2, {**AT, 'pageY': scrolled}, True)
+        self.assertFalse(off(2000, 1900))      # 2050 is past a height of 200: a strip of 1 pixel down, so not of no size
+        self.assertTrue(off(0, 0))
+
+    def test_an_empty_box_that_holds_only_empty_boxes_counts_its_offsets_twice(self):
+        def off(holder_left, child):
+            elements = {1: {'tag': 'div', 'attrs': {'id': 'set'}, 'style': self.CLIP, 'bounds': [0, 0, 800, 100], 'children': [2]},
+                        2: {'tag': 'div', 'up': 1, 'style': {'display': 'block', 'position': 'relative'}, 'bounds': [holder_left, 0, 300, 20], 'children': [3]},
+                        3: {'tag': 'a', 'up': 2, 'attrs': {'href': 'set'}, 'style': {'display': 'inline'}, 'bounds': [holder_left + 40, 0, 0, 20], 'children': [4] if child else []}}
+            if child: elements[4] = {'tag': 'strong', 'up': 3, 'style': {'display': 'inline'}, 'bounds': [holder_left + 40, 0, 0, 20]}
+            return off_screen.box_off_screen(made(elements), 3, AT, True)
+        self.assertTrue(off(500, child=True))
+        self.assertFalse(off(500, child=False))
+        self.assertFalse(off(0, child=True))
+
+    def test_a_turned_box_is_as_far_off_as_its_matrix_maps_the_scroll(self):
+        def off(transform, scrolled):
+            dom = made({1: {'tag': 'button', 'style': {'position': 'fixed', 'transform': transform}, 'bounds': [750, 300 + scrolled, 40, 110]}})
+            return off_screen.box_off_screen(dom, 1, {**AT, 'pageY': scrolled}, True)
+        self.assertTrue(off('matrix(0, -1, 1, 0, 0, 0)', 1500))
+        self.assertFalse(off('matrix(0, -1, 1, 0, 0, 0)', 0))
+        self.assertFalse(off('matrix(1, 0, 0, 1, -5, 0)', 1500))
+        self.assertTrue(off('matrix3d(0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)', 1500))
+
+    def test_an_input_button_with_words_holds_them(self):
+        def written(tag='input', **attrs): return off_screen.writes_its_value({'tag': tag, 'attrs': attrs})
+        self.assertTrue(written(type='submit', value='Search'))
+        self.assertTrue(written(type='Submit'))
+        self.assertTrue(written(type='reset'))
+        self.assertTrue(written(type='button', value='Go'))
+        self.assertFalse(written(type='button'))
+        self.assertFalse(written(type='submit', value=None))
+        self.assertFalse(written(type='text', value='Search'))
+        self.assertFalse(written(tag='button', type='submit', value='Search'))
+
+    def test_a_frames_document_is_off_where_it_or_a_frame_above_it_is_in_the_tree_at_the_key(self):
+        def tree(t, document=False, inner=False, outer=False):
+            def part(uid, role, off, *held): return {'uid': uid, 'ix': uid, 'role': role, 'state': {'offscreen': True} if off else {}, 'childrenIx': list(held)}
+            return {'t': t, 'nodes': [part(0, 'rootWebArea', False, 1), part(1, 'iframe', outer, 2), part(2, 'rootWebArea', False, 3), part(3, 'iframe', inner, 4), part(4, 'rootWebArea', document)]}
+        def off(*trees): return off_screen.off_in_tree(list(trees), {'uid': 4}, {'t': 1000})
+        self.assertTrue(off(tree(0, outer=True)))      # the nearest frame element is on its outer frame's screen, and that frame is not on the page's
+        self.assertTrue(off(tree(0, inner=True)))
+        self.assertTrue(off(tree(0, document=True)))
+        self.assertFalse(off(tree(0)))
+        self.assertTrue(off(tree(0, outer=True), tree(2000)))      # a later tree shows what a later key scrolled to
+        self.assertFalse(off(tree(0), tree(2000, outer=True)))
+        self.assertTrue(off(tree(2000, outer=True)))      # no tree at the key
 
     def test_what_keeps_a_box_in_the_tree(self):
         plain = {'position': 'static', 'overflow-x': 'clip', 'overflow-y': 'clip', 'display': 'block'}
