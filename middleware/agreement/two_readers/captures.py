@@ -31,7 +31,8 @@ class Capture:
 def instant(text): return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
 
 
-def load_job(folder):
+def load_job(folder, ports=None):
+    """The job's captures; with `ports`, only those pages' records are opened."""
     with open(os.path.join(folder, 'manifest.json'), encoding='utf-8') as f: manifest = json.load(f)
     body = manifest.get('body') or {}
     edge = (((manifest.get('pins') or {}).get('pins') or {}).get('fleetVersions') or {}).get('edge', {}).get('version')
@@ -39,6 +40,7 @@ def load_job(folder):
     for entry in manifest['captures']:
         if entry.get('status') == 'pending': continue      # never started, e.g. left in a cancelled job: not a failed capture
         url = urllib.parse.urlsplit(entry['page'])
+        if ports is not None and url.port not in ports: continue
         record = None
         if entry.get('file') and os.path.exists(os.path.join(folder, entry['file'])):
             with open(os.path.join(folder, entry['file']), encoding='utf-8') as f: record = json.load(f)
@@ -47,9 +49,9 @@ def load_job(folder):
     return found
 
 
-def load(folders):
+def load(folders, ports=None):
     """Every capture of the job folders, in the order the jobs were submitted (their ids are stamped with the time)."""
-    return sorted((c for folder in folders for c in load_job(folder)), key=lambda c: (c.job, c.port, c.number))
+    return sorted((c for folder in folders for c in load_job(folder, ports)), key=lambda c: (c.job, c.port, c.number))
 
 
 def job_folders(root):
