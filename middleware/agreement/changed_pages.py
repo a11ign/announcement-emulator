@@ -218,7 +218,7 @@ def units_of(records):
     for record in records:
         port = port_of(record.get('url')) or numbered.get(record.get('page'))
         if record.get('kind') == 'speech': units[port] += 1
-        elif record.get('kind') == 'sweep': units[port] += sum(len(items) for items in (record.get('lists') or {}).values())
+        elif record.get('kind') == 'sweep' and record.get('trigger') != 'asked': units[port] += sum(len(items) for items in (record.get('lists') or {}).values())
     return units
 
 

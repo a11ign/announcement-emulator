@@ -9,7 +9,8 @@ from .read_again import keep_read_actions, keep_read_words
 from .walks import Request
 
 WALK_LIMIT = 120      # seconds one walk of the live page may take, the last guard: reaching it is recorded
-QUIET_LIMIT = 10      # seconds a call waits at most for the load to go quiet
+QUIET_LIMIT = 10      # seconds a call waits at most for the load to go quiet, or for the page's first tree
+READ_LIMIT = 30      # seconds a walk waits for the tree after a scroll: a read that failed leaves none, and the walk goes on over the tree in hand
 
 
 class Asked:
@@ -19,7 +20,7 @@ class Asked:
     def __init__(self, page, ident, t, since):
         self.page, self.page_uid, self.url, self.ident, self.t, self.since = page, page.uid, page.url, ident, t, since
         self.root = page.root_uid      # the document the call was made in
-        self.requests = []; self.snap = self.tree = None
+        self.requests = []; self.snap = self.tree = self.start = None      # `tree` is the walk's last, `start` the one it began from
         self.number = None      # the number the sweeper was sent it under
         self.question = None      # what the walk has asked and not been answered
         self.after = None      # a tree read from this time on answers the question
@@ -34,23 +35,43 @@ class AskedLists:
         if event.get('undelivered'): return
         page = self.pages.get(event.get('page'))
         if event['e'] == 'asked-scrolled': return self.walk_scrolled(page, event)
-        if page is None or page.asked or not (self.scroll_as_nvda and self.sweeps and self.sweeper):
+        if page is not None and page.asked or event.get('page') in self.calls or not (self.scroll_as_nvda and self.sweeps and self.sweeper):
             return self.ask_page(event.get('page'), {'id': event.get('id'), 'done': True})
-        page.asked = Asked(page, event.get('id'), event['t'], self.seen_now())
+        since = clock.time.time() if arrived is None else arrived
+        if page is None: self.calls[event.get('page')] = (event.get('id'), event['t'], since, event.get('url'))      # a call made before the page's first tree was here
+        else: page.asked = Asked(page, event.get('id'), event['t'], since)
 
     def start_walks(self, now, reading):
         """At an idle moment: a call whose page is quiet becomes a walk, and a walk that has gone on too long ends."""
+        self.take_up_calls(now)
         for page in self.pages.values():
             walk = page.asked
             if walk is None: continue
             if walk.began is not None:
                 if now - walk.began > WALK_LIMIT: self.stop_walk(walk, f'the walk reached its limit of {WALK_LIMIT} s')
+                elif walk.after is not None and now - walk.waiting > READ_LIMIT: self.answer_walk(walk, None)
             elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT): self.queue_walk(walk)
+
+    def take_up_calls(self, now):
+        """A call made before its page had a tree is the page's once it has one, and is told as not made where none comes."""
+        for number, (ident, t, since, url) in list(self.calls.items()):
+            page = self.pages.get(number)
+            if page is not None: page.asked = Asked(page, ident, t, since)
+            elif now - since > QUIET_LIMIT: self.drop_call(number, 'the page was not read')
+            else: continue
+            self.calls.pop(number, None)
+
+    def drop_call(self, number, reason):
+        ident, t, _, url = self.calls.pop(number)
+        self.record_not_made(number, url, Request('asked', t, t), reason)
+        self.ask_page(number, {'id': ident, 'done': True})
 
     def queue_walk(self, walk):
         page = walk.page
+        self.sweep_at_rest(page, page.last)      # the load as it rests before the walk scrolls it: the walk's end keeps the first key from making this sweep, which the lists without the option hold (A11-935)
+        walk.root = page.root_uid
         dialog = self.dialog_read_from(page, page.last)
-        walk.snap = walk.tree = dict(page.last, **({'rootedAt': dialog} if dialog is not None else {}))
+        walk.snap = walk.tree = walk.start = dict(page.last, **({'rootedAt': dialog} if dialog is not None else {}))
         walk.url = page.url
         walk.requests = [Request('asked', walk.t, page.last['t'])]
         self.pending_sweeps.insert(0, walk)
@@ -64,7 +85,7 @@ class AskedLists:
     def walk_asks(self, walk, question):
         """The walk asks for the page to be scrolled to a node of its tree."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
-        if question['fresh']: walk.began = clock.time.time()
+        if question['fresh']: walk.began, walk.tree = clock.time.time(), walk.start      # the second walk holds the tree the first began from, and what changed is told against it
         walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': question['uid'], 'fresh': bool(question['fresh'])}; walk.after = None
         self.ask_page(walk.page_uid, {'id': walk.ident, **walk.question}, dom_node_of(walk.tree, question['uid']))
 
@@ -75,7 +96,7 @@ class AskedLists:
             self.stats['askedElsewhere'] += 1
             return self.answer_walk(walk, None)
         if not (event.get('moved') or walk.question['fresh']): return self.answer_walk(walk, None)
-        walk.after = event['t']; walk.reads += 1
+        walk.after = event['t']; walk.waiting = clock.time.time(); walk.reads += 1
 
     def answer_walk(self, walk, changed):
         walk.question = None; walk.after = None
@@ -84,7 +105,7 @@ class AskedLists:
     def take_walk_tree(self, page, snap):
         """Whether `snap` is the walk's alone. Another document ends the call, as another address ends a walk that has begun, and the tree is the page's as any is."""
         walk = page.asked
-        if walk is None: return False
+        if walk is None or not walk.requests: return False      # a call that waits for quiet holds no tree yet
         if snap['nodes'][0]['uid'] != walk.root or walk.began is not None and without_fragment(address_of(snap)) != without_fragment(walk.url):
             self.stop_walk(walk, 'the page navigated')
             return False
@@ -100,6 +121,7 @@ class AskedLists:
 
     def stop_walk(self, walk, reason):
         """The walk will not be made: told as `sweep-skipped`, and the page's call is answered."""
+        if walk.stopped: return
         walk.stopped = reason
         if walk.question is not None: walk.question = None; self.sweeper.answer(walk.number, {'stop': reason})
         if walk in self.pending_sweeps: self.pending_sweeps.remove(walk)

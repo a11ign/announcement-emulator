@@ -7,7 +7,7 @@ import json
 from frame_tree import FRAME_BASE
 
 HAND_ELEMENT = 'function (n) { (this.ownerDocument || this).defaultView.__aeScrollTarget = {n, element: this}; }'
-TELL = '(message => { window.__aeAsked = message; window.__aeHear && window.__aeHear(message); })(%s)'
+TELL = '(message => { window.__aeAsked = message; window.__aeAskHear && window.__aeAskHear(message); })(%s)'
 
 
 class AskedPage:

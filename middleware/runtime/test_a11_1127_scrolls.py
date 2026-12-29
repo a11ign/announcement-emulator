@@ -1,6 +1,6 @@
 """A11-1127: the parts of the walk of a live page (lists_as_scrolled.py, predictor/asked.py) that need no browser and no NVDA: what is sent of a changed tree, the number a node keeps through a walk, and a scroll
 answered from a recording whose walk asked for another node."""
-import collections, pathlib, sys, unittest
+import collections, pathlib, re, sys, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -44,6 +44,29 @@ class AScrollFromARecording(AskedLists):
     def __init__(self):
         self.stats = collections.Counter(); self.answers = []
         self.sweeper = mock.Mock(answer=lambda number, reply: self.answers.append(reply))
+
+
+class TheSecondWalk(unittest.TestCase):
+    def test_what_changed_is_told_against_the_tree_it_began_from_and_not_where_the_first_walk_ended(self):
+        replayed = AScrollFromARecording()
+        replayed.ask_page = mock.Mock()
+        replayed.sweeper.answer = lambda number, reply: replayed.answers.append(reply)
+        page = mock.Mock(uid=1, url='u', root_uid='a')
+        page.asked = walk = Asked(page, 'call', 0, 0)
+        walk.start = tree(node(0, 'a', children=[1]), node(1, 'b'))
+        walk.tree = tree(node(0, 'a', children=[1, 2]), node(1, 'b'), node(2, 'added'))
+        replayed.walk_asks(walk, {'uid': 'b', 'fresh': True})
+        self.assertIs(walk.tree, walk.start)
+
+
+class TheNamesInThePage(unittest.TestCase):
+    def test_no_name_the_call_and_the_runtime_leave_in_the_page_is_one_of_the_page_scripts(self):
+        """Both run in the page's own world: a name of one that the other has takes its place (`__aeHear` is how the runtime asks whether a frame is heard)."""
+        here = pathlib.Path(__file__).resolve().parent
+        def names(path): return set(re.findall(r'__ae\w+', path.read_text(encoding='utf-8')))
+        ours = names(here / 'asked_page.py') | names(here.parent / 'src' / 'lists-as-nvda.ts')
+        self.assertTrue(ours)
+        self.assertEqual(ours & names(here / 'page_script.py'), set())
 
 
 class TheScrollAnswered(unittest.TestCase):

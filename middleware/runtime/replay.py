@@ -100,12 +100,22 @@ class ReplayClock:
 class RecordedSweeper(sweeper.Sweeper):
     """The sweeper process of a run, whose results are taken as the run took them: `allowed` of them at a row that took some, and all that wait where the predictor waits for them (`finish`)."""
     allowed = 0
+    unanswered = None      # the number of the walk of a live page whose question has been taken and not answered
+    unrecorded = 0      # the scrolls a walk asked for that the recording holds no answer to
+
+    def answer(self, ident, reply):
+        self.unanswered = None
+        super().answer(ident, reply)
 
     def next_result(self, wait):
         if not wait and self.allowed <= 0: return None
         self.allowed -= 1
+        if self.unanswered is not None and self.results.empty():      # the run took a result here, so its walk had asked for no more: a changed predictor's is told that nothing changed, and goes on
+            self.unrecorded += 1
+            self.answer(self.unanswered, {'tree': None})
         result = super().next_result(True)      # the run had it by then: the process is waited for, as far as a run waits (`SWEEP_WAIT`)
         if result is None and not wait: raise RuntimeError('the recording took a sweep result at this row that the sweeper did not give within SWEEP_WAIT')      # not a replay that goes on with its records in another order
+        if result and 'ask' in result: self.unanswered = result['id']
         return result
 
 
@@ -133,6 +143,7 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=Fa
                 if sweeping: sweeping.allowed = row.get('taken', 0)
                 (feed.take if row.get('drain') else feed.arrive)(kind, row.get('body', {}), row.get('arrived', 0))
         if stats is None and drain_at_end: stats = feed.drained()      # so that what is held is told, and the waiting sweeps are made
+        if stats is not None and sweeping and sweeping.unrecorded: stats = {**stats, 'askedElsewhere': stats.get('askedElsewhere', 0) + sweeping.unrecorded}
     finally:
         clock.time = here
         if sweeping: sweeping.close()

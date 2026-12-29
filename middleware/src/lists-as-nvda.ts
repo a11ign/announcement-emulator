@@ -17,7 +17,7 @@ const BACK_MAX_STEPS = 40;
 const ANSWER_MS = 240_000;
 
 interface Ask { id: string; n: number; uid: number; fresh?: boolean; done?: boolean }
-type Heard = Window & { __ae?: (message: string) => void; __aeAsked?: Ask; __aeHear?: (message: Ask) => void; __aeScrollTarget?: { n: number; element: Node }; __aeScrolled?: Map<Element, { left: number; top: number }> };
+type Heard = Window & { __ae?: (message: string) => void; __aeAsked?: Ask; __aeAskHear?: (message: Ask) => void; __aeScrollTarget?: { n: number; element: Node }; __aeScrolled?: Map<Element, { left: number; top: number }> };
 
 /**
  * Reads the lists of headings, landmarks, links, form fields and the rest from the page as it is now, scrolled as NVDA's quick-navigation keys scroll it, and adds them to the test's report (a sweep with the trigger `asked`).
@@ -40,7 +40,7 @@ async function walk(page: Page): Promise<void> {
   await say(page, { e: "asked-lists", id });
   let after = 0;
   for (;;) {
-    const ask = await page.evaluate(nextAsk, { id, after, ms: ANSWER_MS });
+    const ask = await within(ANSWER_MS, page.evaluate(nextAsk, { id, after }));
     if (!ask || ask.done) return;
     after = ask.n;
     if (ask.fresh) await putBack(page);
@@ -49,17 +49,24 @@ async function walk(page: Page): Promise<void> {
   }
 }
 
-/** The runtime's next word to this call, or null where none came. Runs in the page. */
-function nextAsk({ id, after, ms }: { id: string; after: number; ms: number }): Promise<Ask | null> {
+/** What `work` gives, or null after `ms`. The time is the test's process's: a test that holds the page's clock (`page.clock`) holds the page's timers. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([work, new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); })]); }
+  finally { clearTimeout(timer); }
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+
+/** The runtime's next word to this call. Runs in the page. */
+function nextAsk({ id, after }: { id: string; after: number }): Promise<Ask> {
   const w = window as Heard;
   return new Promise((resolve) => {
     const isNext = (message?: Ask) => !!message && message.id === id && (!!message.done || message.n > after);
     if (isNext(w.__aeAsked)) return resolve(w.__aeAsked!);
-    const timer = setTimeout(() => resolve(null), ms);
-    w.__aeHear = (message) => {
+    w.__aeAskHear = (message) => {
       if (!isNext(message)) return;
-      clearTimeout(timer);
-      w.__aeHear = undefined;
+      w.__aeAskHear = undefined;
       resolve(message);
     };
   });
@@ -77,7 +84,7 @@ async function scrollTo(page: Page, n: number): Promise<boolean> {
     if (!element) continue;
     try {
       if (!(await scrollToAsNvda(element))) return false;
-      await inEachFrame(page, (of) => of.evaluate(untilStill, { stable: SCROLL_STABLE_MS, max: SCROLL_MAX_MS }));
+      await within(SCROLL_MAX_MS, inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)));
       return true;
     } catch {
       return false;      // the element went as it was scrolled to
@@ -86,8 +93,8 @@ async function scrollTo(page: Page, n: number): Promise<boolean> {
   return false;
 }
 
-/** Resolves once nothing has scrolled or changed for `stable` ms, or after `max`. Runs in the page. */
-function untilStill({ stable, max }: { stable: number; max: number }): Promise<void> {
+/** Resolves once nothing has scrolled or changed for `stable` ms. Runs in the page. */
+function untilStill(stable: number): Promise<void> {
   return new Promise((resolve) => {
     let quiet: ReturnType<typeof setTimeout> | undefined;
     const changed = () => {
@@ -95,10 +102,8 @@ function untilStill({ stable, max }: { stable: number; max: number }): Promise<v
       quiet = setTimeout(done, stable);
     };
     const observer = new MutationObserver(changed);
-    const cap = setTimeout(() => done(), max);
     function done() {
       clearTimeout(quiet);
-      clearTimeout(cap);
       observer.disconnect();
       removeEventListener("scroll", changed, true);
       resolve();
@@ -111,21 +116,27 @@ function untilStill({ stable, max }: { stable: number; max: number }): Promise<v
 
 /** Puts every box that was scrolled back where it stood, the windows last and in steps. */
 async function putBack(page: Page): Promise<void> {
-  await inEachFrame(page, (frame) => frame.evaluate(async ({ step, pause, steps }) => {
-    const w = window as Heard;
-    const root = document.scrollingElement ?? document.documentElement;
-    const scrolled = [...(w.__aeScrolled ?? [])];
-    delete w.__aeScrolled;
-    for (const [box, at] of scrolled) if (box !== root) box.scrollTo({ ...at, behavior: "instant" });
-    const to = scrolled.find(([box]) => box === root)?.[1];
-    if (!to) return;
-    const size = Math.max(1, Math.floor(innerHeight * step));
-    for (let made = 0; made < steps && Math.abs(root.scrollTop - to.top) > size; made += 1) {
-      root.scrollTo({ left: to.left, top: root.scrollTop + Math.sign(to.top - root.scrollTop) * size, behavior: "instant" });
-      await new Promise((resolve) => setTimeout(resolve, pause));
-    }
-    root.scrollTo({ ...to, behavior: "instant" });
-  }, { step: BACK_STEP, pause: BACK_PAUSE_MS, steps: BACK_MAX_STEPS }));
+  await inEachFrame(page, async (frame) => {
+    for (let made = 0; made < BACK_MAX_STEPS && !(await frame.evaluate(stepBack, { step: BACK_STEP, last: false })); made += 1) await pause(BACK_PAUSE_MS);
+    await frame.evaluate(stepBack, { step: BACK_STEP, last: true });
+  });
+}
+
+/** Puts the boxes back, and the window one step nearer where it stood, or all the way where `last` or it is within a step. Gives whether all is back. Runs in the page. */
+function stepBack({ step, last }: { step: number; last: boolean }): boolean {
+  const w = window as Heard;
+  const root = document.scrollingElement ?? document.documentElement;
+  const scrolled = [...(w.__aeScrolled ?? [])];
+  for (const [box, at] of scrolled) if (box !== root) box.scrollTo({ ...at, behavior: "instant" });
+  const to = scrolled.find(([box]) => box === root)?.[1];
+  const size = Math.max(1, Math.floor(innerHeight * step));
+  if (to && !last && Math.abs(root.scrollTop - to.top) > size) {
+    root.scrollTo({ left: to.left, top: root.scrollTop + Math.sign(to.top - root.scrollTop) * size, behavior: "instant" });
+    return false;
+  }
+  if (to) root.scrollTo({ ...to, behavior: "instant" });
+  delete w.__aeScrolled;
+  return true;
 }
 
 /** `work` in every frame of the page; a frame that has gone is passed over. */

@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const got = {};
-  for (const {name, page: file, on, start, strip, navigate} of JSON.parse(cases)) {
+  for (const {name, page: file, on, start, strip, navigate, clock, early} of JSON.parse(cases)) {
     // a runtime and a page of its own for each case, so that none depends on the one before
     const runtime = spawn(python, ['-I', main, '--cdp', String(port), ...(on ? ['--scroll-as-nvda'] : [])], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, ...(name === 'strip-at-its-end' ? {AE_RECORD: recording} : {})}});
     const records = [];
@@ -44,11 +44,15 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await attached;
     await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${middleware}/sample-suite/pages/a11-1127/${file}.html`, 'utf8')}));
     const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
+    if (clock) await page.clock.install({time: 0});
     await page.goto(`https://pages.test/?case=${name}`);
-    await loaded;
-    await page.waitForTimeout(2500);      // the load has gone quiet and is swept
+    if (!early) {
+      await loaded;
+      await page.waitForTimeout(2500);      // the load has gone quiet and is swept
+    }
     await page.evaluate(([y, x]) => { window.scrollTo(0, y); if (x) document.getElementById('strip').scrollLeft = x; window.scrolls = 0; addEventListener('scroll', () => { window.scrolls += 1; }, true); }, [start || 0, strip || 0]);
     await page.waitForTimeout(500);
+    if (clock) await page.clock.pauseAt(3600000);      // the page's timers no longer run
     const before = await page.evaluate(() => { window.scrolls = 0; return {y: scrollY, strip: document.getElementById('strip')?.scrollLeft ?? null}; });
     process.env.ANNOUNCEMENT_EMULATOR_RUN = JSON.stringify({scrollAsNvda: true});      // what the reporter publishes to a worker; off is the runtime's refusal
     const began = Date.now();
@@ -77,6 +81,8 @@ def cases():
         {'name': 'from-the-middle', 'page': 'removed', 'on': True, 'start': 300},
         {'name': 'strip-at-its-end', 'page': 'strip', 'on': True, 'strip': 9999},
         {'name': 'navigation', 'page': 'still', 'on': True, 'navigate': 150},
+        {'name': 'held-clock', 'page': 'removed', 'on': True, 'clock': True, 'start': 300},
+        {'name': 'at-once', 'page': 'still', 'on': True, 'early': True},
     ]
 
 
@@ -143,6 +149,13 @@ class ListsAsScrolled(unittest.TestCase):
         self.assertIn(reason, ('the page navigated', 'the page was closed'))      # whichever the runtime is told first: the new document's tree, or the old one's end
         self.assertIsNone(self.got['navigation']['asked'])
 
+
+    def test_a_test_that_holds_the_pages_clock_is_not_held_by_the_call(self):
+        self.assertEqual(sorted(self.fields('held-clock')), ['Search, button', 'Subscribe, button'])
+        self.assertEqual(self.got['held-clock']['after']['y'], self.got['held-clock']['before']['y'])
+
+    def test_a_call_made_as_soon_as_the_page_has_loaded_is_read(self):
+        self.assertEqual(self.lists('at-once'), self.lists('still'))
 
     def test_the_lists_without_the_option_are_the_same_with_it_on(self):
         self.assertEqual(self.lists('seen', 'load'), self.got['off']['load']['lists'])

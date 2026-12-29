@@ -271,13 +271,15 @@ score_side() {
 }
 
 # A11-1127: a side's list figure with scrollAsNvda on beside the one without it, from the same reading, scored again with the `asked` lists standing as the load's: <side>/lists-figures.{json,txt} of the results
+keep_unscored() {
+  mkdir -p "$SCORE-scrolled/$1"; cp -r "$SCORE/$1/round" "$SCORE/$1/records" "$SCORE-scrolled/$1/"
+}
+
 score_side_scrolled() {
   side="$1"; reading="$2"; readings="$3"; off="$SCORE/$side"; on="$SCORE-scrolled/$side"; names=""
   for spec in $BUILDS; do names="$names ${spec%%=*}"; done
-  mkdir -p "$on"
   # shellcheck disable=SC2086
   python3 "$HERE/scrolled_lists.py" copy "$readings" "$on/readings" $names || return 1
-  cp -r "$off/round" "$off/records" "$on/"
   (SCORE="$SCORE-scrolled"; score_side "$side" "$reading" "$on/readings") || return 1
   python3 "$HERE/scrolled_lists.py" figure "$4/lists-figures-$side.json" "$4/lists-figures-$side.txt" "$on/readings/left-out.json" "$reading" "$off/work/held-out" "$off/round" "$on/work/held-out" "$on/round"
 }
@@ -320,6 +322,7 @@ score() {
   stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE" "$sides"
   for side in $sides; do
     reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
+    [ "$side" = macos ] || keep_unscored "$side"
     stamp "$side"; score_side "$side" "$reading" "$READINGS/$side"
     [ "$side" = macos ] || score_side_scrolled "$side" "$reading" "$READINGS/$side" "$results" || echo "production_exam.sh: the list figure with scrollAsNvda on was not made for $side" >&2
   done
