@@ -19,8 +19,18 @@ PREDICTION = 'predicted-nvda-speech.json'
 SIDES = ('off', 'on')
 NAMES = {side: f'lists, scrollAsNvda {side}' for side in SIDES}
 LEFT_OUT = 'left-out.json'
+CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps (lists_as_scrolled.py): its list is not the whole of the kind
 # what of a sweep a walk makes; the rest (its tree, its time, its address) is the load's, which the walk was made over
 OF_THE_WALK = ('lists', 'counts', 'census', 'keysSent', 'notDelivered', 'runtimeMs', 'cutShort', 'readThrough', 'planned')
+
+
+def as_the_fleet_walked(asked):
+    """`asked` with, for each kind its walk under the fleet's step plan finished, that walk's list. The walks of a kind scroll the page for the ones after it, so where the fleet's NVDA stopped a walk on its budget, the
+    lists after it are those of the walk that stopped there too, and not of the one that went on (A11-1127)."""
+    planned = asked.get('planned') or {}
+    finished = {f'{kind}s': planned['lists'][f'{kind}s'] for kind, walk in planned.get('walks', {}).items()
+                if not {walk.get('prevStop'), walk.get('nextStop')} & set(CUT_SHORT) and f'{kind}s' in planned.get('lists', {})}
+    return {**asked, 'lists': {**asked.get('lists', {}), **finished}}
 
 
 def scrolled(prediction):
@@ -28,6 +38,7 @@ def scrolled(prediction):
     load = own_page.chosen_sweep(prediction)
     asked = next((sweep for sweep in prediction['sweeps'] if load and sweep['trigger'] == 'asked' and sweep.get('url') == load.get('url')), None)
     if asked is None: return None
+    asked = as_the_fleet_walked(asked)
     kept = {name: value for name, value in load.items() if name not in OF_THE_WALK}
     instead = {**kept, **{name: asked[name] for name in OF_THE_WALK if name in asked}}
     return {**prediction, 'sweeps': [instead if sweep is load else sweep for sweep in prediction['sweeps']]}

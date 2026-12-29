@@ -64,6 +64,14 @@ class TheSweepThatStandsAsTheLoads(unittest.TestCase):
         changed = scrolled_lists.scrolled({'sweeps': [load, asked]})['sweeps']
         self.assertEqual(changed[0], {'trigger': 'load', 'url': 'u', 'atMs': 5, 'tree': 't', 'lists': {'links': ['b']}, 'census': {'link': 2}})
 
+    def test_a_kind_the_planned_walk_finished_is_that_walks_and_a_kind_it_cut_short_is_the_whole_walks(self):
+        planned = {'lists': {'links': ['the first'], 'formFields': ['button, unavailable']},
+                   'walks': {'link': {'prevStop': 'budget', 'nextStop': 'exhausted'}, 'formField': {'prevStop': 'exhausted', 'nextStop': 'exhausted'}}}
+        asked = {'trigger': 'asked', 'url': 'u', 'lists': {'links': ['the first', 'the last'], 'formFields': ['button']}, 'planned': planned}
+        load = {'trigger': 'load', 'url': 'u', 'lists': {}}
+        lists = scrolled_lists.scrolled({'sweeps': [load, asked]})['sweeps'][0]['lists']
+        self.assertEqual(lists, {'links': ['the first', 'the last'], 'formFields': ['button, unavailable']})
+
     def test_an_asked_sweep_of_another_address_is_not_the_pages(self):
         load = {'trigger': 'load', 'url': 'u', 'lists': {}, 'census': {'link': 1}}
         self.assertIsNone(scrolled_lists.scrolled({'sweeps': [load, {'trigger': 'asked', 'url': 'v', 'lists': {}}]}))
