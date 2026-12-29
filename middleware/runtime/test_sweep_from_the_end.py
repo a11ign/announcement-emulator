@@ -3,7 +3,7 @@
 the q3 tools, which read the captures of older protocols, keep the old walk.
 
 The walk's decisions are tested as data, its presses with a stand-in for the walker, and what NVDA says walking backwards from the end of a page with NVDA's own code, where it is installed (`setup.sh`, or the bundle)."""
-import gzip, json, os, subprocess, sys, unittest
+import gzip, json, os, subprocess, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'q3'))
@@ -52,6 +52,23 @@ def walk(says, label='link', on_item=None):
     w = StandInWalker(says); out = []
     prev, nxt, extra = sweep.walk_sweep(w, label, 'shift+k', 'k', out, set(), on_item, FAR)
     return w.pressed, out, prev, nxt, extra
+
+
+class TheOnlyElementOfItsTypeUnderTheCaret(unittest.TestCase):
+    """A11-819 in the worker: a link that ends the page is where Control+End puts the caret, and a walk back skips what holds the caret."""
+    def walk_a_page_that_counts(self, links, says):
+        w = StandInWalker(says); w.d = types.SimpleNamespace(census=lambda: {'link': links}); out = []
+        _, _, extra = sweep.walk_sweep(w, 'link', 'shift+k', 'k', out, set(), None, FAR)
+        return extra['forward'], out
+
+    def test_a_walk_back_that_recorded_nothing_on_a_page_that_counts_one_goes_on_from_the_top(self):
+        self.assertEqual(self.walk_a_page_that_counts(1, {'k': ['Only, link'] * 2}), ('fromTop', ['Only, link']))      # the first `k` is the step off the top, recorded nowhere
+
+    def test_a_page_that_counts_none_keeps_the_tail(self):
+        self.assertEqual(self.walk_a_page_that_counts(0, {})[0], 'tail')
+
+    def test_a_walk_back_that_recorded_one_keeps_the_tail(self):
+        self.assertEqual(self.walk_a_page_that_counts(2, {'shift+k': ['One, link']})[0], 'tail')
 
 
 class ThePressesOfALeafSweep(unittest.TestCase):
