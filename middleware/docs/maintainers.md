@@ -146,6 +146,8 @@ Three processes. Playwright's main process holds the reporter, which starts one 
 starts it and reads its JSON lines and **never imports it** (the runtime is GPL-3.0, ADR 0047 Decision 3). The test's browser reports to the runtime through its DevTools port alone: the accessibility tree (read again from what changed after each change, `runtime/cdp.py`, `runtime/incremental.py`,
 `runtime/axtree.py` and the files it is made of) and the page's own focus moves, keys, live-region changes, dialogs and error messages.
 
+A run of the development loop or of an exam has `scrollAsNvda` on (A11-1127), and gives the figure for lists twice from one reading: `lists, scrollAsNvda off`, the lists as a team gets them by default, and `lists, scrollAsNvda on` (`agreement/scrolled_lists.py`). Every other figure, and every published one, is read without the option.
+
 ## The runtime bundle is lean
 
 `npx foresay install` downloads one archive, checks its sha256 against the pin in the package and unpacks it with the host's `tar -xf` (A11-231). What is in it:
