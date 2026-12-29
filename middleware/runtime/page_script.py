@@ -361,7 +361,30 @@ LISTENER = r"""(() => {
     }
     for (const [at, box] of found) elements[at].unscaled = box;
   };
-  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
+  // A `::before` or `::after` of the stop: a child Chromium's tree holds where it has a box (`AXObjectCacheImpl::IsRelevantPseudoElement`: no empty alternative text, and inline, or in an inline element, or holding more than
+  // white space), and keeps though it is ignored (`AXObject::ComputeIsIgnoredButIncludedInTree`), so an empty box is where this child is (`ax_tree.cc:1006-1022`). No script measures a pseudo-element's box: its size is
+  // what its style says, and it is put at the element's corner. Only whether it has both sides counts, so null where it has not.
+  const REPLACED = /^(img|video|audio|iframe|canvas|select|input|textarea|progress|embed)$/;      // their style may say a pseudo-element's content, and none is drawn
+  const drawsNoPseudo = el => el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || REPLACED.test(el.localName) || (el.localName === 'object' && !el.firstElementChild && !el.textContent.trim());
+  const pseudoOf = (el, pseudo, [x, y]) => {
+    if (drawsNoPseudo(el)) return null;
+    const view = el.ownerDocument.defaultView, style = view.getComputedStyle(el, pseudo), {content, display} = style;
+    if (content === 'none' || content === 'normal' || display === 'none' || display === 'contents' || / \/ ""$/.test(content)) return null;
+    const said = content.replace(/ \/ "(?:[^"\\]|\\.)*"$/, ''), blank = /^(?:"\s*" ?)*$/.test(said);
+    if (blank && !display.startsWith('inline') && !view.getComputedStyle(el).display.startsWith('inline')) return null;      // the "micro clearfix"
+    // An inline box has no used width or height: its sides are what is round it and its words, or across it one line of its font, which it is as high as with nothing in it.
+    const inline = display === 'inline', font = parseFloat(style.fontSize), px = name => parseFloat(style.getPropertyValue(name)) || 0;
+    const sideOf = (length, from, to, held) => {
+      const around = [from, to].reduce((sum, edge) => sum + px(`padding-${edge}`) + px(`border-${edge}-width`), 0);
+      if (inline) return around + held;
+      return style.boxSizing === 'border-box' ? Math.max(px(length), around) : px(length) + around;
+    };
+    const width = sideOf('width', 'left', 'right', blank || /^url\(/.test(said) ? 0 : font);
+    const height = sideOf('height', 'top', 'bottom', width > 0 ? font : 0);
+    if (!(width > 0 && height > 0)) return null;
+    return {tag: pseudo, attrs: {}, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: [x, y, width, height]};
+  };
+  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline, with its pseudo-elements where the side is empty.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
     const elements = [], add = (n, up) => { const read = {...readOf(n), up: null, children: []}; const view = n.ownerDocument.defaultView; if (view === view.top) read.main = true;      // of the top document, as `page_dom.Dom.is_pinned` asks
@@ -370,7 +393,12 @@ LISTENER = r"""(() => {
     const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (child.nodeType !== 1 && child.nodeType !== 3) continue; if (elements.length > MOST_HELD) { cut = true; continue; } const i = add(child, at); elements[i].up = at; hold(child, i); } };
     add(el, null);
     const {box: own, style} = elements[0];      // an inline element's box holds those of what is in it (predictor/off_screen.py, `page_dom.Dom.screen_box`)
-    if (!own || !(own[2] > 0 && own[3] > 0) || style.display === 'inline') hold(el, 0);
+    const empty = !!own && !(own[2] > 0 && own[3] > 0);
+    if (!own || empty || style.display === 'inline') hold(el, 0);
+    for (const pseudo of empty ? ['::before', '::after'] : []) {
+      const read = pseudoOf(el, pseudo, own);
+      if (read) elements[0].children.push(elements.push({...read, up: 0, children: []}) - 1);
+    }
     let level = elements.map((_, i) => i), at = 0, node = el, frame = null;
     for (;;) {
       for (let n = flatParent(node); n; n = flatParent(n)) { const i = add(n, null); elements[at].up = i; level.push(i); at = i; }
