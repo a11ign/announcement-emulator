@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A frame that holds the first two stops</title>
+<body>
+<iframe title="Frame" srcdoc="<button>One</button> <button>Two</button>"></iframe>
+<a href="#a" id="first">First link</a>
+<a href="#b" id="second">Second link</a>
+<script>window.heard = [];
+for (const type of ["keydown", "keyup"]) document.addEventListener(type, (event) => window.heard.push(`${type} ${event.key}`));</script>
+</body></html>

@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { asCaptured } from "../corpus/as-captured.ts";
 import { scrollThrough } from "../corpus/settle.ts";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { openPage } from "../corpus/open.ts";
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
@@ -10,6 +10,7 @@ import pages from "./pages.json" with { type: "json" };
 const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
 // for which the middleware predicted nothing. The walk stops at MAX_STOPS, so that a page of 1,770 tab stops is walked as far as one of 160 is. A test holds the body equal to the corpus test's.

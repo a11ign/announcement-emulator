@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { asCaptured } from "../corpus/as-captured.ts";
 import { scrollThrough } from "../corpus/settle.ts";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { openPage } from "../corpus/open.ts";
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
@@ -10,6 +10,7 @@ import pages from "./pages.json" with { type: "json" };
 const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.

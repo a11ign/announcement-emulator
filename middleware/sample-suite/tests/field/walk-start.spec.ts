@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 
 // A11-718: where the walk's first Tab lands on a page whose editor takes the focus on load. npx playwright test --config playwright.plain.config.ts --project=field
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
 test.beforeEach(async ({ page }) => {
   await page.route("**/field/walk-start.html", (route) => route.fulfill({ path: fileURLToPath(new URL("../../pages/field/walk-start.html", import.meta.url)) }));
   await page.goto("/field/walk-start.html");

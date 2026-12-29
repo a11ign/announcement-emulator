@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A text box that takes no focus, in a box that does</title>
+<body>
+<div id="box" tabindex="0"><div role="textbox" aria-label="Name">hello</div></div>
+<div id="host" tabindex="0"></div>
+<script>host.attachShadow({mode: "open"}).innerHTML = '<span role="textbox" aria-label="Shadow">hello</span>';</script>
+</body></html>

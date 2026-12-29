@@ -3,7 +3,7 @@ from .trees import focus_node, node_of
 from .nvda import placeholder_to_keep
 from .keys import tabbed_to, typed_after
 from .names import normal, redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
-from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus
+from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus, with_node_told
 from .off_screen import off_screen_at_stop, focus_geometry
 from .control_note import as_noted
 from .tabs import takes_no_focus
@@ -73,7 +73,6 @@ class FocusMoves:
         if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
         if event is not None: snap, node = set_as_at_focus(page.trees, snap, node, event)
         snap, node, before_repeat = self.read_the_focus(snap, node, event, typed_at, name=name, offscreen=offscreen)
-        if name is not None: node = dict(node, name=name)
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'before_repeat': before_repeat} if before_repeat else {}), **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
@@ -83,17 +82,19 @@ class FocusMoves:
 
     def read_the_focus(self, snap, node, event, typed_at, name, offscreen):
         """Have the document read `snap` with the focus on `node`, as NVDA reads it for the focus announcement: (the tree, the node, and what has the document read NVDA+Tab's moment instead, or None where that is
-        the same). A field has the words the page noted at each moment (control_note.py `as_noted`): at the focus, and with the reading."""
+        the same). A control has what the page noted at each moment (control_note.py `as_noted`): at the focus, and with the reading. The node returned has the name `name`, where one is given, unless the note has another."""
+        if name is not None: snap, node = with_node_told(snap, node, dict(node, name=name))
         def focused_in(read, told_node):
-            focused = focused_on(read, told_node, name=name, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
+            focused = focused_on(read, told_node, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
             if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, told_node['uid'])
             focused = with_tab_selected(focused, told_node['uid'])
             return redrawn(focused, node_of(focused, told_node['uid']), drawn_on_focus(read, told_node, event))
         asked = None
         if event is not None:
             backend = event.get('backendNodeId')
-            if self.report_focus: asked = as_noted(snap, node, event.get('reading') or event, backend, typed_at)
-            snap, node = as_noted(snap, node, event, backend, typed_at)
+            reading = event.get('reading')
+            if self.report_focus: asked = as_noted(snap, node, reading or event, backend, typed_at, other=event)
+            snap, node = as_noted(snap, node, event, backend, typed_at, other=reading)
         self.read_from(focused_in(snap, node))
         if asked is None or asked[1] == node: return snap, node, None
         again = focused_in(*asked)

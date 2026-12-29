@@ -26,14 +26,16 @@ const ESCAPES = {
   'a modal dialog open on a field': '<dialog id="d"><input autofocus></dialog><script>d.showModal()</script>',
 };
 (async () => {
-  const {startAtDocumentStart} = await import(require('node:url').pathToFileURL(process.argv[1]).href);
+  const {holdKeysFromThePage, startAtDocumentStart} = await import(require('node:url').pathToFileURL(process.argv[1]).href);
   let browser;
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
   catch (error) { return console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); }
   const got = {};
+  const opened = async () => { const page = await browser.newPage(); await holdKeysFromThePage(page); return page; };
+  const load = (page, html) => page.goto('data:text/html,' + encodeURIComponent(html));      // `setContent` would take the held keys off the window
   for (const [name, html] of Object.entries(PAGES)) {
-    const page = await browser.newPage();
-    await page.setContent(html);
+    const page = await opened();
+    await load(page, html);
     await page.evaluate(() => { scrollTo(0, 2000); window.heard = []; document.addEventListener('keydown', (e) => window.heard.push(e.key)); });
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => ({scrollY, heard: window.heard.filter((key) => key === 'Home')}));
@@ -42,14 +44,15 @@ const ESCAPES = {
   }
   for (const [name, html] of Object.entries(ESCAPES)) {
     const page = await browser.newPage();
-    await page.setContent(TOLD + html);
-    await page.evaluate(() => { window.pressed = []; addEventListener('keydown', (e) => window.pressed.push(e.key), true); });      // where the runtime listens: ahead of what the walk adds
+    await page.addInitScript(() => { window.pressed = []; addEventListener('keydown', (e) => window.pressed.push(e.key), true); });      // where the runtime listens: ahead of what the walk adds
+    await holdKeysFromThePage(page);
+    await load(page, TOLD + html);
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => window.heard.filter((key) => key.endsWith('Escape')));
     got[name + ': pressed'] = await page.evaluate(() => window.pressed.includes('Escape'));
   }
   for (const name of ['loaded', 'closes', 'ignores']) {
-    const page = await browser.newPage();
+    const page = await opened();
     await page.goto(require('node:url').pathToFileURL(process.argv[2] + '/' + name + '.html').href);
     await startAtDocumentStart(page);
     got[name] = await page.evaluate(() => ({noticeClosed: !!document.getElementById('notice')?.hidden, focus: document.activeElement.tagName}));

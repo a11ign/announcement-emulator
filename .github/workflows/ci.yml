@@ -131,11 +131,11 @@ jobs:
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_902_srcdoc_frame.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # What the page's script notes of a field, read from the listener in a real Chromium (A11-1110): the same rule for a skip.
-      - name: The page's note of a field, in a real Chromium
+      # What the page's script notes of a control (A11-1110) and of a focus passed on (A11-1113), read from the listener in a real Chromium: the same rule for a skip.
+      - name: The page's note of a control, in a real Chromium
         run: |
           log="$(mktemp)"
-          (cd runtime && python3 -m unittest -v test_a11_1110_typed.TheNote) > "$log" 2>&1 || { cat "$log"; exit 1; }
+          (cd runtime && python3 -m unittest -v test_a11_1110_typed.TheNote test_a11_1110_states.TheNoteOfStates test_a11_1113_as_the_boxes.ThePageSaysItPassedTheFocusOn) > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # Two runs side by side, each runtime hearing its own browser and no other (A11-945): real browsers, and the same rule for a skip.

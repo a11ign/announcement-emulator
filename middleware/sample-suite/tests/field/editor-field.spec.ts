@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 test("an editor made of a div is the first text field, is reached and is typed into", async ({ page }) => {
   const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
 
-  expect(await reachField(field)).toEqual({ reached: "clicked", clickMs: expect.any(Number) });
+  expect(await reachField(field)).toEqual({ reached: "focused" });
   await page.keyboard.type(TYPED);
 
   await expectTyped(field, TYPED);

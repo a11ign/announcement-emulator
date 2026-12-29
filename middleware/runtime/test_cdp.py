@@ -121,7 +121,7 @@ FOCUS_A_FRAME = "globalThis.top = process.argv[2] === 'top' ? globalThis : {};\n
 const body = {tagName: 'BODY'}, button = {tagName: 'BUTTON'};
 document.body = body; document.documentElement = {tagName: 'HTML'}; document.title = '  Intro \n video '; document.hasFocus = () => true;
 const later = () => new Promise(done => setTimeout(done, 5));
-const focus = async (at, event = {}, then = () => {}) => { document.activeElement = at; for (const handler of handlers.focus || []) handler({isTrusted: true, target: globalThis, ...event}); then(); await later(); };
+const focus = async (at, event = {}, then = () => {}) => { document.activeElement = at; for (const handler of handlers.focus || []) handler({isTrusted: true, target: globalThis, composedPath: () => [event.target || globalThis], ...event}); then(); await later(); };
 (async () => {
   await focus(body);                                     // told
   await focus(button);                                   // an element of the frame has it
