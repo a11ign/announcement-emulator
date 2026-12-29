@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A field that opens a panel on a click</title>
+<body>
+<input id="search" aria-label="Search">
+<div id="panel" hidden><a href="#a">A suggestion</a></div>
+<script>search.addEventListener("click", () => { panel.hidden = false; });</script>
+</body></html>

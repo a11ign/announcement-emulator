@@ -21,6 +21,8 @@ def as_noted(snap, node, report, backend, typed_at, other=None):
     told = as_worded(with_properties(node, note), note, (other or {}).get('control') or {})
     value = note.get('value')
     if value is not None and not holds(snap, node, value): return with_value(snap, node, told, value, note.get('sel') or (0, 0))
+    # a tree from before the focus can hold the same value without the selection the focus put back (A11-1113)
+    if 'sel' in note and 'textSelStart' in told: told = dict(told, textSelStart=note['sel'][0], textSelEnd=note['sel'][1])
     if told == node: return snap, node
     return indexed_with(snap, node, told), told
 

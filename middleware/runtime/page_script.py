@@ -44,6 +44,7 @@ LISTENER = r"""(() => {
   const onKeydown = e => {
     if (!e.isTrusted) return;
     take('next-key', e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && !!(where() || {}).editable);      // the state this stop ended in, read before the page hears the key
+    begun = null; passedOn = false;      // a focus that a key finds with no `focusin` (one blurred at once) is not passed on to what the key reaches
     last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
     const held = follows && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
     send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where(), ...(held ? {held: true} : {})});
@@ -74,7 +75,8 @@ LISTENER = r"""(() => {
   const focused = window.__aeFocused = new Map(); let focusSeq = 0;
   const heard = new WeakSet(), listened = new WeakSet();      // every event told, and not the last alone: a page's own handler may move the focus on before the next listener hears this one
   const hostOf = node => { const tree = node.getRootNode(); return tree.nodeType === 11 ? tree.host : null; };      // of a shadow tree only: a document's `host` may be a form or a picture of that name
-  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focusin', onFocus, true); } };
+  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focus', onFocusBegun, true); tree.addEventListener('focusin', onFocus, true); } };
+  const listenAround = el => { for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode()); };      // every shadow tree `el` is in
   const inDialog = el => { for (let n = el; n; n = hostOf(n)) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
   // Whether the element is shown as it takes the focus: the tree is read some time later, when a menu may have closed and the browser calls the stop hidden (predict.py `shown_on_focus`). `null` where the check threw.
   const shown = el => {
@@ -414,16 +416,25 @@ LISTENER = r"""(() => {
       if (frameWait) frameWait(() => sample(w));
     } catch (x) { waiting = null; }      // the move is told whatever the reading does
   };
+  // A page that moves the focus on from a `focus` handler leaves the element it moved it from with no `focusin` (`Document::SetFocusedElement`): only its `focus` says the focus was there (A11-1113).
+  let begun = null, passedOn = false;
+  const onFocusBegun = e => {
+    const el = e.composedPath()[0];
+    if (!e.isTrusted || !el || el.nodeType !== 1 || el === begun) return;
+    passedOn = !!begun; begun = el;
+    listenAround(el);      // a move within a shadow tree is told on that tree alone, and no `focusin` may have had it listened on
+  };
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
-    for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
+    listenAround(el);
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     const stop = `${documentId}:${focusSeq}`;      // what the reading is paired with
-    send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el), ...controlNote(el)});
+    const passed = passedOn; begun = null; passedOn = false;
+    send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el), ...controlNote(el), ...(passed ? {passedOn: true} : {})});
     read(el, stop);
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
@@ -664,6 +675,7 @@ LISTENER = r"""(() => {
     listenOn('keydown', onKeydown, true);
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});
+    listenOn('focus', onFocusBegun, true);
     listenOn('focusin', onFocus, true);
     if (window !== window.top) listenOn('focus', onFrameFocus, true);
     listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear

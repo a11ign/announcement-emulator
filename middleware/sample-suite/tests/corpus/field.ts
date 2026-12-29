@@ -1,5 +1,4 @@
-import { stripVTControlCharacters } from "node:util";
-import { errors, expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 
 // The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
 // and an editor an author made of another element: `contenteditable`, or a `textbox` or `searchbox` role (a multi-line cell editor, a rich-text box). A selector of the first kind alone left the second unreached, so the
@@ -97,13 +96,13 @@ function inOrder(typed: string): RegExp {
 
 /** The value of `field` where it is read-only, else null. */
 async function readOnlyValueOf(field: Locator): Promise<string | null> {
-  return field.evaluate((element) => ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly ? element.value : null), undefined, { timeout: FIELD_CLICK_MS });
+  return field.evaluate((element) => ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly ? element.value : null), undefined, { timeout: FIELD_WAIT_MS });
 }
 
 /** Waits until what was typed is in `field`, in order, whatever the page puts between the characters (`123,456`): in its value where it has one, else in its text (an editor made of another element has no value). */
 export async function expectTyped(field: Locator, typed: string): Promise<void> {
   const pattern = inOrder(typed);
-  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
+  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_WAIT_MS });
   if (holdsValue) await expect(field).toHaveValue(pattern);
   else await expect(field).toContainText(pattern);
 }
@@ -138,7 +137,7 @@ async function typeNotingCancelled(field: Locator, typed: string): Promise<strin
     view.addEventListener("keydown", note, true);
     view.addEventListener("keypress", note, true);
     return { events, stop: () => { view.removeEventListener("keydown", note, true); view.removeEventListener("keypress", note, true); } };
-  }, undefined, { timeout: FIELD_CLICK_MS });
+  }, undefined, { timeout: FIELD_WAIT_MS });
   await field.page().keyboard.type(typed);
   // `evaluate` has no time limit of its own, and a page that no longer answers would hold the test until its own ran out
   let giveUp: NodeJS.Timeout | undefined;
@@ -147,7 +146,7 @@ async function typeNotingCancelled(field: Locator, typed: string): Promise<strin
       stop();
       return events.map((event) => ({ type: event.type, key: event.key, cancelled: event.defaultPrevented }));
     }).catch(() => []),
-    new Promise<never[]>((resolve) => { giveUp = setTimeout(() => resolve([]), FIELD_CLICK_MS); }),
+    new Promise<never[]>((resolve) => { giveUp = setTimeout(() => resolve([]), FIELD_WAIT_MS); }),
   ]);
   clearTimeout(giveUp);
   void notes.dispose().catch(() => {});
@@ -162,47 +161,44 @@ export async function typeInto(field: Locator, typed: string): Promise<void> {
   else await expect(field).toHaveValue(readOnlyValue);
 }
 
-// The walk's field, reached as a keyboard walk's test types into it: clicked, else focused. A `click` has no time limit of its own (`actionTimeout` is 0), and on a real page a field may never pass
-// Playwright's checks: something lies over it, it stands past the window, or it never holds still. Playwright then retries until the test's own limit ends the test, which took 11 of the 65 saved pages 180 s each
-// and left their typing unread (A11-647). `focus()` needs no pointer, no place on the screen and no stillness, and moves the focus to the same field, as a keyboard user's Tab does, where it can take it.
-export const FIELD_CLICK_MS = 10_000;
+// The walk's field, reached as the fleet's edit-field key reaches it: focused and never clicked (A11-1113). In focus mode NVDA focuses what it lands on (`BrowseModeDocumentTreeInterceptor._set_selection`,
+// browseMode.py), so Chromium puts back the selection that an earlier Tab made there (`AXNodeObject::OnNativeFocusAction`, ax_node_object.cc:6975/6994). A click puts a caret there instead.
+export const FIELD_WAIT_MS = 10_000;      // for each call that waits for the field, so that a page that has lost it does not hold the test until the test's own limit
 
-// What a test attaches as `test-field.json`, so that a reading says by itself which pages typed without a click, and why.
-export type FieldReach = { reached: "none" } | { reached: "clicked"; clickMs: number } | { reached: "focused" | "unfocused"; clickMs: number; why: string };
-
-// what Playwright's retry log says of an element it cannot click
-const REASON = /intercepts pointer events|outside of the viewport|not stable|not enabled|not visible|is inert/;
-// what the log says once the pointer was pressed: what may still run out after that is the wait for what the click started, such as a navigation
-const CLICK_MADE = "click action done";
-
-// the first line of the log that names a reason, else its last line: the check the click never got past
-function reasonOf({ message }: Error): string {
-  const lines = stripVTControlCharacters(message).split("\n").map((line) => line.replace(/^[\s-]+/, "")).filter(Boolean);
-  return lines.find((line) => REASON.test(line)) ?? lines.at(-1) ?? "";
-}
+// What a test attaches as `test-field.json`. `unfocused`: neither the field nor anything around it takes the focus.
+export type FieldReach = { reached: "none" | "focused" | "unfocused" };
 
 /** Takes the focus off `field` where it holds it already, so that reaching it is an arrival (A11-1093). The fleet's probe comes to its field with NVDA's edit-field key, and NVDA is in focus mode there. The walk's own
- * `Escape` presses left that mode (NVDA's `script_disablePassThrough`), and a click on a field that has the focus moves none, so nothing would turn it on again. */
+ * `Escape` presses left that mode (NVDA's `script_disablePassThrough`), and focusing a field that has the focus moves none, so nothing would turn it on again. */
 async function leaveWhereHeld(field: Locator): Promise<void> {
-  await field.evaluate((element) => { if (element.matches(":focus")) (element as HTMLElement).blur(); }, undefined, { timeout: FIELD_CLICK_MS });
+  await field.evaluate((element) => { if (element.matches(":focus")) (element as HTMLElement).blur(); }, undefined, { timeout: FIELD_WAIT_MS });
 }
 
-/** Clicks `field` where the page lets a pointer reach it, else focuses it (`"unfocused"` where it cannot take the focus either); `"none"` where the page has no such field. Every other failure is thrown. */
+/** Focuses `element`, else the nearest element around it that takes the focus, through shadow roots, and says whether one did: NVDA focuses the focusable object that holds what it lands on
+ * (`_get_focusableNVDAObjectAtStart`, browseMode.py:1810). Runs in the page, so it takes nothing from this file. */
+function focusItOrAround(element: Element): boolean {
+  // only a shadow root has a `host`: `document.host` is whatever element a page has named `host`
+  const parentOf = (of: Element): Element | null => {
+    const root = of.getRootNode();
+    return of.assignedSlot ?? of.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  };
+  for (let at: Element | null = element; at; at = parentOf(at)) {
+    // a page that moves the focus on as the element takes it (a search box that opens another over itself) keeps it where it put it
+    let taken = false;
+    const note = () => { taken = true; };
+    at.addEventListener("focus", note);
+    (at as HTMLElement).focus();
+    at.removeEventListener("focus", note);
+    // `focus()` returns as well where no focus is taken: a disabled or inert element, one behind a modal dialog
+    if (taken || at.matches(":focus")) return true;
+  }
+  return false;
+}
+
+/** Focuses `field` (`"unfocused"` where neither it nor anything around it takes the focus); `"none"` where the page has no such field. */
 export async function reachField(field: Locator): Promise<FieldReach> {
   if (!(await field.count())) return { reached: "none" };
   await leaveWhereHeld(field);
-  const started = Date.now();
-  try {
-    await field.click({ timeout: FIELD_CLICK_MS });
-    return { reached: "clicked", clickMs: Date.now() - started };
-  } catch (error) {
-    if (!(error instanceof errors.TimeoutError)) throw error;
-    const clickMs = Date.now() - started;
-    if (error.message.includes(CLICK_MADE)) return { reached: "clicked", clickMs };
-    // bounded as the click is: a field that has left the page since would be waited for without end
-    await field.focus({ timeout: FIELD_CLICK_MS });
-    // `focus()` returns as well where the field takes no focus: a disabled one, an inert one, one behind a modal dialog
-    const focused = await field.evaluate((element) => element.matches(":focus"), undefined, { timeout: FIELD_CLICK_MS });
-    return { reached: focused ? "focused" : "unfocused", clickMs, why: reasonOf(error) };
-  }
+  const focused = await field.evaluate(focusItOrAround, undefined, { timeout: FIELD_WAIT_MS });
+  return { reached: focused ? "focused" : "unfocused" };
 }
