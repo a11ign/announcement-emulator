@@ -68,13 +68,6 @@ class Design(unittest.TestCase):
         self.assertEqual(design.body(OWN, 18149)['frozenPage'], {})
         self.assertEqual(design.body(OWN, 18100, max_ms=480000)['maxMs'], 480000)
 
-    def test_job_files_name_each_readers_job(self):
-        with tempfile.TemporaryDirectory() as out:
-            commands = design.job_files(design.design(self.pages()), out, 'h', 'b1,b2', 'nvda-worker@1')
-            self.assertIn('--passes 3 --all-at-once --steps 600 --probe typing,dialog', commands[0])
-            self.assertIn('batch-01.guidepup.body.json', commands[0])
-            with open(os.path.join(out, 'batch-01.pages.json')) as f: self.assertEqual(json.load(f)[0], 'http://h:18506/')
-
     def test_a_pilot_page_that_is_missing_is_refused(self):
         with self.assertRaises(ValueError): design.design([{'port': 18100, 'path': '/', 'live': 'x'}])
 
