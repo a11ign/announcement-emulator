@@ -99,7 +99,12 @@ class TwoRuntimesOneName(unittest.TestCase):
                     line = child.stdout.readline()
                     if not line: child.kill(); self.fail(f'a runtime ended before it was ready: {child.stderr.read()}')
                     self.assertEqual(json.loads(line)['type'], 'ready')
-                said = [child.communicate('{"cmd":"drain","id":1}\n{"cmd":"quit"}\n', timeout=60)[1] for child in children]
+                # As the middleware stops one (`src/runtime.ts`): `quit` only once `drained` is back. The end of stdin gives a runtime 2 s to end (`main.END_WAIT`): sent with the drain, the drain was in them, and a
+                # slow one was ended with its recording cut and exit code 0.
+                for child in children: child.stdin.write('{"cmd":"drain","id":1}\n'); child.stdin.flush()
+                for child in children:
+                    while (line := child.stdout.readline()) and json.loads(line)['type'] != 'drained': pass
+                said = [child.communicate('{"cmd":"quit"}\n', timeout=60)[1] for child in children]
             finally:
                 for child in children: child.kill(); child.wait()
             self.assertEqual([child.returncode for child in children], [0, 0], said)
