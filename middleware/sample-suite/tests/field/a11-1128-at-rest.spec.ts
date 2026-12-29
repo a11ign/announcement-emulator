@@ -33,6 +33,7 @@ async function tabAndRead(page: Page, frame: () => Page | Frame = () => page): P
 async function readMade(page: Page, html: string): Promise<Reading> {
   await prepare(page, { "made.html": html });
   await page.goto("/a11-1128/made.html");
+  await page.waitForTimeout(200);      // past the listener's own notes of the load, or the key's are taken for a chain of them
   return tabAndRead(page);
 }
 
