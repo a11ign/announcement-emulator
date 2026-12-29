@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A page that moves the focus shortly after it arrives</title>
+<body>
+<h1>Three buttons</h1>
+<button id="one">One</button>
+<button id="two">Two</button>
+<button id="three">Three</button>
+<script>window.heard = [];
+for (const type of ["keydown", "keyup"]) document.addEventListener(type, (event) => window.heard.push(`${type} ${event.key}`));</script>
+<script>one.addEventListener("focus", () => setTimeout(() => two.focus(), 20));</script>
+</body></html>

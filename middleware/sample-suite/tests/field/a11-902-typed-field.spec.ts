@@ -31,7 +31,7 @@ for (const { name, skipped, typedInto } of [
   { name: "aria-hidden-first", skipped: "a field hidden from the accessibility tree", typedInto: "#name" },
 ]) {
   test(`${skipped} is passed over, and the field after it is typed into`, async ({ page }) => {
-    expect(await typeAsTheWalk(page, name)).toBe("clicked");
+    expect(await typeAsTheWalk(page, name)).toBe("focused");
     await expect(page.locator(typedInto)).toHaveValue(TYPED);
   });
 }
@@ -41,7 +41,7 @@ test("a page whose only field is inert has none to type into", async ({ page }) 
 });
 
 test("a read-only field is the walk's field, and keeps the value it had", async ({ page }) => {
-  expect(await typeAsTheWalk(page, "read-only")).toBe("clicked");
+  expect(await typeAsTheWalk(page, "read-only")).toBe("focused");
   await expect(page.locator("#code")).toBeFocused();
   await expect(page.locator("#after")).toHaveValue("");
 });
@@ -89,7 +89,7 @@ for (const [answer, response] of [
 }
 
 test("a field that the page hides once it has the focus stays the walk's field", async ({ page }) => {
-  expect(await typeAsTheWalk(page, "hides-on-focus")).toBe("clicked");
+  expect(await typeAsTheWalk(page, "hides-on-focus")).toBe("focused");
   await expect(page.locator("#search")).toHaveValue(TYPED);
   await expect(page.locator("#other")).toHaveValue("");
 });
@@ -129,7 +129,7 @@ test("a walk in which no Tab moves the focus goes on to type, and says so", asyn
     const attached = (name: string) => JSON.parse(Buffer.from(result.attachments.find((a: { name: string }) => a.name === name).body, "base64").toString());
     expect(result.status).toBe("passed");
     expect(attached("test-walk.json")).toMatchObject({ noStop: true });
-    expect(attached("test-field.json")).toMatchObject({ reached: "clicked" });
+    expect(attached("test-field.json")).toMatchObject({ reached: "focused" });
     expect(result.stderr.map((line: { text: string }) => line.text).join("")).toContain(`keyboard walk of ${address}: no Tab moved the focus`);
   } finally {
     await rm(folder, { recursive: true, force: true });

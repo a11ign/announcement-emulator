@@ -8,6 +8,7 @@ import { isModalOpen } from "./as-captured.ts";
  * first in the body, which makes that the starting point, and removes it, so that the walk and the tree read the page's own DOM. The element is out of the layout and out of the tab order, and the scroll is left alone. The page does hear it: a mutation of the body and a `focusin` and `focus` on the element, and no `blur` of its own when it goes. It lives in this file, not in walk.ts, so that the exam's old-walk project (agreement/production_exam.sh), which swaps in the walk of before #103, still has it.
  * The fleet's `Control+Home` is then pressed too (A11-1084): NVDA takes that key for itself, so the next Tab is taken from the top whatever the page does with its focus. A runtime hears it; the page and the browser, which
  * NVDA would not give it to, do not. NVDA scrolls what its caret comes to into view (browseMode.py `_set_selection`, `obj.scrollIntoView()`), so what the document starts with is brought into view as far as it needs to be.
+ * The Tab that follows is NVDA's too (A11-1113, `keepNextTabFromThePage`).
  */
 export async function startAtDocumentStart(page: Page): Promise<void> {
   await nvdasEscape(page);
@@ -23,6 +24,39 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
     start.remove();
   });
   await nvdasControlHome(page);
+  await keepNextTabFromThePage(page);
+}
+
+/**
+ * The first Tab after `Control+Home` is NVDA's (A11-1113). The caret is then not where the focus put it, so `script_tab` focuses the element itself and sends no key (`_tabOverride`, browseMode.py:2121-2174,
+ * release 2026.3.2), and `keyboardHandler.py:411` traps the `keyup` of a key it did not send: a page that moves the focus on a Tab hears none. Here both are stopped before the page, and the `keydown` is not
+ * prevented, so that the browser still moves the focus. Every later Tab reaches the page: the focus has moved the caret by then (`_lastCaretMoveWasFocus`).
+ * The `keyup` is waited for no longer than the window keeps the focus, or until the next key: where the first stop is in a frame it goes to the frame, and the next Tab's `keyup` is the page's.
+ */
+async function keepNextTabFromThePage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      event.stopImmediatePropagation();
+      removeEventListener("keydown", down, true);
+      const up = (released: KeyboardEvent) => {
+        if (released.key !== "Tab") return;
+        released.stopImmediatePropagation();
+        stop();
+      };
+      // the capture of `blur` on the window also hears every element's own
+      const left = (blurred: FocusEvent) => { if (blurred.target === window) stop(); };
+      const stop = () => {
+        removeEventListener("keyup", up, true);
+        removeEventListener("keydown", stop, true);
+        removeEventListener("blur", left, true);
+      };
+      addEventListener("keyup", up, true);
+      addEventListener("keydown", stop, true);
+      addEventListener("blur", left, true);
+    };
+    addEventListener("keydown", down, true);
+  });
 }
 
 /**

@@ -18,7 +18,7 @@ async function typeAsTheWalk(page: Page, body: string): Promise<string> {
 const framed = (page: Page) => page.frameLocator('iframe[title="search"]').locator("#framed");
 
 test("a frame's field before the page's own is the walk's field", async ({ page }) => {
-  expect(await typeAsTheWalk(page, `${FRAMED}<input id="own">`)).toBe("clicked");
+  expect(await typeAsTheWalk(page, `${FRAMED}<input id="own">`)).toBe("focused");
   await expect(framed(page)).toHaveValue(TYPED);
   await expect(page.locator("#own")).toHaveValue("");
 });
