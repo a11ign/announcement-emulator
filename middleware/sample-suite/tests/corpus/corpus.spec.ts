@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import { test, type Page as BrowserPage } from "@playwright/test";
-import { readListsAsNvda } from "@a11ign/foresay";
 import { tabThrough } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
@@ -59,6 +58,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
+    const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
     await readListsAsNvda(page);
   }
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);

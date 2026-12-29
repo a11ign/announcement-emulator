@@ -495,7 +495,7 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
               'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
     on, left_out = scored_scrolled(out_dir, readings, rounds, builds)
-    return write_report(out_dir, with_scrolled(result, sides, on, left_out))
+    return write_report(out_dir, with_scrolled(result, sides, on, left_out) if on else result)      # readings made without the option are reported as before
 
 
 def write_report(out_dir, result):

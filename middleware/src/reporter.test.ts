@@ -189,3 +189,8 @@ test("a run with `scrollAsNvda` on in which no list was asked for says so once, 
     assert.equal(count((await endOfRun([{ records: [asked] }], { scrollAsNvda: true })).said), 0);
   }
 });
+
+test("the run summary says it was read with `scrollAsNvda`, and says nothing of it otherwise: the scoring reads that (A11-1127)", async () => {
+  assert.equal((await endOfRun([{ lost: 0 }], { scrollAsNvda: true })).run.scrollAsNvda, true);
+  assert.ok(!("scrollAsNvda" in (await endOfRun([{ lost: 0 }])).run));
+});

@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1127_scrolled_lists.py'   (from the repository root)
 
 The list figure twice from one reading (scrolled_lists.py): made-up readings whose `asked` lists differ from the load's, scored by the tooling a pass is scored with."""
-import base64, json, os, sys, unittest
+import base64, json, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -55,6 +55,29 @@ class TheTwoFigures(Made):
     def test_the_readings_themselves_keep_the_loads_lists(self):
         out, _, result = self.scored({ONE: HEADINGS}, {ONE: [HEADINGS[0]]})
         for build in (A, B): self.assertEqual(result['asked'][0]['builds'][build]['after']['agreed'], 2)      # the title and one heading
+
+
+class TheExamScoresBothOnlyWhereTheSideWasReadWithTheOption(unittest.TestCase):
+    def calls(self, marked):
+        """The scripts `production_exam.sh score` runs for one frozen side, whose reading is `marked` as made with the option or is not."""
+        with tempfile.TemporaryDirectory() as home:
+            with open(os.path.join(HERE, 'production_exam.sh'), encoding='utf-8') as f: script = f.read()
+            functions = script[script.index('keep_repeated() {'):script.index('\ncommand="${1:?build, read or score}"')]
+            reading = os.path.join(home, 'readings', 'frozen', '160'); os.makedirs(reading)
+            with open(os.path.join(reading, 'run.json'), 'w') as f: json.dump({'scrollAsNvda': True} if marked else {}, f)
+            for part in ('round', 'records'): os.makedirs(os.path.join(home, 'made', part))
+            stubs = ('set -eu\nstamp() { :; }; walk_suffix() { :; }; scored_sides() { echo frozen; }; sh() { :; }\n'
+                     f'score_side() {{ mkdir -p "$SCORE/$1"; cp -r "{home}/made/." "$SCORE/$1/"; }}\n'
+                     f'python3() {{ echo "$*" >> "{home}/calls"; case "$*" in *" sides "*) mkdir -p "{home}/score/frozen/round" "{home}/score/frozen/records" ;; esac; }}\n'
+                     f'HOME_DIR="{home}"; MW="{home}"; HERE="{HERE}"; EXAM=x; LINUX=devtools-linux; BUILDS="160=1"\n')
+            subprocess.run(['sh', '-c', f'{stubs}{functions}\nscore "{home}/pages.json" "{home}/out"'], check=True, capture_output=True)
+            return read(os.path.join(home, 'calls'))
+
+    def test_a_reading_made_with_the_option_is_scored_both_ways(self):
+        self.assertIn('scrolled_lists.py figure', self.calls(marked=True))
+
+    def test_a_reading_made_without_it_is_scored_as_before(self):
+        self.assertNotIn('scrolled_lists.py', self.calls(marked=False))
 
 
 class TheSweepThatStandsAsTheLoads(unittest.TestCase):

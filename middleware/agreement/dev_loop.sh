@@ -734,7 +734,12 @@ score() {
   # shellcheck disable=SC2086
   python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
   # readings made elsewhere are not the ones this loop asked the scrolled lists of
-  [ "${READING:-$LINUX}" != "$LINUX" ] || score_scrolled || echo "dev_loop.sh: the list figure with scrollAsNvda on was not made" >&2
+  [ "${READING:-$LINUX}" != "$LINUX" ] || ! read_with_the_option || score_scrolled || echo "dev_loop.sh: the list figure with scrollAsNvda on was not made" >&2
+}
+
+# the run summary of a reading says it was made with the option: a pass read before it, or made elsewhere, is scored as it was before
+read_with_the_option() {
+  for build in $builds; do grep -qs '"scrollAsNvda"' "$READINGS/$build/run.json" || return 1; done
 }
 
 # A11-1127: the list figure with scrollAsNvda on, beside the one without it, from the same Linux readings: scored again with the `asked` lists standing as the load's, and added to dev-figure.txt
