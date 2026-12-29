@@ -17,6 +17,8 @@ from test_round3_tab_stops import button, node, tree_of
 
 NODE = shutil.which('node')
 MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
+# Where the browser is taken from: a folder whose `@playwright/test` installs another Chromium build than this one's, as each of a dev_loop.sh home's `projects/<build>` does.
+PLAYWRIGHT_FROM = os.environ.get('PLAYWRIGHT_FROM') or MIDDLEWARE
 
 # The second argument is the case. One Tab reaches `#one`, and `#two`, the next, is fixed above the window unless the case says otherwise. The page scrolls both ways.
 DRIVE = r"""
@@ -38,6 +40,7 @@ const HOST = CASE === 'shadow' ? '<div id="host"></div>' : '<a href="#a" id="one
 const PAGE = `<body style="margin:0;height:5000px"><style>${STYLE[CASE] || ''}</style>${CASE === 'unreadable' ? '<link rel="stylesheet" href="http://other.test/a.css">' : ''}
   ${HOST}${BETWEEN[CASE] || ''}<div id="box"><a href="#b" id="two" class="a:focus" title="Second" style="${CASE in TWO ? TWO[CASE] : ABOVE}">two</a></div><a href="#c" id="three">three</a></body>`;
 (async () => {
+  if (process.argv[3] === 'page') { console.log(JSON.stringify({page: PAGE})); return; }
   let browser;
   try { browser = await chromium.launch(); } catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const page = await browser.newPage(), session = await page.context().newCDPSession(page), told = [];
@@ -58,20 +61,23 @@ const PAGE = `<body style="margin:0;height:5000px"><style>${STYLE[CASE] || ''}</
   await page.waitForTimeout(400);
   const move = told.filter(n => n.e === 'focusin').pop(), reading = told.find(n => n.e === 'reading' && n.stop === move.stop);
   await browser.close();
-  console.log(JSON.stringify({names: reading && reading.next ? reading.next.names : null}));
+  console.log(JSON.stringify({names: reading && reading.next ? reading.next.names : null, reading: reading || null}));
 })();
 """
 
 
 @unittest.skipUnless(NODE, 'node is not installed')
 class WhereTheNextElementStands(unittest.TestCase):
-    def names(self, case):
+    def names(self, case): return self.driven(case)['names']
+
+    def driven(self, case, *ask):
+        """What the walk of `case` answers, or with `page` the case's page itself."""
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
-        out = subprocess.run([NODE, '-e', DRIVE, page_script.LISTENER, case], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
+        out = subprocess.run([NODE, '-e', DRIVE, page_script.LISTENER, case, *ask], capture_output=True, text=True, timeout=120, cwd=PLAYWRIGHT_FROM)
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if 'skip' in got: self.skipTest(got['skip'])
-        return got['names']
+        return got
 
     def told(self, *cases):
         for case in cases:
@@ -103,7 +109,16 @@ class WhereTheNextElementStands(unittest.TestCase):
         self.told('before_the_start', 'left_of_the_start', 'fixed_below')
 
     def test_one_in_a_box_that_scrolls_and_that_no_scroll_brings_in_is_told_of(self):
-        self.told('listed', 'sideways')      # Chromium calls both off screen with the focus on them (A11-1129)
+        cases = ('listed', 'sideways')
+        self.told(*cases)
+        # beside Chromium's own answer with the focus on the link, in whichever build this run has (A11-1129)
+        read = ask_chromium({case: (self.driven(case, 'page')['page'], 'two') for case in cases})
+        if read is None: self.skipTest('no Chromium')
+        for case in cases:
+            with self.subTest(case):
+                reading = self.driven(case)['reading']
+                foresays = off_screen.off_in_reading([], {'uid': 1}, {'t': 0, 'reading': {**reading, 'elements': reading['next']['elements'], 'frame': None}})
+                self.assertEqual((read[case][0]['two'], foresays), (True, True))
 
     def test_one_a_scroll_could_bring_in_is_not(self):
         self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held')
@@ -331,7 +346,7 @@ const PAGES = JSON.parse(require('fs').readFileSync(0, 'utf8')), STYLES = JSON.p
 def ask_chromium(pages, listener='', trees=False):
     """{name: (what Chromium says, what Foresay says)} of `{name: (html, id to focus or None)}`: each a {control's name: whether it is off screen}. With a `listener`, the page's readings stand in Foresay's place, and with `trees` too each name has all three. None where there is no Chromium to ask."""
     out = subprocess.run([NODE, '-e', ASK, json.dumps(page_raw.STYLES), json.dumps(WINDOW), page_raw.PAGE_JS, listener], input=json.dumps({name: [f'<title>{name}</title>{html}', focus] for name, (html, focus) in pages.items()}),
-                         capture_output=True, text=True, timeout=300, cwd=MIDDLEWARE)
+                         capture_output=True, text=True, timeout=300, cwd=PLAYWRIGHT_FROM)
     if out.returncode: raise RuntimeError(out.stderr)
     got = json.loads(out.stdout)
     if 'skip' in got: return None
@@ -497,7 +512,7 @@ const [LISTENER, PAGE, PAUSE] = [process.argv[1], process.argv[2], Number(proces
 class TheReadingOfARealWalk(unittest.TestCase):
     def walk(self, html, pause, before=''):
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
-        out = subprocess.run([NODE, '-e', WALK, before + page_script.LISTENER, html, str(pause)], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
+        out = subprocess.run([NODE, '-e', WALK, before + page_script.LISTENER, html, str(pause)], capture_output=True, text=True, timeout=120, cwd=PLAYWRIGHT_FROM)
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if isinstance(got, dict): self.skipTest(got['skip'])

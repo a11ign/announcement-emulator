@@ -63,7 +63,19 @@ test("a page that never settles is waited for up to the cap and no longer", asyn
 
 test("the census counts no ignored node, no generated one and no region without a name", () => {
   const node = (role: string, more: Partial<AXNode> = {}): AXNode => ({ role: { value: role }, backendDOMNodeId: 1, ...more });
-  const nodes = [node("heading"), node("link"), node("link", { ignored: true }), node("image"), node("image", { backendDOMNodeId: undefined }), node("img"), node("navigation"), node("region"),
+  const nodes = [node("heading"), node("link"), node("link", { ignored: true }), node("image"), node("image", { backendDOMNodeId: undefined }), node("img"), node("navigation"), node("search"), node("region"),
     node("region", { name: { value: "News" } }), node("button")];
-  expect(censusShape(nodes)).toBe("1/1/2/2");
+  expect(censusShape(nodes)).toBe("1/1/2/3");
+});
+
+test("a read of the tree that fails is not a reading, so two of them are not two alike", async ({ page }) => {
+  await serve(page, "<!doctype html><title>Failing</title><h1>Here</h1>");
+  let reads = 0;
+  const send = async () => {
+    if (++reads < 3) throw new Error("no reply");
+    return { nodes: [] };
+  };
+  page.context().newCDPSession = (async () => ({ send, detach: async () => {} })) as unknown as ReturnType<Page["context"]>["newCDPSession"];
+  expect(await waitForSettle(page)).toBe(true);
+  expect(reads).toBe(4);
 });

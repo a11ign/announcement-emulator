@@ -22,7 +22,14 @@ Against owner-16, `main` already gains units on 18112 and 18663 from tickets mer
 
 The plan had rule 2 calm after the network went idle and after the scroll pass. A box does that only in a capture of a frozen page (`frozenPage`): 4 of owner-16's 258 records. Every other box calms as soon as its load has settled. Read the planned way, 18112 lost 2 link units in 3 of 4 build readings (two links changed places), and `main` in none of 4. Calmed after the settle alone, it loses none.
 
-On a frozen page the walk still calms before the scroll pass, where the box calms after it. That is as it was before this ticket, and is 2 pages of those records.
+The four records of owner-16 that were made with `frozenPage`, all in the `frozen-pages-1920x1080-nvda-2026-3-2` round:
+
+* `capture-host-18115-f5f9b956.f1.json`
+* `capture-host-18115-f5f9b956.f2.json`
+* `capture-host-18149-94bd9ee5.f1.json`
+* `capture-host-18149-94bd9ee5.f2.json`
+
+On 18115 and 18149 the box calms after its scroll pass and the walk calms before its own, so **a difference on these four records that comes of that is not Foresay's**. It is as it was before this ticket. 18115 was read here and agrees on every unit; 18149 was not read.
 
 ## A note on an older record
 
