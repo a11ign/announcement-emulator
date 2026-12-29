@@ -4,12 +4,15 @@ A field is focused and never clicked (sample-suite/tests/corpus/field.ts `reachF
 page hears and which element has the focus are tested in sample-suite/tests/field/a11-1113-as-the-boxes.spec.ts. Here: the rule that takes the noted selection (predictor/control_note.py `as_noted`), and the words
 of the runtime with real NVDA over the generated pages of sample-suite/pages/a11-1113. The words' tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME`
 names another Chromium to run."""
-import json, pathlib, shutil, sys, unittest
+import json, pathlib, shutil, sys, types, unittest
+from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
 from test_aria_hidden import HAVE, PYTHON
 from test_a11_1110_typed import driven, report, told, tree, NOTED_AT
+from predictor import tabs
+from predictor.predictor import Predictor
 
 NODE = shutil.which('node')
 SUITE = RUNTIME.parent / 'sample-suite'
@@ -35,6 +38,74 @@ class TheSelection(unittest.TestCase):
         snap = tree(900, 90, 'hello')
         for key in ('textSelStart', 'textSelEnd'): del snap['nodes'][1][key]
         self.assertNotIn('textSelStart', told(snap, report(value='hello', sel=[0, 5]))[1])
+
+
+class ThePassedStop(unittest.TestCase):
+    """`tab_override`: NVDA's own Tab went to an element the page passed the focus on from, which its `setFocus()` is passed on from too."""
+    def overridden(self, order, **event):
+        """(what `tab_override` gives for the browser's move to `two`, how often it emitted or told) where NVDA's Tab asked for `one`, the nodes standing in `order`."""
+        nodes = {name: {'uid': uid, 'role': 'button', 'name': name} for uid, name in enumerate(('one', 'two'), 1)}
+        snap = {'nodes': [nodes[name] for name in order]}
+        p = Predictor.__new__(Predictor)
+        said = []
+        p.emit = said.append
+        p.node_info = lambda node: node['name']
+        p.tab_target_of = lambda *args: nodes['one']
+        p.move_focus = lambda *args, **more: said.append('told') or True
+        page = types.SimpleNamespace(tab_target={}, trees=[], url='u', uid=1, focus_sampled=None)
+        with mock.patch.object(tabs, 'as_nvdas_focus_leaves', lambda trees, snap, wanted: (snap, wanted)), mock.patch.object(tabs, 'seen_as_next', lambda *args: {}):
+            got, replaced = p.tab_override(page, snap, nodes['two'], {'t': 1, **event})
+        return got['name'], len(said)
+
+    def test_the_element_passed_on_from_is_not_told(self):
+        self.assertEqual(self.overridden(('one', 'two'), passedOn=True), ('two', 0))
+
+    def test_without_that_nvda_s_target_is_told_before_the_browser_s_stop(self):
+        self.assertEqual(self.overridden(('one', 'two')), ('two', 2))
+
+    def test_a_target_after_the_browser_s_element_is_still_told_in_its_place(self):
+        self.assertEqual(self.overridden(('two', 'one'), passedOn=True)[1], 2)
+
+
+PASSED = r"""
+const {chromium} = require('@playwright/test');
+const listener = require('node:fs').readFileSync(0, 'utf8');
+const two = '<button id="one">One</button><button id="two">Two</button>';
+const inShadow = '<div id="host"></div><script>const root = host.attachShadow({mode: "open"}); root.innerHTML = `' + two + '`; const [a, b] = root.children; a.addEventListener("focus", () => b.focus());</script>';
+const CASES = {
+  'moved on from a focus handler': [two + '<script>one.addEventListener("focus", () => two.focus());</script>', 1],
+  'moved on within a shadow tree': [inShadow, 1],
+  'not moved': [two, 2],
+  'moved on by a timer': [two + '<script>one.addEventListener("focus", () => setTimeout(() => two.focus(), 20));</script>', 1],
+  'blurred at once, and then another Tab': [two + '<script>one.addEventListener("focus", () => one.blur());</script>', 2],
+};
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
+  catch (error) { return console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); }
+  const got = {};
+  for (const [name, [html, tabs]] of Object.entries(CASES)) {
+    const page = await browser.newPage();
+    await page.addInitScript('window.__sent = []; window.__ae = (s) => window.__sent.push(s);');
+    await page.addInitScript(listener);
+    await page.goto('data:text/html,<!doctype html>' + encodeURIComponent(html));
+    for (let i = 0; i < tabs; i += 1) { await page.keyboard.press('Tab'); await page.waitForTimeout(200); }
+    got[name] = await page.evaluate(() => window.__sent.map((s) => JSON.parse(s)).filter((m) => m.e === 'focusin').map((m) => !!m.passedOn));
+    await page.close();
+  }
+  await browser.close();
+  console.log(JSON.stringify(got));
+})();
+"""
+
+
+@unittest.skipUnless(NODE, 'needs node')
+class ThePageSaysItPassedTheFocusOn(unittest.TestCase):
+    """page_script.py `LISTENER` in a real Chromium."""
+    def test_only_a_move_from_an_element_that_had_no_focusin_says_so(self):
+        from page_script import LISTENER
+        self.assertEqual(driven(PASSED, stdin=LISTENER), {'moved on from a focus handler': [True], 'moved on within a shadow tree': [True], 'not moved': [False, False],
+                                                          'moved on by a timer': [False, False], 'blurred at once, and then another Tab': [False]})
 
 
 # what each case's test does with its page: `start` puts the walk at the document's start as the corpus walk does (start.ts), `tabs` presses that many Tabs, `reach` reaches the walk's field and types into it
