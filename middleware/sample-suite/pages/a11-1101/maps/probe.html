@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Map probe</title></head>
+<body><main>
+<img src="pics/probe.png" width="200" height="100" usemap="#probe" alt="map probe">
+<map name="probe"><area shape="rect" coords="0,0,90,90" href="/to/probe" alt="north probe"></map>
+<p id="says">no answer</p>
+<script>
+const area = document.querySelector('area');
+document.getElementById('says').textContent = 'area display ' + getComputedStyle(area).display + ', boxes ' + area.getClientRects().length + ', flag ' + CSS.supports('blink-feature(HTMLAreaElementDisplayNone)');
+</script>
+</main></body></html>

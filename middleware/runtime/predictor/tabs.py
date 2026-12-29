@@ -53,8 +53,8 @@ def as_nvdas_focus_leaves(trees, snap, node):
 
 def takes_no_focus(node):
     """Whether NVDA's focus stays where it was as the browser's goes to `node`: an `<area>`. The browser focuses one only where the map's image is shown (it is not reached where the image has `display: none`), and the
-    fleet's NVDA+Tab then names the element before, whether the image is named, has no `alt`, `alt=""` or `role="img"` (A11-1007's probe, fleet job fj-20261226T181348Z-152e0a; 18125). Not asked of the buffer's leaf
-    rule (`PN.is_leaf`): with `alt=""` the tree has no image above the area. NVDA drops the focus of an object that neither has nor is under the state focused (NVDAObjects/IAccessible/__init__.py:874 of release-2026.3.2)."""
+    fleet's NVDA+Tab then names the element before, whether the image is named, has no `alt`, `alt=""` or `role="img"` (A11-1007's probe, fleet job fj-20261226T181348Z-152e0a; 18125). Asked of the tag, as the
+    buffer's own rule is (`PN.given`): with `alt=""` the tree has no image above the area. NVDA drops the focus of an object that neither has nor is under the state focused (NVDAObjects/IAccessible/__init__.py:874 of release-2026.3.2)."""
     return node is not None and node.get('htmlTag') == 'area'
 
 

@@ -1,4 +1,4 @@
-"""A11-909: two pictures the fleet's NVDA reads otherwise than Foresay did. An image with an image map is one graphic with its name, and none of its areas is in the buffer (18105, 18125). An unnamed `<svg>` that is all a
+"""A11-909: two pictures the fleet's NVDA reads otherwise than Foresay did. An image with an image map is one graphic with its name, and no area of any map is in the buffer (18105, 18125; A11-1101, test_a11_1101_areas.py). An unnamed `<svg>` that is all a
 link holds is a graphic of no text in it (18180): its graphics list has `graphic, link`. A11-1083 made that, and the image's below, one rule: test_a11_1083_graphics.py has NVDA's words for it.
 
 The buffer is built by the stand-in alone, from trees made by hand: no NVDA. `WithNvda` puts the focus on an area with NVDA, and is skipped without it. An area takes no focus (A11-1007, test_a11_1007_focus.py)."""
@@ -51,8 +51,23 @@ class AnImageMap(unittest.TestCase):
         root = built(image(area('North'), name='Map', state={'richlyEditable': True, 'editable': True}))
         self.assertEqual(of_role(root, 'ROLE_SYSTEM_LINK'), [])
 
-    def test_one_with_no_name_keeps_its_areas(self):
-        self.assertEqual(len(of_role(built(image(area('North'))), 'ROLE_SYSTEM_LINK')), 1)
+    def test_one_with_no_name_has_no_areas_either(self):
+        """A11-909 kept them, from named maps alone: the fleet's NVDA reads none of an unlabelled map either (A11-1101)."""
+        root = built(image(area('North'), area('South')))
+        self.assertEqual(of_role(root, 'ROLE_SYSTEM_LINK'), [])
+        self.assertEqual(len(of_role(root, 'ROLE_SYSTEM_GRAPHIC')), 1)
+
+    def test_the_areas_of_an_image_left_out_of_the_tree_are_not_in_the_buffer(self):
+        """With `alt=""` the image is not in the tree and its areas are under the box around it (A11-1101)."""
+        root = built(node('genericContainer', area('North'), node('staticText', name='Shop'), area('South'), htmlTag='div', display='block'))
+        self.assertEqual(of_role(root, 'ROLE_SYSTEM_LINK'), [])
+        self.assertEqual(text(root), 'Shop')
+
+    def test_no_box_has_the_text_of_an_area_it_holds(self):
+        made = standin.build_platform_tree([{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'genericContainer', 'state': {}, 'nameFrom': 'none'},
+                                            {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'link', 'state': {}, 'nameFrom': 'attribute', 'name': 'North', 'htmlTag': 'area'},
+                                            {'ix': 2, 'uid': 3, 'depth': 2, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'North'}])
+        self.assertEqual((made.text_content(), made.pkids, len(made.kids)), ('', [], 1))      # `kids` keeps it, for the focus
 
     def test_an_image_without_a_map_is_as_it_was(self):
         self.assertEqual(text(built(image(name='Logo'))), 'Logo')
