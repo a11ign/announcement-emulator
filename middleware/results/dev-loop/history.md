@@ -70,6 +70,6 @@ Off: one look at the environment at NVDA's boot; over 59 recordings no differenc
 | Recordings | Speech | Sweeps | History |
 |---|---|---|---|
 | the 60 kept fixtures | 12.6 s to 19.4 s (1.5 times) | 58.8 s to 133.4 s (2.3 times) | 14 MB |
-| two runtimes of the sample suite, 1,421 phrases | 14.5 s to 47.2 s (3.3 times) | 75 s to 249 s (3.3 times) | 36 MB |
+| two runtimes of the sample suite, 1,421 phrases | 13.5 s to 45.4 s (3.4 times) | 69 s to 240 s (3.5 times) | 37 MB |
 
 It is for looking into a phrase, not for a full pass.
