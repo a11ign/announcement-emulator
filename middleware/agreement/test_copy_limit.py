@@ -62,7 +62,7 @@ class Forget(unittest.TestCase):
 
     def test_with_no_recording_asked_for_nothing_is_a_recording(self):
         with tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
-            write('-1', '')
+            open('-1', 'x').close()
             self.assertEqual(copy_limit.numbered_recordings({}), set())
 
 
