@@ -96,6 +96,7 @@ class TheRuleForWords(unittest.TestCase):
 
     def test_a_name_that_a_part_which_did_not_change_also_holds_stays(self):
         self.assertEqual(told({'name': 'Save'}, {'names': {'label': 'Save', 'text': 'Saving'}}, other={'names': {'label': 'Save', 'text': 'Save'}})['name'], 'Save')
+        self.assertEqual(told({'name': 'Save'}, {'names': {'label': 'Saving', 'text': 'Save'}}, other={'names': {'label': 'Save', 'text': 'Save'}})['name'], 'Save')      # whichever of the two changed
 
     def test_with_one_moment_alone_the_name_is_the_tree_s(self):
         self.assertEqual(told({'name': 'Play'}, {'names': {'text': 'Pause'}})['name'], 'Play')
