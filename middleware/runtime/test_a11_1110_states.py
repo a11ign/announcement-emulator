@@ -2,7 +2,7 @@
 
 The rule of test_a11_1110_typed.py (predictor/control_note.py `as_noted`) for every property the page notes: pure tests on one node, the note as a real Chromium makes it, and the words of the runtime with real
 NVDA over the generated page sample-suite/pages/a11-1110/states.html, against what the fleet's NVDA said of the same page (fixtures/a11-1110/nvda.json)."""
-import json, os, pathlib, sys, unittest
+import json, os, pathlib, re, sys, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
@@ -199,8 +199,9 @@ class ChangedAtTheFocus(unittest.TestCase):
     """The words of the Tab stop over each case of states.html are the fleet's."""
     @classmethod
     def setUpClass(cls):
-        cls.nvda = json.loads(NVDA.read_text(encoding='utf-8'))['said']
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(STATES), os.environ.get('AE_TYPED_LOADS', '3'), json.dumps({case: '' for case in cls.nvda}))
+        fixture = json.loads(NVDA.read_text(encoding='utf-8'))
+        cls.nvda, cls.counting = fixture['said'], fixture['counting']['said']
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(STATES), os.environ.get('AE_TYPED_LOADS', '3'), json.dumps({case: '' for case in (*cls.nvda, *cls.counting)}))
 
     def test_each_case_is_told_as_the_fleet_heard_it(self):
         for case, said in self.nvda.items():
@@ -208,6 +209,13 @@ class ChangedAtTheFocus(unittest.TestCase):
                 for load in self.got[case]:
                     self.assertEqual(load['errors'], [])
                     self.assertEqual([repeated for _, repeated in load['focus']], [said])
+
+    def test_a_control_that_keeps_counting_is_told_with_a_count(self):
+        """Which count depends on when NVDA+Tab was answered, which no record holds: the words round it are the fleet's."""
+        for case, heard in self.counting.items():
+            shape = re.sub(r'\d+', '#', heard[0])
+            for load in self.got[case]:
+                self.assertEqual([re.sub(r'\d+', '#', repeated) for _, repeated in load['focus']], [shape], case)
 
 
 if __name__ == '__main__': unittest.main()

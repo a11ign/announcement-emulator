@@ -16,5 +16,33 @@
   "pressed": "Mute, toggle button, focused, pressed",
   "selected": "Details, tab, focused, selected, 1 of 1",
   "slider": "Volume, slider, 20, focused"
+ },
+ "typed": {
+  "note": "The same for typed.html?case=<id>, asked before the box typed: fleet job fj-20261229T052720Z-0e5d1b. Not `framed`: the box's Tab reached the frame's document and not the field.",
+  "said": {
+   "editable": "Notes, edit, focused, multi line, blank",
+   "empty": "Name, edit, focused, blank",
+   "filled": "Name, edit, focused, abc",
+   "locked": "Ref, edit, focused, blank",
+   "marked": "Code, edit, focused, blank",
+   "needed": "Mail, edit, focused, blank",
+   "number": "Count, spin button, focused, editable, blank",
+   "password": "Secret, edit, focused, protected, blank",
+   "placeholder": "Name, edit, focused, Your name, blank",
+   "removed": "Name, edit, focused, blank",
+   "textarea": "Notes, edit, focused, multi line, blank"
+  }
+ },
+ "counting": {
+  "note": "Pages that count the tenths of a second since the focus, to 30: the number says how long after the focus NVDA+Tab was answered. Fleet jobs fj-20261229T052708Z-373597 (the button, before the count ended at 30) and fj-20261229T060229Z-3c5195.",
+  "said": {
+   "counting": [
+    "At 8, button, focused",
+    "At 3, button, focused"
+   ],
+   "counting-value": [
+    "Clock, slider, at 30, focused"
+   ]
+  }
  }
 }

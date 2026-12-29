@@ -433,6 +433,10 @@ class TypedIntoAtOnce(unittest.TestCase):
                 self.assertTrue(phrase.endswith(ending), (name, phrase))
                 for typed in never: self.assertNotIn(typed, phrase, name)
 
+    def test_nvda_s_tab_says_what_the_fleet_heard(self):
+        fleet = json.loads((RUNTIME / 'fixtures' / 'a11-1110' / 'nvda.json').read_text(encoding='utf-8'))['typed']['said']
+        for name, said in fleet.items(): self.assertEqual({repeated for _, repeated in self.said(name)}, {said}, name)
+
     def test_an_empty_field(self): self.check('empty', 'blank')
     def test_a_filled_one(self): self.check('filled', 'abc')
     def test_one_with_a_placeholder(self): self.check('placeholder', 'Your name, blank')
