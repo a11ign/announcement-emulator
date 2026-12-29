@@ -107,7 +107,7 @@ class Turn(Holders):
         self.assertEqual(self.asked(), [])
         self.release(holder)
         self.assertEqual(waiting.wait(30), 0, self.output())
-        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=9 --min-jobs=3 --memory=16128M -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
+        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=9 --min-jobs=3 --memory=8526M -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
 
     def test_with_no_wait_a_held_lock_is_refused_at_once_with_the_holder_named(self):
         self.holding(ticket='')
@@ -128,7 +128,7 @@ class Turn(Holders):
 
     def turn(self, *command, wait='0', pages=None, **env):
         counted = ['--pages', str(pages)] if pages else []
-        return [sys.executable, TURN, 'start', self.lock, '--home', os.path.join(self.home, 'loop'), '--wait', wait, '--min-copies', '4', '--copy-mib', '2304', '--copy-cores-percent', '120', *counted, '--', *command], self.env(**env)
+        return [sys.executable, TURN, 'start', self.lock, '--home', os.path.join(self.home, 'loop'), '--wait', wait, '--min-copies', '4', '--copy-mib', '2304', '--copy-uses-mib', '1037', '--copy-cores-percent', '120', *counted, '--', *command], self.env(**env)
 
     def sizes(self, started):
         """The jobs and memory of the one lease that the run `started` asks for."""
@@ -138,13 +138,12 @@ class Turn(Holders):
         return re.search(r'--jobs=(\d+) .*--memory=(\d+M) --', self.asked()[0]).groups()
 
     def test_the_cores_and_the_memory_of_each_copy_are_asked_for_and_there_are_no_more_copies_than_pages(self):
-        for pages, env, asked in ((2, {}, ('3', '4608M')), (3, {}, ('4', '6912M')), (20, {}, ('10', '18432M')), (7, {}, ('9', '16128M')), (20, {'WORKERS': '3'}, ('4', '6912M')), (20, {'WORKERS': '12'}, ('10', '18432M')), (2, {'SHARDS': '6'}, ('3', '4608M'))):
+        for pages, env, asked in ((2, {}, ('3', '3341M')), (3, {}, ('4', '4378M')), (20, {}, ('10', '9563M')), (7, {}, ('9', '8526M')), (20, {'WORKERS': '3'}, ('4', '4378M')), (20, {'WORKERS': '12'}, ('10', '9563M')), (2, {'SHARDS': '6'}, ('3', '3341M'))):
             with self.subTest(pages=pages, env=env):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, **env)), asked)
 
-    def test_shards_above_8_ask_for_their_cores_and_the_measured_memory_and_no_more_than_16(self):
-        """A11-1090. The tier is chosen after the page count: 12 asked over 7 pages is 7 copies at COPY_MIB each."""
-        for pages, shards, asked in ((48, '12', ('15', '13312M')), (48, '9', ('11', '13312M')), (48, '16', ('20', '17101M')), (48, '40', ('20', '17101M')), (7, '12', ('9', '16128M'))):
+    def test_shards_above_8_ask_by_the_same_rule_and_for_no_more_than_16(self):
+        for pages, shards, asked in ((48, '12', ('15', '13711M')), (48, '9', ('11', '10600M')), (48, '16', ('20', '17859M')), (48, '40', ('20', '17859M')), (7, '12', ('9', '8526M'))):
             with self.subTest(pages=pages, shards=shards):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, SHARDS=shards)), asked)
 
@@ -154,7 +153,7 @@ class Turn(Holders):
         self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
         done = self.run_it(self.turn('true', pages=7, SHARDS='12'))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn('--jobs=5 --min-jobs=5 --memory=9216M --', self.asked()[0])      # the 4 shards the other leaves
+        self.assertIn('--jobs=5 --min-jobs=5 --memory=5415M --', self.asked()[0])      # the 4 shards the other leaves
 
     def test_with_no_budget_tool_shards_above_8_read_beside_another_as_before(self):
         os.remove(os.path.join(self.bin, 'atomaut'))
@@ -164,23 +163,42 @@ class Turn(Holders):
 
     def test_a_reading_of_a_few_pages_asks_for_a_copy_to_each_of_them_and_of_the_guard_pages(self):
         six_guards = '18113'      # one of the six guard pages: asked for, it is still read once
-        for selector, asked in ((six_guards, ('8', '13824M')), ('18527', ('9', '16128M')), ('18527,18521,18522', ('10', '18432M')), ('worst:3', ('10', '18432M'))):      # worst: with no pass to choose from: the run refuses, and the lease does not guess low
+        for selector, asked in ((six_guards, ('8', '7489M')), ('18527', ('9', '8526M')), ('18527,18521,18522', ('10', '9563M')), ('worst:3', ('10', '9563M'))):      # worst: with no pass to choose from: the run refuses, and the lease does not guess low
             with self.subTest(selector):
                 argv, env = self.only()
                 argv[argv.index('--only') + 1] = selector
                 self.assertEqual(self.sizes((argv, env)), asked)
-        self.assertEqual(self.sizes(self.full()), ('10', '18432M'))
+        self.assertEqual(self.sizes(self.full()), ('10', '9563M'))
 
     def test_no_cores_are_asked_for_copies_that_the_free_memory_will_not_hold(self):
         """A11-1090: a lease of 10 cores for 8 copies, of which the pass's MemoryHigh then allowed 5, which used 6.55."""
-        for gib, env, asked in ((21, {}, ('6', '11520M')), (26, {}, ('10', '18432M')), (21, {'SHARDS': '12'}, ('15', '13312M')), (18, {'SHARDS': '12'}, ('11', '13312M')), (17, {'SHARDS': '12'}, ('5', '9216M')), (9, {}, ('2', '2304M'))):
+        for gib, env, asked in ((21, {'SHARDS': '12'}, ('14', '12674M')), (22, {'SHARDS': '12'}, ('15', '13711M')), (17, {}, ('9', '8526M')), (15, {}, ('6', '6452M')), (9, {}, ('2', '2304M')),
+                                (21, {'SHARDS': '1'}, ('6', '11520M')), (21, {'SHARDS': '0'}, ('6', '11520M'))):      # the batch path's workers share one limit: COPY_MIB each
             with self.subTest(gib=gib, env=env):
                 self.free_memory(gib)
                 self.assertEqual(self.sizes(self.turn('true', pages=48, **env)), asked)
-        self.free_memory(21)
+        self.free_memory(15)
         self.assertIn('holds 5 of 8 copies', self.run_it(self.turn('true', pages=48)).stderr)
-        self.free_memory(17)      # room for 4 copies, as SHARDS=12 is given above
         self.assertEqual(self.sizes(self.turn('true', pages=48, DEV_LOOP_COPIES='12')), ('15', '13312M'))      # never lowered
+
+    def told(self, *, pages=48, **env):
+        """$DEV_LOOP_LOWERED as the command finds it, or None where it has none."""
+        self.atomaut('while [ "$1" != -- ]; do shift; done; shift\nexec "$@"')
+        done = self.run_it(self.turn('sh', '-c', 'echo "${DEV_LOOP_LOWERED-none}"', pages=pages, **env))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return None if done.stdout == 'none\n' else done.stdout.strip()
+
+    def test_the_command_is_told_what_lowered_the_copies_before_the_lease_was_asked_for(self):
+        """A11-1109: it sees a small lease alone, and would blame its cores."""
+        free = 'the memory free beside what the host keeps holds'
+        self.assertIsNone(self.told(DEV_LOOP_LOWERED='3 lowered to what an earlier start said'))
+        self.assertEqual(self.told(pages=7), '7 lowered to the 7 pages to read')
+        self.free_memory(15)
+        self.assertEqual(self.told(SHARDS='12'), f'5 lowered to the 5 copies {free}')
+        self.assertEqual(self.told(pages=7), f'5 lowered to the 7 pages to read, lowered to the 5 copies {free}')
+        self.free_memory(40)
+        self.holding(how='written', shards=2)
+        self.assertEqual(self.told(), '4 lowered to the 4 shards the other reading leaves')
 
     def test_with_dev_loop_copies_the_lease_asks_for_the_cores_of_each_copy_and_for_what_the_measured_pages_held(self):
         for copies, pages, asked in (('8', 24, ('10', '9421M')), ('9', 24, ('11', '13312M')), ('12', 24, ('15', '13312M')), ('16', 24, ('20', '17101M')), ('16', 7, ('9', '17101M')), ('12', None, ('15', '13312M'))):
@@ -207,7 +225,9 @@ class Turn(Holders):
         with open(budget, 'w') as f: f.write(text.replace('\nCOPY_MIB=2304\n', '\nCOPY_MIB=2000\n'))
         argv, env = self.full()
         argv[1] = os.path.join(agreement, 'dev_loop.sh')
-        self.assertEqual(self.sizes((argv, env)), ('10', '16000M'))
+        self.assertEqual(self.sizes((argv, env)), ('10', '9259M'))
+        with open(budget, 'w') as f: f.write(text.replace('\nCOPY_USES_MIB=1037\n', '\nCOPY_USES_MIB=1000\n'))
+        self.assertEqual(self.sizes((argv, env)), ('10', '9304M'))
 
     def test_inside_a_lease_a_free_turn_is_read_in_that_lease_and_no_second_one_is_asked_for(self):
         done = self.run_it(self.turn('sh', '-c', 'echo read', ATOMAUT_BUDGET_RUN='1:mine'))
@@ -263,7 +283,8 @@ class Turn(Holders):
             with self.subTest(env=env, fewest=fewest):
                 if os.path.exists(self.leases): os.remove(self.leases)
                 self.assertEqual(self.run_it(started(**env)).returncode, 0)
-                self.assertIn(f'--jobs={cores} --min-jobs={fewest} --memory={copies * 2304}M --', self.asked()[0])
+                shared = env.get('SHARDS') == '1'      # the batch path
+                self.assertIn(f'--jobs={cores} --min-jobs={fewest} --memory={copies * 2304 if shared else copies * 1037 + 1267}M --', self.asked()[0])
 
     def test_a_wait_that_is_not_seconds_or_is_for_a_pass_that_only_scores_is_refused(self):
         for args, words in ((('--only', '1', '--wait', 'soon'), 'whole seconds'), (('--score-only', self.home, 'devtools-macos', '--wait', '5'), 'takes no turn')):
@@ -338,7 +359,7 @@ class TwoAtOnce(Holders):
                 done = self.run_it(self.only())
                 self.release(holder)      # before anything can fail: the next case's holder would wait for this one for ever
                 self.assertEqual(done.returncode, 0, done.stderr)
-                self.assertIn(f'--jobs={cores} --min-jobs=3 --memory={copies * 2304}M --', self.asked()[0])
+                self.assertIn(f'--jobs={cores} --min-jobs=3 --memory={copies * 1037 + 1267}M --', self.asked()[0])
 
     def test_beside_a_reading_that_leaves_fewer_than_two_shards_a_second_one_waits(self):
         for held in (5, 8):

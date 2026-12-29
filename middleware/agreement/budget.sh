@@ -11,6 +11,10 @@
 # keeps one tab inside it.
 COPY_MIB=2304
 
+# What a copy uses of memory beside other copies, in MiB (A11-1109): the 8.1 GB that 8 copies held together in results/dev-loop/a11-1069/copies.md, by 8, rounded up. It is the highest share of its readings (12 and 16
+# copies held less each). $COPY_MIB stays each copy's limit; not every copy is at it at once.
+COPY_USES_MIB=1037
+
 # The processor a copy uses, in hundredths of a core (A11-1090): a board job is one core, and a copy is more than that. A11-1069 (results/dev-loop/a11-1069/copies.md) measured 9.7 cores for 8 copies, where the
 # copies waited least for the processor: 1.2 a copy. The full pass owner-14 used 1.49 a copy. Its 1.0 at 12 copies is not used: they waited 40% of the time. reading_turn.py asks for the cores of its copies with
 # this figure, rounded up, and `copies_on` turns cores into copies, rounded down, so that a lease given in full carries what was asked.
@@ -22,18 +26,25 @@ copies_on() {
   echo "$on"
 }
 
-# The copies `$1` MiB holds, at least 1. `$2` is the MiB of a copy: $COPY_MIB, or for a reading of more than 8 the measured share (reading_turn.py), which stands only where more than 8 fit at it: 8 or fewer are
-# each counted at $COPY_MIB.
+# The copies `$1` MiB holds, each in a scope of its own (copy_limit.sh), at least 1: what they use together ($COPY_USES_MIB each) and room for one of them to grow to its limit. One rule for any number of copies;
+# reading_turn.py asks for a lease by the same one.
 memory_holds() {
-  holds=$(( $1 / $2 )); [ "$holds" -gt 8 ] || holds=$(( $1 / COPY_MIB )); [ "$holds" -ge 1 ] || holds=1
+  holds=$(( ($1 - COPY_MIB) / COPY_USES_MIB + 1 )); [ "$holds" -ge 1 ] || holds=1
   echo "$holds"
 }
 
-# `$1` copies, or the fewer that $ATOMAUT_BUDGET_MEMORY holds at `$2` MiB each (memory_holds), where it is set
+# The workers `$1` MiB holds where they share one limit of $COPY_MIB each (the batch path, the round readers), at least 1: the kernel does not hold one page to $COPY_MIB there, so room for one of them to grow is
+# not a safe allowance, and each is counted at it.
+shared_holds() {
+  holds=$(( $1 / COPY_MIB )); [ "$holds" -ge 1 ] || holds=1
+  echo "$holds"
+}
+
+# `$1` copies, or the fewer that $ATOMAUT_BUDGET_MEMORY holds by `$2` (memory_holds or shared_holds), where it is set
 within_leased_memory() {
   case "${ATOMAUT_BUDGET_MEMORY:-}" in
     ''|*[!0-9]*) echo "$1" ;;
-    *) held_in_lease="$(memory_holds $(( ATOMAUT_BUDGET_MEMORY / 1048576 )) "$2")"; [ "$1" -le "$held_in_lease" ] && echo "$1" || echo "$held_in_lease" ;;
+    *) held_in_lease="$("$2" $(( ATOMAUT_BUDGET_MEMORY / 1048576 )))"; [ "$1" -le "$held_in_lease" ] && echo "$1" || echo "$held_in_lease" ;;
   esac
 }
 
@@ -68,7 +79,7 @@ budget_workers() {
   [ -z "${WORKERS:-}" ] || return 0
   jobs="$(budget_jobs)" || return $?
   [ -n "$jobs" ] || return 0
-  workers="$(within_leased_memory "$(copies_on "$jobs")" "$COPY_MIB")"
+  workers="$(within_leased_memory "$(copies_on "$jobs")" shared_holds)"
   [ "$workers" -le 8 ] || workers=8
   echo "$workers"
 }
