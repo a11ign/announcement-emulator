@@ -194,6 +194,18 @@ for (const [name, after] of [["window-cancels", "one"], ["window-moves", "two"]]
   });
 }
 
+test("an armed listener hears a key once, however many nodes the page's parser added", async ({ page }) => {
+  await load(page, "<main><p>one</p><p>two</p></main><script>document.body.append(document.createElement('div'))</script>");
+  await page.evaluate(() => {
+    document.body.dataset.heard = "";
+    window.__heldFromThePage!.keydown.add((event) => { document.body.dataset.heard += event.key; });
+  });
+
+  await page.keyboard.press("a");
+
+  expect(await page.evaluate(() => document.body.dataset.heard)).toBe("a");
+});
+
 test("a page opened without the held keys is refused, not walked with a page that hears them", async ({ browser }) => {
   const page = await browser.newPage();
   await page.goto("data:text/html,<button>One</button>");
