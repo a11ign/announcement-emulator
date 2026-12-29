@@ -13,7 +13,7 @@ import measure                       # noqa: E402
 import round2_records as records     # noqa: E402
 import unexplained_split as split    # noqa: E402
 
-COMPARED = ('fleet-vs-passive', 'page-state', 'fleet-differs', 'unfinished-sweep')      # the kinds of a unit that was set beside a prediction
+COMPARED = ('fleet-vs-passive', 'page-state', 'fleet-differs', 'unfinished-sweep', 'probe-failed')      # the kinds of a unit that was set beside a prediction
 LEFT_OUT = ('second-lap', 'outside-page', 'not-reached', 'over-memory', 'contradicts-itself')
 FROZEN_HOST = 'http://capture-host:'
 PAGE_DRIFT_DIALOG = 'page drift: dialog'

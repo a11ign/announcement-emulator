@@ -51,7 +51,7 @@ def do_compare(a):
     report, words = compare.compare(counted, plan['compared'], plan['apart'], a_side=a.a_side)
     report['refused for the Edge notice'] = check.edge_notice_count(refused)
     write(a.out, report); write(a.detail, words)
-    print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'read again', 'how often')}, indent=1))
+    print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'failed probes', 'read again', 'how often')}, indent=1))
 
 
 def do_records(a):

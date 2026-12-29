@@ -61,6 +61,10 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             sets nothing aside; `silent`, `repeat`, `cycled`, `stalled`, `focusModeStuck`, `left-page`, `channelReset`, `error` and `unknown` are the sweep's observations of the page and set nothing aside. A record with no
             `observed.<list>.stop` says nothing. Only the oracle capture decides. A page that is `other page state`, and a list already in `setAside`, keep their kind and are not counted twice. `agreement.txt` gives the
             figure with these units counted too after the pressed-open lines. Rounds one to four keep the figures they were measured with.
+  failed probe  from A11-1122, a channel whose `observed` entry says `failed: {step, message}`: an error of OURS stopped the probe, so what the record holds there is not the page's answer. In the fleet's first capture
+            every unit of the channel is kept under the kind `probe-failed`, with its `ok`, `predicted` and `class`, is in no figure and no miss class, and adds no fleet-against-fleet or passive-against-passive rows; the status says
+            `failedProbes: {observed entry: {step, message}}` (one that fills no channel, as `stateChanges`, and a channel with no units included). Where only the second capture failed, the first is compared as if there were no second in that channel: a half reading of ours is not the page
+            differing, and the status says `failedProbesSecond`. A page that is `other page state`, and a channel already in `setAside`, keep their kind. `title` has no `observed` entry. A record with no `failed` is read as before.
   planned sweep  from A11-805, a list of the fleet's first capture whose sweep ended on `budget` in either direction (worker 0.23.11 fixes a sweep's length in steps before it starts, and one that takes them all ends so) is the fleet's
             walk of part of the page, and the prediction is a walk made the same way: where the record has a step plan (`sweepStepPlan` made from the page's census: sweep_plans.py `step_plan`) and each passive run holds a
             `planned` sweep that was made under that very plan (`planned.plan`, middleware/runtime/sweeper.py `planned_sweep`, run with AE_SWEEP_PLANS), the list is compared with `planned.lists` and stays in the figure. Its rows say
@@ -106,6 +110,8 @@ from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 CONTAINER_LISTS = ('landmarks', 'lists', 'frames')      # the lists of what holds other content, as against the leaf lists (A11-909)
+# the `observed` entry of a record that says how each channel was asked. `title` is read from a mark and has none.
+OBSERVED = {**{name: name for name in LISTS}, 'stops': 'focusOrder', 'field': 'typedFeedback', 'typed': 'typedFeedback'}
 SWEEP_LIMITS = ('cap', 'deadline')      # the sweep's own step cap and time limit: the stops that say it gave up (A11-712)
 BUDGET = 'budget'      # the step plan's end (A11-763): the stop of a sweep that took the steps its plan gave it. Not a limit of the sweep's own: it is the plan's, and Foresay walks the plan (A11-805)
 # read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
@@ -265,6 +271,19 @@ def unfinished_sweeps(record):
         stop = entry.get('stop') if isinstance(entry, dict) else None
         if isinstance(stop, dict) and any(stop.get(way) in SWEEP_LIMITS for way in ('prev', 'next')): found[ch] = {'prev': stop.get('prev'), 'next': stop.get('next')}
     return found
+
+
+def failed_probes(capture):
+    """{`observed` entry: {step, message}} of every probe of a capture that an error of ours stopped (A11-1122): those that fill a channel, and those that fill none, such as the press walk's `stateChanges`."""
+    observed = (capture or {}).get('observed')
+    if not isinstance(observed, dict): return {}
+    return {name: entry['failed'] for name, entry in observed.items() if isinstance(entry, dict) and entry.get('failed')}
+
+
+def failed_channels(record):
+    """{channel: {step, message}} of the fleet capture's channels whose probe an error of ours stopped."""
+    probes = failed_probes((record or {}).get('capture'))
+    return {ch: probes[name] for ch, name in OBSERVED.items() if name in probes}
 
 
 def budget_sweeps(record, plan):
@@ -656,11 +675,12 @@ def out_of_figure(walk, unreached_units):
     return {**counts, 'not-reached': not_reached} if not_reached else counts
 
 
-def kind_of(page_state, fleet_differs, unfinished_sweep=False):
-    """The kind of a unit of the fleet's first capture against the first passive run: `page-state` where the page was in another state on one side, `unfinished-sweep` where the fleet's sweep of its list gave up on
+def kind_of(page_state, fleet_differs, unfinished_sweep=False, probe_failed=False):
+    """The kind of a unit of the fleet's first capture against the first passive run: `page-state` where the page was in another state on one side, `probe-failed` where an error of ours stopped the channel's probe (A11-1122; before
+    `unfinished-sweep`, as a sweep that failed says nothing of its limits), `unfinished-sweep` where the fleet's sweep of its list gave up on
     a limit (A11-712; the whole list, so before a unit of it that `fleet-differs`), `fleet-differs` where the fleet's second capture does not agree on the unit (`aside` comes first, and has no fleet-against-fleet
     rows), else the figure's own."""
-    return 'page-state' if page_state else 'unfinished-sweep' if unfinished_sweep else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
+    return 'page-state' if page_state else 'probe-failed' if probe_failed else 'unfinished-sweep' if unfinished_sweep else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
 
 
 SERVED_DIFFERENTLY = 'served by different code'
@@ -723,7 +743,11 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None], unloaded)
         if identity: status[address]['servedBy'] = identity
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
-        counted = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind
+        kept = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind
+        failed, failed_second = failed_channels(f1), failed_channels(f2)
+        counted = lambda ch: kept(ch) and ch not in failed
+        for key, record in (('failedProbes', f1), ('failedProbesSecond', f2)):
+            if probes := failed_probes((record or {}).get('capture')): status[address][key] = probes      # named whether or not the probe fills a channel
         unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if counted(ch)}
         budgeted, followed = budget_walks(f1, [preds[0]] + ([preds[1]] if p2 is not None else []), counted)
         unfinished.update({ch: stops for ch, stops in budgeted.items() if ch not in followed})      # a `budget` list with no walk of the plan to be compared with is the fleet's partial walk of the page, as a `cap` or `deadline` one is
@@ -742,15 +766,18 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if c2 is not None: c2 = {**c2, 'stops': walk2.phrases()}
         p1 = cut_to_first_lap(p1, c1['stops'])
         if p2 is not None: p2 = cut_to_first_lap(p2, c1['stops'])
-        unreached = [ch for ch in never_reached(c1, p1, finished) if not (other or ch in status[address].get('setAside', ()))]
+        unreached = [ch for ch in never_reached(c1, p1, finished) if kept(ch)]
         left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
         if any(left_out.values()): status[address]['outOfFigure'] = left_out
         if not finished: status[address].update({'finished': False, 'notReachedFrom': walk.not_reached[0][0] if walk.not_reached else None})
         for ch in CHANNELS:
-            aside = other or ch in status[address].get('setAside', ())
+            aside = not kept(ch)
             sweep_unfinished = ch in unfinished
+            probe_failed = ch in failed
+            left_alone = sweep_unfinished or probe_failed      # kept out of the figure, with no rows of one run or capture against the other
+            second = c2 is not None and ch not in failed_second
             run1, run2 = as_far_as_both_went(ch, p1[ch], p2[ch], both_finished) if p2 is not None else (p1[ch], None)
-            stable_fleet = c2 is None or c1[ch] == c2[ch]
+            stable_fleet = probe_failed or not second or c1[ch] == c2[ch]      # a channel we failed to read is not the page differing
             stable_passive = p2 is None or run1 == run2
             stable = stable_fleet and stable_passive
             if ch == 'stops': rows += rows_left_out(address, walk, stable)
@@ -758,10 +785,10 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable: status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
             if ch in unreached: rows += rows_not_reached(address, ch, c1[ch], stable); continue
             if not stable and not include_unstable: continue
-            against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside and not sweep_unfinished else []
+            against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if second and not aside and not left_alone else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
-            if aside or sweep_unfinished: continue
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished, probe_failed), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
+            if aside or left_alone: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
                 for r in compare(ch, run1, run2): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
@@ -822,6 +849,21 @@ def unfinished_sweep_lines(rows, ok, n):
     return '\n'.join(lines)
 
 
+def failed_probe_lines(rows, ok, n):
+    """The lines after the figure for the units of channels a probe of ours failed on (A11-1122): the figure with them counted too, and the units by page and channel. Nothing for a reading with none."""
+    aside = [r for r in rows if r['kind'] == 'probe-failed']
+    if not aside: return ''
+    agreed = ok + sum(r['ok'] for r in aside)
+    pages = collections.OrderedDict()
+    for r in aside: pages.setdefault(r['address'], collections.Counter())[r['channel']] += 1
+    lines = [f"figure with the {len(aside)} units of channels a probe of ours failed on (probe-failed, in no figure) counted too: {agreed} of {n + len(aside)} units agreed = {rate(agreed, n + len(aside))}"]
+    lines += [f"  probe failed on {a}: " + ', '.join(f'{ch} {counts[ch]}' for ch in CHANNELS if counts[ch]) for a, counts in pages.items()]
+    return '\n'.join(lines)
+
+
+def failures_named(probes): return ', '.join(f"{name} ({v['step']}: {v['message']})" for name, v in probes.items())
+
+
 def planned_sweep_lines(rows):
     """The line after the figure for the units of lists compared with the walk the fleet made under its step plan (A11-805): they are in the figure, and this says how many and how many agreed. Nothing for a reading with none."""
     planned = [r for r in rows if r['kind'] == 'fleet-vs-passive' and r.get('planned')]
@@ -860,6 +902,8 @@ def report(rows, status, top=10, stable_only=True):
             if s.get('movedSweeps'): out(f"  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on {a}: {', '.join(s['movedSweeps'])}")
             if s.get('plannedSweeps'): out(f"  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['plannedSweeps'].items()))
             if s.get('unfinishedSweeps'): out(f"  sweeps the fleet did not finish on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['unfinishedSweeps'].items()))
+            if s.get('failedProbes'): out(f"  probes of ours that failed on {a}: {failures_named(s['failedProbes'])}")
+            if s.get('failedProbesSecond'): out(f"  probes of ours that failed in the second fleet capture of {a}, which is not set beside the first there: {failures_named(s['failedProbesSecond'])}")
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
         if s.get('outOfFigure'):
             unreached = s['outOfFigure'].get('not-reached', 0)
@@ -886,6 +930,8 @@ def report(rows, status, top=10, stable_only=True):
     if planned_line: out(planned_line)
     unfinished_lines = unfinished_sweep_lines(rows, ok, n)
     if unfinished_lines: out(unfinished_lines)
+    failed_lines = failed_probe_lines(rows, ok, n)
+    if failed_lines: out(failed_lines)
     top_rows = [r for r in main if ' + '.join(r['shape']) in shapes]
     out(f'the {top} commonest shapes: {sum(r["ok"] for r in top_rows)} of {len(top_rows)} = {rate(sum(r["ok"] for r in top_rows), len(top_rows))}')
     out('\nmisses by cause (all channels): ' + ', '.join(f'{c} {v}' for c, v in collections.Counter(r['class'] for r in main if not r['ok']).most_common()))

@@ -12,8 +12,8 @@ sys.path.insert(0, HERE)
 import measure       # noqa: E402
 import round2_records as records       # noqa: E402
 
-LEFT_OPEN, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE = 'left open', 'sweep not finished', 'outside the page or a second lap', 'the two captures disagree', 'comparable'
-LINES = (LEFT_OPEN, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE)
+LEFT_OPEN, PROBE_FAILED, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE = 'left open', 'probe failed', 'sweep not finished', 'outside the page or a second lap', 'the two captures disagree', 'comparable'
+LINES = (LEFT_OPEN, PROBE_FAILED, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE)
 
 
 def unwalkable(record):
@@ -22,19 +22,21 @@ def unwalkable(record):
     return [channel for channel, stops in measure.budget_sweeps(record, plan).items() if not measure.sweep_plans.walks_forward(plan, channel, stops)]
 
 
-def channel_counts(record, first, second):
+def channel_counts(record, first, second, second_record=None):
     """{channel: Counter of line: units} of the first capture's lists. `first` and `second` are its and the second capture's `fleet_channels` (`second` None where that capture failed)."""
     walk = measure.FleetWalk(first['stops'])
     first = {**first, 'stops': walk.phrases()}
     if second is not None: second = {**second, 'stops': measure.FleetWalk(second['stops']).phrases()}
     open_disclosures, unfinished = measure.left_open(record), {*measure.unfinished_sweeps(record), *unwalkable(record)}
+    failed, failed_second = measure.failed_channels(record), measure.failed_channels(second_record)
     found = {}
     for channel in measure.CHANNELS:
         units, counts = first[channel], collections.Counter()
         if open_disclosures and channel in measure.READ_AFTER_A_PRESS: counts[LEFT_OPEN] = len(units)
+        elif channel in failed: counts[PROBE_FAILED] = len(units)
         elif channel in unfinished: counts[UNFINISHED] = len(units)
         else:
-            differ = sum(not row['ok'] for row in measure.compare(channel, units, second[channel])) if second is not None else 0
+            differ = sum(not row['ok'] for row in measure.compare(channel, units, second[channel])) if second is not None and channel not in failed_second else 0
             counts[DIFFER], counts[COMPARABLE] = differ, len(units) - differ
         if channel == 'stops': counts[OUTSIDE] = len(walk.outside) + len(walk.second_lap)
         if +counts: found[channel] = dict(+counts)
@@ -48,7 +50,8 @@ def count(addresses, record_of):
         first_record = record_of(address, 0)
         first = measure.fleet_channels(first_record)
         if first is None: raise ValueError(f'no first capture of {address}')
-        pages[address] = channel_counts(first_record, first, measure.fleet_channels(record_of(address, 1)))
+        second_record = record_of(address, 1)
+        pages[address] = channel_counts(first_record, first, measure.fleet_channels(second_record), second_record)
     lines = {}
     for line in LINES:
         by_page = {address: sum(c.get(line, 0) for c in channels.values()) for address, channels in pages.items()}
@@ -69,6 +72,7 @@ def table(found):
     rows = ['| line | ' + ' | '.join(found) + ' |', '|---' * (len(found) + 1) + '|']
     rows.append('| all units | ' + ' | '.join(f"{f['units']}, {f['pageCount']} pages" for f in found.values()) + ' |')
     for line in LINES:
+        if line == PROBE_FAILED and not any(f['lines'][line]['units'] for f in found.values()): continue      # A11-1122: the tables made before it have no such line
         cells = [f"{f['lines'][line]['units']} ({100 * f['lines'][line]['units'] / f['units']:.1f}%), {f['lines'][line]['pages']} pages" for f in found.values()]
         rows.append(f'| {line} | ' + ' | '.join(cells) + ' |')
     return '\n'.join(rows)

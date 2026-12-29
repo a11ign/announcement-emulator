@@ -58,6 +58,20 @@ class Lines(unittest.TestCase):
         with self.assertRaises(ValueError): share.count(['a'], lambda address, k: None)
 
 
+class FailedProbe(unittest.TestCase):
+    """A11-1122: a channel a probe of ours failed on is in a line of its own, and one that failed in the second capture only is not the captures disagreeing."""
+
+    def test_the_first_captures_failure_is_its_own_line_and_the_seconds_is_no_disagreement(self):
+        first, broken = record(headings=['one, heading', 'two, heading']), record(headings=['one, heading'])
+        broken['capture'].setdefault('observed', {})['headings'] = {'asked': True, 'failed': {'step': 's', 'message': 'm'}}
+        failed = share.count(['a'], lambda address, k: broken if k == 0 else first)
+        self.assertEqual((failed['lines'][share.PROBE_FAILED]['units'], failed['lines'][share.DIFFER]['units']), (1, 0))
+        self.assertIn('| probe failed |', share.table({'one': failed}))
+        second = share.count(['a'], lambda address, k: first if k == 0 else broken)
+        self.assertEqual((second['lines'][share.DIFFER]['units'], second['lines'][share.COMPARABLE]['units']), (0, 2))
+        self.assertNotIn('probe failed', share.table({'one': second}))
+
+
 class Table(unittest.TestCase):
     def test_each_line_gives_its_units_share_and_pages_side_by_side(self):
         first = record(headings=['one, heading'])

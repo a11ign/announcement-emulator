@@ -22,6 +22,12 @@ def make_round(root, status, misses, units=1000):
     with open(os.path.join(folder, 'rates.json'), 'w') as f: json.dump({'headline': {'agreed': 0, 'units': units}}, f)
 
 
+class FailedWalk(unittest.TestCase):
+    def test_a_page_whose_walk_a_probe_of_ours_failed_on_recovers_nothing(self):
+        status = {'status': 'comparable', 'failedProbes': {'focusOrder': {'step': 's', 'message': 'm'}}}
+        self.assertEqual(r.new_by_page({'status': {A: status}, 'rows': []}), ({}, {}))
+
+
 class Rescoring(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
