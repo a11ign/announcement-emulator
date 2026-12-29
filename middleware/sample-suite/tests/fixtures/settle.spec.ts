@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { scrollThrough } from "../corpus/settle.ts";
+import { test, expect, type Page } from "@playwright/test";
+import { censusShape, scrollThrough, waitForSettle, type AXNode } from "../corpus/settle.ts";
 import { openPage } from "../corpus/open.ts";
 
 // The scroll pass before the walk (A11-761): a page that draws its lower part on scroll is drawn when the pass is done, and the page is back at the top.
@@ -39,4 +39,43 @@ test("a page that holds what it was sent with is not waited for, though a noscri
   const began = Date.now();
   await scrollThrough(page);
   expect(Date.now() - began).toBeLessThan(10_000);
+});
+
+// The wait before the page is calmed, the worker's (A11-1129).
+const addingHeadings = (every: number, times: number) => `<!doctype html><title>Adding</title><body><script>let n = 0; const add = setInterval(() => { document.body.insertAdjacentHTML("beforeend", "<h2>more</h2>"); if (++n === ${times}) clearInterval(add); }, ${every});</script>`;
+const serve = async (page: Page, html: string) => {
+  await page.route("**/settling.html", (route) => route.fulfill({ contentType: "text/html", body: html }));
+  await page.goto("/settling.html");
+};
+
+test("a page that is still adding headings is waited for until it stops", async ({ page }) => {
+  await serve(page, addingHeadings(100, 15));
+  expect(await waitForSettle(page)).toBe(true);
+  await expect(page.locator("h2")).toHaveCount(15, { timeout: 1 });
+});
+
+test("a page that never settles is waited for up to the cap and no longer", async ({ page }) => {
+  await serve(page, addingHeadings(100, -1));
+  const began = Date.now();
+  expect(await waitForSettle(page, { capMs: 2000 })).toBe(false);
+  expect(Date.now() - began).toBeLessThan(5000);
+});
+
+test("the census counts no ignored node, no generated one and no region without a name", () => {
+  const node = (role: string, more: Partial<AXNode> = {}): AXNode => ({ role: { value: role }, backendDOMNodeId: 1, ...more });
+  const nodes = [node("heading"), node("link"), node("link", { ignored: true }), node("image"), node("image", { backendDOMNodeId: undefined }), node("img"), node("navigation"), node("search"), node("region"),
+    node("region", { name: { value: "News" } }), node("button")];
+  expect(censusShape(nodes)).toBe("1/1/2/3");
+});
+
+test("a read of the tree that fails is not a reading, so two of them are not two alike", async ({ page }) => {
+  await serve(page, "<!doctype html><title>Failing</title><h1>Here</h1>");
+  let reads = 0;
+  const send = async () => {
+    if (++reads < 3) throw new Error("no reply");
+    return { nodes: [] };
+  };
+  page.context().newCDPSession = (async () => ({ send, detach: async () => {} })) as unknown as ReturnType<Page["context"]>["newCDPSession"];
+  expect(await waitForSettle(page)).toBe(true);
+  expect(reads).toBe(4);
 });
