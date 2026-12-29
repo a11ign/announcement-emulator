@@ -58,6 +58,24 @@ class BatchPathAsItWas(Loop):
         self.assertEqual(self.output().count("the recordings' header could not be made"), 1, 'the second build is not tried')
 
 
+class CopiesCounted(Loop):
+    """How many pages that fail alike it takes: as many as there are copies, and at least 3 (what dev_loop.sh tells the watcher). The browsers are stand-ins."""
+    def needed(self, files, **env):
+        needs, python = os.path.join(self.home, 'needs'), os.path.join(self.bin, 'python3')
+        text = read(python).replace('for n in 0 1; do', f'for n in {" ".join(map(str, range(files)))}; do', 1)
+        write(python, text.replace('#!/bin/sh\n', f'#!/bin/sh\ncase "$1 $2" in */same_failure.py\\ watch) echo "$4" >> "{needs}" ;; esac\n', 1), 0o755)
+        self.npx(self.leave + READS)
+        done = self.full(**NO_LEASE, **env)
+        self.assertEqual(done.wait(60), 0, self.output())
+        return set(lines(needs))
+
+    def test_two_shards_still_take_three_pages(self): self.assertEqual(self.needed(2, SHARDS='2'), {'3'})
+
+    def test_four_shards_take_four_pages(self): self.assertEqual(self.needed(4, SHARDS='4'), {'4'})
+
+    def test_four_workers_of_the_batch_path_take_four_pages(self): self.assertEqual(self.needed(2, SHARDS='1', WORKERS='4'), {'4'})
+
+
 class SameFailure(Loop):
     def setUp(self):
         if why := why_not():
@@ -106,6 +124,17 @@ class SameFailure(Loop):
 
     def test_a_reading_in_batches_whose_first_pages_all_throw_ends_and_leaves_nothing_running(self):
         self.assert_ended(BATCHED, at_once=WORKERS)
+
+    def test_pages_that_all_ended_before_the_watcher_looked_end_the_reading_as_their_runs_end(self):
+        python = os.path.join(self.bin, 'python3')
+        write(python, read(python).replace('#!/bin/sh\n', '#!/bin/sh\ncase "$1 $2" in */same_failure.py\\ watch) exec sleep 600 ;; esac\n', 1), 0o755)      # a watcher that never looks
+        for env in (SHARDED, BATCHED):
+            with self.subTest(env):
+                self.spec(THROWS)
+                done = self.full(**env)
+                self.assertEqual(done.wait(120), 1, self.output())
+                self.assertIn(f'its first {PAGES} pages all failed', self.output())
+                self.assertNotIn(f'reading in {B}', self.output())
 
     def assert_read_to_the_end(self, env):
         done = self.full(**env)
