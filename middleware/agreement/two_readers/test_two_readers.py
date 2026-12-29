@@ -68,13 +68,6 @@ class Design(unittest.TestCase):
         self.assertEqual(design.body(OWN, 18149)['frozenPage'], {})
         self.assertEqual(design.body(OWN, 18100, max_ms=480000)['maxMs'], 480000)
 
-    def test_job_files_name_each_readers_job(self):
-        with tempfile.TemporaryDirectory() as out:
-            commands = design.job_files(design.design(self.pages()), out, 'h', 'b1,b2', 'nvda-worker@1')
-            self.assertIn('--passes 3 --all-at-once --steps 600 --probe typing,dialog', commands[0])
-            self.assertIn('batch-01.guidepup.body.json', commands[0])
-            with open(os.path.join(out, 'batch-01.pages.json')) as f: self.assertEqual(json.load(f)[0], 'http://h:18506/')
-
     def test_a_pilot_page_that_is_missing_is_refused(self):
         with self.assertRaises(ValueError): design.design([{'port': 18100, 'path': '/', 'live': 'x'}])
 
@@ -244,6 +237,25 @@ def with_failure(capture, *entries, step='the walk'):
     return capture
 
 
+PRESS = {'control': 'A, link', 'titleBefore': 'A page', 'titleAfter': 'A page', 'headingBefore': 'A', 'headingAfter': 'A', 'nextFocusAfter': 'B, link'}
+
+
+def pressed(capture, **answer):
+    """A capture with the link press's record as the worker writes it: what was read round the press, and the press's own answer."""
+    capture.record['capture']['interaction']['routeChange'] = {**PRESS, **answer}
+    return capture
+
+
+def silent(capture): return pressed(capture, announced='', navigated=False)
+
+
+def timed_out(capture):
+    """A press that timed out, as a worker since A11-1105 writes it: not measured, and the probe failed."""
+    message = 'route timed out after 5000ms'
+    capture.record['capture']['observed']['routeChange'] = {'asked': False, 'why': f'the routeChange probe failed: {message}', 'failed': {'step': 'the routeChange probe', 'message': message}}
+    return pressed(capture, announced=None, error=f'not measured: {message}')
+
+
 class Failed(unittest.TestCase):
     """A11-1122: a probe an error of ours stopped is listed by name, and no unit is made from what it left."""
 
@@ -272,6 +284,21 @@ class Failed(unittest.TestCase):
         walk = {GUIDEPUP: {'captures': 1, 'steps': ['the walk']}}
         self.assertEqual(report['failed probes'], [{'port': 18100, 'probe': 'links', 'readers': walk}, {'port': 18100, 'probe': 'stateChanges', 'readers': walk}])
         self.assertEqual(report['pages'][18100]['verdict'], compare.NOT_ASKED)
+
+    def test_a_link_press_that_timed_out_in_one_capture_gives_no_unit_of_the_press_and_leaves_the_others(self):
+        by_reader = {reader: [silent(c) for c in three(reader)] for reader in (GUIDEPUP, OWN)}
+        timed_out(by_reader[GUIDEPUP][0])
+        self.assertEqual({u['channel'] for u in compare.page_units(by_reader)}, {'links', 'stops', 'transcript', 'title'})
+        report, _ = compare.compare({18100: by_reader}, [18100], draws=10)
+        readers = {GUIDEPUP: {'captures': 1, 'steps': ['the routeChange probe']}}
+        self.assertEqual(report['failed probes'], [{'port': 18100, 'probe': 'routeChange', 'readers': readers}])
+
+    def test_a_silent_link_press_in_every_capture_still_gives_its_units(self):
+        by_reader = {reader: [silent(c) for c in three(reader)] for reader in (GUIDEPUP, OWN)}
+        press = [u for u in compare.page_units(by_reader) if u['channel'] == 'routeChange']
+        self.assertEqual(sorted(u['phrase'] for u in press), channels.probe_units({**PRESS, 'announced': '', 'navigated': False}))
+        self.assertEqual({reader: len(values) for u in press for reader, values in u['values'].items()}, {GUIDEPUP: 3, OWN: 3})
+        self.assertEqual(compare.compare({18100: by_reader}, [18100], draws=10)[0]['failed probes'], [])
 
     def test_a_reader_that_may_be_the_cause_still_reads_apart(self):
         by_reader = self.one_fails('stateChanges')

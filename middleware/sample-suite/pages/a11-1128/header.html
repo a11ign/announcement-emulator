@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A header that slides in a moment after a link in it has the focus</title>
+<style>
+  body { margin: 0; }
+  header { position: fixed; top: 0; left: 0; right: 0; transform: translateY(-200%); transition: transform 200ms linear; }
+  header.shown { transform: translateY(0); }
+  header a { display: block; height: 40px; }
+  main { margin-top: 60px; }
+</style>
+</head>
+<body>
+<header><a href="#home">Home</a></header>
+<main><p>A page with nothing else to focus.</p></main>
+<script>
+  // Above the window until a timer starts its transition, 200 ms after the focus (A11-1128).
+  const header = document.querySelector("header");
+  header.addEventListener("focusin", () => setTimeout(() => header.classList.add("shown"), 200));
+</script>
+</body>
+</html>

@@ -20,9 +20,12 @@ LISTENER = r"""(() => {
   const newId = () => Math.random().toString(36).slice(2);
   let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
   const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
+  // An agreement run notes the page's one-shot timers for the reading to wait for (sample-suite `tests/corpus/focus-timers.ts`). This script's own are set past that noting; a user's run has none.
+  const timerNotes = () => window[Symbol.for('a11yFocusTimers')];
+  const unnoted = fallback => timerNotes()?.unnoted ?? fallback;
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
-  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
+  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); unnoted(setTimeout)(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
   // A `keyup` that a script dispatched is no key of the test's (predict.py `KEY_READS`): the tree is read for it all the same, under a reason of its own, which never takes the place of another that waits.
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
@@ -224,6 +227,8 @@ LISTENER = r"""(() => {
   // same point, and reports them; it decides nothing. "Still" is the fleet's own rule, copied from screenreader-worker `src/clean-capture.ts` `SCROLL_SETTLE_EXPRESSION` (ADR 0045: not imported): the scroll and the
   // focused element's box sampled once a frame, neither changed for STILL_MS, with LIMIT_MS as the last guard and a timer behind it for a window that paints no frames. The test's next key ends the wait first, and
   // the reading is then taken before the page hears the key. `ended` says which of the three it was: `still`, `next-key` or `limit`.
+  // A page can be still before it has begun to move (A11-1128), so a still page is also waited for while a one-shot timer set since the last key is to run within the limit, or ran under STILL_MS ago (`timer`,
+  // where an agreement run notes them), and while a finite animation or transition of the element or of what is around it runs or waits out its delay (`animation`). `waitedFor` says which held a still page.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
   const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility', 'font-size'];      // as page_raw.py STYLES names them
@@ -389,30 +394,55 @@ LISTENER = r"""(() => {
   let waiting = null;      // the reading that waits for the page to be still
   const holdsFocus = el => el.getRootNode().activeElement === el;
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
+  const readingOf = (w, ended) => {
+    const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
+    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
+  };
   // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
   const take = (ended, typedNext) => {
     const w = waiting;
     if (!w) return;
     waiting = null;
     try {
-      if (!holdsFocus(w.el)) return;      // the focus has moved on without a key: that focus was no stop
-      const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-      send({e: 'reading', stop: w.stop, ended, ...(typedNext ? {typedNext} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
+      // Where the focus has moved on without a key, a focus that left before the page was still was no stop; one that left a still page which was waited for is told as that page showed it.
+      const said = holdsFocus(w.el) ? readingOf(w, ended) : w.whenStill;
+      if (said) send({...said, ...(typedNext ? {typedNext} : {})});
     } catch (x) {}      // not known: the trees are left to say it
   };
+  // Sends what a still page showed of a stop the focus has left while it was waited for, ahead of anything told of where the focus went
+  const tellLeft = () => { if (waiting?.whenStill && !holdsFocus(waiting.el)) take(); };
+  // Paused and endless ones never end, so they are not waited for; neither is one of a scroll's timeline, whose end is no number of milliseconds.
+  const willEnd = animation => animation.playState === 'running' && animation.playbackRate !== 0 && Number.isFinite(animation.effect?.getComputedTiming().endTime);
+  const animating = el => {
+    for (let n = el; n; n = flatParent(n) || n.ownerDocument.defaultView.frameElement) {
+      // through the prototype: a form's `getAnimations` may be a control of that name
+      if (n.ownerDocument.defaultView.Element.prototype.getAnimations.call(n).some(willEnd)) return true;
+    }
+    return false;
+  };
+  // What holds the reading of a page that is still, or null
+  const awaited = (w, now) => {
+    const timers = timerNotes()?.ask(w.since + LIMIT_MS);
+    if (timers && (timers.pending || now - timers.ranAt < STILL_MS)) return 'timer';
+    return animating(w.el) ? 'animation' : null;
+  };
   const sample = w => {
+    tellLeft();
     if (waiting !== w) return;
     const began = clock(), place = placeOf(w.el), now = clock();
-    w.cost += now - began;
     if (place !== w.place) { w.place = place; w.changed = now; }
-    if (now - w.changed >= STILL_MS) return take('still');
+    const still = now - w.changed >= STILL_MS, heldBy = still ? awaited(w, now) : null;
+    if (heldBy) w.waitedFor.add(heldBy);
+    w.cost += clock() - began;
+    if (still && !heldBy) return take('still');
+    if (heldBy) w.whenStill ||= readingOf(w, 'still');
     frameWait(() => sample(w));
   };
   window.__aeReading = () => waiting !== null;      // whether a reading is still to come: an agreement run's walk presses no Tab before it has ended (sample-suite `tests/corpus/walk.ts`)
   const read = (el, stop) => {
     try {
-      const now = clock(), w = waiting = {el, stop, since: now, changed: now, place: placeOf(el), cost: 0, forward: byForwardTab()};
-      later(() => { if (waiting === w) take('limit'); }, LIMIT_MS);      // a timer, so that a window which paints no frames has its reading
+      const now = clock(), w = waiting = {el, stop, since: now, changed: now, place: placeOf(el), cost: 0, forward: byForwardTab(), waitedFor: new Set()};
+      unnoted(later)(() => { if (waiting === w) take('limit'); }, LIMIT_MS);      // a timer, so that a window which paints no frames has its reading
       if (frameWait) frameWait(() => sample(w));
     } catch (x) { waiting = null; }      // the move is told whatever the reading does
   };
@@ -428,6 +458,7 @@ LISTENER = r"""(() => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    tellLeft();
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     listenAround(el);
@@ -442,7 +473,7 @@ LISTENER = r"""(() => {
   // element (measured), and then the control's own `focusin`, which tells it.
   const onFrameFocus = e => {
     if (!e.isTrusted || e.target !== window) return;
-    setTimeout(() => {
+    unnoted(setTimeout)(() => {
       const at = document.activeElement;
       if (!document.hasFocus() || (at && at !== document.body && at !== document.documentElement)) return;
       focused.set(++focusSeq, document); if (focused.size > 1024) focused.delete(focused.keys().next().value);
@@ -533,9 +564,9 @@ LISTENER = r"""(() => {
   // A frame takes the focus with no `focusin` in this document: the window hears a blur. A frame that takes it as it is made has the document it begins with (about:blank, which this page can read) and is another one once it has
   // loaded: the frame's own `load` is heard too (a `load` of an element is not seen from the window, measured).
   const watchedFrames = new WeakSet();
-  const onBlur = () => setTimeout(() => {
+  const onBlur = () => unnoted(setTimeout)(() => {
     const f = document.activeElement;
-    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', () => setTimeout(() => observe(), 0)); }
+    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', () => unnoted(setTimeout)(() => observe(), 0)); }
     observe();
   }, 0);
 

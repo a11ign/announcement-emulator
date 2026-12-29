@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A skip link that shows itself on focus, after a delay</title>
+<style>
+  body { margin: 0; }
+  .skip { position: absolute; left: 0; top: -100px; transition: top 100ms linear 300ms; }
+  .skip:focus { top: 0; }
+  main { margin-top: 60px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<main id="main"><p>The content.</p></main>
+</body>
+</html>
