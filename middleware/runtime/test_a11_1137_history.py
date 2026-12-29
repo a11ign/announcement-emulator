@@ -160,17 +160,23 @@ class OnGeneratedPages(unittest.TestCase):
             self.assertEqual((history, records), (None, replayed(FIXTURES / 'live.jsonl.gz')[0]))
             self.assertIn('inside the git checkout', said[0])
 
+    def said_with(self, broken, folder):
+        """The words of a replay of the live region's page with a part of the history replaced by one that raises, and what was said on stderr."""
+        script = (f'import sys, json; sys.path.insert(0, {str(RUNTIME)!r})\nfrom predictor.history import recorder, makers\n'
+                  f'def fail(*a, **k): raise ValueError("broken")\n{broken}\nimport replay\n'
+                  f'records, stats = replay.replay_recorded(*(lambda rows: (next(rows), rows))(replay.read_rows({str(FIXTURES / "live.jsonl.gz")!r})), sweeps=False)\n'
+                  'print(json.dumps([r.get("text") for r in records if r["kind"] == "speech"]))')
+        ran = subprocess.run([str(PYTHON), '-I', '-c', script], capture_output=True, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS), 'AE_HISTORY': folder}, timeout=300)
+        self.assertEqual(json.loads(ran.stdout.splitlines()[-1]), [r.get('text') for r in replayed(FIXTURES / 'live.jsonl.gz')[0]['records'] if r['kind'] == 'speech'], ran.stderr[-2000:])
+        return ran.stderr
+
     def test_an_exception_inside_the_history_changes_no_word(self):
         with tempfile.TemporaryDirectory() as folder:
-            broken = ('from predictor.history import recorder, makers\n'
-                      'def fail(*a, **k): raise ValueError("broken")\n'
-                      'recorder.Recorder.made = fail; recorder.Recorder.spoke = fail; makers.Makers.on_line = fail\n')
-            script = (f'import sys, json, os; sys.path.insert(0, {str(RUNTIME)!r})\n{broken}import replay\n'
-                      f'records, stats = replay.replay_recorded(*(lambda rows: (next(rows), rows))(replay.read_rows({str(FIXTURES / "live.jsonl.gz")!r})), sweeps=False)\n'
-                      'print(json.dumps([r.get("text") for r in records if r["kind"] == "speech"]))')
-            ran = subprocess.run([str(PYTHON), '-I', '-c', script], capture_output=True, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS), 'AE_HISTORY': folder}, timeout=300)
-            self.assertEqual(json.loads(ran.stdout.splitlines()[-1]), [r.get('text') for r in replayed(FIXTURES / 'live.jsonl.gz')[0]['records'] if r['kind'] == 'speech'], ran.stderr[-2000:])
-            self.assertIn('history: the watching of NVDA ended: ValueError: broken', ran.stderr)
+            self.assertIn('history: fail failed: ValueError: broken', self.said_with('recorder.Recorder.made = fail; recorder.Recorder.spoke = fail', folder))
+
+    def test_a_failure_of_the_watching_ends_the_history_with_no_word_changed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn('history: the watching of NVDA ended: ValueError: broken', self.said_with('makers.Makers.on_line = fail', folder))
             self.assertEqual(read(folder), {})      # no row with a wrong maker
 
     def test_a_wrapped_name_that_is_gone_stops_the_install_and_says_it(self):
@@ -321,7 +327,7 @@ class WhatAReviewFound(unittest.TestCase):
         values = Values()
         values.arrived(self.tree(100, name='Play'))
         self.change(values, 'keep_read_words', self.tree(100, name='Play')['nodes'][0], 'Pause')
-        values.arrived(self.tree(200, name='Pause'))
+        values.arrived(self.tree(200, name='Stop'))
         self.assertEqual(values.told(0, 7, 'name', 'Pause', 200, 200)['from'], 'tree')
 
     def test_a_change_to_a_tree_is_of_that_tree_s_page(self):
