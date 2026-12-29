@@ -128,6 +128,35 @@ test("a finite animation around the stop is waited for", async ({ page }) => {
   expect(reading.waitedMs).toBeGreaterThanOrEqual(450);
 });
 
+// A still page is read where it was when the page moves or drops the focus during the wait, ahead of what is told of the next focus.
+const OTHER = '<a id="other" href="#y">Another</a>';
+const LEFT: [string, string][] = [
+  ["moves the focus on by a timer", `${onFocus('setTimeout(() => document.getElementById("other").focus(), 300);')}${OTHER}`],
+  ["drops the focus by a timer", onFocus("setTimeout(() => document.activeElement.blur(), 300);")],
+  ["takes the element away by a timer", onFocus('setTimeout(() => document.getElementById("stop").remove(), 300);')],
+  ["moves the focus on while a transition runs", `${onFocus('document.getElementById("stop").animate([{ opacity: 0.5 }], { duration: 800 }); setTimeout(() => document.getElementById("other").focus(), 300);')}${OTHER}`],
+];
+for (const [what, html] of LEFT) {
+  test(`a stop is still read where the page ${what}`, async ({ page }) => {
+    await prepare(page, { "made.html": html });
+    await page.goto("/a11-1128/made.html");
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(1300);
+    const told = await page.evaluate(() => (window as unknown as { sent: { e: string; stop?: string }[] }).sent.filter((said) => said.e === "focusin" || said.e === "reading"));
+    expect(told.slice(0, 2).map((said) => said.e)).toEqual(["focusin", "reading"]);
+    expect(told[1]!.stop).toBe(told[0]!.stop);
+    expect(told[1]).toMatchObject({ ended: "still" });
+  });
+}
+
+test("a form's control named as the method that lists animations does not stop the reading", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  const reading = await readMade(page, `<form><input name="getAnimations" aria-label="One"></form>`);
+  expect(reading.ended).toBe("still");
+  expect(errors).toEqual([]);
+});
+
 test("a page that never rests is read at the limit", async ({ page }) => {
   const reading = await readMade(page, onFocus('document.getElementById("stop").animate([{ opacity: 0.5 }], { duration: 10000 });'));
   expect(reading).toMatchObject({ ended: "limit", waitedFor: ["animation"] });

@@ -394,37 +394,48 @@ LISTENER = r"""(() => {
   let waiting = null;      // the reading that waits for the page to be still
   const holdsFocus = el => el.getRootNode().activeElement === el;
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
+  const readingOf = (w, ended) => {
+    const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
+    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
+  };
   // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
   const take = (ended, typedNext) => {
     const w = waiting;
     if (!w) return;
     waiting = null;
     try {
-      if (!holdsFocus(w.el)) return;      // the focus has moved on without a key: that focus was no stop
-      const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-      send({e: 'reading', stop: w.stop, ended, ...(typedNext ? {typedNext} : {}), ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
+      // Where the focus has moved on without a key, a focus that left before the page was still was no stop; one that left a still page which was waited for is told as that page showed it.
+      const said = holdsFocus(w.el) ? readingOf(w, ended) : w.whenStill;
+      if (said) send({...said, ...(typedNext ? {typedNext} : {})});
     } catch (x) {}      // not known: the trees are left to say it
   };
+  // Sends what a still page showed of a stop the focus has left while it was waited for, ahead of anything told of where the focus went
+  const tellLeft = () => { if (waiting?.whenStill && !holdsFocus(waiting.el)) take(); };
   // Paused and endless ones never end, so they are not waited for; neither is one of a scroll's timeline, whose end is no number of milliseconds.
-  const ends = animation => animation.playState === 'running' && animation.playbackRate !== 0 && Number.isFinite(animation.effect?.getComputedTiming().endTime);
+  const willEnd = animation => animation.playState === 'running' && animation.playbackRate !== 0 && Number.isFinite(animation.effect?.getComputedTiming().endTime);
   const animating = el => {
-    for (let n = el; n; n = flatParent(n) || n.ownerDocument.defaultView.frameElement) if (n.getAnimations?.().some(ends)) return true;
+    for (let n = el; n; n = flatParent(n) || n.ownerDocument.defaultView.frameElement) {
+      // through the prototype: a form's `getAnimations` may be a control of that name
+      if (n.ownerDocument.defaultView.Element.prototype.getAnimations.call(n).some(willEnd)) return true;
+    }
     return false;
   };
-  // What a page that is still is waited for yet, or null
+  // What holds the reading of a page that is still, or null
   const awaited = (w, now) => {
     const timers = timerNotes()?.ask(w.since + LIMIT_MS);
     if (timers && (timers.pending || now - timers.ranAt < STILL_MS)) return 'timer';
     return animating(w.el) ? 'animation' : null;
   };
   const sample = w => {
+    tellLeft();
     if (waiting !== w) return;
     const began = clock(), place = placeOf(w.el), now = clock();
     if (place !== w.place) { w.place = place; w.changed = now; }
-    const still = now - w.changed >= STILL_MS, on = still ? awaited(w, now) : null;
+    const still = now - w.changed >= STILL_MS, heldBy = still ? awaited(w, now) : null;
+    if (heldBy) w.waitedFor.add(heldBy);
     w.cost += clock() - began;
-    if (still && !on) return take('still');
-    if (on) w.waitedFor.add(on);
+    if (still && !heldBy) return take('still');
+    if (heldBy) w.whenStill ||= readingOf(w, 'still');
     frameWait(() => sample(w));
   };
   window.__aeReading = () => waiting !== null;      // whether a reading is still to come: an agreement run's walk presses no Tab before it has ended (sample-suite `tests/corpus/walk.ts`)
@@ -447,6 +458,7 @@ LISTENER = r"""(() => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    tellLeft();
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     listenAround(el);
