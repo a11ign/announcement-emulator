@@ -99,64 +99,74 @@ LISTENER = r"""(() => {
   const TYPED_INTO = /^(text|search|email|url|tel|password|number)$/;
   const TOGGLED = /^(true|false|mixed)$/, MEDIA = /^(video|audio)$/;
   const bytes = new TextEncoder();
+  const attribute = (el, name) => (el.getAttribute('aria-' + name) || '').toLowerCase();
+  // Blink hands `aria-disabled` down the flat tree (through slots and out of shadow trees), and the nearest element that says either way decides
+  const isDisabled = el => {
+    if (el.matches(':disabled')) return true;
+    for (let n = el; n; n = flatParent(n)) { const said = attribute(n, 'disabled'); if (said === 'true' || said === 'false') return said === 'true'; }
+    return false;
+  };
+  // The states the element says it is in. A native checkbox or radio is what it is, whatever `aria-checked` says of it (`AXObject::DetermineCheckedState`)
+  const statesOf = (el, ticked) => {
+    const states = {}, flag = (name, said) => { if (TOGGLED.test(said)) states[name] = said === 'mixed' ? said : said === 'true'; };
+    if (ticked) states.checked = el.type === 'checkbox' && el.indeterminate ? 'mixed' : el.checked; else flag('checked', attribute(el, 'checked'));
+    flag('pressed', attribute(el, 'pressed'));
+    if (attribute(el, 'selected') !== 'mixed') flag('selected', attribute(el, 'selected'));
+    if (el.localName === 'option') states.selected = el.selected;
+    flag('expanded', attribute(el, 'expanded'));
+    if (el.localName === 'summary' && el.parentElement && el.parentElement.localName === 'details') states.expanded = el.parentElement.open;
+    if (!MEDIA.test(el.localName)) states.disabled = isDisabled(el);      // a video that failed to load is told as unavailable by another rule (media_notice.py)
+    if (ticked || el.localName === 'select') states.required = !!el.required || attribute(el, 'required') === 'true';
+    return states;
+  };
+  // What a field that is typed into holds, and the marks it has with that
+  const noteField = (el, control, hold, host) => {
+    const input = el.localName === 'input', said = attribute(el, 'invalid'), required = !!el.required || attribute(el, 'required') === 'true';
+    // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
+    const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
+    Object.assign(control, {required, readOnly: !!el.readOnly || attribute(el, 'readonly') === 'true', invalid: said ? said !== 'false' : failed()});
+    hold('placeholder', el.getAttribute('placeholder') || '');
+    // a number field with what is no number has no `value`, and one said in words is not its digits
+    if (!(input && (el.validity.badInput || el.hasAttribute('aria-valuetext')))) hold('value', host ? el.innerText : input && el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value);
+    if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
+  };
+  // An `aria-valuenow` that is no number, or lies outside the range, is not what Blink holds: the tree's is told then
   const rangeNumber = el => {
-    const read = name => { const said = el.getAttribute('aria-' + name); return said === null || said.trim() === '' ? NaN : Number(said); };
+    const read = name => { const said = attribute(el, name); return said.trim() === '' ? NaN : Number(said); };
     const now = read('valuenow'), bounded = /^(slider|scrollbar|meter|progressbar|separator)$/.test(el.getAttribute('role'));
     const least = Number.isNaN(read('valuemin')) ? (bounded ? 0 : -Infinity) : read('valuemin'), most = Number.isNaN(read('valuemax')) ? (bounded ? 100 : Infinity) : read('valuemax');
     return Number.isFinite(now) && now >= least && now <= most ? el.getAttribute('aria-valuenow') : null;
+  };
+  // What a range or a select holds. A range's words (`aria-valuetext`) come before its number; a native range's number is its own, whatever `aria-valuenow` says, as a meter's and a progress bar's are
+  const noteValues = (el, field, hold) => {
+    const native = field || /^(meter|progress)$/.test(el.localName), spoken = el.getAttribute('aria-valuetext');
+    const number = el.localName === 'input' && el.type === 'range' ? el.value : native ? null : rangeNumber(el);
+    if (spoken || number !== null) hold('range', spoken || number);
+    const option = el.localName === 'select' && !el.multiple && el.selectedOptions[0];
+    if (option) hold('chosen', words(option.getAttribute('aria-label') || option.label));
+  };
+  const describedBy = el => {
+    const tree = el.getRootNode(), find = tree.getElementById ? tree : document;
+    return words(words(el.getAttribute('aria-describedby')).split(' ').map(id => { const r = id && find.getElementById(id); return r ? r.textContent : ''; }).join(' '));
   };
   const controlNote = el => {
     try {
       const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
       const field = el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host, ticked = input && (el.type === 'checkbox' || el.type === 'radio');
-      const aria = name => (el.getAttribute('aria-' + name) || '').toLowerCase(), control = {};
-      const flag = (name, said) => { if (TOGGLED.test(said)) control[name] = said === 'mixed' ? said : said === 'true'; };
-      // Kept only where the note still fits: the flags come first, and are all small
-      const hold = (into, name, text) => {
+      const control = statesOf(el, ticked);      // the flags first: they are all small, so the strings are what MOST leaves out
+      // Kept only where the note still fits
+      const holdIn = into => (name, text) => {
         if (text.length > CUT) return;
         into[name] = text;
         if (bytes.encode(JSON.stringify(control)).length > MOST) delete into[name];
       };
-      // A native checkbox or radio is what it is, whatever `aria-checked` says of it (`AXObject::DetermineCheckedState`)
-      if (ticked) control.checked = el.type === 'checkbox' && el.indeterminate ? 'mixed' : el.checked; else flag('checked', aria('checked'));
-      flag('pressed', aria('pressed'));
-      if (aria('selected') !== 'mixed') flag('selected', aria('selected'));
-      if (el.localName === 'option') control.selected = el.selected;
-      flag('expanded', aria('expanded'));
-      if (el.localName === 'summary' && el.parentElement && el.parentElement.localName === 'details') control.expanded = el.parentElement.open;
-      // Blink hands `aria-disabled` down the flat tree (through slots and out of shadow trees), and the nearest element that says either way decides
-      let off = el.matches(':disabled');
-      for (let n = el; n && !off; n = flatParent(n)) {
-        const said = (n.getAttribute('aria-disabled') || '').toLowerCase();
-        if (said === 'true' || said === 'false') { off = said === 'true'; break; }
-      }
-      if (!MEDIA.test(el.localName)) control.disabled = off;      // a video that failed to load is told as unavailable by another rule (media_notice.py)
-      if (field || ticked || el.localName === 'select') control.required = !!el.required || aria('required') === 'true';
-      if (field) {
-        const said = aria('invalid'), required = control.required;
-        // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
-        const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
-        control.readOnly = !!el.readOnly || aria('readonly') === 'true';
-        control.invalid = said ? said !== 'false' : failed();
-        hold(control, 'placeholder', el.getAttribute('placeholder') || '');
-        // a number field with what is no number has no `value`, and one said in words is not its digits
-        if (!(input && (el.validity.badInput || el.hasAttribute('aria-valuetext')))) hold(control, 'value', host ? el.innerText : input && el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value);
-        if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
-      }
-      // What a range holds: its words where the page gives them (`aria-valuetext`), else its number. A native one's number is its own, whatever `aria-valuenow` says
-      // An `aria-valuenow` that is no number, or lies outside the range, is not what Blink holds: the tree's is told then. A meter's and a progress bar's are their own
-      const native = field || /^(meter|progress)$/.test(el.localName), spoken = el.getAttribute('aria-valuetext');
-      const number = input && el.type === 'range' ? el.value : native ? null : rangeNumber(el);
-      if (spoken || number !== null) hold(control, 'range', spoken || number);
-      const option = el.localName === 'select' && !el.multiple && el.selectedOptions[0];
-      if (option) hold(control, 'chosen', words(option.getAttribute('aria-label') || option.label));
-      if (el.hasAttribute('aria-describedby')) {
-        const tree = el.getRootNode(), find = tree.getElementById ? tree : document;
-        hold(control, 'description', words(words(el.getAttribute('aria-describedby')).split(' ').map(id => { const r = id && find.getElementById(id); return r ? r.textContent : ''; }).join(' ')));
-      }
+      const hold = holdIn(control);
+      if (field) noteField(el, control, hold, host);
+      noteValues(el, field, hold);
+      if (el.hasAttribute('aria-describedby')) hold('description', describedBy(el));
       // What the element's name may be made of, each under its source, so that the same one can be found again at the other moment
-      const candidates = {}; control.names = candidates;
-      for (const [from, text] of nameSources(el)) hold(candidates, from, words(text));
+      control.names = {};
+      for (const [from, text] of nameSources(el)) holdIn(control.names)(from, words(text));
       return {control};
     } catch (x) { return {}; }      // the move is told whatever the note does
   };
