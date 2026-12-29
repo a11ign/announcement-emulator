@@ -109,6 +109,27 @@ test("only the first stop's selection is taken back", async ({ page }) => {
   expect(await selection(page)).toEqual([0, 5]);
 });
 
+test("a field the page moves the first Tab's focus on to keeps the selection the page gave it", async ({ page }) => {
+  await page.setContent('<input value="hello" onfocus="next.focus()"><input id="next" value="world">');
+  await page.evaluate(() => (document.getElementById("next") as HTMLInputElement).setSelectionRange(1, 4));
+  await startAtDocumentStart(page);
+
+  await page.keyboard.press("Tab");
+
+  expect(await focused(page)).toBe("next");
+  expect(await selection(page)).toEqual([1, 4]);
+});
+
+test("the window getting the focus before the first Tab changes nothing of what is taken back", async ({ page }) => {
+  await tabbed(page, "one-field", 0);
+  await startAtDocumentStart(page);
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+
+  await page.keyboard.press("Tab");
+
+  expect(await selection(page)).toEqual([0, 0]);
+});
+
 test("a first stop that has no selection to take back is focused all the same", async ({ page }) => {
   await page.setContent('<input type="number" value="5" id="count">');
   await startAtDocumentStart(page);
