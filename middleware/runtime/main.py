@@ -11,6 +11,7 @@ stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive 
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
+A recording is one runtime's: a name that exists is left as it is, and a numbered one is taken (`claim`, A11-1099). So a run with more than one worker leaves one recording for each runtime, and the one with the test's pages may not be the first.
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
 """
@@ -19,7 +20,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import argparse, http.server, json, queue, threading, time
+import argparse, http.server, itertools, json, queue, threading, time
 import packed_file
 from sweeper import read_input
 from predictor.clock import is_time
@@ -231,18 +232,33 @@ class Feed:
         return stats
 
 
+def claim(path):
+    """Makes the file a recording is written to and returns its name: `path`, or with a number before its extension the first name that is free (`walk-2.jsonl.gz`). Two runtimes that write to one file mix their rows
+    (A11-1099), and they start in the same moment: only creating the file (`x`) keeps them apart. A device or a pipe (`/dev/null`) is written as it is."""
+    if os.path.dirname(path) == '/dev' or os.path.exists(path) and not os.path.isfile(path): return path      # `/dev/stderr` that goes to a file looks like a plain one
+    extension = next((e for e in ('.jsonl.gz', '.jsonl', '.gz') if path.endswith(e)), os.path.splitext(path)[1])
+    stem = path.removesuffix(extension)
+    for n in itertools.count(1):
+        name = path if n == 1 else f'{stem}-{n}{extension}'
+        try: open(name, 'x').close()
+        except FileExistsError: continue
+        if n > 1: print(f'recording {path} exists, so this one is {name}: %p in AE_RECORD gives each runtime a name of its own', file=sys.stderr, flush=True)
+        return name
+
+
 class Recording:
     """AE_RECORD: one row for each thing the runtime did, for replay.py. A row is written when the next begins, with what the runtime read from the clock while it did it, for the loop (`clock`) and for the predictor
     (`predict`: the predictor's own `time.time()`, predictor/clock.py), and with the answers of the browser's side that it asked (`busy`) and the sweeps' results that it took (`taken`). A replay gives each call the same time and the same answers,
     so what the predictor does is what it did, whatever the machine is doing meanwhile (A11-646). A row of what the browser's side told is the old recording's (`k`, `arrived`, `body`), and `drain` marks one taken in a drain.
     The body is written as it came, before the predictor indexes it.
     A path that ends in `.gz` is packed as it is written (`packed_file.py`, A11-970), and is flushed at a page's end (the row of its `closed` event) and at the drain, so that the file of a run that was killed can be
-    replayed up to there."""
+    replayed up to there.
+    The file is made for this recording (`claim`): `path` is the name it was given, which is not the name asked for where that one was taken."""
     VERSION = 2
 
     def __init__(self, path, **meta):
-        self.packed = path.endswith('.gz'); self.row = None
-        self.file = packed_file.PackedFile(path) if self.packed else open(path, 'a', buffering=1)
+        self.path = claim(path); self.packed = self.path.endswith('.gz'); self.row = None
+        self.file = packed_file.PackedFile(self.path) if self.packed else open(self.path, 'a', buffering=1)
         self.file.write(json.dumps({'k': 'meta', 'v': self.VERSION, **meta}, separators=(',', ':')) + '\n')
 
     def step(self, kind, **fields):
@@ -295,7 +311,7 @@ def main():
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     from predictor import clock
     from predictor.predictor import Predictor
-    record = open_recording(args)      # %p: this process's number, for a run with more than one runtime
+    record = open_recording(args)      # %p: this process's number, so that each runtime's recording is told by its name
     if record: clock.time = RecordedTime(record)
     predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
     cdp = None

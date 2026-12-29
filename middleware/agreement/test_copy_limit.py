@@ -2,7 +2,7 @@
 
 A11-1057: a copy's limit, over real scopes and a stand-in for the run of the corpus (no browser: test_a11_1057_two_copies.py has one). The stand-in opens each page of its list as a test does: it leaves the note
 memory.ts leaves, and on the page that grows it allocates, in a child for a tab or in a process the test does not watch for anything else. They need a user service manager, as test_pass_scope.py's do."""
-import json, os, subprocess, sys, tempfile, unittest
+import contextlib, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +40,30 @@ for page in pages:
 json.dump(read, open('test-results/report.json', 'w'))
 open('test-results/announcement-emulator/run.json', 'w').write('{{}}')
 '''
+
+
+class Forget(unittest.TestCase):
+    def forgotten(self, name, earlier, made):
+        """What is left of the recordings `earlier` had and an attempt `made`, once the attempt is forgotten."""
+        with tempfile.TemporaryDirectory() as d:
+            env = {'AE_RECORD': os.path.join(d, name)}
+            for file in earlier: write(os.path.join(d, file), '')
+            before = copy_limit.numbered_recordings(env)
+            for file in made: write(os.path.join(d, file), '')
+            copy_limit.forget(env, before)
+            return sorted(os.listdir(d))
+
+    def test_the_numbered_recordings_an_attempt_made_go_with_it_and_no_other_file(self):
+        self.assertEqual(self.forgotten('walk.jsonl.gz', ['walk-2.jsonl.gz'], ['walk.jsonl.gz', 'walk-3.jsonl.gz', 'walk-kept.jsonl.gz']),
+                         ['walk-2.jsonl.gz', 'walk-kept.jsonl.gz'])
+
+    def test_recordings_named_by_process_number_all_go(self):
+        self.assertEqual(self.forgotten('recording-%p.jsonl.gz', [], ['recording-41.jsonl.gz', 'recording-42.jsonl.gz', 'recording-42-2.jsonl.gz']), [])
+
+    def test_with_no_recording_asked_for_nothing_is_a_recording(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
+            open('-1', 'x').close()
+            self.assertEqual(copy_limit.numbered_recordings({}), set())
 
 
 class Unaccounted(unittest.TestCase):

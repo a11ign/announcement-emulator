@@ -2,6 +2,8 @@
 
     python -I replay.py <recording.jsonl[.gz]> [--page <n>] [--report-focus] [--no-sweeps] [--quiet] [--out <file>]
 
+A recording is one runtime's. A run with more than one worker leaves one for each (`walk.jsonl.gz`, `walk-2.jsonl.gz`, or by process number with `%p`), and the one with the test's pages may not be the first (A11-1099).
+
 `--page <n>` replays the rows of the page the runtime numbered <n> alone (A11-1047, page_rows.py).
 
 Prints the records as one JSON list (or writes them to `--out`). What the tests of the predictor are made from, and a way to see again what a run was told.
