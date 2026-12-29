@@ -193,11 +193,11 @@ The ticket's Decision of 2026-12-29 makes this step a write-up: the faults are f
 | 18141 `transcript` 158 | the same | A11-1091 | not apart |
 | 18133 `escape` 2 | `off screen` missing after a reload | A11-1091 | not apart |
 | 18133 `escape` 3 | the same | A11-1091 | not apart |
-| 18182 `escape` 2 | the same | A11-1091, A11-1112 | not apart |
-| 18182 `escape` 3 | the same | A11-1091, A11-1112 | not apart |
+| 18182 `escape` 2 | the same | A11-1091, A11-1112 | not apart; the unit varies in both readers |
+| 18182 `escape` 3 | the same | A11-1091, A11-1112 | not apart; the unit varies in both readers |
 | 18180 `links` (3 units) | links passed over while the page typed above the list | A11-1091 | not apart |
 
-A11-1091's own report records that its rule caught the logo line of 18141 in 2 captures of 3.
+What varies on 18182 `escape` in step 4 is whether NVDA adds the frame's address to the document's name, in either reader; no capture's wording differs by `off screen`. A11-1091's own report records that its rule caught the logo line of 18141 in 2 captures of 3.
 
 ## Step 4: all 127 development pages on release 0.38.3
 
@@ -219,8 +219,8 @@ Captured 2026-12-29, worker code `ae36ea16702a4148`, NVDA 2026.3.2, add-on run 5
 * **Apart:** 18107, 18109, 18111, 18170, 18176, 18511, 18606, 18632, 18633, 18634, 18654, 18708.
 * **Not compared:** three pages. A11-1122's step 4 reads each again on a newer release.
   * 18164: guidepup's proof that NVDA is back in browse mode after the dialog probe failed on both tries, so no guidepup capture counts. That is the fault of A11-1117, fixed after release 0.38.3. Our reader succeeds 3 of 3, its mode proven by NVDA's reading mode.
-  * 18527: no guidepup capture counts and two of ours do. On some tries the calming style could not be applied to the page (both readers), and others read Edge's notice about its toolbar.
-  * 18663: one guidepup capture counts, of the two needed. The other read Edge's notice.
+  * 18527: no guidepup capture counts and two of ours do. Of guidepup's four tries, one could not apply the calming style to the page, one read Edge's notice about its toolbar, and the two second tries did not see the page's load end. One try of ours also could not apply the calming style.
+  * 18663: one guidepup capture counts, of the two needed. The other two tries read Edge's notice.
 * **Cut by the clock:** all 357 units, on 30 pages, were lost on guidepup's side (`routeChange` 248).
 * **Seconds a page**, median of each page's median capture: guidepup 347, ours 184.
 * **Refusals:** 42 of 739 captures do not count. 35 guidepup captures read Edge's notice about its toolbar, and none of ours did.
@@ -260,9 +260,10 @@ Pooled over every two-pass job, a reader compared with itself:
 
 ### Where step 4 departed from Part 1
 
-* **Two captures a reader**, not three (the ticket's Decision of 2026-12-29), for the 112 pages of the second part. `compare --a-side 2` is new for this.
-* **Part 2's jobs did not take all boxes at once,** so the two readers read each page over the same set of boxes, not on the same box. The pooled test pairs captures by box, so an unpaired capture is never swapped and the test is weaker.
-* **Rereads:** a page with a candidate unit took four more captures a reader, all on one box.
+* **Two captures a reader**, not three (the ticket's Decision of 2026-12-29), for the 111 pages of the second part. `compare --a-side 2` is new for this.
+* **The second part's jobs did not take all boxes at once** (the ticket's Decision of 2026-12-29), so the two readers read a page on whichever boxes were free: 47 of the 111 pages had no box in common in their first two captures a reader. The pooled test pairs captures by box, so an unpaired capture is never swapped and the test is weaker.
+* **Rereads:** in the second part, a page with a candidate unit took four more captures a reader, all on one box. In the first part 18111 and 18182 took three more, on boxes 6, 7 and 9.
+* **`--a-side 2` holds for every page of the run,** the first part's too; each of its compared pages had three captures a reader or more.
 * **Second tries:** one for each refused capture, on its box. 18164 was given none (the Decision).
 * **The first part** (16 pages, three a reader) found our reader at fault on none; it was reported on the ticket.
 * **18129 and 18149** were not read.
