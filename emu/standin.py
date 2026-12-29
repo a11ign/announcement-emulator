@@ -7,7 +7,7 @@ Layer 2 (Windows mapping): chrome.automation node -> what Chromium's AXPlatformN
 Layer 3 (buffer builder): a port of NVDA's nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp fillVBuf and
     nvdaHelper/vbufBase/storage.cpp (markup, offsets, line offsets), at release-2026.3.2.
 
-# NOT PORTED (each is marked where it would go): tables (table-*), aria details / error message, image maps, hyperlink
+# NOT PORTED (each is marked where it would go): tables (table-*), aria details / error message, an image map's areas (none is in the platform tree, `PN.given`), hyperlink
 # `makeHyperlinkGetter` index quirks, text attributes (IAccessibleText::attributes: bold, lang runs...), selection
 # updates, incremental re-render (reuse / invalidation), the renderSelectedItemOnly list/tree path, locale on text nodes.
 """
@@ -70,17 +70,23 @@ class PN:
         return self.role in ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton') and not self.state.get('richlyEditable')
 
     @property
+    def given(self):
+        """The children the platform gives NVDA: every child but an `<area>` of an image map, whatever its image's `alt` (A11-1101, rules.md `image-map-areas`). The fleet's NVDA reads no area of any map, where it would read one
+        it was given (gecko_ia2.cpp:1145-1151 renders each child). Why Edge gives none is not shown: Blink has each area as a child of its image (`AXNodeObject::AddImageMapChildren`) and, unless `area {display: none}` hides it
+        (ax_object.cc:5263 at 160, the image's visibility instead), shows it. `kids` keeps them: the focus on an area needs its node."""
+        return [k for k in self.kids if k.raw.get('htmlTag') != 'area']
+
+    @property
     def is_leaf(self):
-        if not self.kids: return True
-        if self.role == 'image' and self.name(): return True      # a named <img> with children is an image map (A11-909): the fleet's NVDA says one graphic with its name and reads no area (18105, 18125), whatever gecko_ia2.cpp:759 (`isImgMap`) would render under it
+        if not self.given: return True      # an image map is an image with nothing in it
         if self.atomic_text_field or self.is_text: return True
         if self.role == 'textField' or self.state.get('richlyEditable'): return False
         if self.role == 'button': return False
-        if self.role == 'image': return self.raw.get('htmlTag') != 'img'      # ax_node.cc:2449: a leaf when role="img"/"image" is the author's. chrome.automation does not expose the role attribute, so it is RECONSTRUCTED: an image that is not an <img> element is an ARIA image (an <img> with children and no name is an image map, which is not a leaf)
+        if self.role == 'image': return self.raw.get('htmlTag') != 'img'      # ax_node.cc:2449: a leaf when role="img"/"image" is the author's. chrome.automation does not expose the role attribute, so it is RECONSTRUCTED: an image that is not an <img> element is an ARIA image (an <img> with other children than areas is not a leaf)
         if self.role in ('docCover', 'graphicsSymbol', 'meter', 'scrollBar', 'spinButton', 'slider', 'splitter', 'progressIndicator'): return True
         if self.role in ('checkBox', 'listBoxOption', 'menuListOption', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'popUpButton',
                          'toggleButton', 'radioButton', 'switch', 'tab'):
-            real = [k for k in self.kids if k.role != 'inlineTextBox']
+            real = [k for k in self.given if k.role != 'inlineTextBox']
             if len(real) > 2 or self.state.get('editable'): return False
             return bool(real) and real[0].is_text and (len(real) < 2 or real[1].is_text)
         return False
@@ -100,12 +106,12 @@ class PN:
     @property
     def pkids(self):
         """Children as the platform layer exposes them: none below a leaf; inline text boxes are not exposed."""
-        return [] if self.is_leaf else [k for k in self.kids if k.role != 'inlineTextBox']
+        return [] if self.is_leaf else [k for k in self.given if k.role != 'inlineTextBox']
 
     def text_content(self):  # AXNode::GetTextContentUTF16
         if self.is_text: return self.raw.get('name', '')
         if self.atomic_text_field: return self.raw.get('value', '')
-        return ''.join(k.text_content() for k in self.kids if k.role != 'inlineTextBox')
+        return ''.join(k.text_content() for k in self.given if k.role != 'inlineTextBox')
 
     def boundary_starts(self, which):
         """Offsets in this node's hypertext at which a line (`lineStartOffsets`) or word (`wordStarts`) begins. A leaf uses the API's own

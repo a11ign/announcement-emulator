@@ -77,8 +77,13 @@ class WhichWalksMeetTheLink(unittest.TestCase):
         tree['topLinks'][0]['nodes'][-1]['location'] = {'left': 0, 'top': 0, 'width': 1, 'height': 1}
         self.assertNotIn('notDrawnTopLinks', sweeper.with_top_links_shown(tree))
 
+    def test_the_graphics_walk_that_goes_on_from_the_top_does_not_meet_it(self):
+        """The boxes' walk from the top heard no graphic of either such page (A11-1101, job fj-20261229T031216Z-2705d5)."""
+        lists, read = walks(with_an_image_after_the_link(shown()), {'graphic': 'fromTop'})
+        self.assertEqual((lists['graphics'], read), (['After'], 1))
+
     def test_the_graphics_walk_of_another_mark_is_left_as_it_was(self):
-        for forward in ('fromTop', 'fromHere', None):
+        for forward in ('fromHere', None):
             self.assertEqual(walks(with_an_image_after_the_link(shown()), {'graphic': forward})[1], 0, forward)
 
     def test_a_link_that_is_drawn_is_met_by_every_walk(self):

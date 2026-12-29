@@ -147,12 +147,19 @@ def planned_forward(plan, label, prev_stop):
     return said if said in PLANNED_FORWARD_WALKS else None
 
 
-def forward_walk_after(type, prev_stop, anchored_at_end):
-    """forwardWalkAfter: `tail` when the backward walk from the end reached the top (only the element under the caret is unread), `fromTop` when it hit its cap (the first elements are unread), else the walk from where the caret is."""
+def forward_walk_after(type, prev_stop, anchored_at_end, found=0, census=None):
+    """forwardWalkAfter: `tail` when the backward walk from the end reached the top (only the element under the caret is unread), `fromTop` when it hit its cap (the first elements are unread), else the walk from where the caret is.
+    `tail` steps back before it goes on, so it needs a second element: where the walk back recorded nothing (`found`) and the page's `census` counts one, the only one may be under the caret (a link that ends the page, A11-819), and the walk is `fromTop`."""
     if not anchored_at_end or type not in LEAF_SWEEP_TYPES: return "fromHere"
-    if prev_stop == "exhausted": return "tail"
+    if prev_stop == "exhausted": return "fromTop" if not found and census else "tail"
     if prev_stop == "cap": return "fromTop"
     return "fromHere"
+
+
+def census_count(w, label):
+    """censusCountOf: the page's count of this type, from the walker's document; None for form fields, which the worker counts none for, and for a walker with no document."""
+    document = getattr(w, "d", None)
+    return document.census().get(label) if document is not None else None
 
 
 def should_recover_silence(prev_stop, prev_steps, found):
@@ -232,7 +239,7 @@ def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, 
         heard_backward.clear()
         prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop, on_heard=hear_backward)
         recovery = {"tried": True, "recovered": prev["stop"] != "silent" or len(out) > 0}
-    forward = forward_walk_after(label, prev["stop"], anchored and not on_item)
+    forward = forward_walk_after(label, prev["stop"], anchored and not on_item, len(out), None if out else census_count(w, label))
     if anchored and not on_item: forward = planned_forward(plan, label, prev["stop"]) or forward      # a container, and a sweep that activates what it reads, keep `fromHere` whatever the record says
     prev_count, head = len(out), None
     if forward == "tail": press_quietly(w, "control+end"); press_quietly(w, prev_key)

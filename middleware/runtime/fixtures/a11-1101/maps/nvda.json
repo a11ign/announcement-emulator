@@ -1,0 +1,175 @@
+{
+ "empty-one": {
+  "readThrough": [
+   "heading, level 1, case empty-one",
+   "link, plain empty-one"
+  ],
+  "links": [
+   "plain empty-one, link"
+  ],
+  "graphics": [],
+  "focusOrder": [
+   "link, focused, linked",
+   "plain empty-one, link, focused, linked"
+  ]
+ },
+ "empty-two": {
+  "readThrough": [
+   "heading, level 1, case empty-two",
+   "link, plain empty-two"
+  ],
+  "links": [
+   "plain empty-two, link"
+  ],
+  "graphics": [],
+  "focusOrder": [
+   "link, focused, linked",
+   "link, focused, linked",
+   "plain empty-two, link, focused, linked"
+  ]
+ },
+ "hidden-image": {
+  "readThrough": [
+   "heading, level 1, case hidden-image",
+   "link, plain hidden-image"
+  ],
+  "links": [
+   "plain hidden-image, link"
+  ],
+  "graphics": [],
+  "focusOrder": [
+   "plain hidden-image, link, focused, linked"
+  ]
+ },
+ "in-text": {
+  "readThrough": [
+   "heading, level 1, case in-text",
+   "words before the map words after the map",
+   "link, plain in-text"
+  ],
+  "links": [
+   "plain in-text, link"
+  ],
+  "graphics": [],
+  "focusOrder": [
+   "link, focused, linked",
+   "plain in-text, link, focused, linked"
+  ]
+ },
+ "labelled-area": {
+  "readThrough": [
+   "heading, level 1, case labelled-area",
+   "link, plain labelled-area"
+  ],
+  "links": [
+   "plain labelled-area, link"
+  ],
+  "graphics": [],
+  "focusOrder": [
+   "link, focused, linked",
+   "plain labelled-area, link, focused, linked"
+  ]
+ },
+ "named-one": {
+  "readThrough": [
+   "heading, level 1, case named-one",
+   "graphic, map named-one",
+   "link, plain named-one"
+  ],
+  "links": [
+   "plain named-one, link"
+  ],
+  "graphics": [
+   "map named-one, graphic"
+  ],
+  "focusOrder": [
+   "link, focused, linked",
+   "plain named-one, link, focused, linked"
+  ]
+ },
+ "named-two": {
+  "readThrough": [
+   "heading, level 1, case named-two",
+   "graphic, map named-two",
+   "link, plain named-two"
+  ],
+  "links": [
+   "plain named-two, link"
+  ],
+  "graphics": [
+   "map named-two, graphic"
+  ],
+  "focusOrder": [
+   "link, focused, linked",
+   "link, focused, linked",
+   "plain named-two, link, focused, linked"
+  ]
+ },
+ "no-href": {
+  "readThrough": [
+   "heading, level 1, case no-href",
+   "Unlabelled graphic, To get missing image descriptions, open the context menu.",
+   "link, plain no-href"
+  ],
+  "links": [
+   "plain no-href, link"
+  ],
+  "graphics": [
+   "To get missing image descriptions, open the context menu., Unlabelled graphic"
+  ],
+  "focusOrder": [
+   "plain no-href, link, focused, linked"
+  ]
+ },
+ "none-one": {
+  "readThrough": [
+   "heading, level 1, case none-one",
+   "Unlabelled graphic, To get missing image descriptions, open the context menu.",
+   "link, plain none-one"
+  ],
+  "links": [
+   "plain none-one, link"
+  ],
+  "graphics": [
+   "To get missing image descriptions, open the context menu., Unlabelled graphic"
+  ],
+  "focusOrder": [
+   "link, focused, linked",
+   "plain none-one, link, focused, linked"
+  ]
+ },
+ "none-two": {
+  "readThrough": [
+   "heading, level 1, case none-two",
+   "Unlabelled graphic, To get missing image descriptions, open the context menu.",
+   "link, plain none-two"
+  ],
+  "links": [
+   "plain none-two, link"
+  ],
+  "graphics": [
+   "To get missing image descriptions, open the context menu., Unlabelled graphic"
+  ],
+  "focusOrder": [
+   "link, focused, linked",
+   "link, focused, linked",
+   "plain none-two, link, focused, linked"
+  ]
+ },
+ "role-img": {
+  "readThrough": [
+   "heading, level 1, case role-img",
+   "graphic, map role-img",
+   "link, plain role-img"
+  ],
+  "links": [
+   "plain role-img, link"
+  ],
+  "graphics": [
+   "map role-img, graphic"
+  ],
+  "focusOrder": [
+   "plain role-img, link, focused, linked"
+  ]
+ }
+}

@@ -176,6 +176,9 @@ def with_top_links_shown(snap):
         nodes = {node['ix']: node for node in found['nodes']}
         parts.setdefault(found['parentIx'], []).append((found['before'], nodes, found['nodes'][0]['ix']))
     shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
+    # Control+Home takes the page back to its top, where it hides the link again, undrawn or clear: the graphics' walk that goes on from there (`fromTop`, A11-819) does not meet it (A11-1101, fleet job fj-20261229T031216Z-2705d5, both kinds)
+    unmet = shown.get('unmetFromTop') or {}
+    shown['unmetFromTop'] = {**unmet, 'graphic': [*unmet.get('graphic', ()), *(found['nodes'][0]['uid'] for found in snap['topLinks'])]}
     not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if not any('location' in node for node in found['nodes'])]
     return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
 
