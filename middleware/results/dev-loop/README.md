@@ -92,6 +92,7 @@ A `dev_loop.sh` pass runs in a systemd scope of its own under `pass_scope.py`. H
 
 * **The out dir.** The pass works in `<out dir>.unfinished` and moves it into `<out dir>` once it is finished. A pass that failed leaves what `<out dir>` holds as it was; the next pass into it replaces `<out dir>.unfinished`.
 * **The readings.** A build is read into `readings/unfinished/pass-<n>-<time>-<pid>/`, renamed to `readings/pass-<n>/` once every build was read, before scoring. A scoring fault keeps the reading: score it again with `--score-only`. No script deletes unfinished readings; delete them by hand.
+* **Pages that all fail alike** (A11-1125) end the pass at once: where the first pages to finish, as many as there are copies and at least 3, have all failed with one error raised in the test's own code, the reading stops, says the error and its file and line once, and ends with 1. One page that reads, or one that fails of itself (a crash, a load that never ends, a time limit), and it goes on. The full stacks are in `<out dir>.unfinished/read-<build>.log`.
 * **A build that was not read** ends the pass there, unscored, with a non-zero status. With `--only`, the builds that were read are still compared, in `<out dir>.unfinished`.
 * **A build that was stopped** leaves `build.unfinished` in the loop's home, and `--no-build` is refused until a build is finished.
 
