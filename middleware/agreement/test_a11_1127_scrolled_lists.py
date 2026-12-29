@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from test_only_pages import A, B, HEADINGS, ONE, TWO, Made, address, read, walk      # noqa: E402
 from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
+import quiet_monitoring  # noqa: E402,F401
 import scrolled_lists      # noqa: E402
 
 OFF, ON = 'lists, scrollAsNvda off', 'lists, scrollAsNvda on'
