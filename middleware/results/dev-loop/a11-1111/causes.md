@@ -9,9 +9,9 @@ Development figures on seen pages (ADR 0047). Pass owner-15, commit `b174b532`, 
 | Verdict | Units |
 | --- | ---: |
 | recording wrong | 4 |
-| Foresay's rule wrong | 6 |
+| Foresay's rule wrong | 7 |
 | the page moved | 23 |
-| only a clean recording can tell | 21 |
+| only a clean recording can tell | 20 |
 
 ## Covered by another ticket, not examined (20)
 
@@ -20,11 +20,11 @@ Development figures on seen pages (ADR 0047). Pass owner-15, commit `b174b532`, 
 | 18100/stops/1, 18128/stops/2, 18132/field/0, 18139/stops/18, 18141/stops/40, 18145/stops/0, 18179/field/0, 18505/field/0, 18511/stops/21, 18606/stops/12, 18626/stops/76, 18634/stops/22, 18634/stops/23, 18663/stops/23, 18663/stops/55, 18688/field/0 | A11-1110 |
 | 18160/stops/24, 18506/stops/6, 18514/stops/4, 18662/stops/1 | A11-1102 |
 
-None of the 54 below is an image map's area (A11-1101).
+None of the 54 below is an image map's area (A11-1101). Two of the 54, 18112/stops/6 (A11-1098) and 18602/landmarks/7 (A11-1103), have open tickets that name no cause, so they are examined here and their rows give the ticket.
 
 ## What was compared
 
-For each unit: the boxes' two captures (`*.f1.json`, `*.f2.json`), Foresay's stored lists and speech for both builds, and the trees in Foresay's recordings. NVDA's source is release 2026.3.2, the version in the records. Chromium's is the tags 159.0.8154.6 and 160.0.8195.19, a line written `159/160`. The copies this reading used are on the agents host in the ticket's state folder, under `evidence/`.
+For each unit: the boxes' two captures (`*.f1.json`, `*.f2.json`), Foresay's stored lists and speech for both builds, and the trees in Foresay's recordings. NVDA's source is release 2026.3.2, the version in the records. Chromium's is the tags 159.0.8154.6 and 160.0.8195.19, a line written `159/160`. The copies of the records and recordings this reading used are on the agents host in the ticket's state folder, under `evidence/`.
 
 * **The captures of a pair agree on each unit examined, and that does not show the page stood still** (A11-1066).
 * **The boxes ran Edge 156 and Foresay runs Chromium 159 and 160.** No verdict below rests on a difference between them that was not seen.
@@ -46,7 +46,7 @@ For each unit: the boxes' two captures (`*.f1.json`, `*.f2.json`), Foresay's sto
 | 18602/graphics/3, 18602/links/1 | both | the page moved | new: none, an image arrives during the sweeps | none | Foresay's first sweep has 3 graphics and its load sweep 4; the boxes' link entry is without the image and their graphics walk hears it (A11-1028) | re-record |
 | 18679/stops/38 | both | the page moved | new: none, a button added late | none | the focus events go past the place 21 s into the recording; the unnamed button the boxes stop on is first in a tree at 23 s | re-record |
 | 18710/field/0 | both | the page moved | new: none, a name written late | none | until 11.8 s the trees give the field no name and a placeholder, which gives the boxes' order of words; after, the name, which gives Foresay's | re-record |
-| 18114/formFields/1, 18123/formFields/2, 18123/formFields/24, 18167/formFields/5 | both | Foresay's rule wrong | new: sweep-scroll | NVDA `source/browseMode.py:1973` | NVDA scrolls each quick-navigation target into view. In the trees, 18114's button exists only after its strip is scrolled (A11-1018 found the same); 18123's two buttons are `unavailable` each at one end of its strip, never both, and the boxes' one list says both are; 18167's button turns `unavailable` when its carousel is scrolled to the end. Foresay reads one tree and scrolls nothing | proposal 1 |
+| 18114/formFields/1, 18123/formFields/2, 18123/formFields/24, 18167/formFields/5, 18519/formFields/19 | both | Foresay's rule wrong | new: sweep-scroll | NVDA `source/browseMode.py:1973` | NVDA scrolls each quick-navigation target into view. In the trees, 18114's button is there once the focus has scrolled to its strip, and not in the tree Foresay reads (on 159 a tree at 1.4 s holds it and the one at 3.5 s does not; A11-1018 found the same); 18123's two buttons are `unavailable` each at one end of its strip, never both, and the boxes' one list says both are; 18167's button turns `unavailable` when its carousel is scrolled to the end; 18519's button is `unavailable` until about 31 s, when the focus scrolls the page to its strip, and usable after, as the boxes say it. Foresay reads one tree and scrolls nothing | proposal 1 |
 | 18151/field/0 | both | Foresay's rule wrong | new: field-focus-selection | Chromium `third_party/blink/renderer/modules/accessibility/ax_node_object.cc:6975/6994` | the fleet reaches the field with NVDA's edit-field key and focus mode (`screenreader-worker` `capture-probes.ts` `landOnControl`), so Chromium focuses it itself and the selection an earlier Tab made comes back. The test clicks (`middleware/sample-suite/tests/corpus/field.ts` `reachField`), which drops it. Foresay says `selected` at the same field's Tab arrivals | proposal 2 |
 | 18115/stops/0 | both | Foresay's rule wrong | stop-order | `middleware/runtime/predictor/keys.py:127-143`; Chromium `third_party/blink/renderer/core/page/focus_controller.cc:2109/2124` | Foresay said the boxes' words, then dropped the stop: the focus went on 53 ms after the first Tab (12 ms on 159), under the 100 ms in which the rule holds the fleet cannot have asked. The boxes count it, and their next stop is where Foresay's focus went. Why the focus moved in Foresay's browser and not on the boxes is **not established** | proposal 3 |
 | 18604/links/19, 18604/links/29, 18604/links/57, 18604/links/58, 18604/graphics/6, 18604/graphics/7, 18604/graphics/8 | both | only a clean recording can tell | graphic-words | NVDA `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp:1043-1046, 1256-1272, 1310-1323` | the links and the graphics are one difference: the boxes' buffer holds a graphic for a `::after` `content: url()` image in a named link with a title, and Foresay's leaves it out, as the source does for a named link and as A11-1083's generated pages did. Foresay's trees do not show which of NVDA's conditions differs here | the recording must show whether the graphic is still there. If it is, a generated page with a titled link and such an image, read by the fleet, decides it |
@@ -57,7 +57,6 @@ For each unit: the boxes' two captures (`*.f1.json`, `*.f2.json`), Foresay's sto
 | 18513/graphics/0 | both | only a clean recording can tell | landmark-words | none | Foresay's trees hold the graphic inside a content-information element. The boxes say the same graphic with no landmark, which is what a walk already inside it says. The order of their walk is not in the record | must show the words on a walk that enters from outside |
 | 18514/landmarks/0 | both | only a clean recording can tell | landmark-line | none | both builds' trees hold both first lines throughout; the boxes hear the second | must show which line the jump says |
 | 18518/formFields/7 | both | only a clean recording can tell | name | none | the boxes' name has a hyphen that no tree of either build has; NVDA's built-in dictionary adds none | must show the name the browser gives the button |
-| 18519/formFields/19 | both | only a clean recording can tell | new: sweep-scroll, suspected | none | the boxes say the button usable and every tree holds it `unavailable`. NVDA's scroll to the tabs before it would move the strip, but no tree shows the button usable (A11-1028) | must show the state, and the strip's place |
 | 18627/links/52 | both | only a clean recording can tell | new: none, a header redrawn by the scroll | none | the trees hold the header's four links in one order at the top and another once scrolled. The boxes' order is neither | must show the order |
 | 18630/field/0 | both | only a clean recording can tell | new: none, which field is first | `middleware/sample-suite/tests/corpus/field.ts` `walkField` | the test types into the first field in document order, a search box in a menu that is open in Foresay's trees. The boxes' edit-field key lands on a later one, so their buffer did not hold the box before it | must show whether the menu is open when the fleet types |
 | 18685/stops/74, 18685/stops/75 | both | only a clean recording can tell | new: none, the media player's state | none | Foresay's browser says the player cannot play its media from 3 s on and Tab stops once on it; the boxes stop on a `section` and a button. That the Chromium build lacks the codec is a guess and was not checked | must show the player's two stops, with the media served |
@@ -69,13 +68,13 @@ Gain counts only units whose verdict is `Foresay's rule wrong`. None of it waits
 
 | Rule | Units | Pages | Gain on 160 | Gain on 159 |
 | --- | ---: | ---: | ---: | ---: |
-| sweep-scroll | 4 | 3 | up to 4 | up to 4 |
+| sweep-scroll | 5 | 4 | up to 5 | up to 5 |
 | field-focus-selection | 1 | 1 | 1 | 1 |
 | stop-order (a passed focus) | 1 | 1 | 1 | 1 |
 
 `up to`: Foresay can read a scrolled place only where a tree was recorded there, and A11-1066 step 2 found that reading recorded trees by depth lost 106 list entries and won 11.
 
-Units that may close by re-recording, counted apart and in no gain: the 4 of `recording wrong`, the 21 of `only a clean recording can tell`, and of the 23 of `the page moved` those whose row says `re-record`.
+Units that may close by re-recording, counted apart and in no gain: the 4 of `recording wrong`, the 20 of `only a clean recording can tell`, and of the 23 of `the page moved` those whose row says `re-record`.
 
 ## Proposed tickets
 
@@ -83,7 +82,7 @@ One for each rule Foresay has wrong. No open ticket was found that covers any of
 
 ### 1. Foresay reads a control as the page is once NVDA has scrolled to it (sweep-scroll)
 
-NVDA scrolls each quick-navigation target into view (`source/browseMode.py:1973`), so a page that adds, enables or disables a control as it scrolls is heard that way. Foresay reads its lists from one tree and scrolls nothing. 4 units on 3 pages (18114, 18123, 18167), and 18519 is suspected. Start from A11-1066 step 2, which says why walking recorded trees by depth did not work. Done when small generated pages (a strip that disables its end button, a control added on scroll) give NVDA's lists and no unit of the three pages' guard set is lost. File after the clean recordings: they show how many units remain.
+NVDA scrolls each quick-navigation target into view (`source/browseMode.py:1973`), so a page that adds, enables or disables a control as it scrolls is heard that way. Foresay reads its lists from one tree and scrolls nothing. 5 units on 4 pages (18114, 18123, 18167, 18519). Start from A11-1066 step 2, which says why walking recorded trees by depth did not work. Done when small generated pages (a strip that disables its end button, a control added on scroll) give NVDA's lists and no unit of the four pages' guard set is lost. File after the clean recordings: they show how many units remain.
 
 ### 2. A field reached as the fleet reaches it keeps its selection (field-focus-selection)
 
