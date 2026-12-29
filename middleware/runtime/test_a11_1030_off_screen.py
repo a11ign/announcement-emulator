@@ -102,8 +102,11 @@ class WhereTheNextElementStands(unittest.TestCase):
     def test_one_before_the_documents_start_or_fixed_outside_the_window_is_told_of(self):
         self.told('before_the_start', 'left_of_the_start', 'fixed_below')
 
+    def test_one_in_a_box_that_scrolls_and_that_no_scroll_brings_in_is_told_of(self):
+        self.told('listed', 'sideways')      # Chromium calls both off screen with the focus on them (A11-1129)
+
     def test_one_a_scroll_could_bring_in_is_not(self):
-        self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held', 'listed', 'sideways')
+        self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held')
 
     def test_nothing_is_told_for_a_focus_inside_a_shadow_tree(self):
         self.not_told('shadow')
