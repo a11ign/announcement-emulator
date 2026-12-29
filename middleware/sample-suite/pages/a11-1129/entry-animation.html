@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Entry animation</title>
+<style>
+  /* as 18626's button: added by script after the load, grows from nothing after a delay */
+  #grows { width: 75px; height: 75px; animation: grow .15s .1s both; }
+  @keyframes grow { from { transform: scale(0); } to { transform: scale(1); } }
+  #spinner { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style></head>
+<body>
+<div id="spinner">busy</div>
+<script>addEventListener("load", () => setTimeout(() => document.body.insertAdjacentHTML("beforeend", '<button id="grows">Ask</button>'), 50));</script>
+</body></html>
