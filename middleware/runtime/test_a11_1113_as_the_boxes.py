@@ -115,6 +115,9 @@ CASES = {
     'untabbed': {'tabs': 1, 'reach': True},
     'held': {'page': 'tabbed', 'tabs': 1, 'reach': True},
     'textarea': {'tabs': 2, 'reach': True},
+    'one-field': {'start': True, 'tabs': 2, 'reach': True},
+    'one-field-untabbed': {'start': True, 'tabs': 2, 'reach': True},
+    'one-textarea': {'start': True, 'tabs': 2, 'reach': True},
     'moves-on-keyup': {'start': True, 'tabs': 2},
     'moves-on-focus': {'start': True, 'tabs': 1},
     'moves-on-timer': {'start': True, 'tabs': 1},
@@ -202,6 +205,13 @@ class AsTheBoxes(unittest.TestCase):
         for name in ('untabbed', 'textarea'):
             self.assertIn('hello', self.last(name), name)
             self.assertNotIn('selected', self.last(name), name)
+
+    def test_a_field_that_is_the_first_stop_is_told_as_the_boxes_tell_it(self):
+        """The fleet NVDA 2026.3.2's words (`fixtures/a11-1113/nvda.json`): at the field's stop and where its edit-field key lands on it."""
+        boxes = json.loads((RUNTIME / 'fixtures' / 'a11-1113' / 'nvda.json').read_text(encoding='utf-8'))
+        for name in ('one-field', 'one-field-untabbed', 'one-textarea'):
+            told = [repeat for _, repeat in self.told(name)]
+            self.assertEqual((told[0], told[-1]), (boxes[name]['focusOrder'][0], boxes[name]['typedInto']), name)
 
     def stops(self, name): return [announced.split(',')[0] for announced, _ in self.told(name)]
 

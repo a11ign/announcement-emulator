@@ -86,6 +86,41 @@ test("a field that moves the focus on as it takes it keeps it where the page put
   await expect(page.locator("#overlay")).toBeFocused();
 });
 
+test("a field that is the first stop is not selected, then or when it is reached again", async ({ page }) => {
+  await tabbed(page, "one-field", 0);
+  await startAtDocumentStart(page);
+
+  await page.keyboard.press("Tab");
+
+  expect(await selection(page)).toEqual([0, 0]);
+  await page.keyboard.press("Tab");
+  await reachTheWalksField(page);
+  expect(await selection(page)).toEqual([0, 0]);
+});
+
+test("only the first stop's selection is taken back", async ({ page }) => {
+  await tabbed(page, "tabbed", 0);
+  await startAtDocumentStart(page);
+  await page.keyboard.press("Tab");
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+
+  expect(await selection(page)).toEqual([0, 5]);
+});
+
+test("a first stop that has no selection to take back is focused all the same", async ({ page }) => {
+  await page.setContent('<input type="number" value="5" id="count">');
+  await startAtDocumentStart(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.keyboard.press("Tab");
+
+  expect(await focused(page)).toBe("count");
+  expect(errors).toEqual([]);
+});
+
 test("a page that moves the focus on the keyup of Tab does not move the first stop, and does move the second", async ({ page }) => {
   await tabbed(page, "moves-on-keyup", 0);
   await startAtDocumentStart(page);

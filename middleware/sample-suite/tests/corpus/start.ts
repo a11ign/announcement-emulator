@@ -31,6 +31,8 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
  * The first Tab after `Control+Home` is NVDA's (A11-1113). The caret is then not where the focus put it, so `script_tab` focuses the element itself and sends no key (`_tabOverride`, browseMode.py:2121-2174,
  * release 2026.3.2), and `keyboardHandler.py:411` traps the `keyup` of a key it did not send: a page that moves the focus on a Tab hears none. Here both are stopped before the page, and the `keydown` is not
  * prevented, so that the browser still moves the focus. Every later Tab reaches the page: the focus has moved the caret by then (`_lastCaretMoveWasFocus`).
+ * A browser's Tab also selects the text of an `input`, and NVDA's `setFocus()` does not (`as_nvdas_focus_leaves`, runtime/predictor/tabs.py): the selection is taken back as the field's `focus` is heard, ahead of
+ * its `focusin`, where the runtime notes it. The boxes say no `selected` of a prefilled first stop (runtime/fixtures/a11-1113/nvda.json).
  * The `keyup` is waited for no longer than the window keeps the focus, or until the next key: where the first stop is in a frame it goes to the frame, and the next Tab's `keyup` is the page's.
  */
 async function keepNextTabFromThePage(page: Page): Promise<void> {
@@ -39,6 +41,13 @@ async function keepNextTabFromThePage(page: Page): Promise<void> {
       if (event.key !== "Tab") return;
       event.stopImmediatePropagation();
       removeEventListener("keydown", down, true);
+      const arrived = (focused: FocusEvent) => {
+        const field = focused.composedPath()[0];
+        if (field === window) return;
+        removeEventListener("focus", arrived, true);
+        // a number or email field has no selection to take back
+        if (field instanceof HTMLInputElement && field.selectionStart !== null) field.setSelectionRange(0, 0);
+      };
       const up = (released: KeyboardEvent) => {
         if (released.key !== "Tab") return;
         released.stopImmediatePropagation();
@@ -50,7 +59,9 @@ async function keepNextTabFromThePage(page: Page): Promise<void> {
         removeEventListener("keyup", up, true);
         removeEventListener("keydown", stop, true);
         removeEventListener("blur", left, true);
+        removeEventListener("focus", arrived, true);
       };
+      addEventListener("focus", arrived, true);
       addEventListener("keyup", up, true);
       addEventListener("keydown", stop, true);
       addEventListener("blur", left, true);

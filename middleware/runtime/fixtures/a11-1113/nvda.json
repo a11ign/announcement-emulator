@@ -1,0 +1,15 @@
+{
+  "cancels-tab": {"focusOrder": ["One, button, focused", "One, button, focused"], "typedInto": null},
+  "framed": {"focusOrder": ["Two, button, focused", "First link, link, focused, linked, same page"], "typedInto": null},
+  "moves-on-focus": {"focusOrder": ["Two, button, focused", "Three, button, focused"], "typedInto": null},
+  "moves-on-keyup": {"focusOrder": ["One, button, focused", "Three, button, focused"], "typedInto": null},
+  "moves-on-timer": {"focusOrder": ["Two, button, focused", "Three, button, focused"], "typedInto": null},
+  "opens-on-click": {"focusOrder": ["Search, edit, focused, blank"], "typedInto": "Search, edit, focused, blank"},
+  "tabbed": {"focusOrder": ["Other, edit, focused, blank"], "typedInto": "Other, edit, focused, blank"},
+  "textarea": {"focusOrder": ["Other, edit, focused, blank"], "typedInto": "Other, edit, focused, blank"},
+  "unfocusable": {"focusOrder": ["hello, section, focused"], "typedInto": null},
+  "untabbed": {"focusOrder": ["Other, edit, focused, blank"], "typedInto": "Other, edit, focused, blank"},
+  "one-field-untabbed": {"focusOrder": ["Name, edit, focused, hello", "After, button, focused"], "typedInto": "Name, edit, focused, hello"},
+  "one-field": {"focusOrder": ["Name, edit, focused, hello", "After, button, focused"], "typedInto": "Name, edit, focused, hello"},
+  "one-textarea": {"focusOrder": ["Notes, edit, focused, multi line, hello", "After, button, focused"], "typedInto": "Notes, edit, focused, multi line, hello"}
+}
