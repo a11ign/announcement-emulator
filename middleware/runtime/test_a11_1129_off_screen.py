@@ -94,6 +94,8 @@ HELD_PAGES = {
     'fixedinrelative': (holding(f'position:relative;{WRAPPER}', FIXED_ABOVE, inside=FILLER), True),
     'fixedinsticky': (holding(f'position:sticky;{WRAPPER}', FIXED_ABOVE, inside=FILLER), True),
     'fixedindrawer': (holding(f'position:relative;{WRAPPER}', 'display:block', inside=FILLER).replace('<a href="#t"', '<div style="position:fixed;left:-300px;top:10px;width:200px"><a href="#t"').replace('>target</a>', '>target</a></div>'), True),
+    # a transformed box holds a fixed link
+    'fixedintransformed': (holding('position:absolute;left:10px;top:-90px;width:200px;height:50px;overflow:hidden;transform:translateX(0)', 'position:fixed;left:0;top:200px'), True),
     # a focus style of `overflow` that unclips nothing
     'wraps': (holding('', FIXED_ABOVE, css='a:focus{overflow-wrap:anywhere;overflow-anchor:none}'), True),
     'clipsmore': (holding('', FIXED_ABOVE, css='#target:focus{overflow:hidden;text-overflow:ellipsis}'), True),
