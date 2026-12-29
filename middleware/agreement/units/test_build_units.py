@@ -68,7 +68,7 @@ def make_round(scored, work, walks, rows):
     write(os.path.join(work, 'held-out', BUILD, READING, 'agreement.json'), {'status': status, 'rows': rows})
 
 
-def dev_pass(root):
+def dev_pass(root, extra=()):
     """(out, readings) of a dev-loop pass."""
     out, readings = os.path.join(root, 'out'), os.path.join(root, 'readings')
     frozen_rows = [row(FROZEN, 'title', 0, 'courses', 'courses'),
@@ -82,7 +82,7 @@ def dev_pass(root):
     dialogue_rows = [row(DIALOGUE, 'stops', 0, 'Play, button, focused', 'Cookies, dialog, focused')]
     make_round(os.path.join(out, 'scored', 'frozen-pages'), os.path.join(out, 'work', 'frozen-pages'),
                {FROZEN: [HOME, FEES, NEWS], ORDERED: ['Skip, link, focused', 'Menu, button, focused', 'Buy, button, focused'], DIALOGUE: ['Play, button, focused']},
-               frozen_rows + ordered_rows + dialogue_rows)
+               frozen_rows + ordered_rows + dialogue_rows + list(extra))
     facts = [{'url': FROZEN, 'scrollBehavior': 'smooth', 'scrollBehaviorHtml': 'smooth', 'scrollBehaviorBody': 'auto', 'reducedMotionNoPreference': True, 'viewportWidth': 1000, 'viewportHeight': 700, 'consentVendor': 'OneTrust'}]
     predictions = {FROZEN: prediction([focus(HOME, **ON_SCREEN), focus(FEES_OFF, **ON_SCREEN), focus(EXTRA), focus(NEWS, **SCROLLED_IN)], field='Search, edit, blank', typed='h', headings=['Courses, heading, level 1'], facts=facts),
                    ORDERED: prediction([focus('Menu, button, focused'), focus('Buy, button, focused'), focus('Skip, link, focused')]),
@@ -469,6 +469,16 @@ class TheView(Base):
 
     def test_a_reading_with_no_miss_says_so(self):
         self.assertIn('No misses in this reading.', self.page(*exam_pass(self.root)))
+
+
+class AFailedProbe(Base):
+    """A11-1122: a unit of a channel a probe of ours failed on is shown, is in no figure and is named for what it is."""
+
+    def test_it_is_a_unit_in_no_figure_and_the_view_says_why(self):
+        out, readings = dev_pass(self.root, [row(FROZEN, 'lists', 0, 'list, with 2 items', None, kind='probe-failed')])
+        unit = self.units(out, readings)[(FROZEN, 'lists', 0)]
+        self.assertEqual((unit['verdict'], unit['in_figure']), ('probe-failed', False))
+        self.assertEqual(units_view.verdict_cell(unit), 'probe-failed (a probe of ours failed on the channel: no miss, in no figure)')
 
 
 class PlannedList(unittest.TestCase):
