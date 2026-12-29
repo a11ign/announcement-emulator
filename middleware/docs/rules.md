@@ -85,6 +85,8 @@ A `::before` or `::after` with a box is a child of the element, and a box of no 
 
 ### The element NVDA's own Tab goes on to
 
+A stop NVDA focuses and the browser did not is judged by the outermost box that scrolls it (A11-1129). A Tab NVDA moves itself to the next element (`browseMode.py:2121` `_tabOverride`) has a reading of that element where no scroll can bring it in (`page_script.py` `theNext`): the focus scrolls the boxes that hold it no further than into the box that scrolls, which `ax_tree.cc:1058-1100` clips it to and then to the window, so the outermost such box is asked in its place.
+
 ### When the walk calms a page
 
 A box's state is also of how far the page has come when it is calmed, so Foresay's measuring walk calms it where the fleet's worker does, never after a set time: once two reads of the accessibility tree 400 ms apart count the same headings, links, graphics and landmarks (screenreader-worker `capture-core.ts` `captureWithNvda`; `middleware/sample-suite/tests/corpus/as-captured.ts`, `settle.ts`). A capture of a frozen page makes the network idle and a scroll pass before it calms, which the walk does not reproduce. Calmed at the load, an entry animation from `scale(0)` stays 0 px wide (A11-1129).

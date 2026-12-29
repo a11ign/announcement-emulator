@@ -324,8 +324,8 @@ SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the 
 
 def off_screen_at_stop(trees, node, event):
     """Whether NVDA says `off screen` of the stop `node`, moved to by `event`: the one question the predictor asks of this rule about a stop. The reading the page took for NVDA+Tab answers
-    (`event['reading']`), and where there is none, one tree (`off_in_tree`). A node NVDA's Tab focused and the browser did not, of which the page read nothing outside the window (`unreached`, `tabs.seen_as_next`), is on the
-    screen: NVDA's focus of it (`browseMode.py:2121`) scrolls to it and draws its focus style, and no tree of the test's browser shows either."""
+    (`event['reading']`), and where there is none, one tree (`off_in_tree`). A node NVDA's Tab focused and the browser did not is read by the page only where no scroll can bring it in (`tabs.seen_as_next`: it, or the outermost
+    box that scrolls it, stands outside the window). Any other (`unreached`) is on the screen: NVDA's focus of it (`browseMode.py:2121`) scrolls to it and draws its focus style, and no tree of the test's browser shows either."""
     return answer_at_stop(trees, node, event)[0]
 
 

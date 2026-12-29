@@ -186,18 +186,25 @@ LISTENER = r"""(() => {
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
   // reading also holds the next element the Tab key reaches in document order (A11-1030), with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it: no
   // reading can show a style the element does not have yet. A sheet or a selector that cannot be read throws, and then nothing is read: not known is never "outside".
+  // NVDA's focus of the element (`browseMode.py:2121` `_tabOverride`) scrolls the boxes that hold it, and no scroll takes it further than into the box that scrolls, which `ax_tree.cc:1058-1100` clips it to and then
+  // to the window (A11-1129). So where boxes between scroll, the outermost of them is asked both questions in the element's place.
   const TABBABLE = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
   const nextTabbable = el => [...document.querySelectorAll(TABBABLE)].find(n => el.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_FOLLOWING && n.tabIndex >= 0 && !n.disabled && !n.closest('[inert]') && visible(n) && n.getClientRects().length);
   const MOVES = /^(--.*|all|position|display|top|right|bottom|left|inset.*|transform|translate|scale|rotate|clip|clip-path|width|height|inline-size|block-size|margin.*|animation-name)$/;
+  const UNCLIPS = /^overflow(-x|-y|-block|-inline)?$/;      // which moves nothing, and shows more of what a box holds only where the box cuts it off now
+  const clipping = n => { const style = getComputedStyle(n); return style.overflowX !== 'visible' || style.overflowY !== 'visible'; };
   const FOCUS = /(?<!\\):focus(-visible|-within)?(?![\w-])/g;      // not a class name that holds the word, as `.focus\:top-0` does
   // The selector as it would match were its pseudo-classes of the focus true. `:not(:focus)` hides what the focus then shows, so it is true of the element before it has it.
   const onceFocused = selector => selector.replace(/(?<!\\):not\(\s*:focus(-visible|-within)?\s*\)/g, ':is(*)').replace(FOCUS, ':is(*)');
   // Whether a rule among `rules`, or among those they hold (`@media`, `@supports`, `@layer`, `@import`, nested rules), is for the focus, moves or sizes a box, and matches one of `boxes`.
   const focusStyleCanMove = (rules, boxes, outer) => [...rules].some(rule => {
     const own = rule.selectorText, selector = own === undefined ? outer : outer === null ? own : own.replaceAll('&', `:is(${outer})`);
-    if (selector !== null && rule.style && selector.search(FOCUS) >= 0 && [...rule.style].some(name => MOVES.test(name))) {
-      const matched = onceFocused(selector);
-      if (boxes.some(box => box.matches(matched))) return true;
+    if (selector !== null && rule.style && selector.search(FOCUS) >= 0) {
+      const set = [...rule.style], moves = set.some(name => MOVES.test(name));
+      if (moves || set.some(name => UNCLIPS.test(name))) {
+        const matched = onceFocused(selector);
+        if (boxes.some(box => box.matches(matched) && (moves || clipping(box)))) return true;
+      }
     }
     if (rule.styleSheet) return focusStyleCanMove(rule.styleSheet.cssRules, boxes, outer);
     return !!rule.cssRules && focusStyleCanMove(rule.cssRules, boxes, selector);
@@ -212,13 +219,32 @@ LISTENER = r"""(() => {
     const at = el.getBoundingClientRect();
     return fixed >= 0 || at.bottom + scrollY <= 0 || (at.right + scrollX <= 0 && getComputedStyle(document.documentElement).direction === 'ltr');
   };
+  // Whether the fixed boxes inside `n` are placed in it, and scroll with it, as page_dom.py `holds_fixed` says of one.
+  const holdsFixed = n => {
+    const style = getComputedStyle(n);
+    return ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter'].some(name => style[name] && style[name] !== 'none') || /paint|layout|strict|content/.test(style.contain) || /transform|translate|rotate|scale|perspective|filter/.test(style.willChange);
+  };
+  // Where in `boxes` (an element and those round it) the outermost box that scrolls the element is, else 0, the element. An absolute box gets past every static one above it, and a fixed one past every one that does
+  // not hold fixed boxes: such a box holds none of it.
+  const outermostScroller = boxes => {
+    let found = 0, escaping = null;
+    boxes.forEach((n, i) => {
+      const {position} = getComputedStyle(n);
+      if (holdsFixed(n) || (escaping === 'absolute' && position !== 'static')) escaping = null;
+      if (escaping) return;
+      if (i && n !== document.body && n !== document.documentElement && scrolls(n)) found = i;
+      if (position === 'absolute' || position === 'fixed') escaping = position;
+    });
+    return found;
+  };
   const theNext = el => {
     try {
       const next = nextTabbable(el);
-      if (!next || scrollsSmoothly(next) || !standsOutside(next)) return null;      // the sheets are read only for one that is outside
+      if (!next || scrollsSmoothly(next)) return null;
       const boxes = [next];
       while (boxes[boxes.length - 1].parentElement) boxes.push(boxes[boxes.length - 1].parentElement);
-      if (!outOfReach(next, boxes)) return null;
+      const asked = outermostScroller(boxes);
+      if (!standsOutside(boxes[asked]) || !outOfReach(boxes[asked], boxes.slice(asked))) return null;      // the sheets are read only for one that is outside
       if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusStyleCanMove(sheet.cssRules, boxes, null))) return null;
       return {names: names(next), elements: boxesFor(next).elements};
     } catch (x) { return null; }
