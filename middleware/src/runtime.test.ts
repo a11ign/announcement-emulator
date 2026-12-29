@@ -75,3 +75,9 @@ test("the runtime is told to follow NVDA's focus only when the config asks for i
   assert.ok(!(await started()).includes("--follow-nvda-focus"));
   assert.ok(!(await started({ followNvdaFocus: false })).includes("--follow-nvda-focus"));
 });
+
+test("the runtime is told it may scroll as NVDA does only when the config asks for it (A11-1127)", async () => {
+  assert.ok((await started({ scrollAsNvda: true })).includes("--scroll-as-nvda"));
+  assert.ok(!(await started()).includes("--scroll-as-nvda"));
+  assert.ok(!(await started({ scrollAsNvda: false })).includes("--scroll-as-nvda"));
+});

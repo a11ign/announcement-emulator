@@ -12,9 +12,14 @@ import { Runtime, type DrainStats } from "./runtime.ts";
 import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, withNearlySilent, withWarning, type NearlySilent } from "./silence.ts";
 import { agreementFor, loadSupported, withListError, type Agreement, type SupportedVersions } from "./supported.ts";
 
+export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
+
+/** Whether a runtime's record is of a call of `readListsAsNvda`, answered or not. */
+const isOfACall = (record: { kind?: unknown; trigger?: unknown }) => (record.kind === "sweep" || record.kind === "sweep-skipped") && record.trigger === "asked";
+
 /** How many tests of one warning the terminal names before it counts the rest. */
 const MOST_NAMED = 5;
-interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean }
+interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean }
 interface Seen { test: TestCase; result: TestResult; worker: number; window: Window }
 
 /**
@@ -43,8 +48,8 @@ export default class AnnouncementsReporter implements Reporter {
     if (leftover) console.error(leftover);
     ({ list: this.supported, error: this.supportedError } = loadSupported());
     if (this.supportedError) console.error(`foresay: the package's supported-versions.json ${this.supportedError}. Every report says its agreement is not measured; reinstall the package.`);
-    publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options) });
-    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus }));
+    publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options), scrollAsNvda: !!this.options.scrollAsNvda });
+    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus, scrollAsNvda: !!this.options.scrollAsNvda }));
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
@@ -83,6 +88,7 @@ export default class AnnouncementsReporter implements Reporter {
     });
     sayNamed(unreached.map((title) => `"${title}": ${browserNotReachedMessage}`), "did not reach their browser");
     sayNamed(silent.map(({ title, nearly }) => `"${title}": ${nearlySilentMessage(nearly)}`), "are nearly silent");
+    if (this.options.scrollAsNvda && !this.runtimes.some((r) => r.records.some(isOfACall))) console.log(NOTHING_ASKED);
     this.write(stats, drainMs, { flagged, unassigned, nearlySilent: silent.length, browserNotReached: unreached.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
   }
@@ -107,7 +113,7 @@ export default class AnnouncementsReporter implements Reporter {
   private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests }: { flagged: number; unassigned: number; nearlySilent: number; browserNotReached: number }): void {
     this.runtimes.forEach((r, i) => writeFileSync(join(this.dir, `records-${i}.json`), JSON.stringify(r.records, null, 1)));
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
-    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned };
+    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda ? { scrollAsNvda: true } : {}) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
     const sweepsNotMade = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0) + (s.skippedSweeps ?? 0), 0);      // failed, and refused by the runtime's bound
     const gaps = [lostEvents ? `${lostEvents} events not told` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : "", browserNotReachedTests ? `${browserNotReachedTests} ${browserNotReachedTests === 1 ? "test" : "tests"} with no browser reached` : ""].filter(Boolean);

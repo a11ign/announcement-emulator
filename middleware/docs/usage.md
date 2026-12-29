@@ -29,10 +29,33 @@ On Chromium 160 and later, Foresay answers for an image whose `alt` is white spa
 |---|---|---|
 | `sweeps` | `true` | At each new state (a page, a route change, a dialog), list the page's headings, landmarks, form fields, graphics, links, lists and frames. `false` leaves the lists out. No key is sent to your browser either way |
 | `followNvdaFocus` | `false` | Move your test's focus to where NVDA's Tab goes, when it is not where the browser's own Tab would go (see [the note on Tab](#the-report)) |
+| `scrollAsNvda` | `false` | Allow Foresay to scroll your page, so that a test can read the lists as NVDA's quick-navigation keys would (see [Lists read as NVDA scrolls the page](#lists-read-as-nvda-scrolls-the-page)) |
 | `verify` | `false` | A check for debugging Foresay: compare each incremental read of the page's accessibility tree with one made from scratch |
 | `viewport` | `{ width: 1920, height: 1009 }` | The window a Chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the viewport of the maximised 1920x1080 window the agreement is measured at. It is given only to a project that has no `viewport` of its own (a `devices[...]` descriptor's counts): yours is kept. `null` leaves Playwright's default (1280 x 720) alone |
 
 The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (the default window) and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
+
+## Lists read as NVDA scrolls the page
+
+NVDA scrolls the page as its quick-navigation keys go through it: it says an element, scrolls it into view, and looks for the next one in the page as that left it. A page that loads, adds, removes or disables things as it is scrolled is heard that way. Foresay's lists are otherwise made from the page where it stands, and it scrolls nothing.
+
+```ts
+// playwright.config.ts
+export default defineConfig(withAnnouncements(config, { scrollAsNvda: true }));
+
+// in a test, where the page is ready to be read
+import { readListsAsNvda } from "@a11ign/foresay";
+await readListsAsNvda(page);
+```
+
+What the call does to your page:
+
+* It scrolls the window and the page's own scrolling boxes to each heading, link, field, graphic, landmark, list and frame that is not in view.
+* Your page's scroll handlers run, so the page may load, add, remove or disable things.
+* The page is put back where it stood when the call ends. Only the scroll is put back: what the page changed by itself stays.
+* The test does nothing else while the call is awaited. Each element it moves to costs a scroll and a read of the page, so a long page takes minutes: raise the test's timeout for it (`test.setTimeout`). On saved copies of two heavy pages, one call took about 6 minutes (some 1,000 moves to scroll to) and about 8 minutes (some 700, on a larger tree), with three copies reading at once on a 16-core host.
+
+The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, or one walk takes over 15 minutes), an entry of `sweepsNotMade[]` says why and your test goes on. The agreement figure in the report's header is for lists read without the option.
 
 ## Command line
 

@@ -32,19 +32,21 @@ from .answers import Answers
 from .tabs import Tabs
 from .page_states import PageStates
 from .sweeps import Sweeps
+from .asked import AskedLists
 
 
-class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves, Answers, Tabs, PageStates, Sweeps):
+class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves, Answers, Tabs, PageStates, Sweeps, AskedLists):
     """The predictor of a run; its methods are its own and those of its parts, each in a file of its own."""
-    def __init__(self, emit, sweeps=True, report_focus=False, sweep_with=None):
+    def __init__(self, emit, sweeps=True, report_focus=False, sweep_with=None, scroll_as_nvda=False):
         """`sweep_with` is a `Sweeper` (sweeper.py), which sweeps in a process of its own; without one a sweep is made here, where nothing else is waiting for Python's lock (replay.py)."""
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
-        self.arrived = None; self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
+        self.arrived = None; self.sweeper = sweep_with; self.sweeping = {}; self.walk_questions = 0; self.calls = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.modal_reports = {}; self.key_times = {}; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `modal_reports`: by page, its last `ModalReport`; `key_times`: by page (None in a recording of before), when each key was pressed, a modifier alone being none (`dialog_read_from`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.release_tab = lambda hold, backend_node_id, followed=None: followed and self.emit(followed)      # lets a held Tab go (cdp.py `decide`), which tells of the move once it is made; a replay holds none, and tells what the run did
-        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0, 'untoldTabs': 0}
+        self.scroll_as_nvda = scroll_as_nvda; self.ask_page = lambda page, message, backend_node_id=None: None      # the lists of the live page (asked.py); `ask_page` is cdp.py's, and a replay has no page to tell
+        self.stats = {'askedElsewhere': 0, 'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0, 'untoldTabs': 0}
 
     def release_closed(self, waiting):
         """Let go of each closed page that nothing more can be told of: none of its events still waits for a tree (`waiting`), and its last state has been handed to a sweep (`settle_states`)."""
@@ -86,6 +88,8 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         for page in self.pages.values(): self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
         self.report_lost()
         for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page)
+        for page in self.pages.values():
+            if page.asked: self.stop_walk(page.asked, 'the run ended')
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
         for f in flags.derive_flags(self.records): self.emit(f)
         return self.totals()
@@ -112,5 +116,5 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         """What the run counted, as `finish` answers it and as `abandon` does when `finish` failed."""
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
                 'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
-                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread'], **({'untoldTabs': self.stats['untoldTabs']} if self.stats['untoldTabs'] else {}),      # no key where there is none: a recording of before has the totals without it (test_replay_clock.py)
+                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread'], **({'untoldTabs': self.stats['untoldTabs']} if self.stats['untoldTabs'] else {}), **({'askedElsewhere': self.stats['askedElsewhere']} if self.stats['askedElsewhere'] else {}),      # no key where there is none: a recording of before has the totals without it (test_replay_clock.py)
                 'heard': sorted(self.heard.values(), key=lambda h: (h['t'] is None, h['t'] or 0, h['page']))}

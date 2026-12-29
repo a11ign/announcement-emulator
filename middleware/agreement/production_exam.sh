@@ -198,6 +198,7 @@ read_batches() {
   export COPY_LIMIT_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"      # for the one call that makes each copy's scope (copy_limit.py)
   export DBUS_SESSION_BUS_ADDRESS=disabled:
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
+  export ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA=1      # A11-1127: each page's lists are read both ways (scrolled_lists.py)
   python3 "$HERE/production_exam.py" refuse-scored "$HOME_DIR/score$walk" "$side" "$name"      # before anything is written or removed (A11-926)
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
@@ -297,17 +298,39 @@ keep_repeated() {
   done
 }
 
+# A11-1127: a side's list figure with scrollAsNvda on beside the one without it, from the same reading, scored again with the `asked` lists standing as the load's: <side>/lists-figures.{json,txt} of the results
+# only for a side that was read with the option, which its run summary says: one read before it, or made elsewhere, is scored as it was before
+read_with_the_option() {
+  for spec in $BUILDS; do grep -qs '"scrollAsNvda"' "$1/${spec%%=*}/run.json" || return 1; done
+}
+
+keep_unscored() {
+  mkdir -p "$SCORE-scrolled/$1"; cp -r "$SCORE/$1/round" "$SCORE/$1/records" "$SCORE-scrolled/$1/"
+}
+
+score_side_scrolled() {
+  side="$1"; reading="$2"; readings="$3"; off="$SCORE/$side"; on="$SCORE-scrolled/$side"; names=""
+  for spec in $BUILDS; do names="$names ${spec%%=*}"; done
+  # shellcheck disable=SC2086
+  python3 "$HERE/scrolled_lists.py" copy "$readings" "$on/readings" $names || return 1
+  (SCORE="$SCORE-scrolled"; score_side "$side" "$reading" "$on/readings") || return 1
+  python3 "$HERE/scrolled_lists.py" figure "$4/lists-figures-$side.json" "$4/lists-figures-$side.txt" "$on/readings/left-out.json" "$reading" "$off/work/held-out" "$off/round" "$on/work/held-out" "$on/round"
+}
+
 score() {
   pages="$(realpath "${1:?the frozen pages file}")"; out="$(realpath -m "${2:?the results directory}")"
   walk="$(walk_suffix "${3:-}")"
   READINGS="$HOME_DIR/readings$walk"; SCORE="$HOME_DIR/score$walk"
-  rm -rf "${SCORE:?}"; mkdir -p "$out"
+  rm -rf "${SCORE:?}" "${SCORE:?}-scrolled"; mkdir -p "$out"
   sides="$(scored_sides "$READINGS")"
   results="$SCORE/results"; mkdir -p "$results"      # moved into $out once the score is whole
   stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE" "$sides"
   for side in $sides; do
     reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
+    both=""; [ "$side" = macos ] || ! read_with_the_option "$READINGS/$side" || both=1
+    [ -z "$both" ] || keep_unscored "$side" || both=""
     stamp "$side"; score_side "$side" "$reading" "$READINGS/$side"
+    [ -z "$both" ] || score_side_scrolled "$side" "$reading" "$READINGS/$side" "$results" || echo "production_exam.sh: the list figure with scrollAsNvda on was not made for $side" >&2
   done
   case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$results/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
   python3 "$HERE/production_exam.py" keep "$SCORE" "$results"

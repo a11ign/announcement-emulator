@@ -650,6 +650,7 @@ keep_spoiled_recordings() {
 read_pages() {
   widest=0
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
+  export ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA=1      # A11-1127: each page's lists are read both ways, and the figure for lists is given for both (scrolled_lists.py)
   status=0
   # A11-1125: how each page ended, as the reading's runs write it. It holds errors' words, so it is under the loop's home and in no out dir (ADR 0047), and not under batches/, which each build empties
   CORPUS_FINISHED="$HOME_DIR/finished-pages"; rm -rf "${CORPUS_FINISHED:?}"; mkdir -p "$CORPUS_FINISHED" || exit 1
@@ -732,6 +733,29 @@ score() {
   done
   # shellcheck disable=SC2086
   python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
+  # readings made elsewhere are not the ones this loop asked the scrolled lists of
+  [ "${READING:-$LINUX}" != "$LINUX" ] || ! read_with_the_option || score_scrolled || echo "dev_loop.sh: the list figure with scrollAsNvda on was not made" >&2
+}
+
+# the run summary of a reading says it was made with the option: a pass read before it, or made elsewhere, is scored as it was before
+read_with_the_option() {
+  for build in $builds; do grep -qs '"scrollAsNvda"' "$READINGS/$build/run.json" || return 1; done
+}
+
+# A11-1127: the list figure with scrollAsNvda on, beside the one without it, from the same Linux readings: scored again with the `asked` lists standing as the load's, and added to dev-figure.txt
+score_scrolled() {
+  work="$OUT/scrolled"; rm -rf "${work:?}"
+  # shellcheck disable=SC2086
+  python3 "$HERE/scrolled_lists.py" copy "$READINGS" "$work/readings" $builds || return 1
+  pairs=""
+  for round_dir in $ROUND_DIRS; do
+    round="$(basename "$round_dir")"
+    # shellcheck disable=SC2086
+    sh "$HERE/score_round.sh" "$round_dir" "$(python3 "$HERE/dev_loop.py" pages-file "$round_dir")" "$work/readings" "$LINUX" "$work" $builds || return 1
+    pairs="$pairs $OUT/work/$round/held-out $OUT/scored/$round $work/work/$round/held-out $work/scored/$round"
+  done
+  # shellcheck disable=SC2086
+  python3 "$HERE/scrolled_lists.py" figure "$OUT/lists-figures.json" "$OUT/dev-figure.txt" "$work/readings/left-out.json" "$LINUX" $pairs
 }
 
 # the passes before this one keep what tidy_passes.py says (A11-904), while this run holds both slots; a --score-only run holds none. A failure is told and ends nothing

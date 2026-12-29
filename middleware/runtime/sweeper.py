@@ -159,10 +159,11 @@ def walk_mark(mark):
     return {k: mark.get(k) for k in ('forward', 'head', 'anchored', 'prevStop', 'nextStop', 'prevStopPhrase', 'nextStopPhrase', 'silentRecovery') if mark.get(k) is not None}
 
 
-def read_through_of(snap, modules, time_for_the_reading):
-    """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`)."""
+def read_through_of(snap, modules, time_for_the_reading, session=None):
+    """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`).
+    `session` is that of a walk whose scrolls reach the page (lists_as_scrolled.py)."""
     start_from()      # NVDA's own, whichever tree was read before
-    session = SweepSession(snap)
+    session = session or SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
     return session, doc, walker, go_where_the_read_through_ends(walker, modules.sweep, time.time() + time_for_the_reading)
@@ -245,13 +246,20 @@ class Sweeper:
     def _give(self, result):
         self.results.put(result)      # before `sent` is told of it: a wait that finds no sweep out then finds the result queued (`next_result`)
         if result.get('gone'): self.sent.clear()
-        else: self.sent.pop(result.get('id'), None)
+        elif 'ask' not in result: self.sent.pop(result.get('id'), None)      # a walk that asks is still out
         self.deliver(result)
 
-    def send(self, ident, snap):
-        """Asks for a sweep of a tree; False when the process takes no more."""
+    def answer(self, ident, reply):
+        """What the runtime says to a walk that asked (`serve`). A walk that is gone hears nothing."""
+        if ident not in self.sent: return
+        self.sent[ident] = time.monotonic()      # it is heard from: its guard is from here
+        try: self.child.stdin.write(json.dumps(reply, separators=(',', ':')) + '\n'); self.child.stdin.flush()
+        except OSError: pass      # the process has ended: its end is told by the thread that reads it
+
+    def send(self, ident, snap, asked=False):
+        """Asks for a sweep of a tree; False when the process takes no more. `asked`: the walk is of the live page (lists_as_scrolled.py)."""
         tree = {k: v for k, v in snap.items() if not k.startswith('_')}      # `_pos` and the like are index_children's (predictor/trees.py), made from the nodes, and many times their size
-        line = json.dumps({'id': ident, 'snap': tree}, separators=(',', ':')) + '\n'
+        line = json.dumps({'id': ident, 'snap': tree, **({'asked': True} if asked else {})}, separators=(',', ':')) + '\n'
         self.sent[ident] = time.monotonic()
         try: self.child.stdin.write(line); self.child.stdin.flush()
         except OSError: self.sent.pop(ident, None); return False
@@ -293,11 +301,16 @@ def _still_running(children, wait):
     return out
 
 
-def serve(lines, answer, sweep):
-    """A result for each sweep asked for in `lines`, in order. One that raises is told so, and the next is made."""
+def serve(lines, answer, sweep, scrolled=None):
+    """A result for each sweep asked for in `lines`, in order. One that raises is told so, and the next is made. A sweep that is `asked` to walk the live page is made by `scrolled(snap, ask)`: `ask` puts a question for
+    the runtime between the results and gives the next line of `lines`, which is its answer."""
+    lines = iter(lines)
     for line in lines:
         asked = json.loads(line)
-        try: result = {'id': asked['id'], 'found': sweep(asked['snap'])}
+        def ask(question, ident=asked['id']):
+            answer(json.dumps({'id': ident, **question}, separators=(',', ':')) + '\n')
+            return json.loads(next(lines, '{"stop":"the runtime has gone"}'))
+        try: result = {'id': asked['id'], 'found': scrolled(asked['snap'], ask) if asked.get('asked') else sweep(asked['snap'])}
         except Exception as e:
             import traceback; traceback.print_exc()
             result = {'id': asked['id'], 'error': f'{type(e).__name__}: {e}'}
@@ -330,7 +343,10 @@ def main():
     inbox = queue.Queue(); read_input(inbox.put, lambda: inbox.put(None), CHILD_END_WAIT)      # before the boot: a runtime that is killed meanwhile is heard
     modules = boot_nvda()
     def answer(line): protocol.write(line); protocol.flush()
-    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules))
+    def scrolled(snap, ask):
+        from lists_as_scrolled import walk_as_scrolled      # it takes from this module, which is `__main__` here; loaded for the first walk of a live page, which most runs never make
+        return walk_as_scrolled(snap, modules, ask)
+    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules), scrolled)
     except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell
 
 

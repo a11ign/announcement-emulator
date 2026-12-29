@@ -26,6 +26,7 @@ class Page:
         self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs seen to be `aria-modal` (`dialog_read_from`)
         self.moved_during_read = {}; self.focused_dialogs = {}      # by a tree's `t`, the focus move made while it was read (`focus_moved_during`); by a dialog's uid, when the first tree with the focus in it had been read (`rooted_record`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
+        self.asked = None      # the call of `readListsAsNvda` that is not over (asked.py)
         self.quiet_at_keyed_tree = None      # `quiet` as a tree read for a key left it, and when that read ended: (`Quiet`, ms). The key's own report may come after its tree, and takes it (`rest_at_the_key`)
         self.at_top = None; self.scrolled_at = None      # the last tree of the document read before the page was first scrolled, a loading one too, and the time of the first tree read scrolled (`unmet_walking_up`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
