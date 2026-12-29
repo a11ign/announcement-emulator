@@ -93,6 +93,8 @@ A box's state is also of how far the page has come when it is calmed, so Foresay
 
 ### A fixed box inside a box that holds fixed ones
 
+A fixed element inside a box that holds fixed ones (a transformed or filtered one) is measured from that box, not from the window (`page_dom.py` `holds_fixed`, `_offset_container`) (A11-1129).
+
 ## The misses
 
 The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md). Those still missed on 2026-12-27 are split again, by mechanism, in [causes.md](../results/dev-loop/a11-1066/causes.md) (A11-1066).
