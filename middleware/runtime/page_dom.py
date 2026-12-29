@@ -276,16 +276,12 @@ class Dom:
 
     def _offset_container(self, backend):
         """The box Chromium measures an element's box from (`AXObject::GetRelativeBounds`): the nearest box above it that its tree does not ignore and that scrolls or has a paint layer, and for an absolute element a positioned one. None where
-        that is the document, which a fixed element is measured from, unless a box above it holds fixed boxes (`holds_fixed`, A11-1129)."""
+        that is the document, which a fixed element is measured from."""
         position = self.get(backend).get('style', {}).get('position'); above = self.get(backend).get('up')
         if 'popover' in self.get(backend).get('attrs', {}): return None      # in the top layer: no box above it holds it
-        while above is not None:
+        while position != 'fixed' and above is not None:
             holder = self.get(above); style = holder.get('style', {})
             if holder.get('tag') in ('html', 'body'): break
-            if position == 'fixed':
-                if not holds_fixed(holder):
-                    above = holder.get('up'); continue
-                position = None      # held: from here as any box inside it
             positioned = style.get('position') not in (None, 'static')
             layered = positioned or clips(holder) or any(style.get(name) not in (None, 'none') for name in ('transform', 'translate', 'rotate', 'scale'))
             if holder.get('bounds') and style.get('display') not in ('inline', 'contents') and layered and (positioned or position != 'absolute') and not self.is_ignored(above): return above

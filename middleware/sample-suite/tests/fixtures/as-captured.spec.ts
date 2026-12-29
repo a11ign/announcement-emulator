@@ -48,18 +48,3 @@ test("a second call adds no second style", async ({ page }) => {
   await asCaptured(page);
   await expect(page.locator(`#${CALM_STYLE_ID}`)).toHaveCount(1);
 });
-
-// The page is calmed when the box calms it, once its load has settled (A11-1129), and not at the load.
-test("a button that grows in after the load has its full size, and an endless animation is paused", async ({ page }) => {
-  await page.goto("/a11-1129/entry-animation.html");
-  await asCaptured(page);
-  expect(await page.locator("#grows").boundingBox()).toMatchObject({ width: 75, height: 75 });
-  expect(await page.evaluate(() => document.getElementById("spinner")!.getAnimations().map((a) => a.playState))).toEqual(["paused"]);
-});
-
-test("a page that is still adding links is calmed once it has stopped", async ({ page }) => {
-  await page.route("**/adding.html", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><title>Adding</title><body><script>let n = 0; const add = setInterval(() => { document.body.insertAdjacentHTML("beforeend", "<a href=#>more</a>"); if (++n === 15) clearInterval(add); }, 100);</script>` }));
-  await page.goto("/adding.html");
-  await asCaptured(page);
-  await expect(page.locator("a")).toHaveCount(15, { timeout: 1 });
-});

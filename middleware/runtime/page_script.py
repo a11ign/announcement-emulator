@@ -186,25 +186,18 @@ LISTENER = r"""(() => {
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
   // reading also holds the next element the Tab key reaches in document order (A11-1030), with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it: no
   // reading can show a style the element does not have yet. A sheet or a selector that cannot be read throws, and then nothing is read: not known is never "outside".
-  // NVDA's focus of the element (`browseMode.py:2121` `_tabOverride`) scrolls the boxes that hold it, and no scroll takes it further than into the box that scrolls, which `ax_tree.cc:1058-1100` clips it to and then
-  // to the window (A11-1129). So where boxes between scroll, the outermost of them is asked both questions in the element's place.
   const TABBABLE = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
   const nextTabbable = el => [...document.querySelectorAll(TABBABLE)].find(n => el.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_FOLLOWING && n.tabIndex >= 0 && !n.disabled && !n.closest('[inert]') && visible(n) && n.getClientRects().length);
   const MOVES = /^(--.*|all|position|display|top|right|bottom|left|inset.*|transform|translate|scale|rotate|clip|clip-path|width|height|inline-size|block-size|margin.*|animation-name)$/;
-  const UNCLIPS = /^overflow(-x|-y|-block|-inline)?$/;      // which moves nothing, and shows more of what a box holds only where the box cuts it off now
-  const clipping = n => { const style = getComputedStyle(n); return style.overflowX !== 'visible' || style.overflowY !== 'visible'; };
   const FOCUS = /(?<!\\):focus(-visible|-within)?(?![\w-])/g;      // not a class name that holds the word, as `.focus\:top-0` does
   // The selector as it would match were its pseudo-classes of the focus true. `:not(:focus)` hides what the focus then shows, so it is true of the element before it has it.
   const onceFocused = selector => selector.replace(/(?<!\\):not\(\s*:focus(-visible|-within)?\s*\)/g, ':is(*)').replace(FOCUS, ':is(*)');
   // Whether a rule among `rules`, or among those they hold (`@media`, `@supports`, `@layer`, `@import`, nested rules), is for the focus, moves or sizes a box, and matches one of `boxes`.
   const focusStyleCanMove = (rules, boxes, outer) => [...rules].some(rule => {
     const own = rule.selectorText, selector = own === undefined ? outer : outer === null ? own : own.replaceAll('&', `:is(${outer})`);
-    if (selector !== null && rule.style && selector.search(FOCUS) >= 0) {
-      const set = [...rule.style], moves = set.some(name => MOVES.test(name));
-      if (moves || set.some(name => UNCLIPS.test(name))) {
-        const matched = onceFocused(selector);
-        if (boxes.some(box => box.matches(matched) && (moves || clipping(box)))) return true;
-      }
+    if (selector !== null && rule.style && selector.search(FOCUS) >= 0 && [...rule.style].some(name => MOVES.test(name))) {
+      const matched = onceFocused(selector);
+      if (boxes.some(box => box.matches(matched))) return true;
     }
     if (rule.styleSheet) return focusStyleCanMove(rule.styleSheet.cssRules, boxes, outer);
     return !!rule.cssRules && focusStyleCanMove(rule.cssRules, boxes, selector);
@@ -219,32 +212,13 @@ LISTENER = r"""(() => {
     const at = el.getBoundingClientRect();
     return fixed >= 0 || at.bottom + scrollY <= 0 || (at.right + scrollX <= 0 && getComputedStyle(document.documentElement).direction === 'ltr');
   };
-  // Whether the fixed boxes inside `n` are placed in it, and scroll with it, as page_dom.py `holds_fixed` says of one.
-  const holdsFixed = n => {
-    const style = getComputedStyle(n);
-    return ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter'].some(name => style[name] && style[name] !== 'none') || /paint|layout|strict|content/.test(style.contain) || /transform|translate|rotate|scale|perspective|filter/.test(style.willChange);
-  };
-  // Where in `boxes` (an element and those round it) the outermost box that scrolls the element is, else 0, the element. An absolute box gets past every static one above it, and a fixed one past every one that does
-  // not hold fixed boxes: such a box holds none of it.
-  const outermostScroller = boxes => {
-    let found = 0, escaping = null;
-    boxes.forEach((n, i) => {
-      const {position} = getComputedStyle(n);
-      if (holdsFixed(n) || (escaping === 'absolute' && position !== 'static')) escaping = null;
-      if (escaping) return;
-      if (i && n !== document.body && n !== document.documentElement && scrolls(n)) found = i;
-      if (position === 'absolute' || position === 'fixed') escaping = position;
-    });
-    return found;
-  };
   const theNext = el => {
     try {
       const next = nextTabbable(el);
-      if (!next || scrollsSmoothly(next)) return null;
+      if (!next || scrollsSmoothly(next) || !standsOutside(next)) return null;      // the sheets are read only for one that is outside
       const boxes = [next];
       while (boxes[boxes.length - 1].parentElement) boxes.push(boxes[boxes.length - 1].parentElement);
-      const asked = outermostScroller(boxes);
-      if (!standsOutside(boxes[asked]) || !outOfReach(boxes[asked], boxes.slice(asked))) return null;      // the sheets are read only for one that is outside
+      if (!outOfReach(next, boxes)) return null;
       if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusStyleCanMove(sheet.cssRules, boxes, null))) return null;
       return {names: names(next), elements: boxesFor(next).elements};
     } catch (x) { return null; }
@@ -387,30 +361,7 @@ LISTENER = r"""(() => {
     }
     for (const [at, box] of found) elements[at].unscaled = box;
   };
-  // A `::before` or `::after` of the stop: a child Chromium's tree holds where it has a box (`AXObjectCacheImpl::IsRelevantPseudoElement`: no empty alternative text, and inline, or in an inline element, or holding more than
-  // white space), and keeps though it is ignored (`AXObject::ComputeIsIgnoredButIncludedInTree`), so an empty box is where this child is (`ax_tree.cc:1006-1022`). No script measures a pseudo-element's box: its size is
-  // what its style says, and it is put at the element's corner. Only whether it has both sides counts, so null where it has not.
-  const REPLACED = /^(img|video|audio|iframe|canvas|select|input|textarea|progress|embed)$/;      // their style may say a pseudo-element's content, and none is drawn
-  const drawsNoPseudo = el => el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || REPLACED.test(el.localName) || (el.localName === 'object' && !el.firstElementChild && !el.textContent.trim());
-  const pseudoOf = (el, pseudo, [x, y]) => {
-    if (drawsNoPseudo(el)) return null;
-    const view = el.ownerDocument.defaultView, style = view.getComputedStyle(el, pseudo), {content, display} = style;
-    if (content === 'none' || content === 'normal' || display === 'none' || display === 'contents' || / \/ ""$/.test(content)) return null;
-    const said = content.replace(/ \/ "(?:[^"\\]|\\.)*"$/, ''), blank = /^(?:"\s*" ?)*$/.test(said);
-    if (blank && !display.startsWith('inline') && !view.getComputedStyle(el).display.startsWith('inline')) return null;      // the "micro clearfix"
-    // An inline box has no used width or height: its sides are what is round it and its words, or across it one line of its font, which it is as high as with nothing in it.
-    const inline = display === 'inline', font = parseFloat(style.fontSize), px = name => parseFloat(style.getPropertyValue(name)) || 0;
-    const sideOf = (length, from, to, held) => {
-      const around = [from, to].reduce((sum, edge) => sum + px(`padding-${edge}`) + px(`border-${edge}-width`), 0);
-      if (inline) return around + held;
-      return style.boxSizing === 'border-box' ? Math.max(px(length), around) : px(length) + around;
-    };
-    const width = sideOf('width', 'left', 'right', blank || /^url\(/.test(said) ? 0 : font);
-    const height = sideOf('height', 'top', 'bottom', width > 0 ? font : 0);
-    if (!(width > 0 && height > 0)) return null;
-    return {tag: pseudo, attrs: {}, style: Object.fromEntries(READ_STYLES.map(name => [name, style.getPropertyValue(name)])), box: [x, y, width, height]};
-  };
-  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline, with its pseudo-elements where the side is empty.
+  // `el` first, then every element above it, out of each frame of the page's own site through the frame element; and what `el` holds, where its own box has an empty side (`ax_tree.cc:1006-1022`) or is inline.
   // `frame` is `other` where the last document reached is in a frame whose holder cannot be read.
   const boxesFor = el => {
     const elements = [], add = (n, up) => { const read = {...readOf(n), up: null, children: []}; const view = n.ownerDocument.defaultView; if (view === view.top) read.main = true;      // of the top document, as `page_dom.Dom.is_pinned` asks
@@ -419,12 +370,7 @@ LISTENER = r"""(() => {
     const hold = (n, at) => { if (n.nodeType !== 1) return; for (const child of flatChildren(n)) { if (child.nodeType !== 1 && child.nodeType !== 3) continue; if (elements.length > MOST_HELD) { cut = true; continue; } const i = add(child, at); elements[i].up = at; hold(child, i); } };
     add(el, null);
     const {box: own, style} = elements[0];      // an inline element's box holds those of what is in it (predictor/off_screen.py, `page_dom.Dom.screen_box`)
-    const empty = !!own && !(own[2] > 0 && own[3] > 0);
-    if (!own || empty || style.display === 'inline') hold(el, 0);
-    for (const pseudo of empty ? ['::before', '::after'] : []) {
-      const read = pseudoOf(el, pseudo, own);
-      if (read) elements[0].children.push(elements.push({...read, up: 0, children: []}) - 1);
-    }
+    if (!own || !(own[2] > 0 && own[3] > 0) || style.display === 'inline') hold(el, 0);
     let level = elements.map((_, i) => i), at = 0, node = el, frame = null;
     for (;;) {
       for (let n = flatParent(node); n; n = flatParent(n)) { const i = add(n, null); elements[at].up = i; level.push(i); at = i; }

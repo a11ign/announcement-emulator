@@ -61,9 +61,7 @@ def takes_no_focus(node):
 def seen_as_next(snap, node, wanted, e):
     """The page's reading of the next element the Tab key reaches (the reading's `next`, page_script.py `LISTENER`), taken at the browser's focus move `e`, where it is of `wanted`: the first focusable node of
     `snap` after the browser's `node`, under one of the names the page gave (A11-1030). Else, where the page did read, `unreached`: it found nothing of the node NVDA's Tab focused to be out of reach, and no tree
-    can show what the browser would do on a focus it never gave (`off_screen_at_stop`). Where the page read nothing, nothing.
-
-    The page reads the element where no scroll can bring it on screen: it, or the outermost box that scrolls it (A11-1129), stands outside the window."""
+    can show what the browser would do on a focus it never gave (`off_screen_at_stop`). Where the page read nothing, nothing."""
     if not e.get('reading'): return {}
     found, unreached = e['reading'].get('next'), {'unreached': True}
     if not found: return unreached
