@@ -138,12 +138,12 @@ def verdict(classes):
     return 'varies' if classes[THE_PAGE] else 'alike'
 
 
-def compare(counted, ports, apart=(), draws=DRAWS):
-    """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `apart` those reported apart. Returns (public report, words {port/channel/number: phrase})."""
+def compare(counted, ports, apart=(), draws=DRAWS, a_side=CAPTURES_A_SIDE):
+    """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `apart` those reported apart, `a_side` the counted captures a reader a page needs to be compared. Returns (public report, words {port/channel/number: phrase})."""
     pages, rows, words, read = {}, [], {}, []
     for port in ports:
         by_reader = counted.get(port) or {reader: [] for reader in READERS}
-        if min(len(by_reader[reader]) for reader in READERS) < CAPTURES_A_SIDE:
+        if min(len(by_reader[reader]) for reader in READERS) < a_side:
             pages[port] = {'verdict': 'not compared', 'captures': {reader: len(by_reader[reader]) for reader in READERS}}
             continue
         units = page_units(by_reader)
