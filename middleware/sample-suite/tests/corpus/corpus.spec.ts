@@ -51,7 +51,7 @@ const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
 const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
 // A feed the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991). Above the constants too: the structure and large projects load theirs once.
 // Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the feed is loaded again, on the page the box swept.
-const LISTS_CAP_MS = 300_000;
+const LISTS_CAP_MS = 1_800_000;      // two walks under a step plan, each within the runtime's own limit of 900 s
 const loadAgain = async (page: BrowserPage, address: string) => {
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set

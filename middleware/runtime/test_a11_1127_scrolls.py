@@ -1,11 +1,12 @@
 """A11-1127: the parts of the walk of a live page (lists_as_scrolled.py, predictor/asked.py) that need no browser and no NVDA: what is sent of a changed tree, the number a node keeps through a walk, and a scroll
 answered from a recording whose walk asked for another node."""
-import collections, pathlib, re, sys, unittest
+import collections, pathlib, re, sys, threading, time, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lists_as_scrolled import LiveSession, applied, changes
 from predictor.asked import Asked, AskedLists, dom_node_of
+from cdp import Cdp
 
 
 def node(ix, uid, name='', children=(), **more):
@@ -57,6 +58,19 @@ class TheSecondWalk(unittest.TestCase):
         walk.tree = tree(node(0, 'a', children=[1, 2]), node(1, 'b'), node(2, 'added'))
         replayed.walk_asks(walk, {'uid': 'b', 'fresh': True})
         self.assertIs(walk.tree, walk.start)
+
+
+class TheRestBetweenReads(unittest.TestCase):
+    def rested(self, wanted):
+        cdp = Cdp.__new__(Cdp); cdp.wake = threading.Condition(); cdp.stopped = False; cdp.wanted = {'s': wanted}
+        began = time.monotonic(); cdp._rest('s', 0.3)
+        return time.monotonic() - began
+
+    def test_the_read_a_walk_waits_for_is_not_rested_before(self):
+        self.assertLess(self.rested({'mutation', 'asked-scrolled'}), 0.2)
+
+    def test_a_page_that_only_changed_is_rested(self):
+        self.assertGreaterEqual(self.rested({'mutation'}), 0.3)
 
 
 class TheNamesInThePage(unittest.TestCase):

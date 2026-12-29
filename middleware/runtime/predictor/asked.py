@@ -3,12 +3,13 @@
 A call waits for the load to go quiet, as the load sweep does, and goes before the sweeps that wait. The walk's trees are its own: they open no state, keep no scrolled tree and speak nothing.
 """
 from lists_as_scrolled import changes
+from sweeper import SWEEP_GUARD
 from . import clock
 from .trees import index_children, address_of, without_fragment
 from .read_again import keep_read_actions, keep_read_words
 from .walks import Request
 
-WALK_LIMIT = 120      # seconds one walk of the live page may take, the last guard: reaching it is recorded
+WALK_LIMIT = SWEEP_GUARD      # seconds one walk of the live page may take, the last guard: reaching it is recorded. A walk scrolls and reads for each of its moves, so a long page takes minutes (A11-1127)
 QUIET_LIMIT = 10      # seconds a call waits at most for the load to go quiet, or for the page's first tree
 READ_LIMIT = 30      # seconds a walk waits for the tree after a scroll: a read that failed leaves none, and the walk goes on over the tree in hand
 

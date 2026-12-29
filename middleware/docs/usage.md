@@ -53,9 +53,9 @@ What the call does to your page:
 * It scrolls the window and the page's own scrolling boxes to each heading, link, field, graphic, landmark, list and frame that is not in view.
 * Your page's scroll handlers run, so the page may load, add, remove or disable things.
 * The page is put back where it stood when the call ends. Only the scroll is put back: what the page changed by itself stays.
-* The test does nothing else while the call is awaited. It can take a minute on a long page, so give the test time for it.
+* The test does nothing else while the call is awaited. Each element it moves to costs a scroll and a read of the page, so a long page takes minutes: raise the test's timeout for it (`test.setTimeout`).
 
-The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, or it takes over two minutes), an entry of `sweepsNotMade[]` says why and your test goes on. The agreement figure in the report's header is for lists read without the option.
+The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, or one walk takes over 15 minutes), an entry of `sweepsNotMade[]` says why and your test goes on. The agreement figure in the report's header is for lists read without the option.
 
 ## Command line
 
