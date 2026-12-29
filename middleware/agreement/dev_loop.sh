@@ -85,9 +85,7 @@ COPIES="${DEV_LOOP_COPIES:-}"
 case "$COPIES" in ''|8|9|1[0-6]) ;; *) refused "DEV_LOOP_COPIES is 8 to 16, not $COPIES" ;; esac
 [ -z "$COPIES" ] || [ -n "$ONLY" ] || refused "DEV_LOOP_COPIES is for --only: a full pass is read in at most 8"
 case "${SHARDS:-}" in *[!0-9]*) refused "SHARDS is a number of copies (1 is the batch path), not $SHARDS" ;; esac
-workers_refused="WORKERS is a number of workers, at least 1, not ${WORKERS:-}"
-case "${WORKERS:-}" in *[!0-9]*) refused "$workers_refused" ;; esac
-[ "${WORKERS:-1}" -ge 1 ] || refused "$workers_refused"
+[ "${WORKERS:-1}" -ge 1 ] 2> /dev/null || refused "WORKERS is a number of workers, at least 1, not ${WORKERS:-}"      # what is no number fails the comparison too
 [ -z "$COPIES" ] || [ -z "${SHARDS:-}${WORKERS:-}" ] || refused "DEV_LOOP_COPIES says how many copies: give no SHARDS or WORKERS beside it"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
