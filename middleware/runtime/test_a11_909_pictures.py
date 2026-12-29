@@ -69,6 +69,17 @@ class AnImageMap(unittest.TestCase):
                                             {'ix': 2, 'uid': 3, 'depth': 2, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'North'}])
         self.assertEqual((made.text_content(), made.pkids, len(made.kids)), ('', [], 1))      # `kids` keeps it, for the focus
 
+    def test_a_map_is_a_leaf_as_an_image_with_nothing_in_it_is(self):
+        made = standin.build_platform_tree([{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'image', 'state': {}, 'nameFrom': 'none', 'htmlTag': 'img'},
+                                            {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'link', 'state': {}, 'nameFrom': 'attribute', 'name': 'North', 'htmlTag': 'area'}])
+        self.assertTrue(made.is_leaf)
+
+    def test_a_control_of_text_alone_is_a_leaf_with_an_area_beside_the_text(self):
+        made = standin.build_platform_tree([{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'checkBox', 'state': {}, 'nameFrom': 'none'},
+                                            {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'link', 'state': {}, 'nameFrom': 'attribute', 'name': 'North', 'htmlTag': 'area'},
+                                            {'ix': 2, 'uid': 3, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'Agree'}])
+        self.assertTrue(made.is_leaf)
+
     def test_an_image_without_a_map_is_as_it_was(self):
         self.assertEqual(text(built(image(name='Logo'))), 'Logo')
 

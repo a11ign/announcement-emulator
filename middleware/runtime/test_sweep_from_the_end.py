@@ -69,6 +69,7 @@ class TheOnlyElementOfItsTypeUnderTheCaret(unittest.TestCase):
 
     def test_a_walk_back_that_recorded_one_keeps_the_tail(self):
         self.assertEqual(self.walk_a_page_that_counts(2, {'shift+k': ['One, link']})[0], 'tail')
+        self.assertEqual(sweep.forward_walk_after('link', 'exhausted', True, found=1, census=2), 'tail')
 
 
 class ThePressesOfALeafSweep(unittest.TestCase):
