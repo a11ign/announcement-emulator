@@ -120,12 +120,17 @@ test("a field the page moves the first Tab's focus on to keeps the selection the
   expect(await selection(page)).toEqual([1, 4]);
 });
 
-test("the window getting the focus before the first Tab changes nothing of what is taken back", async ({ page }) => {
+test("the window getting the focus between the Tab and the field changes nothing of what is taken back", async ({ page }) => {
   await tabbed(page, "one-field", 0);
   await startAtDocumentStart(page);
-  await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
 
-  await page.keyboard.press("Tab");
+  await page.evaluate(() => {
+    const field = document.querySelector("input")!;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    window.dispatchEvent(new FocusEvent("focus"));
+    field.setSelectionRange(0, 5);
+    field.focus();
+  });
 
   expect(await selection(page)).toEqual([0, 0]);
 });
