@@ -19,6 +19,7 @@ const count = (page) => page.evaluate(() => ({
   readyState: document.readyState,
   headings: document.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=heading]").length,
   links: document.querySelectorAll("a[href]").length,
+  scrollY: Math.round(scrollY),
 }));
 
 async function scrollToTheEnd(page) {
@@ -52,10 +53,10 @@ async function read(browser, stall) {
     };
     const atLoad = await moment(stall ? "after the stall guard" : "at load");
     await page.waitForTimeout(UNSCROLLED_MS);
-    await moment("unscrolled, later");
+    const unscrolled = await moment("unscrolled, later");
     await scrollToTheEnd(page);
     const scrolled = await moment("scrolled to the end");
-    return { held, atLoad, scrolled };
+    return { held, atLoad, unscrolled, scrolled };
   } finally { await context.close(); }
 }
 
@@ -63,11 +64,16 @@ function differences(normal, stalled) {
   const found = [];
   const expect = (holds, what) => { if (!holds) found.push(what); };
   expect(normal.atLoad.loaded, "normal load: the load event did not fire");
+  expect(normal.unscrolled.headings === normal.atLoad.headings,
+    `normal load: unscrolled, the headings went from ${normal.atLoad.headings} to ${normal.unscrolled.headings}`);
   expect(normal.scrolled.headings > 2 * normal.atLoad.headings,
     `normal load: scrolling to the end gave ${normal.scrolled.headings} headings, not more than twice the ${normal.atLoad.headings} at load`);
   expect(stalled.held, "stalled load: the page asked for no script to stall");
   expect(!stalled.scrolled.loaded, "stalled load: the load event fired");
-  expect(stalled.scrolled.readyState !== "complete", "stalled load: the document is complete");
+  expect(stalled.scrolled.readyState === "interactive", `stalled load: the document is ${stalled.scrolled.readyState}, not interactive`);
+  expect(stalled.atLoad.headings === normal.atLoad.headings,
+    `stalled load: ${stalled.atLoad.headings} headings, not the ${normal.atLoad.headings} of the normal load before scrolling`);
+  expect(stalled.scrolled.scrollY > 0, "stalled load: the page did not scroll, so scrolling showed nothing");
   expect(stalled.scrolled.headings === stalled.atLoad.headings,
     `stalled load: scrolling changed the headings from ${stalled.atLoad.headings} to ${stalled.scrolled.headings}`);
   return found;

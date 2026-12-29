@@ -2,7 +2,7 @@
 
 Development figures on seen pages (ADR 0047). Counts only.
 
-[A11-961](../a11-961/closing.md) left two questions open. No new capture was made for this note: the pages it names were dealt with on loaded pages by [A11-967](../a11-967/closing.md) (18170, 18706) and [A11-1028](../a11-1028/step-1.md) (18657).
+[A11-961](../a11-961/closing.md) left two questions open. No new capture was made for this note: the three pages this ticket names were dealt with on loaded pages by [A11-967](../a11-967/closing.md) (18170, 18706) and [A11-1028](../a11-1028/step-1.md) (18657).
 
 ## Why the load event did not fire on the boxes
 
@@ -40,4 +40,4 @@ It is left as written.
 
 ## Running the probe
 
-It needs the saved page, which the agents host holds. [The acceptance file](../../../../.acceptance/admin~a11-1074-frozen-pages-captured-on-2026-12-25-never.md) serves it, runs the probe and stops the server. The probe exits 1, naming the difference, unless the normal load fires `load` and scrolling more than doubles its headings, and the stalled load fires no `load`, stays short of `complete` and gains no heading by scrolling.
+It needs the saved page, which the agents host holds. [The acceptance file](../../../../.acceptance/admin~a11-1074-frozen-pages-captured-on-2026-12-25-never.md) serves it, runs the probe and stops the server. The probe exits 1, naming the difference, unless the normal load fires `load`, gains no heading while unscrolled and more than doubles its headings by scrolling, and the stalled load fires no `load`, stays `interactive`, holds as many headings as the normal load before scrolling, scrolls, and gains no heading by it.
