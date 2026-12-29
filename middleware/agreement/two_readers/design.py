@@ -50,9 +50,9 @@ def design(pages):
     return {'steps': STEPS, 'probes': list(PROBES), 'compared': [p for p in ports if p not in APART], 'apart': [p for p in APART if p in ports], 'pages': pages, 'batches': batches_of(ports)}
 
 
-def submit_command(pages_file, body_file, plan, trial, label, extra):
-    """`fleet capture submit` of one reader's job; `extra` is what says which boxes."""
-    return shlex.join(['fleet', 'capture', 'submit', '--pages', pages_file, *extra, '--steps', str(plan['steps']), '--probe', ','.join(plan['probes']),
+def submit_command(pages_file, body_file, plan, trial, label, box_options):
+    """`fleet capture submit` of one reader's job; `box_options` say which boxes, and are empty for a job that another option places."""
+    return shlex.join(['fleet', 'capture', 'submit', '--pages', pages_file, *box_options, '--steps', str(plan['steps']), '--probe', ','.join(plan['probes']),
                        '--body-json', body_file, '--trial', trial, '--label', label])
 
 
