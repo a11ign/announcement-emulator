@@ -274,7 +274,7 @@ class Report(unittest.TestCase):
 
     def test_the_command_takes_the_captures_a_side(self):
         asked = []
-        with mock.patch.object(__main__, 'counted_of', return_value=({}, [], [])), mock.patch.object(compare, 'compare', side_effect=lambda *a, **kw: asked.append(kw['a_side']) or ({'verdicts': {}, 'units': {}, 'read again': [], 'how often': {}}, {})), mock.patch.object(__main__, 'write'), mock.patch('builtins.print'):
+        with mock.patch.object(records, 'current', return_value={}), mock.patch.object(__main__, 'counted_of', return_value=({}, [], [])), mock.patch.object(compare, 'compare', side_effect=lambda *a, **kw: asked.append(kw['a_side']) or ({'verdicts': {}, 'units': {}, 'read again': [], 'how often': {}}, {})), mock.patch.object(__main__, 'write'), mock.patch('builtins.print'):
             for extra in ([], ['--a-side', '2']): __main__.main(['compare', 'jobs', '--code', 'c', '--homes', 'h', '--out', 'o', '--detail', 'd', *extra])
         self.assertEqual(asked, [3, 2])
 
