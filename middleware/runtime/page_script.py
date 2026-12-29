@@ -98,10 +98,11 @@ LISTENER = r"""(() => {
     try {
       const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
       if (!(el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host)) return {};
-      const aria = name => el.getAttribute('aria-' + name), said = aria('invalid'), control = {
-        readOnly: !!el.readOnly || aria('readonly') === 'true', required: !!el.required || aria('required') === 'true',
-        invalid: said ? said !== 'false' : !!el.willValidate && !el.validity.valid,      // as Blink has it (`AXNodeObject::GetInvalidState`)
-      };
+      const aria = name => el.getAttribute('aria-' + name), said = aria('invalid'), required = !!el.required || aria('required') === 'true';
+      // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
+      const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
+      const control = {readOnly: !!el.readOnly || aria('readonly') === 'true', required, invalid: said ? said.toLowerCase() !== 'false' : failed()};
+      if (aria('expanded') === 'true' || aria('expanded') === 'false') control.expanded = aria('expanded') === 'true';      // a combo box that opens as it is typed into
       const hold = (name, text) => { if (text.length <= CUT) control[name] = text; };
       hold('placeholder', el.getAttribute('placeholder') || '');
       // a number field with what is no number has no `value`, and one said in words is not its digits

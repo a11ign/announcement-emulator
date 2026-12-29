@@ -27,7 +27,7 @@ def tree(t, ms, value='', typed=None, **more):
     field = {'ix': 1, 'uid': 2, 'backendId': FIELD, 'role': 'textField', 'name': 'Name', 'value': text, 'textSelStart': len(text), 'textSelEnd': len(text), 'state': {'focusable': True, 'editable': True}, 'childrenIx': [2], **more}
     nodes = [{'ix': 0, 'uid': 1, 'role': 'rootWebArea', 'depth': 0, 'childrenIx': [1], 'state': {}}, dict(field, depth=1),
              {'ix': 2, 'uid': 3, 'role': 'genericContainer', 'depth': 2, 'state': {}, **({'childrenIx': [3]} if text else {'children': []})}]
-    if text: nodes += [{'ix': 3, 'uid': 4, 'role': 'staticText', 'name': text, 'depth': 3, 'childrenIx': [4], 'state': {}}, {'ix': 4, 'uid': 5, 'role': 'inlineTextBox', 'name': text, 'depth': 4, 'state': {}, 'children': []}]
+    if text: nodes += [{'ix': 3, 'uid': 4, 'role': 'staticText', 'backendId': 30, 'name': text, 'depth': 3, 'childrenIx': [4], 'state': {}}, {'ix': 4, 'uid': 5, 'role': 'inlineTextBox', 'name': text, 'depth': 4, 'state': {}, 'children': []}]
     return {'t': t, 'ms': ms, 'nodes': nodes, 'focusIx': 1, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}
 
 
@@ -121,6 +121,33 @@ class TheRule(unittest.TestCase):
         self.assertEqual((node['value'], texts(now)), ('Draft', ['Draft']))
         self.assertEqual(now['nodes'][now['nodes'][-1]['ix']]['name'], 'Draft')
 
+    def rich(self, *texts):
+        """A rich editor whose texts are each in a paragraph of its own. `texts`: (name, more of the node)."""
+        nodes = [{'ix': 0, 'uid': 1, 'role': 'textField', 'backendId': FIELD, 'depth': 0, 'state': {'editable': True, 'richlyEditable': True}, 'childrenIx': list(range(1, len(texts) + 1))}]
+        nodes += [{'ix': i, 'uid': i + 1, 'role': 'staticText', 'name': name, 'depth': 1, 'state': {}, 'children': [], **more} for i, (name, more) in enumerate(texts, 1)]
+        return {'t': 900, 'ms': 90, 'nodes': nodes, 'focusIx': 0, 'sel': {}}
+
+    def of_rich(self, snap, value): return control_note.as_noted(snap, snap['nodes'][0], report(value=value), FIELD, None)[0]
+
+    def test_what_css_draws_in_a_rich_editor_or_the_page_hides_is_not_typed(self):
+        for text in (('Write a message', {}), ('12 of 80', {'backendId': 40, 'ariaHidden': 3})):
+            snap = self.rich(text)
+            self.assertIs(self.of_rich(snap, ''), snap, text)
+
+    def test_a_rich_editor_of_several_texts_keeps_its_shape(self):
+        now = self.of_rich(self.rich(('Milk', {'backendId': 40}), ('Eggs123456', {'backendId': 41})), 'Milk\n\nEggs')
+        self.assertEqual(texts(now), ['Milk', 'Eggs'])
+
+    def test_one_whose_lines_are_not_its_texts_has_it_all_in_the_first(self):
+        now = self.of_rich(self.rich(('a', {'backendId': 40}), ('b123456', {'backendId': 41})), 'ab')
+        self.assertEqual(texts(now), ['ab'])
+
+    def test_typing_that_opened_a_combo_box_does_not_tell_it_open(self):
+        for noted, state in ((False, {'collapsed': True}), (True, {'expanded': True})):
+            node = told(tree(900, 90, state={'expanded' if not noted else 'collapsed': True}), report(expanded=noted))[1]
+            self.assertEqual(node['state'], state)
+        self.assertEqual(told(tree(900, 90), report(expanded=True))[1]['state'], {'focusable': True, 'editable': True})
+
     def test_an_atomic_field_read_empty_is_given_no_text_node(self):
         self.assertEqual(texts(told(tree(900, 90), report(value='Draft'))[0]), [])
 
@@ -195,13 +222,21 @@ const [listener] = [require('node:fs').readFileSync(0, 'utf8')];
     text: '<input value="abc" placeholder="p">', password: '<input type="password" value="secret">', long: `<input value="${'x'.repeat(201)}" placeholder="${'y'.repeat(201)}">`,
     widest: `<input value="${'\u4e00'.repeat(200)}" placeholder="${'\u4e00'.repeat(200)}">`, textarea: '<textarea readonly>one\ntwo</textarea>', editable: '<div contenteditable="true" tabindex="0" required>hi</div>',
     number: '<input type="number" value="12" aria-required="true">', words: '<input type="number" value="3" aria-valuetext="three">', native: '<input type="email" value="no" aria-label="m">',
-    said: '<input aria-invalid="true">', denied: '<input required aria-invalid="false">', unwilled: '<input required readonly>', checkbox: '<input type="checkbox">', button: '<button>Go</button>',
+    said: '<input aria-invalid="true">', denied: '<input type="email" value="no" aria-invalid="FALSE">', unwilled: '<input type="email" value="no" readonly>', needed: '<input required>', aria: '<input type="email" value="no" aria-invalid="">',
+    combo: '<input role="combobox" aria-expanded="false">', custom: '<input><script>document.querySelector("input").setCustomValidity("no")</script>', checkbox: '<input type="checkbox">', button: '<button>Go</button>',
   };
   for (const [name, html] of Object.entries(cases)) {
     await page.goto('data:text/html,<!doctype html><meta charset="utf-8">' + encodeURIComponent(html));
     await page.keyboard.press('Tab');
     await page.waitForFunction(() => window.__sent.some((s) => s.includes('"e":"reading"')));
     got[name] = await page.evaluate(() => Object.fromEntries(window.__sent.map((s) => JSON.parse(s)).filter((m) => m.e === 'focusin' || m.e === 'reading').map((m) => [m.e, m.control === undefined ? null : {control: m.control, bytes: new TextEncoder().encode(JSON.stringify(m.control)).length}])));
+    // and what the browser's own accessibility tree says of the same element
+    const session = await page.context().newCDPSession(page);
+    const {nodes} = await session.send('Accessibility.getFullAXTree');
+    const focused = nodes.find((n) => n.role.value !== 'RootWebArea' && (n.properties || []).some((p) => p.name === 'focused' && p.value.value));
+    const invalid = focused && (focused.properties || []).find((p) => p.name === 'invalid');
+    got[name].browserInvalid = !!invalid && invalid.value.value !== 'false';
+    await session.detach();
   }
   await browser.close();
   console.log(JSON.stringify(got));
@@ -303,8 +338,17 @@ class TheNote(unittest.TestCase):
         self.assertIsNone(self.control('checkbox'))
         self.assertIsNone(self.control('button'))
 
+    def test_expanded_is_noted_where_the_field_says_it(self):
+        self.assertIs(self.control('combo')['expanded'], False)
+        self.assertNotIn('expanded', self.control('text'))
+
     def test_invalid_is_as_blink_has_it(self):
-        self.assertEqual([self.control(name)['invalid'] for name in ('native', 'said', 'denied', 'unwilled')], [True, True, False, False])
+        self.assertEqual({name: self.control(name)['invalid'] for name in ('native', 'said', 'denied', 'unwilled', 'needed', 'aria', 'custom')},
+                         {'native': True, 'said': True, 'denied': False, 'unwilled': False, 'needed': False, 'aria': True, 'custom': True})
+
+    def test_invalid_is_what_the_browser_s_own_tree_says(self):
+        for name, got in self.got.items():
+            if got['focusin'] is not None: self.assertEqual(got['focusin']['control']['invalid'], got['browserInvalid'], name)
 
 
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")

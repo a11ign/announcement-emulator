@@ -80,7 +80,7 @@ def tree_before_the_key(page, key):
 
 
 TAB_FOCUS_MS = 200      # a focus this soon after a Tab is the Tab's (the page tells it within some 20 ms)
-CHANGES_A_NUMBER = ('ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Backspace', 'Delete')      # keys that change a field's value and are not typed characters 
+CHANGES_A_NUMBER = ('ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Backspace', 'Delete')      # keys that change a field's value and are not typed characters
 
 
 def tabbed_to(heard, t):

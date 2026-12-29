@@ -72,26 +72,7 @@ class FocusMoves:
         tree_at = None if snap is page.last else snap['t']
         if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
         if event is not None: snap, node = set_as_at_focus(page.trees, snap, node, event)
-        def focused_in(read, told_node):
-            """The tree `read` as NVDA reads it with the focus on `told_node`."""
-            focused = focused_on(read, told_node, name=name, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
-            if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, told_node['uid'])
-            focused = with_tab_selected(focused, told_node['uid'])
-            return redrawn(focused, node_of(focused, told_node['uid']), drawn_on_focus(read, told_node, event))
-        asked = None      # the tree NVDA+Tab reads, where the page noted the control: a later moment than the focus announcement's
-        if event is not None:
-            backend = event.get('backendNodeId')
-            if self.report_focus: asked = as_noted(snap, node, event.get('reading') or event, backend, typed_at)
-            snap, node = as_noted(snap, node, event, backend, typed_at)
-        heard = focused_in(snap, node)
-        self.read_from(heard)
-        before_repeat = None
-        if asked is not None and asked[1] != node:
-            again = focused_in(*asked)
-
-            def before_repeat():
-                self.read_from(again)
-                self.muted(self.doc.refresh_in_place)
+        snap, node, before_repeat = self.read_the_focus(snap, node, event, typed_at, name=name, offscreen=offscreen)
         if name is not None: node = dict(node, name=name)
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, before_repeat=before_repeat, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
@@ -99,6 +80,28 @@ class FocusMoves:
         page.focus_uid, page.focus_name, page.focus_stale_before, page.focus_unknown = node['uid'], name, stale_before, False
         if told is not None: page.tab_stop = self.stop_the_page_may_drop(page, told, event)
         return told
+
+    def read_the_focus(self, snap, node, event, typed_at, name, offscreen):
+        """Have the document read `snap` with the focus on `node`, as NVDA reads it for the focus announcement: (the tree, the node, and what has the document read NVDA+Tab's moment instead, or None where that is
+        the same). A field has the words the page noted at each moment (control_note.py `as_noted`): at the focus, and with the reading."""
+        def focused_in(read, told_node):
+            focused = focused_on(read, told_node, name=name, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
+            if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, told_node['uid'])
+            focused = with_tab_selected(focused, told_node['uid'])
+            return redrawn(focused, node_of(focused, told_node['uid']), drawn_on_focus(read, told_node, event))
+        asked = None
+        if event is not None:
+            backend = event.get('backendNodeId')
+            if self.report_focus: asked = as_noted(snap, node, event.get('reading') or event, backend, typed_at)
+            snap, node = as_noted(snap, node, event, backend, typed_at)
+        self.read_from(focused_in(snap, node))
+        if asked is None or asked[1] == node: return snap, node, None
+        again = focused_in(*asked)
+
+        def before_repeat():
+            self.read_from(again)
+            self.muted(self.doc.refresh_in_place)
+        return snap, node, before_repeat
 
     def tell_move_or_lose_it(self, page, snap, node, e):
         """The focus move the page's `focusin` `e` told of, to `node`; one that makes no stop is lost as `silent`."""

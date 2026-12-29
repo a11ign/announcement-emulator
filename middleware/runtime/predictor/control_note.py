@@ -5,9 +5,7 @@ NVDA reads a control's properties live, for the focus announcement within one pu
 `controlNote`): `control` on the `focusin` and on the `reading`. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110)."""
 from node_words import sentence_starts, word_bounds
 from .names import squashed
-from .trees import index_children, node_of, with_parts, without_elements
-
-TEXT_PARTS = ('staticText', 'lineBreak')      # what a field holds of its text; an `inlineTextBox` is under its `staticText` and goes with it
+from .trees import index_children, node_of, subtree, with_parts, without_elements
 
 
 def as_noted(snap, node, report, backend, typed_at):
@@ -25,7 +23,7 @@ def as_noted(snap, node, report, backend, typed_at):
 
 
 def with_properties(node, note):
-    """A copy of `node` with the placeholder, read-only, required and invalid marks of `note`, each only where the note holds it."""
+    """A copy of `node` with the placeholder, read-only, required, invalid and expanded marks of `note`, each only where the note holds it."""
     told = dict(node, state=dict(node.get('state', {})))
     if 'placeholder' in note and node.get('nameFrom') != 'placeholder':      # a field named by its placeholder keeps it
         if note['placeholder']: told['placeholder'] = note['placeholder']
@@ -36,23 +34,33 @@ def with_properties(node, note):
     if 'required' in note:
         if note['required']: told['state']['required'] = True
         else: told['state'].pop('required', None)
+    if 'expanded' in note and {'expanded', 'collapsed'} & told['state'].keys():      # only of a node the browser says can be either
+        told['state'].pop('expanded', None); told['state'].pop('collapsed', None)
+        told['state']['expanded' if note['expanded'] else 'collapsed'] = True
     if 'invalid' in note and note['invalid'] != (node.get('invalidState') not in (None, 'false')): told['invalidState'] = 'true' if note['invalid'] else 'false'
     if 'state' not in node and not told['state']: del told['state']
     return told
 
 
 def descendants(snap, node):
-    by_ix = {n['ix']: n for n in snap['nodes']}
-    waiting = list(node.get('childrenIx', []))
-    while waiting:
-        each = by_ix[waiting.pop(0)]; yield each
-        waiting[:0] = each.get('childrenIx', [])
+    """Every node `node` holds, in tree order (`node` may be a copy of the tree's)."""
+    if '_index' not in snap: snap = index_children(dict(snap))
+    return list(subtree(snap, node))[1:]
+
+
+def is_rich(node): return bool(node.get('state', {}).get('richlyEditable'))
+
+
+def typed_texts(snap, node):
+    """The texts under the field that are what its value holds. A richly editable one is laid out by the page, and also holds what CSS draws (no DOM node behind it) and what the page hides: neither is typed."""
+    texts = [n for n in descendants(snap, node) if n['role'] == 'staticText']
+    return [n for n in texts if n.get('backendId') is not None and not n.get('ariaHidden')] if is_rich(node) else texts
 
 
 def holds(snap, node, value):
-    """Whether the tree already has `value` in the field. A field that is richly editable is laid out by the page, so its text is compared without white space."""
-    if not node.get('state', {}).get('richlyEditable'): return (node.get('value') or '') == value
-    return squashed(''.join(n.get('name') or '' for n in descendants(snap, node) if n['role'] == 'staticText')) == squashed(value)
+    """Whether the tree already has `value` in the field. The text of a richly editable one is compared without white space, which is the page's layout."""
+    if not is_rich(node): return (node.get('value') or '') == value
+    return squashed(''.join(n.get('name') or '' for n in typed_texts(snap, node))) == squashed(value)
 
 
 def marks(text):
@@ -60,20 +68,29 @@ def marks(text):
     return {'wordStarts': starts, 'wordEnds': ends, 'sentenceStarts': sentence_starts(text), 'sentenceEnds': [], 'lineStartOffsets': [0] if text else []}
 
 
+def texts_told(snap, node, value):
+    """(the texts under the field by their `uid`, each as it says it now, and the `uid`s of those that are gone). Where `value` has a line for each text, each takes its own and the field keeps its shape; else the first
+    takes it all."""
+    texts = typed_texts(snap, node)
+    lines = [line for line in value.split('\n') if line.strip()]
+    if texts and len(lines) == len(texts): return dict(zip((n['uid'] for n in texts), lines)), set()
+    first = texts[:1] if value else []
+    others = texts[len(first):] + [n for n in descendants(snap, node) if n['role'] == 'lineBreak']
+    return {n['uid']: value for n in first}, {n['uid'] for n in others}
+
+
 def with_value(snap, node, told, value, selection):
     """(the tree and the node) with the field's text made `value` in all that holds it: the value, its word and sentence starts, the selection, and the text nodes under the field."""
     told = dict(told, value=value, textSelStart=selection[0], textSelEnd=selection[1], **marks(value))
-    parts = [n for n in descendants(snap, node) if n['role'] in TEXT_PARTS]
-    first = next((n for n in parts if n['role'] == 'staticText'), None) if value else None
-    gone = {n['uid'] for n in parts if n is not first}
-    nodes = [told if n is node else dict(n, name=value, **marks(value)) if n is first else n for n in snap['nodes']]
-    if first is not None:
-        boxes = [n for n in descendants(snap, first) if n['role'] == 'inlineTextBox']
-        gone |= {n['uid'] for n in boxes[1:]}
-        nodes = [dict(n, name=value, **marks(value)) if boxes and n is boxes[0] else n for n in nodes]
+    said, gone = texts_told(snap, node, value)
+    for text in [n for n in descendants(snap, node) if n['uid'] in said]:
+        boxes = [n for n in descendants(snap, text) if n['role'] == 'inlineTextBox']      # one for each line it was laid out on: the first takes it all
+        said.update((box['uid'], said[text['uid']]) for box in boxes[:1])
+        gone.update(box['uid'] for box in boxes[1:])
+    nodes = [told if n is node else dict(n, name=said[n['uid']], **marks(said[n['uid']])) if n['uid'] in said else n for n in snap['nodes']]
     snap = dict(snap, nodes=nodes, sel={'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0})
     if gone: snap = without_elements(snap, gone)
-    if value and first is None and told.get('state', {}).get('richlyEditable'): snap = with_text(snap, node_of(snap, told['uid']), value)      # any other field is a leaf to NVDA: its value is its text
+    if value and not said and is_rich(told): snap = with_text(snap, node_of(snap, told['uid']), value)      # any other field is a leaf to NVDA: its value is its text
     index_children(snap)
     return snap, node_of(snap, told['uid'])
 
