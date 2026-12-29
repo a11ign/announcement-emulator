@@ -66,6 +66,7 @@ def link_cell(unit):
 def verdict_cell(unit):
     if unit['verdict'] == 'fleet-differs': return 'fleet-differs (no miss, in no figure)'
     if unit['verdict'] == 'unfinished-sweep': return 'unfinished-sweep (the fleet\'s sweep of the list gave up: no miss, in no figure)'
+    if unit['verdict'] == 'probe-failed': return 'probe-failed (a probe of ours failed on the channel: no miss, in no figure)'
     return f'{html.escape(str(unit["class"]))}<br>{html.escape(str(unit["whose"]))}'
 
 

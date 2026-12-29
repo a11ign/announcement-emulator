@@ -1114,6 +1114,11 @@ class SetsAndExcludedUnits(unittest.TestCase):
         self.assertEqual(row['sets'], {'development': {'agreed': 90, 'units': 100, 'pages': 1}, 'exam 4': {'agreed': 45, 'units': 50, 'pages': 2}})
         self.assertEqual((row['agreed'], row['units']), (135, 150))
 
+    def test_the_units_of_failed_probes_are_counted_and_said(self):
+        found = dl.dev_figure([('r', [{**bar(A, 'devtools-linux', 9, 10), 'failedProbes': {'units': 6, 'agreed': 1, 'pages': 1}}])])
+        self.assertEqual(found[0]['failedProbes'], 6)
+        self.assertIn('6 units of channels a probe of ours failed on (`probe-failed`)', dl.figure_text(found))
+
     def test_the_text_says_each_sets_figure_the_combined_one_and_the_counts_outside(self):
         text = dl.figure_text(dl.with_sets(dl.dev_figure(self.ROUNDS), {'exam': 'exam 4'}))
         self.assertIn('by set: development 90.0% (90/100, 1 pages), exam 4 90.0% (45/50, 2 pages), combined 90.0%', text)
@@ -1183,7 +1188,7 @@ class Share(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.agreement(d, 'b', 'devtools-linux', [*dl.sweep_plans.UNIT_KINDS, 'fleet-vs-fleet', 'passive-vs-passive'])
             self.agreement(d, 'b', 'devtools-linux-second', ['fleet-vs-passive'] * 5)
-            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 9}})
+            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 10}})
 
     def scored(self, d, name, units, every):
         folder = os.path.join(d, name); os.makedirs(folder)

@@ -42,8 +42,15 @@ def what_was_said(recorded, i, lists):
     return said, dict(collections.Counter('as the record' if s == recorded[i] else 'absent' if s is None else 'other words' for s in said))
 
 
+def probe_failed(channel, record, by_reader):
+    """Whether an error of ours stopped this channel in the current record or in any counted capture (A11-1122): there is then nothing to set beside anything."""
+    captured = [c.capture for captures in by_reader.values() for c in captures]
+    return any(channels.failed(capture, channel) for capture in [(record or {}).get('capture'), *captured])
+
+
 def named_unit(port, channel, i, records, by_reader):
     """One named unit of the current record: what every counted capture of each reader has there."""
+    if probe_failed(channel, records.get(port, [None])[0], by_reader): return {'port': port, 'channel': channel, 'number': i, 'captures': {}, 'words': {}, 'note': 'a probe of ours failed'}
     recorded = channels.channels(records.get(port, [None])[0]) or {}
     out = {'port': port, 'channel': channel, 'number': i, 'captures': {}, 'words': {}}
     if i >= len(recorded.get(channel, [])): return {**out, 'note': 'the current record has no such unit'}
@@ -82,7 +89,7 @@ def to_replace(port, records, by_reader, assigned):
     captured = [channels.channels(c.record) for captures in by_reader.values() for c in captures]
     out = []
     for channel, words in recorded.items():
-        if any(channels.cut(c.capture, channel) for captures in by_reader.values() for c in captures): continue
+        if any(channels.cut(c.capture, channel) for captures in by_reader.values() for c in captures) or probe_failed(channel, records[port][0], by_reader): continue
         lists = [c[channel] for c in captured]
         for i, said in enumerate(words):
             at = {at_unit(words, i, other) for other in lists}

@@ -237,6 +237,60 @@ class Sorted(unittest.TestCase):
         self.assertEqual(channels.channels(record)['escape'], ['announced: "closed"'])
 
 
+def with_failure(capture, *entries, step='the walk'):
+    """A capture as a worker since A11-1122 writes it where an error of ours stopped these probes."""
+    capture.record['capture']['observed'].update({name: {'asked': False, 'failed': {'step': step, 'message': 'timed out'}} for name in entries})
+    return capture
+
+
+class Failed(unittest.TestCase):
+    """A11-1122: a probe an error of ours stopped is listed by name, and no unit is made from what it left."""
+
+    def one_fails(self, *entries, **record):
+        return {GUIDEPUP: [with_failure(a_capture(GUIDEPUP, 'w0', **record), *entries), *three(GUIDEPUP)[1:]], OWN: three(OWN)}
+
+    def test_a_failed_sweep_gives_no_unit_of_its_channel_and_leaves_the_others(self):
+        found = compare.page_units(self.one_fails('links', links=()))
+        self.assertEqual({u['channel'] for u in found} & {'links', 'stops'}, {'stops'})
+
+    def test_a_failed_typing_probe_gives_no_unit_of_the_field_or_the_echo(self):
+        by_reader = self.one_fails('typedFeedback')
+        for capture in by_reader[OWN]: capture.record['capture']['interaction']['typedFeedback'] = {'typed': True, 'focusBefore': 'A, edit', 'echoed': '1 2'}
+        self.assertEqual({u['channel'] for u in compare.page_units(by_reader)} & {'field', 'typed'}, set())
+
+    def test_a_silent_cut_channel_that_failed_gets_no_unit_without_a_phrase(self):
+        by_reader = self.one_fails('links', links=())
+        for captures in by_reader.values():
+            for capture in captures:
+                capture.record['capture']['structure']['links'] = []
+                capture.record['capture']['observed']['links'] = {**capture.record['capture']['observed']['links'], 'stop': {'next': 'deadline'}}
+        self.assertEqual(classes(by_reader), set())
+
+    def test_the_report_names_each_failed_probe_a_press_walk_that_fills_no_channel_included(self):
+        report, _ = compare.compare({18100: self.one_fails('links', 'stateChanges')}, [18100], draws=10)
+        walk = {GUIDEPUP: {'captures': 1, 'steps': ['the walk']}}
+        self.assertEqual(report['failed probes'], [{'port': 18100, 'probe': 'links', 'readers': walk}, {'port': 18100, 'probe': 'stateChanges', 'readers': walk}])
+        self.assertEqual(report['pages'][18100]['verdict'], compare.NOT_ASKED)
+
+    def test_a_reader_that_may_be_the_cause_still_reads_apart(self):
+        by_reader = self.one_fails('stateChanges')
+        by_reader[OWN] = three(OWN, {'links': ('A, link',)})
+        self.assertEqual(compare.compare({18100: by_reader}, [18100], draws=10)[0]['pages'][18100]['verdict'], 'apart')
+
+    def test_a_page_with_none_of_the_thing_and_no_failure_is_alike_as_before(self):
+        by_reader = {GUIDEPUP: three(GUIDEPUP, {'links': ()}), OWN: three(OWN, {'links': ()})}
+        report, _ = compare.compare({18100: by_reader}, [18100], draws=10)
+        self.assertEqual((report['failed probes'], report['pages'][18100]['verdict']), ([], 'alike'))
+
+    def test_the_records_part_makes_nothing_from_a_failed_channel(self):
+        counted = self.one_fails('links', links=())
+        self.assertEqual(records.named_unit(18100, 'links', 0, records_of_page(), counted)['note'], 'a probe of ours failed')
+        every_capture = {reader: [with_failure(c, 'links') for c in three(reader, {'links': ()})] for reader in (GUIDEPUP, OWN)}
+        self.assertEqual(records.to_replace(18100, records_of_page(), every_capture, {}), [])
+        record = records_of_page(links=()); record[18100][0]['capture']['observed']['links'] = {'asked': False, 'failed': {'step': 's', 'message': 'm'}}
+        self.assertEqual(records.to_replace(18100, record, {reader: three(reader) for reader in (GUIDEPUP, OWN)}, {}), [])
+
+
 def pages_of(count, ours_differs):
     """`count` pages whose link moves between captures; with `ours_differs`, ours says it in two captures of three and guidepup in none, else both readers in one."""
     moved = {'links': ('A, link', 'Bee, link')}

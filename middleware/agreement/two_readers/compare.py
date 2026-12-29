@@ -1,4 +1,5 @@
-"""Every unit of every page, sorted by the first class that fits (A11-1050): not asked of both, alike, the page, candidate. A unit is one phrase and which occurrence of it this is in its channel."""
+"""Every unit of every page, sorted by the first class that fits (A11-1050): not asked of both, alike, the page, candidate. A unit is one phrase and which occurrence of it this is in its channel.
+A probe that an error of ours stopped in any capture of the page is listed by name, and its channels are not asked of both and give no unit (A11-1122)."""
 import collections, itertools, random, statistics
 
 import measure
@@ -48,11 +49,22 @@ def values_of(channel, units, modal, words):
     return out
 
 
+def failed_probes(by_reader):
+    """{`observed` entry: {reader: {captures, steps}}} of the probes of one page that an error of ours stopped in any capture."""
+    found = collections.defaultdict(lambda: collections.defaultdict(list))
+    for reader, captures in by_reader.items():
+        for capture in captures:
+            for name, why in measure.failed_probes(capture.capture).items(): found[name][reader].append(why['step'])
+    return {name: {reader: {'captures': len(steps), 'steps': sorted(set(steps))} for reader, steps in readers.items()} for name, readers in sorted(found.items())}
+
+
 def page_units(by_reader):
     """[{channel, number, phrase, values {reader: [value]}, cut {reader: captures}}] of one page's counted captures."""
     read = {reader: [channels.channels(c.record) for c in captures] for reader, captures in by_reader.items()}
     out = []
+    failed = failed_probes(by_reader)
     for channel in channels.CHANNELS:
+        if channels.OBSERVED.get(channel) in failed: continue
         lists = [one[channel] for found in read.values() for one in found]
         cut = {reader: sum(channels.cut(c.capture, channel) for c in by_reader[reader]) for reader in by_reader}
         if not any(lists):      # nothing was said: a channel the clock cut is still not alike, and stands as one unit with no phrase
@@ -131,22 +143,25 @@ def seconds_a_page(counted):
     return out
 
 
-def verdict(classes):
-    """A page's one word: apart where a reader may be the cause, else cut where the clock was, else whether the page moved."""
+def verdict(classes, failed=None):
+    """A page's one word: apart where a reader may be the cause, else not asked of both where a probe of ours failed, else cut where the clock was, else whether the page moved."""
     if classes[CANDIDATE] or classes[CAUSED]: return 'apart'
+    if failed: return NOT_ASKED
     if classes[NOT_ASKED]: return 'cut by the clock'
     return 'varies' if classes[THE_PAGE] else 'alike'
 
 
 def compare(counted, ports, apart=(), draws=DRAWS):
     """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `apart` those reported apart. Returns (public report, words {port/channel/number: phrase})."""
-    pages, rows, words, read = {}, [], {}, []
+    pages, rows, words, read, failures = {}, [], {}, [], []
     for port in ports:
         by_reader = counted.get(port) or {reader: [] for reader in READERS}
         if min(len(by_reader[reader]) for reader in READERS) < CAPTURES_A_SIDE:
             pages[port] = {'verdict': 'not compared', 'captures': {reader: len(by_reader[reader]) for reader in READERS}}
             continue
         units = page_units(by_reader)
+        failed = failed_probes(by_reader)
+        failures += [{'port': port, 'probe': name, 'readers': readers} for name, readers in failed.items()]
         read.append((by_reader, units))
         classes = collections.Counter()
         for unit in units:
@@ -155,10 +170,10 @@ def compare(counted, ports, apart=(), draws=DRAWS):
             if found == ALIKE: continue
             rows.append({'port': port, 'channel': unit['channel'], 'number': unit['number'], 'class': found, 'values': {r: dict(collections.Counter(v)) for r, v in unit['values'].items()}, 'cut': unit['cut']})
             words[f"{port}/{unit['channel']}/{unit['number']}"] = unit['phrase']
-        pages[port] = {'verdict': verdict(classes), 'units': dict(classes)}
+        pages[port] = {'verdict': verdict(classes, failed), 'units': dict(classes)}
     often = how_often(read, draws)
     report = {'pages': pages, 'verdicts': dict(collections.Counter(p['verdict'] for p in pages.values())), 'units': dict(sum((collections.Counter(p.get('units', {})) for p in pages.values()), collections.Counter())),
-              'differences': rows, 'read again': sorted({row['port'] for row in rows if row['class'] == CANDIDATE}), 'how often': often,
+              'differences': rows, 'failed probes': failures, 'read again': sorted({row['port'] for row in rows if row['class'] == CANDIDATE}), 'how often': often,
               'channels not put down to the page': [channel for channel, found in often.items() if found['chance'] <= CHANCE], 'seconds a page': seconds_a_page(counted),
               'apart': {port: {reader: len((counted.get(port) or {}).get(reader, [])) for reader in READERS} for port in apart}}
     return report, words

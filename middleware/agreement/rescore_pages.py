@@ -47,7 +47,7 @@ def committed_by_page(figure):
 
 def new_by_page(agreement):
     """({address: the unexplained stops of the page's first reading}, {address: its stops scored}) for each page that is `comparable` in the new reading: a row `measure.py` kept as `fleet-vs-passive`."""
-    compared = {address for address, status in agreement['status'].items() if status['status'] == COMPARED}
+    compared = {address for address, status in agreement['status'].items() if status['status'] == COMPARED and 'focusOrder' not in status.get('failedProbes', ())}      # A11-1122: a walk we failed to read recovers nothing
     stops = [row for row in agreement['rows'] if row['kind'] == 'fleet-vs-passive' and row['channel'] == 'stops' and row['address'] in compared]
     missed = collections.Counter(row['address'] for row in stops if not row['ok'] and row['class'] == CLASS[0])
     return {address: missed[address] for address in compared}, dict(collections.Counter(row['address'] for row in stops))

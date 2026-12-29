@@ -10,7 +10,7 @@ the Playwright report of a Foresay reading of the pages. Foresay's reading only 
 For one page, over every list of `measure.CHANNELS`, of the Tab walk its first lap:
   unsettled    the units the two new captures disagree on (`measure.compare`, both directions, the larger for each list);
   difference   a unit the two new captures agree on that neither stored capture has, or one the stored two agree on that neither new one has (the larger of the two for each list);
-  cut short    a list whose sweep gave up (`measure.unfinished_sweeps`) in either new capture is left out and named; one that gave up in a stored capture and in neither new one is a difference.
+  cut short    a list whose sweep gave up (`measure.unfinished_sweeps`), or a channel whose probe an error of ours stopped (`measure.failed_channels`, A11-1122), in either new capture is left out and named; one that gave up in a stored capture and in neither new one is a difference.
 Void: a new capture that did not succeed, does not show that its load ended (load_state.py, A11-967), or that NVDA's buffer was rebuilt before the lists were read (buffer_state.py, A11-992), has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
 The verdict: `varies` where more than VARIES_PERCENT of the page's units are unsettled, else `replace` where there is a difference, else `stays`; `no verdict` where a capture is void."""
 import argparse, glob, json, os, sys, urllib.parse
@@ -66,7 +66,8 @@ def void_reason(record, served, stored_titles, agreed, expected):
     for key, value in expected.items():
         if environment.get(key) != value: return f'{key} is {environment.get(key)}, not {value}'
     if not served or served['served'] == served_by.UNKNOWN: return "the server's log does not say which page was served throughout"
-    return under_half_reason(channels, agreed)
+    failed = measure.failed_channels(record)
+    return under_half_reason(channels, {ch: units for ch, units in agreed.items() if ch not in failed})      # a list we failed to read says nothing of whether the page drew
 
 
 # ---- the two pairs
@@ -91,7 +92,7 @@ def list_counts(channel, stored, new):
     return max(map(len, new)), unsettled, difference
 
 
-def cut_lists(records): return {ch for record in records for ch in measure.unfinished_sweeps(record)}
+def cut_lists(records): return {ch for record in records for ch in (*measure.unfinished_sweeps(record), *measure.failed_channels(record))}
 
 
 def compare_pairs(stored, new):

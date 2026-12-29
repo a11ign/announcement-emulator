@@ -206,10 +206,11 @@ def sum_readings(rounds):
     out = {}
     for name, found in rounds:
         for b in found:
-            row = out.setdefault((b['build'], b['reading']), {'build': b['build'], 'reading': b['reading'], 'agreed': 0, 'units': 0, 'pages': 0, 'rounds': {}, 'classes': {}, 'fleetDiffers': 0, 'unfinishedSweeps': 0})
+            row = out.setdefault((b['build'], b['reading']), {'build': b['build'], 'reading': b['reading'], 'agreed': 0, 'units': 0, 'pages': 0, 'rounds': {}, 'classes': {}, 'fleetDiffers': 0, 'unfinishedSweeps': 0, 'failedProbes': 0})
             row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
             row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
             row['unfinishedSweeps'] += (b.get('unfinishedSweeps') or {}).get('units', 0)      # a round made before A11-712's rule says none
+            row['failedProbes'] += (b.get('failedProbes') or {}).get('units', 0)
             row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **total_field('allUnits', b.get('allUnits')), **total_field('expectedPages', b.get('expectedPages'))}
             for c in b['classes']:
                 k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
@@ -296,7 +297,7 @@ def reading_summary(row):
     units = row['units']
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
-    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **{k: v for key in ('allUnits', 'expectedPages') for k, v in total_field(key, total_of(row['rounds'].values(), key)).items()}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps', 'failedProbes')}, **{k: v for key in ('allUnits', 'expectedPages') for k, v in total_field(key, total_of(row['rounds'].values(), key)).items()}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
             'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
 
 
@@ -348,7 +349,7 @@ def figure_text(readings, label='', headline=True):
         lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({pages_compared_text(r)}){in_figure_text(r)}")
         lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
         if len(r.get('sets', {})) > 1: lines.append('  by set: ' + ', '.join(f"{kind} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']}, {v['pages']} pages{in_figure_text(v)})" for kind, v in r['sets'].items()) + f", combined {share(r['agreed'], r['units'])}")
-        lines.append(f"  outside the figure, counted: {r['fleetDiffers']} units `fleet-differs` (the fleet's two captures disagree), {r['unfinishedSweeps']} units of sweeps the fleet did not finish (`unfinished-sweep`)")
+        lines.append(f"  outside the figure, counted: {r['fleetDiffers']} units `fleet-differs` (the fleet's two captures disagree), {r['unfinishedSweeps']} units of sweeps the fleet did not finish (`unfinished-sweep`)" + (f", {r['failedProbes']} units of channels a probe of ours failed on (`probe-failed`)" if r.get('failedProbes') else ''))
         lines.append(f"  classes over {CLASS_BAR}%: {len(r['over'])}; over {PRODUCTION_CLASS_BAR}%: {len(r['overProduction'])}: {'met' if r['classMet'] else 'not met'}")
         lines.extend(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], r['units'])}, on {pages_text(c['pages'])}" for c in r['over'])
         lines.append(f'  top {TOP_CAUSES} miss causes:')

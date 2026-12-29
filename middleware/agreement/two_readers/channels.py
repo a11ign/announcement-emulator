@@ -6,8 +6,7 @@ import measure
 PROBE_CHANNELS = {'focusContext': 'focusContext', 'focusReveal': 'focusReveal', 'routeChange': 'routeChange', 'dialogEscape': 'escape'}      # interaction key: channel
 CHANNELS = (*measure.CHANNELS, 'transcript', *PROBE_CHANNELS.values())
 # the `observed` entry that says whether each channel was asked
-OBSERVED = {**{name: name for name in measure.LISTS}, 'stops': 'focusOrder', 'field': 'typedFeedback', 'typed': 'typedFeedback', 'focusContext': 'focusContext',
-            'focusReveal': 'focusReveal', 'routeChange': 'routeChange', 'escape': 'dialogEscape'}
+OBSERVED = {**measure.OBSERVED, 'focusContext': 'focusContext', 'focusReveal': 'focusReveal', 'routeChange': 'routeChange', 'escape': 'dialogEscape'}
 DEADLINE = 'deadline'
 OUT_OF_TIME = 'ran out of time'      # in the `why` of a probe the worker skipped for the clock; its other reasons for not asking (a failed reload, focus held in a field, a throw) are not the clock's
 
@@ -30,6 +29,11 @@ def channels(record):
     out['transcript'] = list(capture.get('transcript') or [])
     out.update({channel: probe_units((capture.get('interaction') or {}).get(key)) for key, channel in PROBE_CHANNELS.items()})
     return out
+
+
+def failed(capture, channel):
+    """{step, message} where an error of ours stopped the probe this channel is read from (A11-1122), else None."""
+    return measure.failed_probes(capture).get(OBSERVED.get(channel))
 
 
 def cut(capture, channel):

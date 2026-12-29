@@ -18,6 +18,7 @@ A unit `measure.py` kept under the kind `fleet-differs` (A11-621, round four on:
 figure with those units as `headlineWithFleetDiffers`, and the text prints both figures.
 A unit `measure.py` kept under the kind `unfinished-sweep` (A11-712, round five on: the fleet's sweep of its list gave up on `cap` or `deadline`) is in no figure and in no miss class either: `rates.json` counts it as
 `unfinishedSweeps` and says the figure with those units as `headlineWithUnfinishedSweeps`, and the text prints both figures.
+A unit under the kind `probe-failed` (A11-1122: an error of ours stopped the channel's probe) is counted the same way, as `failedProbes` and `headlineWithFailedProbes`.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. `--figure` is the directory the list names for a figure, with `{set}`, `{build}` and `{key}`: round one's by default, and a later round's own
 (A11-584). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
@@ -108,21 +109,31 @@ def page_state_misses(set_dir, build, name):
     return misses, {'units': len(units), 'pages': len({r['address'] for r in units})}
 
 
-def fleet_differs_of(set_dir, build, name):
-    """{units, agreed, pages} of the units `measure.py` kept under the kind `fleet-differs`: the fleet's two captures disagree on them, so they are in no figure and are no miss. `agreed` is how many of them the prediction
-    matched all the same. A reading made before the rule (rounds one to three) has none."""
-    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: units = [r for r in json.load(f)['rows'] if r['kind'] == 'fleet-differs']
+def units_of_kind(set_dir, build, name, kind):
+    """{units, agreed, pages} of the units `measure.py` kept under `kind`: `agreed` is how many of them the prediction matched all the same."""
+    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: units = [r for r in json.load(f)['rows'] if r['kind'] == kind]
     return {'units': len(units), 'agreed': sum(r['ok'] for r in units), 'pages': len({r['address'] for r in units})}
 
 
+def fleet_differs_of(set_dir, build, name):
+    """{units, agreed, pages} of the units `measure.py` kept under the kind `fleet-differs`: the fleet's two captures disagree on them, so they are in no figure and are no miss. `agreed` is how many of them the prediction
+    matched all the same. A reading made before the rule (rounds one to three) has none."""
+    return units_of_kind(set_dir, build, name, 'fleet-differs')
+
+
 UNFINISHED_NOTE = " and the lists the fleet's sweep did not finish"
+FAILED_NOTE = " and the channels a probe of ours failed on"
 
 
 def unfinished_sweeps_of(set_dir, build, name):
     """{units, agreed, pages} of the units `measure.py` kept under the kind `unfinished-sweep` (A11-712): the fleet's sweep of their list gave up on a limit, so they are in no figure and are no miss. `agreed` is how many of
     them the prediction matched all the same. The pages stay compared. A reading made before the rule (rounds one to four) has none."""
-    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: units = [r for r in json.load(f)['rows'] if r['kind'] == 'unfinished-sweep']
-    return {'units': len(units), 'agreed': sum(r['ok'] for r in units), 'pages': len({r['address'] for r in units})}
+    return units_of_kind(set_dir, build, name, 'unfinished-sweep')
+
+
+def failed_probes_of(set_dir, build, name):
+    """{units, agreed, pages} of the units `measure.py` kept under the kind `probe-failed` (A11-1122): a probe of ours failed on their channel, so they are in no figure and are no miss. A reading made before the rule has none."""
+    return units_of_kind(set_dir, build, name, 'probe-failed')
 
 
 LEFT_OUT_KINDS = ('second-lap', 'outside-page')      # the Tab stops measure.py keeps out of every figure and lists (A11-610): past the walk's first lap, and on Edge's own toolbar
@@ -186,9 +197,10 @@ def without_pages(reading, addresses):
 NO_FLEET_DIFFERS = {'units': 0, 'agreed': 0, 'pages': 0}
 NO_PRESSED_OPEN = dict(NO_FLEET_DIFFERS)
 NO_UNFINISHED_SWEEPS = dict(NO_FLEET_DIFFERS)
+NO_FAILED_PROBES = dict(NO_FLEET_DIFFERS)
 
 
-def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None, left_out=None, unfinished_sweeps=None):
+def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None, left_out=None, unfinished_sweeps=None, failed_probes=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
     agreed, units = cs.headline(reading)
@@ -201,6 +213,7 @@ def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_
     differs = dict(fleet_differs or NO_FLEET_DIFFERS)      # a copy: each reading's rates are its own
     pressed = dict(pressed_open or NO_PRESSED_OPEN)
     unfinished = dict(unfinished_sweeps or NO_UNFINISHED_SWEEPS)
+    failed = dict(failed_probes or NO_FAILED_PROBES)
     shapes = {s: {**pair(by_shape_main, s), 'ceiling': pair(by_shape_fleet, s), 'misses': dict(causes[s].most_common()),
                   'lowConfidence': low_confidence(*by_shape_main[s], overall, causes[s])} for s in sorted(by_shape_main, key=lambda s: (-by_shape_main[s][1], s))}
     return {'heldOut': held_out, 'pages': sum(s['status'] == 'comparable' for s in reading.status.values()), 'headline': {'agreed': agreed, 'units': units},
@@ -211,7 +224,8 @@ def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_
             'fleetDiffers': differs, 'headlineWithFleetDiffers': {'agreed': agreed + differs['agreed'], 'units': units + differs['units']},
             'leftOutStops': {kind: dict((left_out or NO_LEFT_OUT).get(kind) or NO_LEFT_OUT[kind]) for kind in LEFT_OUT_KINDS},
             'pressedOpen': pressed, 'headlineWithPressedOpen': {'agreed': agreed + pressed['agreed'], 'units': units + pressed['units']},
-            'unfinishedSweeps': unfinished, 'headlineWithUnfinishedSweeps': {'agreed': agreed + unfinished['agreed'], 'units': units + unfinished['units']}}
+            'unfinishedSweeps': unfinished, 'headlineWithUnfinishedSweeps': {'agreed': agreed + unfinished['agreed'], 'units': units + unfinished['units']},
+            'failedProbes': failed, 'headlineWithFailedProbes': {'agreed': agreed + failed['agreed'], 'units': units + failed['units']}}
 
 
 def list_entry(rates, date, figure):
@@ -308,8 +322,9 @@ def render_reading(name, rates, previous):
     every_unit = rates.get('headlineWithFleetDiffers') or h      # the ceiling is over every unit, the ones the fleet disagrees on included (A11-621)
     pressed_units = (rates.get('pressedOpen') or NO_PRESSED_OPEN)      # the lists a press set aside (A11-620) are units of the previous round's figure too
     unfinished_units = (rates.get('unfinishedSweeps') or NO_UNFINISHED_SWEEPS)      # so are the lists the fleet's sweep did not finish (A11-712)
+    failed_units = (rates.get('failedProbes') or NO_FAILED_PROBES)      # and the channels a probe of ours failed on (A11-1122)
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
-        f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == every_unit['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {every_unit['units']}: a page lacks a second fleet capture"))
+        f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == every_unit['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {every_unit['units']}: a page lacks a second fleet capture, or a probe of ours failed in it"))
     other = rates['otherPageState']
     if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, disclosures the fleet's sweep left open, or a load that did not end); the ones that differ are the `page state` misses")
     pressed, with_pressed = rates.get('pressedOpen'), rates.get('headlineWithPressedOpen')
@@ -320,6 +335,10 @@ def render_reading(name, rates, previous):
     if unfinished and unfinished['units']:      # the lists the fleet's sweep gave up on (A11-712), on pages that stay compared
         out(f"    not in the figure: {unfinished['units']} units of {unfinished['pages']} pages are lists the fleet's sweep did not finish (`unfinished-sweep`, ended on `cap` or `deadline`; the pages stay compared and the units are no miss); "
             f"with them counted: {with_unfinished['agreed']} of {with_unfinished['units']} = {rate((with_unfinished['agreed'], with_unfinished['units']))}")
+    if failed_units['units']:
+        with_failed = rates['headlineWithFailedProbes']
+        out(f"    not in the figure: {failed_units['units']} units of {failed_units['pages']} pages are of channels a probe of ours failed on (`probe-failed`; the pages stay compared and the units are no miss); "
+            f"with them counted: {with_failed['agreed']} of {with_failed['units']} = {rate((with_failed['agreed'], with_failed['units']))}")
     left_out = rates.get('leftOutStops') or NO_LEFT_OUT
     if any_left_out(left_out):
         out(f"    not in the figure: {left_out['second-lap']['units']} stops of {left_out['second-lap']['pages']} pages after the walk's first lap, and {left_out['outside-page']['units']} stops of {left_out['outside-page']['pages']} pages "
@@ -338,13 +357,13 @@ def render_reading(name, rates, previous):
         out(f"    NOTE the previous figure {'lists no' if has_left_out else 'lists'} stops left out of it past the walk's first lap or outside the page and this one {'does' if has_left_out else 'lists none'}: "
             f"a figure made with A11-610's rule differs from one made without it by points the rule makes (1.4 to 2.0 on round two's records, the band is {BAND}), so no movement is given")
     elif previous:
-        before, now = previous['headline'], (every_unit['agreed'] + pressed_units['agreed'] + unfinished_units['agreed'], every_unit['units'] + pressed_units['units'] + unfinished_units['units'])      # like for like: the previous figure counts every unit, so this one does too
-        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both{' and the lists a press set aside' if pressed_units['units'] else ''}{UNFINISHED_NOTE if unfinished_units['units'] else ''}: {points(before, now):+.1f} points, {movement(before, now)}")
+        before, now = previous['headline'], (every_unit['agreed'] + pressed_units['agreed'] + unfinished_units['agreed'] + failed_units['agreed'], every_unit['units'] + pressed_units['units'] + unfinished_units['units'] + failed_units['units'])      # like for like: the previous figure counts every unit, so this one does too
+        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both{' and the lists a press set aside' if pressed_units['units'] else ''}{UNFINISHED_NOTE if unfinished_units['units'] else ''}{FAILED_NOTE if failed_units['units'] else ''}: {points(before, now):+.1f} points, {movement(before, now)}")
     out('    by channel (agreed / units, the fleet against itself beside it):')
     for ch, v in rates['byChannel'].items(): out(f"      {ch:<11} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}")
     out('    by shape (the ten commonest; a flag is a low-confidence shape):')
     for s, v in list(rates['shapes'].items())[:cs.TOP]:
-        was = previous and like_for_like and not (differs and differs['units']) and not pressed_units['units'] and not unfinished_units['units'] and previous['shapes'].get(s)      # the shapes are counted without those units, so there is no like-for-like previous rate where there are some
+        was = previous and like_for_like and not (differs and differs['units']) and not pressed_units['units'] and not unfinished_units['units'] and not failed_units['units'] and previous['shapes'].get(s)      # the shapes are counted without those units, so there is no like-for-like previous rate where there are some
         move = f"   previous {rate(was)}: {movement(was, (v['agreed'], v['units']))}" if was else ''
         out(f"      {s[:52]:<52} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}{move}{'   LOW CONFIDENCE' if v['lowConfidence'] else ''}")
     flagged = [s for s, v in rates['shapes'].items() if v['lowConfidence']]
@@ -407,7 +426,7 @@ def report_set(set_name, set_dir, out, notes, previous):
         rates_by_build[build] = {}
         texts.append(f'### Chromium {build}')
         for name in (n for n in cs.READINGS if n in builds[build]):
-            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name), left_out_stops_of(set_dir, build, name), unfinished_sweeps_of(set_dir, build, name))
+            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name), left_out_stops_of(set_dir, build, name), unfinished_sweeps_of(set_dir, build, name), failed_probes_of(set_dir, build, name))
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
             for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
                 if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))
