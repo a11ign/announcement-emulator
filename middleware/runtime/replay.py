@@ -122,7 +122,7 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=Fa
     sweeps = sweeps and meta.get('sweeps', True)
     sweeping = RecordedSweeper() if sweeps else None
     try:
-        predictor = Predictor(lambda rec: records.append(rec), sweeps=sweeps, report_focus=report_focus or meta.get('reportFocus', False), sweep_with=sweeping)
+        predictor = Predictor(lambda rec: records.append(rec), sweeps=sweeps, report_focus=report_focus or meta.get('reportFocus', False), sweep_with=sweeping, scroll_as_nvda=meta.get('scrollAsNvda', False))
         feed = Feed(predictor, lambda message: records.append(message['rec']), loop.time)
         feed.ordered.expected = meta.get('firstSeq')      # a page's cut whose first two trees arrived the other way round (page_rows.py); None, as `Ordered` starts, everywhere else
         for row in rows:

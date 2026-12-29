@@ -4,6 +4,7 @@ import sweeper as sweeper_module
 from . import clock
 from .trees import sweep_key, tree_digest, content_nodes
 from .walks import nearly_empty, about_state, Request, Walk, Retell
+from .asked import Asked
 
 PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
 
@@ -54,6 +55,10 @@ class Sweeps:
         if isinstance(walk, Retell):      # not where that walk found next to nothing and a fuller tree's took its place (`retried`): its record comes later
             if walk.walk.page.swept.get(walk.walk.key) is walk.walk: self.share_walk(walk.walk, walk.requests[0])
             return True
+        if isinstance(walk, Asked):
+            self.sweep_count += 1
+            self.send_walk(walk)
+            return True
         snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
         self.sweep_count += 1
         if self.sweeper:
@@ -91,8 +96,13 @@ class Sweeps:
     def on_swept(self, result):
         """One result of the sweeper's: what a walk found, or why it has none; or that the sweeper has gone."""
         if result.get('gone'): return self.lose_sweeper()
+        if 'ask' in result:
+            walk = self.sweeping.get(result['id'])
+            if walk is not None: self.walk_asks(walk, result)
+            return
         walk = self.sweeping.pop(result['id'], None)
         if walk is None: return      # the answer to a sweep that was given up on (`sweeps_late`)
+        if isinstance(walk, Asked): return self.walked(walk, result)
         if 'found' in result: return self.record_walk(walk, result['found'])
         self.stats['failedSweeps'] += 1
         self.sweeper_failed(f'a sweep failed: {result["error"]}')
@@ -111,6 +121,7 @@ class Sweeps:
 
     def fail_walk(self, walk, reason):
         """A walk that will not be made: each request of it is told so, and so is each that comes to it later (`share_walk`)."""
+        if isinstance(walk, Asked): return self.stop_walk(walk, reason)
         walk.not_made = reason; walk.snap = None; walk.fullest = None
         if walk.fallback:      # the sweep of the fuller tree was asked for after one that was made: what that found is told
             found, request = walk.fallback; self.record_sweep(found, request, ms=0); return

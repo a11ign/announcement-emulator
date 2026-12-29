@@ -1,0 +1,136 @@
+"""The predictor (predictor.py): the lists a test asked to have read from the live page (`readListsAsNvda`, the option `scrollAsNvda`; A11-1127). The walk is the sweeper's (lists_as_scrolled.py); this is between it and the page.
+
+A call waits for the load to go quiet, as the load sweep does, and goes before the sweeps that wait. The walk's trees are its own: they open no state, keep no scrolled tree and speak nothing.
+"""
+from lists_as_scrolled import changes
+from . import clock
+from .trees import index_children, address_of, without_fragment
+from .read_again import keep_read_actions, keep_read_words
+from .walks import Request
+
+WALK_LIMIT = 120      # seconds one walk of the live page may take, the last guard: reaching it is recorded
+QUIET_LIMIT = 10      # seconds a call waits at most for the load to go quiet
+
+
+class Asked:
+    """One call of `readListsAsNvda`, and the walk it becomes. `found`, `not_made`, `fallback` and `snap` are what `Sweeps` reads of a walk (walks.py `Walk`)."""
+    found = not_made = fallback = fullest = None
+
+    def __init__(self, page, ident, t, since):
+        self.page, self.page_uid, self.url, self.ident, self.t, self.since = page, page.uid, page.url, ident, t, since
+        self.root = page.root_uid      # the document the call was made in
+        self.requests = []; self.snap = self.tree = None
+        self.number = None      # the number the sweeper was sent it under
+        self.question = None      # what the walk has asked and not been answered
+        self.after = None      # a tree read from this time on answers the question
+        self.began = None      # when the walk, or the second of two, began (`WALK_LIMIT`)
+        self.scrolls = self.reads = 0; self.stopped = None
+
+
+class AskedLists:
+    """A part of `Predictor`."""
+    def on_asked(self, event, arrived=None):
+        """`asked-lists`: a test calls. `asked-scrolled`: the helper has scrolled, or found nothing to scroll."""
+        if event.get('undelivered'): return
+        page = self.pages.get(event.get('page'))
+        if event['e'] == 'asked-scrolled': return self.walk_scrolled(page, event)
+        if page is None or page.asked or not (self.scroll_as_nvda and self.sweeps and self.sweeper):
+            return self.ask_page(event.get('page'), {'id': event.get('id'), 'done': True})
+        page.asked = Asked(page, event.get('id'), event['t'], self.seen_now())
+
+    def start_walks(self, now, reading):
+        """At an idle moment: a call whose page is quiet becomes a walk, and a walk that has gone on too long ends."""
+        for page in self.pages.values():
+            walk = page.asked
+            if walk is None: continue
+            if walk.began is not None:
+                if now - walk.began > WALK_LIMIT: self.stop_walk(walk, f'the walk reached its limit of {WALK_LIMIT} s')
+            elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT): self.queue_walk(walk)
+
+    def queue_walk(self, walk):
+        page = walk.page
+        dialog = self.dialog_read_from(page, page.last)
+        walk.snap = walk.tree = dict(page.last, **({'rootedAt': dialog} if dialog is not None else {}))
+        walk.url = page.url
+        walk.requests = [Request('asked', walk.t, page.last['t'])]
+        self.pending_sweeps.insert(0, walk)
+
+    def send_walk(self, walk):
+        """`run_sweep`, for a walk of the live page."""
+        snap, walk.snap = walk.snap, None
+        walk.number = self.sweep_count; self.sweeping[walk.number] = walk; walk.began = clock.time.time()
+        if not self.sweeper.send(walk.number, snap, asked=True): self.lose_sweeper()
+
+    def walk_asks(self, walk, question):
+        """The walk asks for the page to be scrolled to a node of its tree."""
+        if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
+        if question['fresh']: walk.began = clock.time.time()
+        walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': question['uid'], 'fresh': bool(question['fresh'])}; walk.after = None
+        self.ask_page(walk.page_uid, {'id': walk.ident, **walk.question}, dom_node_of(walk.tree, question['uid']))
+
+    def walk_scrolled(self, page, event):
+        walk = page.asked if page else None
+        if walk is None or walk.question is None or event.get('id') != walk.ident or event.get('n') != walk.question['n']: return
+        if event.get('uid') != walk.question['uid']:      # a replay of a recording whose walk asked for another node (replay.py)
+            self.stats['askedElsewhere'] += 1
+            return self.answer_walk(walk, None)
+        if not (event.get('moved') or walk.question['fresh']): return self.answer_walk(walk, None)
+        walk.after = event['t']; walk.reads += 1
+
+    def answer_walk(self, walk, changed):
+        walk.question = None; walk.after = None
+        self.sweeper.answer(walk.number, {'tree': changed})
+
+    def take_walk_tree(self, page, snap):
+        """Whether `snap` is the walk's alone. Another document ends the call, as another address ends a walk that has begun, and the tree is the page's as any is."""
+        walk = page.asked
+        if walk is None: return False
+        if snap['nodes'][0]['uid'] != walk.root or walk.began is not None and without_fragment(address_of(snap)) != without_fragment(walk.url):
+            self.stop_walk(walk, 'the page navigated')
+            return False
+        if walk.began is None: return False
+        if walk.after is None or snap['t'] < walk.after: return True
+        index_children(walk.tree)
+        keep_read_actions(walk.tree, snap); keep_read_words(walk.tree, snap)      # the walk's tree is NVDA's buffer
+        if 'rootedAt' in walk.tree: snap = dict(snap, rootedAt=walk.tree['rootedAt'])
+        changed = changes(walk.tree, snap)
+        if changed: walk.tree = snap
+        self.answer_walk(walk, changed)
+        return True
+
+    def stop_walk(self, walk, reason):
+        """The walk will not be made: told as `sweep-skipped`, and the page's call is answered."""
+        walk.stopped = reason
+        if walk.question is not None: walk.question = None; self.sweeper.answer(walk.number, {'stop': reason})
+        if walk in self.pending_sweeps: self.pending_sweeps.remove(walk)
+        self.record_not_made(walk.page_uid, walk.url, walk.requests[0] if walk.requests else Request('asked', walk.t, walk.t), reason)
+        self.end_call(walk)
+
+    def walked(self, walk, result):
+        """What the walk found, or why it has none."""
+        if walk.stopped: return      # told when it was stopped
+        found = result.get('found')
+        if found is None:
+            self.stats['failedSweeps'] += 1
+            self.sweeper_failed(f'a sweep failed: {result["error"]}')
+            return self.stop_walk(walk, f'the sweep failed: {result["error"]}')
+        if 'stopped' in found: return self.stop_walk(walk, found['stopped'])
+        found = dict(found); ms = found.pop('ms')
+        self.stats['sweeps'].append(ms)
+        self.record_sweep({'page': walk.page_uid, 'url': walk.url, **found, 'treeReads': walk.reads}, walk.requests[0], ms)
+        self.end_call(walk)
+
+    def end_call(self, walk):
+        if walk.page.asked is not walk: return
+        walk.page.asked = None
+        walk.page.quiet = walk.page.quiet_at_keyed_tree = None      # what the walk changed is not the load's to sweep again
+        self.ask_page(walk.page_uid, {'id': walk.ident, 'done': True})
+
+
+def dom_node_of(tree, uid):
+    """The DOM node of the node `uid` of `tree`, or of the nearest node above that has one, or None."""
+    nodes = tree['nodes']
+    above = {child: node for node in nodes for child in node.get('childrenIx', ())}
+    node = next((node for node in nodes if node['uid'] == uid), None)
+    while node is not None and node.get('backendId') is None: node = above.get(node['ix'])
+    return None if node is None else node['backendId']

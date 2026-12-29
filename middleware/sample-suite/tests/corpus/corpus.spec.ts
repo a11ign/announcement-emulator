@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import { test, type Page as BrowserPage } from "@playwright/test";
+import { readListsAsNvda } from "@a11ign/foresay";
 import { tabThrough } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
@@ -49,7 +50,16 @@ const readSideways = async (page: BrowserPage) => {
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
 const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
 // A feed the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991). Above the constants too: the structure and large projects load theirs once.
-const loadAgain = (page: BrowserPage, address: string) => loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
+// Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the feed is loaded again, on the page the box swept.
+const LISTS_CAP_MS = 300_000;
+const loadAgain = async (page: BrowserPage, address: string) => {
+  if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
+    const { timeout } = test.info();      // 0: none, and none is set
+    if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
+    await readListsAsNvda(page);
+  }
+  return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
+};
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in

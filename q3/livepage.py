@@ -9,6 +9,24 @@ class LivePage(live.LiveDoc):
 
     def caret(self): return tuple(driver.L.buffers[self.b._h].sel)
 
+    def go_live(self):
+        """From here on NVDA's scrolls reach the page, through a session whose `scroll` answers whether the tree changed (middleware/runtime/lists_as_scrolled.py). The last one asked for while they did not goes first:
+        it puts the page where the fleet's sits when its read-through ends and the sweeps begin (A11-1127)."""
+        self.scroll_browser = True
+        uid, self._pending_scroll = self._pending_scroll, None
+        node = next((pn for pn in self.world.by_ix.values() if uid is not None and pn.uid == uid), None)
+        if node is not None: self._scroll_cb(node.ix)
+        self._read_what_scrolled()
+
+    def _scroll_cb(self, ix):
+        """NVDA says a target and then scrolls to it (browseMode.py `_quickNavScript`: `item.report()`, then `item.moveTo()`): the words are of the tree in hand, and the tree is read again after the script."""
+        if not self.scroll_browser: return super()._scroll_cb(ix)
+        if self.s.scroll(ix): self._scrolled = True
+
+    def _read_what_scrolled(self):
+        """The next target is looked for in the page as the scroll left it."""
+        if self._scrolled: self._scrolled = False; self.refresh_in_place()
+
     def quick_press(self, key):
         """One key as `nvda.perform` / `nvda.press` sends it. In focus mode a letter is the page's input, not NVDA's command (the worker met this on
         2,122 captures and answers it with Escape); otherwise it is NVDA's own script, and a focus change the script asked for reaches the browser
@@ -22,6 +40,7 @@ class LivePage(live.LiveDoc):
             driver._flush(); return
         driver.press(self.b, key)
         if self._focus_requested: self.settle(moves_focus=True)
+        self._read_what_scrolled()
 
     def _escape(self):
         """kb:escape is browse mode's disablePassThrough: out of focus mode if in it; in browse mode it sends the key on to the page."""

@@ -14,6 +14,7 @@ from devtools import Devtools
 from frame_listening import FrameListening
 from page_script import PAGE_FACTS_JS
 from tab_hold import TabHolds
+from asked_page import AskedPage
 from predictor.clock import is_time      # what the predictor orders events by
 from resolution import Resolution
 
@@ -63,7 +64,7 @@ def browser_build(version):
 
 
 
-class Cdp(FrameListening, TabHolds, Devtools):
+class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
@@ -160,6 +161,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
             if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
+            if event.get('e') == 'asked-scrolled' and not (event.get('moved') or event.get('fresh')): return self._deliver(event)      # nothing moved: there is no tree to read for it
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
 

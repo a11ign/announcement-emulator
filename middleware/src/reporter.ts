@@ -12,9 +12,11 @@ import { Runtime, type DrainStats } from "./runtime.ts";
 import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, withNearlySilent, withWarning, type NearlySilent } from "./silence.ts";
 import { agreementFor, loadSupported, withListError, type Agreement, type SupportedVersions } from "./supported.ts";
 
+export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
+
 /** How many tests of one warning the terminal names before it counts the rest. */
 const MOST_NAMED = 5;
-interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean }
+interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean }
 interface Seen { test: TestCase; result: TestResult; worker: number; window: Window }
 
 /**
@@ -43,8 +45,8 @@ export default class AnnouncementsReporter implements Reporter {
     if (leftover) console.error(leftover);
     ({ list: this.supported, error: this.supportedError } = loadSupported());
     if (this.supportedError) console.error(`foresay: the package's supported-versions.json ${this.supportedError}. Every report says its agreement is not measured; reinstall the package.`);
-    publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options) });
-    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus }));
+    publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options), scrollAsNvda: !!this.options.scrollAsNvda });
+    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus, scrollAsNvda: !!this.options.scrollAsNvda }));
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
@@ -83,6 +85,7 @@ export default class AnnouncementsReporter implements Reporter {
     });
     sayNamed(unreached.map((title) => `"${title}": ${browserNotReachedMessage}`), "did not reach their browser");
     sayNamed(silent.map(({ title, nearly }) => `"${title}": ${nearlySilentMessage(nearly)}`), "are nearly silent");
+    if (this.options.scrollAsNvda && !this.runtimes.some((r) => r.records.some((rec) => (rec.kind === "sweep" || rec.kind === "sweep-skipped") && rec.trigger === "asked"))) console.log(NOTHING_ASKED);
     this.write(stats, drainMs, { flagged, unassigned, nearlySilent: silent.length, browserNotReached: unreached.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
   }

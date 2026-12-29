@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A target in a frame</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } .room { height: 1400px; }</style></head>
+<body>
+<h1>News</h1>
+<div class="room"></div>
+<iframe title="Form" style="width: 600px; height: 300px" srcdoc="<!doctype html><title>Form</title><div style='height: 900px'></div><button id='b'>Send</button><script>addEventListener('scroll', () => { document.getElementById('b').textContent = 'Sent'; });</script>"></iframe>
+</body></html>

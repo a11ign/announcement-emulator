@@ -1,6 +1,6 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus]
+    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "bootMs": n}                              once NVDA is up (and the collector is listening, where there is one)
@@ -298,7 +298,7 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
     def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
@@ -313,7 +313,7 @@ def main():
     from predictor.predictor import Predictor
     record = open_recording(args)      # %p: this process's number, so that each runtime's recording is told by its name
     if record: clock.time = RecordedTime(record)
-    predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
+    predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper, scroll_as_nvda=args.scroll_as_nvda)
     cdp = None
     finder = browser_finder(args)
     if finder:
@@ -324,6 +324,7 @@ def main():
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())))
         predictor.release_tab = cdp.decide
+        predictor.ask_page = cdp.ask_page
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     feed = Feed(predictor, send, record.clock if record else time.time)
@@ -384,7 +385,7 @@ def open_recording(args):
     if not path: return None
     try: made_by = json.loads(os.environ.get('AE_RECORD_META') or '{}')
     except ValueError: made_by = {}      # a header that cannot be read is no reason to lose the recording
-    return Recording(path.replace('%p', str(os.getpid())), **{**made_by, 'sweeps': not args.no_sweeps, 'reportFocus': args.report_focus})
+    return Recording(path.replace('%p', str(os.getpid())), **{**made_by, 'sweeps': not args.no_sweeps, 'reportFocus': args.report_focus, **({'scrollAsNvda': True} if args.scroll_as_nvda else {})})
 
 
 if __name__ == '__main__': main()

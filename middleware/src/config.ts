@@ -17,6 +17,11 @@ export interface Options {
    */
   followNvdaFocus?: boolean;
   /**
+   * Let Foresay scroll the page to read its lists as NVDA does (default false), where a test calls `readListsAsNvda(page)`. NVDA scrolls each thing its quick-navigation keys land on into view, so a page that adds,
+   * enables or disables a control as it scrolls is heard that way. With this on, that call scrolls the page's window and its own scrollers, the page's scroll handlers run, and the scroll is put back before it returns.
+   */
+  scrollAsNvda?: boolean;
+  /**
    * The window a chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the fleet's, 1920 x 1009, the window the agreement is measured at.
    * It is given only to a project that has no `viewport` of its own, a `devices[...]` descriptor's included: a team's own choice is never overridden. `null` leaves Playwright's default (1280 x 720) alone.
    */
