@@ -113,6 +113,15 @@ class Reported(unittest.TestCase):
         fresh[18176][OWN][2] = captured(OWN, ['A'], paced=True)
         self.assertEqual(pace.report(kept, fresh)[0]['units'][0]['answer'], pace.NO_ANSWER)
 
+    def test_a_budget_that_ended_guidepup_too_withholds_nothing(self):
+        kept, fresh = page(stop_reason='budget')
+        fresh[18176][GUIDEPUP] = [captured(GUIDEPUP, ['A', 'B'], stop_reason='budget')]
+        self.assertEqual(pace.report(kept, fresh)[0]['units'][0]['answer'], pace.TIME)
+
+    def test_the_unit_already_explained_is_not_one_of_them(self):
+        kept, _ = page()
+        with mock.patch.object(pace, 'EXPLAINED', {(18176, 'transcript', 1)}): self.assertEqual(pace.unexplained(kept), [])
+
     def test_a_paced_third_value_is_neither(self):
         self.assertEqual(pace.report(*page(fresh_paced=('A', 'C')))[0]['units'][0]['answer'], pace.NEITHER)
 
