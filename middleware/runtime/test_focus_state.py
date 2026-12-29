@@ -24,7 +24,9 @@ class Replay(unittest.TestCase):
 
     def test_every_stop_is_told_but_the_first_that_the_first_tab_steps_over(self): self.assertEqual(len(self.stops), 5, self.stops)
     def test_the_skip_link_that_shows_itself_on_the_focus_is_the_stop_the_first_tab_steps_over(self): self.assertEqual(self.stepped_over, ['Skip to main content'])
-    def test_a_filled_field_says_its_selected_text(self): self.assertEqual(self.stops[0], 'Receiving amount, edit, focused, selected 0.93')
+    def test_a_filled_field_that_nvdas_own_tab_reached_says_no_selection(self):
+        """A11-1093: NVDA's `setFocus()` selects nothing, and the fleet's NVDA 2026.3.2 says so of this very page (job fj-20261228T191326Z-1bd6fa, two boxes). `selected` was what the browser's own later Tab did."""
+        self.assertEqual(self.stops[0], 'Receiving amount, edit, focused, 0.93')
     def test_a_search_box_the_focus_opened_is_expanded_and_not_collapsed(self): self.assertEqual(self.stops[1], 'Search tasks and forms, combo box, focused, expanded, has auto complete, editable, blank')
     def test_a_skip_link_at_minus_9999_is_off_screen(self): self.assertEqual(self.stops[2], 'Skip back to content, link, focused, linked, off screen, same page')
     def test_a_link_in_an_off_canvas_drawer_is_off_screen(self): self.assertEqual(self.stops[3], 'Menu link, link, focused, linked, off screen')

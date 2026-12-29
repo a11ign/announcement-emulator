@@ -1,0 +1,5 @@
+{
+ "loaded": ["Tides, link, focused, linked, same page", "Editor, edit, focused, multi line, blank", "After, link, focused, linked, same page"],
+ "closes": ["Tides, link, focused, linked, same page", "After, link, focused, linked, same page"],
+ "ignores": ["Tides, link, focused, linked, same page", "After, link, focused, linked, same page"]
+}

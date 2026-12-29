@@ -22,6 +22,11 @@ if scenario.get('released'): predictor.release_tab = lambda hold, backend, follo
 for kind, body in scenario['feed']:
     if kind == 'snap': predictor.on_snapshot(body)
     elif kind == 'settle': predictor.settle_events(body)
+    elif kind == 'focus mode by hand':      # NVDA+Space, as globalCommands.py `script_toggleVirtualBufferPassThrough` sets the two
+        def toggle(): predictor.doc.b.passThrough = True; predictor.doc.b.disableAutoPassThrough = True
+        predictor.muted(toggle)
+        from predictor.tabs import KeyOfTheTest
+        KeyOfTheTest.send = lambda self: records.append({'kind': 'sent on'})      # NVDA's script sent the key on to the page
     else: predictor.on_page_event(body)
 records.append({'kind': 'finishing'})
 predictor.finish()

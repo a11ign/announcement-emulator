@@ -181,9 +181,16 @@ function reasonOf({ message }: Error): string {
   return lines.find((line) => REASON.test(line)) ?? lines.at(-1) ?? "";
 }
 
+/** Takes the focus off `field` where it holds it already, so that reaching it is an arrival (A11-1093). The fleet's probe comes to its field with NVDA's edit-field key, and NVDA is in focus mode there. The walk's own
+ * `Escape` presses left that mode (NVDA's `script_disablePassThrough`), and a click on a field that has the focus moves none, so nothing would turn it on again. */
+async function leaveWhereHeld(field: Locator): Promise<void> {
+  await field.evaluate((element) => { if (element.matches(":focus")) (element as HTMLElement).blur(); }, undefined, { timeout: FIELD_CLICK_MS });
+}
+
 /** Clicks `field` where the page lets a pointer reach it, else focuses it (`"unfocused"` where it cannot take the focus either); `"none"` where the page has no such field. Every other failure is thrown. */
 export async function reachField(field: Locator): Promise<FieldReach> {
   if (!(await field.count())) return { reached: "none" };
+  await leaveWhereHeld(field);
   const started = Date.now();
   try {
     await field.click({ timeout: FIELD_CLICK_MS });
