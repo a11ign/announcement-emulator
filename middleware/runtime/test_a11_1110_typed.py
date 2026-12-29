@@ -12,10 +12,12 @@ sys.path.insert(0, str(RUNTIME))
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 from predictor import control_note, matching, speaking, tabs
 from predictor.trees import node_of, index_children
+from predictor.keys import typed_after
 from predictor import page as predictor_page
 from predictor.predictor import Predictor
 
 NODE = shutil.which('node')
+CASES = {**{name: 'zqzq' for name in ('empty', 'filled', 'placeholder', 'removed', 'password', 'textarea', 'editable', 'marked', 'locked', 'needed', 'framed')}, 'number': '7788'}
 MIDDLEWARE = RUNTIME.parent
 PAGE = MIDDLEWARE / 'sample-suite' / 'pages' / 'a11-1110' / 'typed.html'
 FIELD = 7      # the field's DOM node, as the browser numbers it
@@ -214,6 +216,26 @@ class ThroughThePredictor(unittest.TestCase):
         self.assertEqual(self.moved(report_focus=False, began=NOTED_AT + 1, typed=False)[0], '123456')
 
 
+class ToldOnItsReading(unittest.TestCase):
+    """A stop is told as its reading comes in, which may be ahead of the key that ended the reading (18505): the reading says itself that the test typed."""
+    def heard(self, **reading):
+        p = Predictor.__new__(Predictor)
+        p.report_focus = True
+        p.typed = {1: [(NOTED_AT, 'focus', 'd')]}
+        waiting = {'e': 'focusin', 'page': 1, 'stop': 's', 't': NOTED_AT, 'doc': 'd'}
+        p.events = [waiting]
+        seen = []
+        p.events_until = lambda t, early: seen.append(typed_after(p.typed, waiting))
+        p.note_reading({'e': 'reading', 'page': 1, 'stop': 's', 't': TYPED_AT, 'doc': 'd', **reading})
+        return seen
+
+    def test_a_reading_that_a_typed_key_ended_says_the_test_typed(self):
+        self.assertEqual(self.heard(ended='next-key', typedNext=True), [TYPED_AT])
+
+    def test_one_that_a_tab_ended_does_not(self):
+        self.assertEqual(self.heard(ended='next-key'), [None])
+
+
 class Speak(unittest.TestCase):
     def test_the_second_tree_is_read_between_the_announcement_and_nvda_s_tab(self):
         done = []
@@ -264,6 +286,16 @@ const [listener] = [require('node:fs').readFileSync(0, 'utf8')];
     got[name].browserInvalid = !!invalid && invalid.value.value !== 'false';
     await session.detach();
   }
+  // the reading that a key ends says whether that key types
+  got.keys = {};
+  for (const [name, html, key] of [['typed', '<input>', 'a'], ['tab', '<input>', 'Tab'], ['shortcut', '<input>', 'Control+a'], ['button', '<button>b</button>', 'a']]) {
+    await page.goto('data:text/html,<!doctype html>' + encodeURIComponent(html));
+    await page.evaluate(() => { window.__sent.length = 0; });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press(key);      // no wait: the key ends the reading
+    await page.waitForFunction(() => window.__sent.some((s) => s.includes('"e":"reading"')));
+    got.keys[name] = await page.evaluate(() => { const reading = window.__sent.map((s) => JSON.parse(s)).find((m) => m.e === 'reading'); return reading.ended === 'next-key' ? reading.typedNext ?? null : reading.ended; });
+  }
   await browser.close();
   console.log(JSON.stringify(got));
 })();
@@ -275,9 +307,9 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, file, loads] = process.argv.slice(1);
+const [python, main, file, loads, cases] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
-const CASES = {empty: 'zqzq', filled: 'zqzq', placeholder: 'zqzq', removed: 'zqzq', password: 'zqzq', textarea: 'zqzq', editable: 'zqzq', number: '7788', marked: 'zqzq', locked: 'zqzq', needed: 'zqzq', framed: 'zqzq'};
+const CASES = JSON.parse(cases);      // what each case's test types after its Tab
 
 (async () => {
   const port = await freePort();
@@ -344,13 +376,17 @@ class TheNote(unittest.TestCase):
 
     def test_it_is_on_the_focusin_and_on_the_reading(self):
         for event in ('focusin', 'reading'):
-            self.assertEqual(self.control('text', event), {'readOnly': False, 'required': False, 'invalid': False, 'placeholder': 'p', 'value': 'abc', 'sel': [0, 3]}, event)
+            self.assertEqual(self.control('text', event), {'disabled': False, 'readOnly': False, 'required': False, 'invalid': False, 'placeholder': 'p', 'value': 'abc', 'sel': [0, 3], 'names': {'placeholder': 'p'}}, event)
+
+    def test_only_a_key_that_types_into_a_field_is_said_to_end_the_reading_with_typing(self):
+        self.assertEqual(self.got['keys'], {'typed': True, 'tab': None, 'shortcut': None, 'button': None})
 
     def test_a_password_is_sent_as_bullets(self):
         self.assertEqual(self.control('password')['value'], '\u2022' * 6)
 
     def test_a_string_over_the_cut_is_left_out(self):
-        self.assertEqual(set(self.control('long')), {'readOnly', 'required', 'invalid'})
+        self.assertEqual(set(self.control('long')), {'disabled', 'readOnly', 'required', 'invalid', 'names'})
+        self.assertEqual(self.control('long')['names'], {})
 
     def test_a_note_is_at_most_2_kb_as_sent(self):
         self.assertEqual(len(self.control('widest')['value']), 200)
@@ -362,9 +398,7 @@ class TheNote(unittest.TestCase):
         self.assertEqual((self.control('number')['value'], self.control('number')['required']), ('12', True))
         self.assertNotIn('value', self.control('words'))
         self.assertNotIn('value', self.control('bad'))
-        self.assertIsNone(self.control('nested'))      # an editor's inner part: its host is the field
-        self.assertIsNone(self.control('checkbox'))
-        self.assertIsNone(self.control('button'))
+        for name in ('nested', 'checkbox', 'button'): self.assertNotIn('value', self.control(name), name)      # `nested`: an editor's inner part, whose host is the field
 
     def test_expanded_is_noted_where_the_field_says_it(self):
         self.assertIs(self.control('combo')['expanded'], False)
@@ -376,14 +410,15 @@ class TheNote(unittest.TestCase):
 
     def test_invalid_is_what_the_browser_s_own_tree_says(self):
         for name, got in self.got.items():
-            if got['focusin'] is not None: self.assertEqual(got['focusin']['control']['invalid'], got['browserInvalid'], name)
+            if name == 'keys': continue
+            if got['focusin'] is not None and 'invalid' in got['focusin']['control']: self.assertEqual(got['focusin']['control']['invalid'], got['browserInvalid'], name)
 
 
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
 class TypedIntoAtOnce(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TYPED_LOADS', '3'))
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TYPED_LOADS', '3'), json.dumps(CASES))
 
     def said(self, name):
         """(the focus announcement, what NVDA+Tab says) of each load's one move to the field."""

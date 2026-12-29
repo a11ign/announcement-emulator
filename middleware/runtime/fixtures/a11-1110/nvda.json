@@ -1,0 +1,20 @@
+{
+ "note": "What the fleet said on NVDA+Tab after its first Tab of sample-suite/pages/a11-1110/states.html?case=<id>: NVDA 2026.3.2, Edge 156.0.4314.42, fleet job fj-20261229T052708Z-373597.",
+ "said": {
+  "aria-checked": "Updates, check box, focused, checked",
+  "aria-slider": "Volume, slider, 20, focused",
+  "below": "Far down, button, focused",
+  "checked": "Updates, check box, focused, checked",
+  "chosen": "Size, combo box, Large, focused, collapsed",
+  "disabled": "Next, button, unavailable, focused",
+  "enabled": "Next, button, focused",
+  "expanded": "Menu, button, focused, expanded",
+  "expanded-focusin": "Menu, button, focused, expanded",
+  "expanded-timer": "Menu, button, focused, expanded",
+  "name": "Pause, button, focused",
+  "outside": "Hidden away, button, focused, off screen",
+  "pressed": "Mute, toggle button, focused, pressed",
+  "selected": "Details, tab, focused, selected, 1 of 1",
+  "slider": "Volume, slider, 20, focused"
+ }
+}

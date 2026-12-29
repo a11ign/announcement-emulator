@@ -8,12 +8,14 @@ LISTENER = r"""(() => {
   // a dialog or an error is reported again when its names change, and a picture that comes into one is no news. `localName` is in lower case in HTML and XHTML alike.
   const pictureText = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.localName === 'img' ? n.alt : pictureText(n)).join(' ');
   const pictured = el => el.querySelector('img') ? words(pictureText(el)).slice(0, 200) : '';
-  const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
-    const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
-    for (const l of (el.labels || [])) out.push(words(l.textContent));
-    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const tree = el.getRootNode(), r = id && (tree.getElementById ? tree : document).getElementById(id); if (r) out.push(words(r.textContent)); }      // an id is its own tree's (an element a page has removed has none)
-    return out.map(words).filter(Boolean);
+  const nameSources = el => {      // what the element's accessible name may be made of, each with its source
+    const out = [['label', el.getAttribute('aria-label')], ['title', el.getAttribute('title')], ['alt', el.getAttribute('alt')], ['placeholder', el.getAttribute('placeholder')],
+      ['value', el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null], ['text', words(el.textContent).slice(0, 200)]];
+    for (const [i, l] of [...(el.labels || [])].entries()) out.push(['for' + i, words(l.textContent)]);
+    for (const [i, id] of words(el.getAttribute('aria-labelledby')).split(' ').entries()) { const tree = el.getRootNode(), r = id && (tree.getElementById ? tree : document).getElementById(id); if (r) out.push(['by' + i, words(r.textContent)]); }      // an id is its own tree's (an element a page has removed has none)
+    return out.filter(([, text]) => words(text));
   };
+  const names = el => nameSources(el).map(([, text]) => words(text));      // the runtime matches one of them to the tree's node
   const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
   const newId = () => Math.random().toString(36).slice(2);
   let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
@@ -41,7 +43,7 @@ LISTENER = r"""(() => {
   };
   const onKeydown = e => {
     if (!e.isTrusted) return;
-    take('next-key');      // the state this stop ended in, read before the page hears the key
+    take('next-key', e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && !!(where() || {}).editable);      // the state this stop ended in, read before the page hears the key
     last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
     const held = follows && e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
     send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where(), ...(held ? {held: true} : {})});
@@ -90,24 +92,59 @@ LISTENER = r"""(() => {
     if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
     try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
-  // A field's own properties, as they are at this moment: NVDA reads them live, and the tree is read later, after the test may have typed (predictor/control_note.py, A11-1110). Made at the two moments NVDA
-  // reads: at the focus and with the reading. Only what the element has; a string over CUT is left out, for the tree to answer, and a password is sent as that many bullets and never as its characters.
-  const CUT = 200;
+  // A control's own properties, as they are at this moment: NVDA reads them live, and the tree is read later, after the page or the test may have changed them (predictor/control_note.py, A11-1110). Made at the two
+  // moments NVDA reads: at the focus and with the reading. Only what the element has; a string over CUT is left out, and so is one that would take the note over MOST bytes, for the tree to answer. A password is
+  // sent as that many bullets and never as its characters.
+  const CUT = 200, MOST = 2048;
   const TYPED_INTO = /^(text|search|email|url|tel|password|number)$/;
+  const TOGGLED = /^(true|false|mixed)$/, MEDIA = /^(video|audio)$/;
+  const bytes = new TextEncoder();
   const controlNote = el => {
     try {
       const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
-      if (!(el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host)) return {};
-      const aria = name => el.getAttribute('aria-' + name), said = aria('invalid'), required = !!el.required || aria('required') === 'true';
-      // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
-      const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
-      const control = {readOnly: !!el.readOnly || aria('readonly') === 'true', required, invalid: said ? said.toLowerCase() !== 'false' : failed()};
-      if (aria('expanded') === 'true' || aria('expanded') === 'false') control.expanded = aria('expanded') === 'true';      // a combo box that opens as it is typed into
-      const hold = (name, text) => { if (text.length <= CUT) control[name] = text; };
-      hold('placeholder', el.getAttribute('placeholder') || '');
-      // a number field with what is no number has no `value`, and one said in words is not its digits
-      if (!(input && (el.validity.badInput || el.hasAttribute('aria-valuetext')))) hold('value', host ? el.innerText : input && el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value);
-      if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
+      const field = el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host, ticked = input && (el.type === 'checkbox' || el.type === 'radio');
+      const aria = name => (el.getAttribute('aria-' + name) || '').toLowerCase(), control = {};
+      const flag = (name, said) => { if (TOGGLED.test(said)) control[name] = said === 'mixed' ? said : said === 'true'; };
+      // Kept only where the note still fits: the flags come first, and are all small
+      const hold = (into, name, text) => {
+        if (text.length > CUT) return;
+        into[name] = text;
+        if (bytes.encode(JSON.stringify(control)).length > MOST) delete into[name];
+      };
+      // A native checkbox or radio is what it is, whatever `aria-checked` says of it (`AXObject::DetermineCheckedState`)
+      if (ticked) control.checked = el.type === 'checkbox' && el.indeterminate ? 'mixed' : el.checked; else flag('checked', aria('checked'));
+      flag('pressed', aria('pressed'));
+      flag('selected', aria('selected'));
+      if (el.localName === 'option') control.selected = el.selected;
+      flag('expanded', aria('expanded'));
+      if (el.localName === 'summary' && el.parentElement && el.parentElement.localName === 'details') control.expanded = el.parentElement.open;
+      // Blink hands `aria-disabled` down to what the element holds, out of a shadow tree too
+      let off = el.matches(':disabled');
+      for (let n = el; n && !off; n = hostOf(n)) off = !!n.closest('[aria-disabled="true"]');
+      if (!MEDIA.test(el.localName)) control.disabled = off;      // a video that failed to load is told as unavailable by another rule (media_notice.py)
+      if (field || ticked || el.localName === 'select') control.required = !!el.required || aria('required') === 'true';
+      if (field) {
+        const said = aria('invalid'), required = control.required;
+        // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
+        const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
+        control.readOnly = !!el.readOnly || aria('readonly') === 'true';
+        control.invalid = said ? said !== 'false' : failed();
+        hold(control, 'placeholder', el.getAttribute('placeholder') || '');
+        // a number field with what is no number has no `value`, and one said in words is not its digits
+        if (!(input && (el.validity.badInput || el.hasAttribute('aria-valuetext')))) hold(control, 'value', host ? el.innerText : input && el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value);
+        if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
+      }
+      // What a range holds: its words where the page gives them (`aria-valuetext`), else its number. A native one's number is its own, whatever `aria-valuenow` says
+      const spoken = el.getAttribute('aria-valuetext'), number = input && el.type === 'range' ? el.value : field ? null : el.getAttribute('aria-valuenow');
+      if (spoken || number !== null) hold(control, 'range', spoken || number);
+      if (el.localName === 'select' && !el.multiple && el.selectedOptions.length) hold(control, 'chosen', words(el.selectedOptions[0].label));
+      if (el.hasAttribute('aria-describedby')) {
+        const tree = el.getRootNode(), find = tree.getElementById ? tree : document;
+        hold(control, 'description', words(words(el.getAttribute('aria-describedby')).split(' ').map(id => { const r = id && find.getElementById(id); return r ? r.textContent : ''; }).join(' ')));
+      }
+      // What the element's name may be made of, each under its source, so that the same one can be found again at the other moment
+      const candidates = {}; control.names = candidates;
+      for (const [from, text] of nameSources(el)) hold(candidates, from, words(text));
       return {control};
     } catch (x) { return {}; }      // the move is told whatever the note does
   };
@@ -328,14 +365,15 @@ LISTENER = r"""(() => {
   let waiting = null;      // the reading that waits for the page to be still
   const holdsFocus = el => el.getRootNode().activeElement === el;
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
-  const take = ended => {
+  // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
+  const take = (ended, typedNext) => {
     const w = waiting;
     if (!w) return;
     waiting = null;
     try {
       if (!holdsFocus(w.el)) return;      // the focus has moved on without a key: that focus was no stop
       const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-      send({e: 'reading', stop: w.stop, ended, ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
+      send({e: 'reading', stop: w.stop, ended, ...(typedNext ? {typedNext} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
     } catch (x) {}      // not known: the trees are left to say it
   };
   const sample = w => {
