@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { asCaptured } from "../corpus/as-captured.ts";
 import { scrollThrough } from "../corpus/settle.ts";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { openPage } from "../corpus/open.ts";
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
@@ -18,6 +18,7 @@ const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) =
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
 const TYPED = "123456";
 
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)

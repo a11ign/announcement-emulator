@@ -116,7 +116,7 @@ test("a walk in which no Tab moves the focus goes on to type, and says so", asyn
   const folder = await mkdtemp(join(tmpdir(), "a11-902-"));
   try {
     const pages = join(folder, "pages.json");
-    const address = "/a11-902/swallows-tab.html";
+    const address = "/a11-902/nothing-to-tab.html";
     await writeFile(pages, JSON.stringify([{ address }]));
     const suite = fileURLToPath(new URL("../..", import.meta.url));
     // a run of its own, with a server on a port of its own

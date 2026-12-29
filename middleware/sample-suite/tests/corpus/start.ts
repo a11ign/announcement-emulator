@@ -1,5 +1,26 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { isModalOpen } from "./as-captured.ts";
+
+type HeldKeys = Record<"keydown" | "keyup", Set<(event: KeyboardEvent) => void>>;
+declare global { interface Window { __heldFromThePage?: HeldKeys } }
+
+/**
+ * Called before the page is opened: a listener that does nothing until `startAtDocumentStart` arms it, ahead of every listener of the page. NVDA keeps its keys from the whole page, a capture listener on `window`
+ * included (A11-1113), and listeners there are heard in the order they were added, so one added after the load is behind the page's own. A Playwright init script runs ahead of the runtime's, hence the wait for the
+ * document's first node. `setContent` and `document.open` take the listener off the window.
+ */
+export async function holdKeysFromThePage(target: BrowserContext | Page): Promise<void> {
+  await target.addInitScript(() => {
+    const held: HeldKeys = { keydown: new Set(), keyup: new Set() };
+    window.__heldFromThePage = held;
+    const listen = () => {
+      // a copy, so that a listener armed by another at this key waits for the next one, as `addEventListener` would have it
+      for (const type of ["keydown", "keyup"] as const) addEventListener(type, (event) => { for (const hear of [...held[type]]) hear(event); }, true);
+    };
+    // at the parser's first node: after every script a tool injects, the runtime's included, which has to hear a key before it is stopped, and before the page's first script
+    new MutationObserver((_, observer) => { observer.disconnect(); listen(); }).observe(document, { childList: true, subtree: true });
+  });
+}
 
 /**
  * Puts the walk's first Tab at the start of the document, as the fleet's walk does (screenreader-worker `resetFocusToDocumentStart`; A11-718, a deliberate change of the measure, Owner 2026-12-19).
@@ -11,6 +32,7 @@ import { isModalOpen } from "./as-captured.ts";
  * The Tab that follows is NVDA's too (A11-1113, `keepNextTabFromThePage`).
  */
 export async function startAtDocumentStart(page: Page): Promise<void> {
+  if (!await page.evaluate(() => !!window.__heldFromThePage)) throw new Error("call holdKeysFromThePage(page) before the page is opened: without it the page hears the keys NVDA keeps");
   await nvdasEscape(page);
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -37,10 +59,11 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
  */
 async function keepNextTabFromThePage(page: Page): Promise<void> {
   await page.evaluate(() => {
+    const keys = window.__heldFromThePage!;
     const down = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       event.stopImmediatePropagation();
-      removeEventListener("keydown", down, true);
+      keys.keydown.delete(down);
       const arrived = (focused: FocusEvent) => {
         const field = focused.composedPath()[0];
         if (field === window) return;
@@ -56,17 +79,17 @@ async function keepNextTabFromThePage(page: Page): Promise<void> {
       // the capture of `blur` on the window also hears every element's own
       const left = (blurred: FocusEvent) => { if (blurred.target === window) stop(); };
       const stop = () => {
-        removeEventListener("keyup", up, true);
-        removeEventListener("keydown", stop, true);
+        keys.keyup.delete(up);
+        keys.keydown.delete(stop);
         removeEventListener("blur", left, true);
         removeEventListener("focus", arrived, true);
       };
       addEventListener("focus", arrived, true);
-      addEventListener("keyup", up, true);
-      addEventListener("keydown", stop, true);
+      keys.keyup.add(up);
+      keys.keydown.add(stop);
       addEventListener("blur", left, true);
     };
-    addEventListener("keydown", down, true);
+    keys.keydown.add(down);
   });
 }
 
@@ -99,22 +122,23 @@ async function focusTakesTyping(page: Page): Promise<boolean> {
   });
 }
 
-/** The next press of `key` is heard by the runtime's listener, which the page has before this one, and stopped before the page or the browser acts on it. */
+/** The next press of `key` is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
 async function keepFromThePage(page: Page, key: string): Promise<void> {
   await page.evaluate((kept) => {
+    const keys = window.__heldFromThePage!;
     const taken = (event: KeyboardEvent) => {
       if (event.key !== kept) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.type === "keyup") for (const type of ["keydown", "keyup"] as const) window.removeEventListener(type, taken, true);
+      if (event.type === "keyup") for (const type of ["keydown", "keyup"] as const) keys[type].delete(taken);
     };
-    for (const type of ["keydown", "keyup"] as const) window.addEventListener(type, taken, true);
+    for (const type of ["keydown", "keyup"] as const) keys[type].add(taken);
   }, key);
 }
 
 const AFTER_SCROLL_MS = 500;
 
-/** NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the page has before this one, and stopped before the page or the browser acts on it. */
+/** NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
 async function nvdasControlHome(page: Page): Promise<void> {
   await keepFromThePage(page, "Home");
   await page.keyboard.press("Control+Home");

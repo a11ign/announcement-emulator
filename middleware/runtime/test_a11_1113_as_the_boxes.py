@@ -119,6 +119,7 @@ CASES = {
     'one-field-untabbed': {'start': True, 'tabs': 2, 'reach': True},
     'one-textarea': {'start': True, 'tabs': 2, 'reach': True},
     'moves-on-keyup': {'start': True, 'tabs': 2},
+    'window-moves': {'start': True, 'tabs': 2},
     'moves-on-focus': {'start': True, 'tabs': 1},
     'moves-on-timer': {'start': True, 'tabs': 1},
 }
@@ -134,7 +135,7 @@ const [python, main, suite, cases] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 
 (async () => {
-  const {startAtDocumentStart} = await import(pathToFileURL(suite + '/tests/corpus/start.ts').href);
+  const {holdKeysFromThePage, startAtDocumentStart} = await import(pathToFileURL(suite + '/tests/corpus/start.ts').href);
   const {reachField, walkField} = await import(pathToFileURL(suite + '/tests/corpus/field.ts').href);
   const port = await freePort();
   let browser;
@@ -153,6 +154,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     const context = await browser.newContext();
     const page = await context.newPage();
     await attached;
+    await holdKeysFromThePage(page);      // after the runtime's listener, which hears the keys first
     const file = `${suite}/pages/a11-1113/${steps.page ?? name}.html`;
     await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
     const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
@@ -217,6 +219,7 @@ class AsTheBoxes(unittest.TestCase):
 
     def test_a_first_stop_the_test_s_own_tab_would_have_moved_is_kept(self):
         self.assertEqual(self.stops('moves-on-keyup'), ['One', 'Three'])
+        self.assertEqual(self.stops('window-moves'), ['One', 'Two'])      # the page's capture listener on `window` hears no first Tab either
 
     def test_a_first_stop_the_page_moves_on_is_still_dropped(self):
         for name in ('moves-on-focus', 'moves-on-timer'): self.assertEqual(self.stops(name), ['Two'], name)

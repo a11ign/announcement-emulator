@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { scrollToWalkStart } from "../corpus/walk-start.ts";
 
 // The corpus walk starts where the box's walk did (A11-971).
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
+
 for (const [walkStart, first, scrollY] of [[{ scrollY: 1500 }, "Apply", 1500], [{ scrollY: 0 }, "First link of the page", 0], [undefined, "First link of the page", 0]] as const) {
   test(`with walkStart ${JSON.stringify(walkStart)} the first Tab reaches ${first}`, async ({ page }) => {
     await page.goto("/a11-971/scrolled-header.html");

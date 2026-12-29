@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { reachField, walkField } from "../corpus/field.ts";
-import { startAtDocumentStart } from "../corpus/start.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 
 // A11-1113: the walk's test reaches a control as NVDA and the boxes do: a field is focused and never clicked, and the first Tab after `Control+Home` is kept from the page.
 // npx playwright test --config playwright.plain.config.ts --project=field a11-1113
@@ -11,6 +11,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** Opens the page `name` and presses `tabs` Tabs, as a walk that no `Control+Home` came before. */
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
+
+/** A page of its own, loaded: `setContent` would take the held keys off the window. */
+async function load(page: Page, html: string): Promise<void> {
+  await page.goto(`data:text/html,${encodeURIComponent(html)}`);
+}
+
 async function tabbed(page: Page, name: string, tabs: number): Promise<void> {
   await page.goto(`/a11-1113/${name}.html`);
   for (let i = 0; i < tabs; i += 1) await page.keyboard.press("Tab");
@@ -79,7 +86,7 @@ for (const [name, field, around] of [["in the page", '[role="textbox"][aria-labe
 }
 
 test("a field that moves the focus on as it takes it keeps it where the page put it", async ({ page }) => {
-  await page.setContent('<main tabindex="-1" id="main"><input id="search"><input id="overlay"></main><script>search.addEventListener("focus", () => overlay.focus());</script>');
+  await load(page, '<main tabindex="-1" id="main"><input id="search"><input id="overlay"></main><script>search.addEventListener("focus", () => overlay.focus());</script>');
 
   expect(await reachField(page.locator("#search"))).toEqual({ reached: "focused" });
 
@@ -110,7 +117,7 @@ test("only the first stop's selection is taken back", async ({ page }) => {
 });
 
 test("a field the page moves the first Tab's focus on to keeps the selection the page gave it", async ({ page }) => {
-  await page.setContent('<input value="hello" onfocus="next.focus()"><input id="next" value="world">');
+  await load(page, '<input value="hello" onfocus="next.focus()"><input id="next" value="world">');
   await page.evaluate(() => (document.getElementById("next") as HTMLInputElement).setSelectionRange(1, 4));
   await startAtDocumentStart(page);
 
@@ -136,7 +143,7 @@ test("the window getting the focus between the Tab and the field changes nothing
 });
 
 test("a first stop that has no selection to take back is focused all the same", async ({ page }) => {
-  await page.setContent('<input type="number" value="5" id="count">');
+  await load(page, '<input type="number" value="5" id="count">');
   await startAtDocumentStart(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -173,6 +180,27 @@ for (const name of ["moves-on-focus", "moves-on-timer"]) {
     expect(await heard(page)).toEqual([]);
   });
 }
+
+for (const [name, after] of [["window-cancels", "one"], ["window-moves", "two"]] as const) {
+  test(`a capture listener the page put on the window hears no first Tab (${name})`, async ({ page }) => {
+    await tabbed(page, name, 0);
+    await startAtDocumentStart(page);
+
+    await page.keyboard.press("Tab");
+
+    expect(await focused(page)).toBe("one");
+    await page.keyboard.press("Tab");
+    expect(await focused(page)).toBe(after);      // the second Tab is the page's
+  });
+}
+
+test("a page opened without the held keys is refused, not walked with a page that hears them", async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto("data:text/html,<button>One</button>");
+
+  await expect(startAtDocumentStart(page)).rejects.toThrow("holdKeysFromThePage");
+  await page.close();
+});
 
 test("a page that cancels Tab lets the first one move the focus, and not the second", async ({ page }) => {
   await tabbed(page, "cancels-tab", 0);
