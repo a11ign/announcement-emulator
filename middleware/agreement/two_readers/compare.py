@@ -139,7 +139,7 @@ def verdict(classes):
 
 
 def compare(counted, ports, apart=(), draws=DRAWS, a_side=CAPTURES_A_SIDE):
-    """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `a_side` the counted captures a reader a page needs to be compared, `apart` those reported apart. Returns (public report, words {port/channel/number: phrase})."""
+    """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `apart` those reported apart, `a_side` the counted captures a reader a page needs to be compared. Returns (public report, words {port/channel/number: phrase})."""
     pages, rows, words, read = {}, [], {}, []
     for port in ports:
         by_reader = counted.get(port) or {reader: [] for reader in READERS}
