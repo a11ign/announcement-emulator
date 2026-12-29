@@ -14,6 +14,9 @@ import { agreementFor, loadSupported, withListError, type Agreement, type Suppor
 
 export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
 
+/** Whether a runtime's record is of a call of `readListsAsNvda`, answered or not. */
+const isOfACall = (record: { kind?: unknown; trigger?: unknown }) => (record.kind === "sweep" || record.kind === "sweep-skipped") && record.trigger === "asked";
+
 /** How many tests of one warning the terminal names before it counts the rest. */
 const MOST_NAMED = 5;
 interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean }
@@ -85,7 +88,7 @@ export default class AnnouncementsReporter implements Reporter {
     });
     sayNamed(unreached.map((title) => `"${title}": ${browserNotReachedMessage}`), "did not reach their browser");
     sayNamed(silent.map(({ title, nearly }) => `"${title}": ${nearlySilentMessage(nearly)}`), "are nearly silent");
-    if (this.options.scrollAsNvda && !this.runtimes.some((r) => r.records.some((rec) => (rec.kind === "sweep" || rec.kind === "sweep-skipped") && rec.trigger === "asked"))) console.log(NOTHING_ASKED);
+    if (this.options.scrollAsNvda && !this.runtimes.some((r) => r.records.some(isOfACall))) console.log(NOTHING_ASKED);
     this.write(stats, drainMs, { flagged, unassigned, nearlySilent: silent.length, browserNotReached: unreached.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
   }

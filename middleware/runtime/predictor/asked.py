@@ -24,6 +24,7 @@ class Asked:
         self.number = None      # the number the sweeper was sent it under
         self.question = None      # what the walk has asked and not been answered
         self.after = None      # a tree read from this time on answers the question
+        self.waiting = None      # when the wait for that tree began (`READ_LIMIT`)
         self.began = None      # when the walk, or the second of two, began (`WALK_LIMIT`)
         self.scrolls = self.reads = 0; self.stopped = None
 
