@@ -7,6 +7,6 @@ The proof on the boxes is step 4 and is not part of the block. The `test_measure
 Acceptance:
 
 ```bash
-cd middleware/agreement && python3 -m unittest two_readers.test_two_readers test_measure test_recapture_verdict test_round test_compare_devtools test_sweep_plans test_set_aside
 python3 -m unittest discover -s middleware/agreement/units -t middleware/agreement/units -p 'test_build_units.py'
+cd middleware/agreement && python3 -m unittest two_readers.test_two_readers test_measure test_recapture_verdict test_round test_compare_devtools test_sweep_plans test_set_aside
 ```
