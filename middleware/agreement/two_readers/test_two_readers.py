@@ -302,7 +302,9 @@ class Failed(unittest.TestCase):
 
     def test_a_silent_link_press_in_every_capture_still_gives_its_units(self):
         by_reader = {reader: [silent(c) for c in three(reader)] for reader in (GUIDEPUP, OWN)}
-        self.assertIn('announced: ""', {u['phrase'] for u in compare.page_units(by_reader) if u['channel'] == 'routeChange'})
+        press = [u for u in compare.page_units(by_reader) if u['channel'] == 'routeChange']
+        self.assertEqual(sorted(u['phrase'] for u in press), channels.probe_units({**PRESS, 'announced': '', 'navigated': False}))
+        self.assertEqual({reader: len(values) for u in press for reader, values in u['values'].items()}, {GUIDEPUP: 3, OWN: 3})
         self.assertEqual(compare.compare({18100: by_reader}, [18100], draws=10)[0]['failed probes'], [])
 
     def test_a_reader_that_may_be_the_cause_still_reads_apart(self):
