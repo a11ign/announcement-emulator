@@ -2,7 +2,9 @@
 `aria-hidden`), NVDA's reading scrolled the page to its end on the fleet, and the link was the last thing the sweeps began from. A passive read scrolls nothing, and the browser's tree has no node for it.
 
 fixtures/scrolled-top-link: a made-up page (no third party's text) whose footer ends with such a link, as noaa.gov's does (`tree.json.gz`, not drawn) and as epa.gov's does (`tree-clear.json.gz`, drawn and clear), and two links to the
-top that are not this one: one in a menu the page does not draw, and one with no graphic in it."""
+top that are not this one: one in a menu the page does not draw, and one with no graphic in it.
+
+The boxes' NVDA 2026.3.2 said of both pages what `WithNvda` asks of the links and graphics (A11-1101, job fj-20261229T031216Z-2705d5, Edge 156.0.4314.42, two boxes, both passes alike)."""
 import copy, gzip, json, os, subprocess, types, unittest
 from unittest import mock
 
@@ -85,6 +87,12 @@ class TheLinkTheBrowsersTreeLeavesOut(unittest.TestCase):
 
 
 class TheLinkShownInTheTree(unittest.TestCase):
+    def test_a_graphics_walk_from_the_top_does_not_meet_it_drawn_or_not(self):
+        for name in ('tree.json.gz', 'tree-clear.json.gz'):
+            tree = dict(converted(name), unmetFromTop={'graphic': ['other'], 'link': ['kept']})
+            link = tree['topLinks'][0]['nodes'][0]['uid']
+            self.assertEqual(sweeper.with_top_links_shown(tree)['unmetFromTop'], {'graphic': ['other', link], 'link': ['kept']}, name)
+
     def test_it_is_the_last_of_the_footers_children_and_nothing_else_moves(self):
         tree = converted('tree.json.gz'); before = copy.deepcopy(tree)
         shown = sweeper.with_top_links_shown(tree)
@@ -172,7 +180,7 @@ class WithNvda(unittest.TestCase):
         for name in ('tree.json.gz', 'tree-clear.json.gz'):
             found = self.sweeps(name)
             self.assertEqual(found['shown']['links'], ['Accessibility, link', 'Privacy, link', 'About the station, link', 'banner landmark, Main, navigation landmark, Charts, link', 'Storms, link', 'Tides, link', 'Back to top, graphic, same page, link'], name)
-            self.assertEqual(found['shown']['graphics'], [], name)      # the one graphic is the last element, where Control+End leaves the caret, and the fleet's walks (A11-738) never reach an element that starts where it is: of the links it is the last of several, which the tail step reaches
+            self.assertEqual(found['shown']['graphics'], [], name)      # the one graphic is under the caret Control+End leaves, so the walk back records nothing and the walk goes on from the top (A11-819), where the page has hidden the link again; of the links it is the last of several, which the tail step reaches
             self.assertEqual(found['main'], ['Privacy, link', 'About the station, link', 'banner landmark, Main, navigation landmark, Charts, link', 'Storms, link', 'Tides, link', 'Accessibility, link'], name)      # back from the end, the last link (under the caret) last, as the fleet's tail step has it (A11-738)
 
 
