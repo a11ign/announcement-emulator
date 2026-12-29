@@ -271,7 +271,7 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ share|*/reading_turn.py\\ mine|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
         stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
@@ -370,9 +370,9 @@ class OneReadingHeldBack(unittest.TestCase):
     def test_no_more_shards_are_started_than_copies_of_the_limit_fit_the_runs_memory_high(self):
         """A11-1057: each shard's scope is beside the pass's, so its MemoryHigh no longer covers them."""
         with tempfile.TemporaryDirectory() as d:
-            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='10', SHARDS='8')
+            done = self.whole_pass(d, batches=8, kernel={'high': str(7 * GIB)}, ATOMAUT_BUDGET_JOBS='10', SHARDS='8')
             self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.opening(done)[0], f'reading in {A} with 5 shards (SHARDS=8, lowered to the 5 copies of 2304 MiB the run may hold)')
+        self.assertEqual(self.opening(done)[0], f'reading in {A} with 5 shards (SHARDS=8, lowered to the 5 copies the memory free beside what the host keeps holds)')
 
     def test_the_kills_in_the_copies_own_groups_are_counted_with_the_passs(self):
         with tempfile.TemporaryDirectory() as d:
@@ -417,7 +417,7 @@ class OneReadingHeldBack(unittest.TestCase):
 
     def test_a_lease_of_15_cores_gives_12_copies_only_where_shards_asks_for_them(self):
         for asked, opening in (({'SHARDS': '12'}, '12 shards (SHARDS=12)'), ({}, '8 shards (default: min of 8 and the 12 copies a lease of 15 cores carries)'),
-                               ({'SHARDS': '40'}, '12 shards (SHARDS=40, lowered to the 12 copies a lease of 15 cores carries)')):
+                               ({'SHARDS': '40'}, '12 shards (SHARDS=40, lowered to the 16 copies a reading may take, lowered to the 12 copies a lease of 15 cores carries)')):
             with self.subTest(asked), tempfile.TemporaryDirectory() as d:
                 done = self.whole_pass(d, batches=12, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='15', **asked)
                 self.assertEqual(done.returncode, 0, done.stderr)
@@ -429,23 +429,52 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (SHARDS=40, lowered to the 16 copies a reading may take)')
 
-    def test_more_than_8_shards_are_counted_at_their_measured_share_and_are_not_the_next_passs_time(self):
-        """At COPY_MIB each, 12 copies would need 27 GiB; they were measured to hold 13312 MiB together."""
+    def test_more_than_8_shards_are_counted_by_the_same_rule_and_are_not_the_next_passs_time(self):
+        """At COPY_MIB each, 12 copies would need 27 GiB; they use 1037 MiB each, with room for one to grow."""
         with tempfile.TemporaryDirectory() as d:
-            done = self.whole_pass(d, batches=12, kernel={'high': str(14 * GIB)}, SHARDS='12', ATOMAUT_BUDGET_JOBS='15', ATOMAUT_BUDGET_MEMORY=str(13312 * 1024 ** 2))
+            done = self.whole_pass(d, batches=12, kernel={'high': str(14 * GIB)}, SHARDS='12', ATOMAUT_BUDGET_JOBS='15', ATOMAUT_BUDGET_MEMORY=str(13711 * 1024 ** 2))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertFalse(os.path.exists(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-pass-times.json')))
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 12 shards (SHARDS=12)')
 
     def test_a_short_lease_gives_the_copies_its_cores_and_memory_carry_and_says_why(self):
         for cores, mib, opening in (('10', 13312, '8 shards (SHARDS=12, lowered to the 8 copies a lease of 10 cores carries)'),      # the memory 12 asked for does not cut the 8 again
-                                    ('15', 10000, "9 shards (SHARDS=12, lowered to the 9 copies of 1109 MiB the lease's memory holds)"),
-                                    ('15', 9500, "4 shards (SHARDS=12, lowered to the 4 copies of 2304 MiB the lease's memory holds)")):      # 8 or fewer are counted at COPY_MIB
+                                    ('15', 10000, "8 shards (SHARDS=12, lowered to the 8 copies the lease's 9.8 GB hold)"),
+                                    ('15', 9500, "7 shards (SHARDS=12, lowered to the 7 copies the lease's 9.3 GB hold)")):      # no step at 8
             with self.subTest(cores=cores, mib=mib), tempfile.TemporaryDirectory() as d:
                 done = self.whole_pass(d, batches=12, kernel={'high': str(40 * GIB), 'total': 64}, SHARDS='12', ATOMAUT_BUDGET_JOBS=cores,
                                        ATOMAUT_BUDGET_MEMORY=str(mib * 1024 ** 2))
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.opening(done)[0], f'reading in {A} with {opening}')
+
+    def test_owner_15s_lease_of_9_cores_and_8_gb_gives_7_shards(self):
+        """A11-1109: it gave 3, as 8 copies or fewer were each counted at COPY_MIB."""
+        free = 'lowered to the 11 copies the memory free beside what the host keeps holds'
+        for asked, opening in (({'SHARDS': '12', 'DEV_LOOP_LOWERED': f'11 {free}'}, f'SHARDS=12, {free}, lowered to the 7 copies a lease of 9 cores carries'),
+                               ({}, 'default: min of 8 and the 7 copies a lease of 9 cores carries')):
+            with self.subTest(asked), tempfile.TemporaryDirectory() as d:
+                done = self.whole_pass(d, batches=7, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='9', ATOMAUT_BUDGET_MEMORY=str(8602 * 1024 ** 2), **asked)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.opening(done)[0], f'reading in {A} with 7 shards ({opening})')
+
+    def test_the_opening_line_names_what_lowered_the_copies_and_the_cores_only_where_the_lease_came_back_short(self):
+        """A11-1109: what lowered them before the lease was asked for is told in DEV_LOOP_LOWERED (reading_turn.py)."""
+        free = 'lowered to the 6 copies the memory free beside what the host keeps holds'
+        few = 'lowered to the 3 copies the memory free beside what the host keeps holds'
+        other = 'lowered to the 4 shards the other reading leaves'
+        pages = 'lowered to the 3 pages to read'
+        for cores, asked, shards, opening in (('8', {'DEV_LOOP_LOWERED': f'6 {free}'}, 6, f'default: {free}'),
+                                              ('5', {'DEV_LOOP_LOWERED': f'4 {other}', 'SHARDS': '12'}, 4, f'SHARDS=12, {other}'),
+                                              ('4', {'DEV_LOOP_LOWERED': f'3 {pages}'}, 3, f'default: {pages}'),
+                                              ('5', {'DEV_LOOP_LOWERED': f'6 {free}'}, 4, f'default: {free}, lowered to the 4 copies a lease of 5 cores carries'),
+                                              ('4', {'DEV_LOOP_LOWERED': f'3 {few}', 'WORKERS': '5'}, 3, f'default: lowered to WORKERS=5, {few}'),
+                                              ('4', {'WORKERS': '3'}, 3, 'default: lowered to WORKERS=3'),
+                                              ('4', {'WORKERS': '5'}, 3, 'default: min of 8 and the 3 copies a lease of 4 cores carries')):
+            with self.subTest(cores=cores, asked=asked), tempfile.TemporaryDirectory() as d:
+                done = self.whole_pass(d, batches=shards, ATOMAUT_BUDGET_JOBS=cores, **asked)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.opening(done)[0], f'reading in {A} with {shards} shards ({opening})')
+                self.assertEqual('outside a lease' in done.stdout, ' cores carries' in opening)      # asked for only where the cores are what is short
 
     def test_workers_that_lower_the_default_are_not_blamed_on_the_lease(self):
         with tempfile.TemporaryDirectory() as d:
@@ -460,14 +489,14 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertIn('SHARDS is a number of copies', done.stderr)
 
     def test_a_lease_whose_memory_carries_fewer_than_its_cores_gives_that_many_shards_and_that_many_workers(self):
-        for asked, opening in (({}, "3 shards (default: min of 8 and the 8 copies a lease of 10 cores carries, lowered to the 3 copies of 2304 MiB the lease's memory holds)"), ({'SHARDS': '1'}, '3 workers, in batches (SHARDS=1)')):
+        for asked, opening in (({}, "5 shards (default: min of 8 and the 8 copies a lease of 10 cores carries, lowered to the 5 copies the lease's 7.0 GB hold)"), ({'SHARDS': '1'}, '3 workers, in batches (SHARDS=1)')):
             with self.subTest(asked), tempfile.TemporaryDirectory() as d:
-                done = self.whole_pass(d, batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='10', ATOMAUT_BUDGET_MEMORY=str(7 * GIB), **asked)
+                done = self.whole_pass(d, batches=5, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='10', ATOMAUT_BUDGET_MEMORY=str(7 * GIB), **asked)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.opening(done)[0], f'reading in {A} with {opening}')
 
     def test_with_no_budget_shards_above_8_are_lowered_by_the_memory_alone(self):
-        for high, shards in ((40, 12), (10, 9), (8, 3)):
+        for high, shards in ((40, 12), (10, 8), (8, 6)):
             with self.subTest(high=high), tempfile.TemporaryDirectory() as d:
                 done = self.whole_pass(d, batches=12, kernel={'high': str(high * GIB), 'total': 64}, SHARDS='12')
                 self.assertEqual(done.returncode, 0, done.stderr)

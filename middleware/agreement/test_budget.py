@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_budget.py'   (from the repository root)
 
 budget.sh (A11-783): how many jobs the board gives a reader now, never past the lease `atomaut budget run` took, and what a round reader's run is given."""
-import os, re, subprocess, tempfile, unittest
+import math, os, re, subprocess, tempfile, unittest
 
 import quiet_monitoring  # noqa: F401
 import reading_turn
@@ -154,6 +154,42 @@ class BudgetWorkers(unittest.TestCase):
 
     def test_a_count_the_caller_set_is_left_alone(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='5', WORKERS='1'), '')
+
+
+class CopiesByMemory(unittest.TestCase):
+    """A11-1109: one rule for any number of copies, what they use together and room for one to grow to its limit."""
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
+
+    def holds(self, *mibs): return [int(n) for n in ask('; '.join(f'memory_holds {mib}' for mib in mibs), self.dir.name, atomaut=False).split()]
+
+    def figure(self, name): return int(ask(f'echo "${name}"', self.dir.name, atomaut=False))
+
+    def test_the_copies_rise_evenly_with_the_lease_from_4_to_20_gb_with_no_step_at_8(self):
+        leases = list(range(4 * 1024, 20 * 1024 + 1, 256))
+        copies = dict(zip(leases, self.holds(*leases)))
+        self.assertEqual({copies[b] - copies[a] for a, b in zip(leases, leases[1:])}, {0, 1})
+        self.assertLessEqual(max(copies[mib + 2048] - copies[mib] for mib in leases if mib + 2048 in copies), 2)
+        self.assertEqual((copies[4096], copies[8192], copies[20480]), (2, 6, 18))
+        self.assertGreaterEqual(min(*self.holds(8602), int(ask('copies_on 9', self.dir.name, atomaut=False))), 5)      # 8.4 GB and 9 cores, as owner-15 got
+
+    def test_each_added_copy_costs_the_same_and_the_memory_asked_for_holds_exactly_the_copies_it_was_asked_for(self):
+        """The round trip between reading_turn.py's `memory_to_ask` and `memory_holds`, for each number of copies a reading may take."""
+        copy, uses = self.figure('COPY_MIB'), self.figure('COPY_USES_MIB')
+        asked = [reading_turn.memory_to_ask(n, copy, uses) for n in range(1, 17)]
+        self.assertEqual((asked[0], {b - a for a, b in zip(asked, asked[1:])}), (copy, {uses}))
+        self.assertEqual(self.holds(*asked), list(range(1, 17)))
+        self.assertEqual(self.holds(*(mib - 1 for mib in asked[1:])), list(range(1, 16)))
+
+    def test_a_memory_under_one_copy_still_holds_one(self):
+        self.assertEqual(self.holds(0, 100, 2303), [1, 1, 1])
+        self.assertEqual(ask('shared_holds 100; shared_holds 8192', self.dir.name, atomaut=False).split(), ['1', '3'])
+
+    def test_what_a_copy_uses_is_the_8_copy_reading_of_a11_1069(self):
+        with open(os.path.join(HERE, '../results/dev-loop/a11-1069/copies.md'), encoding='utf-8') as f: rows = [[cell.strip() for cell in line.split('|')[1:-1]] for line in f]
+        head = next(row for row in rows if "copies' peaks added, GB" in row)
+        first_of_8 = next(row for row in rows[rows.index(head):] if row and row[0] == '8')
+        self.assertEqual(self.figure('COPY_USES_MIB'), math.ceil(float(first_of_8[head.index("copies' peaks added, GB")]) * 1024 / 8))
 
 
 class RoundReaders(unittest.TestCase):
