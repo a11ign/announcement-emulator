@@ -17,8 +17,10 @@ Sample suite's `banner` project (`banner-setup` first), 2 workers, `AE_RECORD`, 
 ```
 cd <sample suite with the packed package installed>
 ANNOUNCEMENT_EMULATOR_BUNDLE=<bundle copy> AE_RECORD=<file> npx playwright test --project=banner --workers=2
-python3 count_nodes.py <file>
+python3 count_nodes.py <file> <file-2>
 ```
+
+Each of the 2 workers' runtimes writes a recording of its own (A11-1099): `<file>`, and one with `-2` before its extension. Both are counted.
 
 Moves with a DOM node, of all moves:
 

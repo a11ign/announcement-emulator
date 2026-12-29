@@ -42,6 +42,29 @@ open('test-results/announcement-emulator/run.json', 'w').write('{{}}')
 '''
 
 
+class Forget(unittest.TestCase):
+    def forgotten(self, name, earlier, made):
+        """What is left of the recordings `earlier` had and an attempt `made`, once the attempt is forgotten."""
+        with tempfile.TemporaryDirectory() as d:
+            env = {'AE_RECORD': os.path.join(d, name)}
+            for file in earlier: write(os.path.join(d, file), '')
+            before = copy_limit.numbered_recordings(env)
+            for file in made: write(os.path.join(d, file), '')
+            copy_limit.forget(env, before)
+            return sorted(os.listdir(d))
+
+    def test_the_numbered_recordings_an_attempt_made_go_with_it_and_no_other_file(self):
+        self.assertEqual(self.forgotten('walk.jsonl.gz', ['walk-2.jsonl.gz', 'walk-before.jsonl.gz'], ['walk.jsonl.gz', 'walk-3.jsonl.gz']),
+                         ['walk-2.jsonl.gz', 'walk-before.jsonl.gz'])
+
+    def test_recordings_named_by_process_number_all_go(self):
+        self.assertEqual(self.forgotten('recording-%p.jsonl.gz', [], ['recording-41.jsonl.gz', 'recording-42.jsonl.gz', 'recording-42-2.jsonl.gz']), [])
+
+    def test_with_no_recording_asked_for_nothing_goes(self):
+        with mock.patch.object(os, 'remove') as remove: copy_limit.forget({}, copy_limit.numbered_recordings({}))
+        remove.assert_not_called()
+
+
 class Unaccounted(unittest.TestCase):
     def test_a_kill_in_the_range_of_a_test_whose_tab_it_was_is_accounted_for(self):
         self.assertEqual(copy_limit.unaccounted(2, [{'address': 'a', 'from': 0, 'to': 2, 'over': True}]), (False, []))

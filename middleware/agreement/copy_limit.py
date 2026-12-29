@@ -12,7 +12,7 @@ it is first run again with one worker. After REFUSE_AT such pages the reading is
     python3 copy_limit.py kills <log>      the processes killed in the copies that wrote to <log>
 
 $COPY_LIMIT_LOG, where set, gets one line of JSON for the copy: the processes killed, the group's peak, its limit and the pages over it."""
-import argparse, glob, json, os, subprocess, sys, tempfile, uuid
+import argparse, glob, json, os, re, subprocess, sys, tempfile, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -101,10 +101,20 @@ def unaccounted(kills, notes):
     return bool(left), sorted(set(open_then))
 
 
-def forget(env):
-    """What an attempt that is read again left: the recordings of its runtimes, which would be replayed as part of the reading."""
+def numbered_recordings(env):
+    """The recordings under the numbered names a runtime takes where AE_RECORD's is taken (runtime/main.py `claim`, A11-1099): `walk-2.jsonl.gz` for `walk.jsonl.gz`."""
+    name = env.get('AE_RECORD', '').replace('%p', '*')
+    if not name: return set()
+    extension = next((e for e in ('.jsonl.gz', '.jsonl', '.gz') if name.endswith(e)), os.path.splitext(name)[1])
+    stem = name.removesuffix(extension)
+    number = re.compile(rf'-\d+{re.escape(extension)}$')
+    return {path for path in glob.glob(f'{stem}-*{extension}') if number.search(path)}
+
+
+def forget(env, before):
+    """What an attempt that is read again left: the recordings of its runtimes, which would be replayed as part of the reading. Of the numbered ones only those the attempt made: one that was there `before` it is another run's."""
     if env.get('AE_RECORD'):
-        for path in glob.glob(env['AE_RECORD'].replace('%p', '*')): os.remove(path)
+        for path in {*glob.glob(env['AE_RECORD'].replace('%p', '*')), *(numbered_recordings(env) - before)}: os.remove(path)
 
 
 def refuse(why):
@@ -139,6 +149,7 @@ def run(workers, each_mib, command, env):
         # A11-1062: each run of the command has a number of its own, so that what a dropped one read is not counted
         run_id = uuid.uuid4().hex[:12]
         report('copy-start', run=run_id, pid=os.getpid(), born=events and events.born(os.getpid()), chromium=chromium_of(env))
+        before = numbered_recordings(env)
         status, seen, notes = attempt(workers, each_mib, over, command, {**env, 'FORESAY_RUN': run_id})
         if seen is None:
             report('copy-end', run=run_id, kept=True, peakMb=None, killed=False)
@@ -155,7 +166,7 @@ def run(workers, each_mib, command, env):
             over_now = sorted({*over, *(note['address'] for note in notes if note.get('over'))})
             log(env, total, peak, each_mib * workers, over_now)
             return status
-        forget(env)
+        forget(env, before)
         if workers > 1 and len(suspects) != 1:
             say(f'a process was killed at the memory limit with {len(suspects)} pages open: read again with one worker')
             report('copy-end', kept=False, **ended)
