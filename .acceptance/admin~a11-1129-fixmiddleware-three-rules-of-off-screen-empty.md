@@ -6,5 +6,5 @@ Acceptance:
 
 ```bash
 cd middleware/runtime && python3 -B -m unittest test_a11_1129_off_screen test_a11_1030_off_screen
-cd ../sample-suite && npx playwright test --config playwright.plain.config.ts --project=fixtures as-captured settle
+cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts --project=fixtures as-captured settle
 ```
