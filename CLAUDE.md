@@ -17,3 +17,10 @@
 * From a merged batch to the next tickets, one command: `middleware/agreement/next_batch.py` (how a run uses it is in the development loop's page, A11-1015).
 
 How the loop works: [middleware/results/dev-loop/README.md](middleware/results/dev-loop/README.md) and [replay.md](middleware/results/dev-loop/replay.md).
+
+## Two readers that differ (A11-1136)
+
+* Run `python3 -m two_readers.explain <page> [<channel> <unit>]` (from `middleware/agreement`) before asking for box time. It reads the kept captures and the saved page's own scripts: no box, no new capture. `two_readers compare` runs it by itself, into `explain/` beside `--detail`.
+* "Not explained" is allowed only with its output, what was ruled out, and the next thing to check. "Not traced" is not an answer.
+* A report of the two readers starts from [middleware/agreement/two_readers/report-template.md](middleware/agreement/two_readers/report-template.md).
+* The output holds page text: it stays in the host's records folder (ADR 0047).
