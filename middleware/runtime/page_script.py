@@ -90,6 +90,27 @@ LISTENER = r"""(() => {
     if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
     try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
+  // A field's own properties, as they are at this moment: NVDA reads them live, and the tree is read later, after the test may have typed (predictor/control_note.py, A11-1110). Made at the two moments NVDA
+  // reads: at the focus and with the reading. Only what the element has; a string over CUT is left out, for the tree to answer, and a password is sent as that many bullets and never as its characters.
+  const CUT = 200;
+  const TYPED_INTO = /^(text|search|email|url|tel|password|number)$/;
+  const controlNote = el => {
+    try {
+      const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
+      if (!(el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host)) return {};
+      const aria = name => el.getAttribute('aria-' + name), said = aria('invalid'), required = !!el.required || aria('required') === 'true';
+      // As Blink has it (`AXNodeObject::GetInvalidState`, `IsValidFormControl`): what `aria-invalid` says, else the control's own check, which is not held against an empty required field
+      const failed = () => !!el.validity && (el.validity.customError || (el.willValidate && !el.validity.valid && !(required && el.value === '')));
+      const control = {readOnly: !!el.readOnly || aria('readonly') === 'true', required, invalid: said ? said.toLowerCase() !== 'false' : failed()};
+      if (aria('expanded') === 'true' || aria('expanded') === 'false') control.expanded = aria('expanded') === 'true';      // a combo box that opens as it is typed into
+      const hold = (name, text) => { if (text.length <= CUT) control[name] = text; };
+      hold('placeholder', el.getAttribute('placeholder') || '');
+      // a number field with what is no number has no `value`, and one said in words is not its digits
+      if (!(input && (el.validity.badInput || el.hasAttribute('aria-valuetext')))) hold('value', host ? el.innerText : input && el.type === 'password' ? '\u2022'.repeat(el.value.length) : el.value);
+      if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
+      return {control};
+    } catch (x) { return {}; }      // the move is told whatever the note does
+  };
   const byTab = () => last.tab === last.key && Date.now() - last.tab <= TRIGGER_WINDOW;
   const byForwardTab = () => byTab() && !last.backward;
   const beyondWindow = at => at.right <= 0 || at.bottom <= 0 || at.left >= innerWidth || at.top >= innerHeight;
@@ -313,8 +334,8 @@ LISTENER = r"""(() => {
     waiting = null;
     try {
       if (!holdsFocus(w.el)) return;      // the focus has moved on without a key: that focus was no stop
-      const began = clock(), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-      send({e: 'reading', stop: w.stop, ended, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
+      const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
+      send({e: 'reading', stop: w.stop, ended, ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100});
     } catch (x) {}      // not known: the trees are left to say it
   };
   const sample = w => {
@@ -342,7 +363,7 @@ LISTENER = r"""(() => {
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     const stop = `${documentId}:${focusSeq}`;      // what the reading is paired with
-    send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
+    send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el), ...controlNote(el)});
     read(el, stop);
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's

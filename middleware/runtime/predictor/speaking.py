@@ -24,16 +24,19 @@ class Speaking:
         """The utterances NVDA made since `start`: each speech sequence, its strings joined as Guidepup logs them."""
         return [p for p in (phrase(seq, placeholder) for seq in self.driver.SPY.sequences[start:]) if p]
 
-    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None, stop_if_silent=False, placeholder=None):
+    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None, stop_if_silent=False, placeholder=None, before_repeat=None):
         """Run `action` (something NVDA does) and record what it said. With `report`, and the runtime started to measure agreement, also what NVDA says when asked to repeat the focus (NVDA+Tab),
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
-        `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
+        `before_repeat` has the document read what NVDA+Tab reads, where that is not what `action` read. `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
         start = len(self.driver.SPY.sequences); t0 = clock.time.perf_counter()
         with going_on_with(page):
             action(); self.driver._flush()
             ms = (clock.time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
             utterances = self.spoken_since(start, placeholder)
-        repeated = self.repeat_focus(page, placeholder) if report and self.report_focus else None      # after the block above: it goes on from what the action left
+        repeated = None
+        if report and self.report_focus:      # after the block above: it goes on from what the action left
+            if before_repeat: before_repeat()
+            repeated = self.repeat_focus(page, placeholder)
         if not utterances and not (stop_if_silent and repeated): return None
         text = utterances[0] if len(utterances) == 1 else ' | '.join(utterances)
         import shapes

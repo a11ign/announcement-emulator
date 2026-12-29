@@ -80,6 +80,7 @@ def spoken(before, after, judged_at=FOCUS):
 
     stub = types.SimpleNamespace(stats={}, report_focus=False, moves_heard=[], document_for=lambda *a: None, node_info=dict, speak=speak,
                                  read_from=lambda snap: heard.setdefault('trees', []).append(snap))
+    stub.read_the_focus = types.MethodType(Predictor.read_the_focus, stub)
     Predictor.move_focus(stub, page, after, after['nodes'][1], 100, judged_at=judged_at)
     return heard
 
