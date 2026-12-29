@@ -1,4 +1,6 @@
-import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { expect, selectors, type ElementHandle, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { agreementRun, readingEnded } from "./reading.ts";
+import { scrollToAsNvda } from "./scroll-as-nvda.ts";
 
 // The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
 // and an editor an author made of another element: `contenteditable`, or a `textbox` or `searchbox` role (a multi-line cell editor, a rich-text box). A selector of the first kind alone left the second unreached, so the
@@ -56,12 +58,52 @@ function leftOutOfBuffer(elements: Element[]): boolean {
   });
 }
 
-/** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. A field is held by its place among the visible fields of its own document,
+// NVDA's buffer holds what is rendered, whatever its box measures: it leaves a node out for `aria-hidden`, and asks nothing of its size (`isVisible`, nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp:830-840,
+// 2026.3.2). Playwright calls an empty box hidden, so its `visible` filter passed over a field 0 px wide that the fleet's edit-field key lands on (A11-1123, 18688).
+const RENDERED = "ae-rendered";
+
+/** A selector engine: the elements under `root`, through open shadow roots, that match the CSS `selector`, are rendered and have the `visibility` `visible`. Runs in the page, so it takes nothing from this file. */
+function renderedEngine() {
+  const isRendered = (element: Element): boolean => {
+    if (!element.checkVisibility({ visibilityProperty: true })) {
+      // an element with no box of its own is what its children are
+      const style = getComputedStyle(element);
+      return style.display === "contents" && style.visibility === "visible" && [...(element.shadowRoot ?? element).childNodes].some(isShown);
+    }
+    return element.getClientRects().length > 0;
+  };
+  const isShown = (node: ChildNode): boolean => {
+    if (node instanceof Element) return isRendered(node);
+    if (!(node instanceof Text) || !node.data.trim()) return false;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length > 0;
+  };
+  const queryAll = (root: Document | Element | ShadowRoot, selector: string): Element[] => {
+    const found: Element[] = [];
+    const visit = (scope: Document | Element | ShadowRoot) => {
+      if (scope instanceof Element && scope.shadowRoot) visit(scope.shadowRoot);
+      for (const element of scope.querySelectorAll("*")) {
+        if (element.matches(selector) && isRendered(element)) found.push(element);
+        if (element.shadowRoot) visit(element.shadowRoot);
+      }
+    };
+    visit(root);
+    return found;
+  };
+  return { query: (root: Element, selector: string) => queryAll(root, selector)[0], queryAll };
+}
+
+// as the file loads, before a page is made, and in a world of its own: what a page has done to the DOM's methods does not change which field is the walk's
+const registered = selectors.register(RENDERED, renderedEngine, { contentScript: true });
+
+/** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. A field is held by its place among the rendered fields of its own document,
  * and a frame by its place among the visible frames, so that a field that comes or goes does not move the walk to another frame. */
 async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
-  const fields = scope.locator(TEXT_FIELD).filter({ visible: true });
+  // the engine only filters: `and` keeps the order of its second locator, the CSS selector's, as `fieldsAndFrames` has it
+  const fields = scope.locator(`${RENDERED}=${TEXT_FIELD}`).and(scope.locator(TEXT_FIELD));
   const frames = scope.locator("iframe").filter({ visible: true });
-  const fieldsAndFrames = scope.locator(`${TEXT_FIELD}, iframe`).filter({ visible: true });
+  const fieldsAndFrames = fields.or(frames).and(scope.locator(`${TEXT_FIELD}, iframe`));
   const reachable = scope.locator(`:not(${UNREACHABLE})`);
   const count = await fieldsAndFrames.count();
   let fieldsPassed = 0;
@@ -82,9 +124,10 @@ async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
   return null;
 }
 
-/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach (neither `UNREACHABLE` nor `leftOutOfBuffer`). It matches nothing where the page has none.
+/** The field the walk types into: the first rendered `TEXT_FIELD` that the fleet's edit-field key can reach (neither `UNREACHABLE` nor `leftOutOfBuffer`). It matches nothing where the page has none.
  * It is chosen once and then held by its place, so that a page that hides its field once it has the focus does not move the walk to another. */
 export async function walkField(page: Page): Promise<Locator> {
+  await registered;
   return (await fieldIn(page)) ?? page.locator(":not(*)");
 }
 
@@ -161,7 +204,7 @@ export async function typeInto(field: Locator, typed: string): Promise<void> {
   else await expect(field).toHaveValue(readOnlyValue);
 }
 
-// The walk's field, reached as the fleet's edit-field key reaches it: focused and never clicked (A11-1113). In focus mode NVDA focuses what it lands on (`BrowseModeDocumentTreeInterceptor._set_selection`,
+// The walk's field, reached as the fleet's edit-field key reaches it: scrolled to, focused and never clicked (A11-1113, A11-1123). In focus mode NVDA focuses what it lands on (`BrowseModeDocumentTreeInterceptor._set_selection`,
 // browseMode.py), so Chromium puts back the selection that an earlier Tab made there (`AXNodeObject::OnNativeFocusAction`, ax_node_object.cc:6975/6994). A click puts a caret there instead.
 export const FIELD_WAIT_MS = 10_000;      // for each call that waits for the field, so that a page that has lost it does not hold the test until the test's own limit
 
@@ -170,8 +213,8 @@ export type FieldReach = { reached: "none" | "focused" | "unfocused" };
 
 /** Takes the focus off `field` where it holds it already, so that reaching it is an arrival (A11-1093). The fleet's probe comes to its field with NVDA's edit-field key, and NVDA is in focus mode there. The walk's own
  * `Escape` presses left that mode (NVDA's `script_disablePassThrough`), and focusing a field that has the focus moves none, so nothing would turn it on again. */
-async function leaveWhereHeld(field: Locator): Promise<void> {
-  await field.evaluate((element) => { if (element.matches(":focus")) (element as HTMLElement).blur(); }, undefined, { timeout: FIELD_WAIT_MS });
+async function leaveWhereHeld(field: ElementHandle<Element>): Promise<void> {
+  await field.evaluate((element) => { if (element.matches(":focus")) (element as HTMLElement).blur(); });
 }
 
 /** Focuses `element`, else the nearest element around it that takes the focus, through shadow roots, and says whether one did: NVDA focuses the focusable object that holds what it lands on
@@ -195,10 +238,19 @@ function focusItOrAround(element: Element): boolean {
   return false;
 }
 
-/** Focuses `field` (`"unfocused"` where neither it nor anything around it takes the focus); `"none"` where the page has no such field. */
-export async function reachField(field: Locator): Promise<FieldReach> {
+/** Scrolls to `field` and focuses it (`"unfocused"` where neither it nor anything around it takes the focus); `"none"` where the page has no such field. In an agreement run it returns once the reading of the field
+ * has ended (./reading.ts): the fleet presses NVDA's focus-mode key and NVDA+Tab before it types (screenreader-worker `landOnControl`, `probeTypedFeedback`), and a key typed while the page still moves ends the reading
+ * where NVDA never had it (A11-1123: 18112's header slides back in once the page is at the top). */
+export async function reachField(field: Locator, { waitForReading = agreementRun } = {}): Promise<FieldReach> {
   if (!(await field.count())) return { reached: "none" };
-  await leaveWhereHeld(field);
-  const focused = await field.evaluate(focusItOrAround, undefined, { timeout: FIELD_WAIT_MS });
+  // held from before the scroll, which can show a field that comes before this one and move what `field` answers to
+  const held = (await field.elementHandle({ timeout: FIELD_WAIT_MS })) as ElementHandle<Element>;
+  await leaveWhereHeld(held);
+  await scrollToAsNvda(held);
+  // a page that draws the field again as it is scrolled to has only the locator to say which it is now
+  const focused = (await held.evaluate((element) => element.isConnected))
+    ? await held.evaluate(focusItOrAround)
+    : await field.evaluate(focusItOrAround, undefined, { timeout: FIELD_WAIT_MS });
+  if (waitForReading) await readingEnded(field.page());
   return { reached: focused ? "focused" : "unfocused" };
 }

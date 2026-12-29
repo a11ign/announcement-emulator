@@ -1,6 +1,6 @@
-import process from "node:process";
-import type { Frame, JSHandle, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { tabWalk } from "./memory.ts";
+import { agreementRun, readingEnded } from "./reading.ts";
 
 // A keyboard walk of a page: Tab through it as far as the fleet's focus probe can (screenreader-worker `probeFocusOrder`, read at 5cfcc5a), written as plain Playwright. Nothing here knows about a screen reader.
 // The probe stops at its cap of 150 (`FLEET_CAP`), or where the last three things NVDA SAID are the first three again. A test cannot know what would be said, and the probe often goes round a page more than once: a control reads
@@ -21,22 +21,7 @@ export const TAB_PACE_MS = 300;
 
 export type Walk = { stops: string[]; ended: "cycled" | "cap" };
 
-// The fleet goes on after a Tab only once the page is still (screenreader-worker `waitForScrollToSettle`, `SCROLL_STABLE_MS` 100, `SCROLL_MAX_MS` 1000), then presses NVDA+Tab and hears it. A Tab pressed while a slider still
-// moves is a key the fleet never pressed (18663's slider ignores it). So in an agreement run the next Tab also waits for the middleware's reading of this stop (runtime/page_script.py `__aeReading`), which ends once the focused
-// element has been still for 100 ms, or at 1 s. A page that does not move has had it within the pace above, and waits no longer (A11-1058).
-const agreementRun = !!process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS;
-const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a frame that cannot answer gets this far
-
-/** Waits until the reading of the focused element has ended, in the frame that holds the focus: each frame on the way down to it is asked, and one with no listener has nothing to wait for. */
-async function readingEnded(page: Page): Promise<void> {
-  try {
-    for (let frame: Frame | null = page.mainFrame(); frame; ) {
-      await frame.waitForFunction(() => !(window as { __aeReading?: () => boolean }).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
-      const active: JSHandle<Element | null> = await frame.evaluateHandle(() => { let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; return at; });
-      frame = (await active.asElement()?.contentFrame()) ?? null;
-    }
-  } catch { /* a frame that left, or cannot answer: the walk goes on, as it would with no reading */ }
-}
+// In an agreement run the next Tab also waits for the reading of this stop (./reading.ts): a key pressed while a slider still moves is a key the fleet never pressed (18663's slider ignores it, A11-1058).
 
 const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.slice(-CYCLE).every((stop, i) => stop === stops[i]);
 
