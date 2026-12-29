@@ -1312,6 +1312,13 @@ class FleetDiffers(unittest.TestCase):
 if __name__ == '__main__': unittest.main()
 
 
+def failed_on(record, *entries, step='the sweep'):
+    """`record` as a worker since A11-1122 writes it where an error of ours stopped the probe of each of these `observed` entries."""
+    observed = record['capture'].setdefault('observed', {})
+    for name in entries: observed[name] = {**observed.get(name, {}), 'asked': True, 'complete': False, 'failed': {'step': step, 'message': 'timed out'}}
+    return record
+
+
 def swept(record, **stops):
     """`record` with the stop each named list's sweep ended on, as screenreader-worker's `sweepObservation` writes it: `observed.<list>.stop = {prev, next}`."""
     record['capture'].setdefault('observed', {}).update({ch: {'complete': False, 'stop': {'prev': prev, 'next': nxt}} for ch, (prev, nxt) in stops.items()})
@@ -1427,6 +1434,74 @@ class UnfinishedSweeps(unittest.TestCase):
         rows, status = self.measure_page(fleet_record())
         text = measure.report(rows, {PAGE: status})
         self.assertNotIn('unfinished', text); self.assertNotIn('did not finish', text)
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class FailedProbes(unittest.TestCase):
+    """A11-1122: a channel whose probe an error of ours stopped is not the page's answer: its units are kept under `probe-failed`, in no figure, and the probe is named."""
+
+    def measure_page(self, f1, f2=None, **flags):
+        run = {PAGE: prediction()}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2 if f2 is not None else fleet_record()]}, [run, run], **flags)
+        return rows, status[PAGE]
+
+    def kinds(self, rows, channel): return {r['kind'] for r in rows if r['channel'] == channel}
+
+    def test_a_failed_typing_probe_and_a_failed_sweep_put_no_unit_in_the_figure(self):
+        rows, status = self.measure_page(failed_on(fleet_record(), 'typedFeedback', 'links'))
+        for channel in ('field', 'typed', 'links'): self.assertEqual(self.kinds(rows, channel), {'probe-failed'}, channel)
+        self.assertEqual(self.kinds(rows, 'headings'), {'fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive'})
+        self.assertEqual(sorted(status['failedProbes']), ['links', 'typedFeedback'])
+
+    def test_a_failed_tab_walk_sets_the_stops_aside(self):
+        rows, _ = self.measure_page(failed_on(fleet_record(), 'focusOrder'))
+        self.assertEqual(self.kinds(rows, 'stops'), {'probe-failed'})
+
+    def test_a_probe_that_fills_no_channel_is_named_and_sets_nothing_aside(self):
+        base, _ = self.measure_page(fleet_record())
+        rows, status = self.measure_page(failed_on(fleet_record(), 'stateChanges', step='the press walk'))
+        self.assertEqual(rows, base)
+        self.assertEqual(status['failedProbes'], {'stateChanges': {'step': 'the press walk', 'message': 'timed out'}})
+        self.assertIn(f'  probes of ours that failed on {PAGE}: stateChanges (the press walk: timed out)', measure.report(rows, {PAGE: status}))
+
+    def test_a_channel_with_nothing_heard_is_still_named(self):
+        rows, status = self.measure_page(failed_on(fleet_record(links=()), 'links'))
+        self.assertIn('links', status['failedProbes'])
+        self.assertEqual([r for r in rows if r['channel'] == 'links' and r['kind'] == 'probe-failed'], [])
+
+    def test_a_channel_that_failed_and_gave_up_on_a_limit_is_probe_failed(self):
+        rows, status = self.measure_page(failed_on(swept(fleet_record(), links=('cap', 'error')), 'links'))
+        self.assertEqual(self.kinds(rows, 'links'), {'probe-failed'})
+        self.assertNotIn('unfinishedSweeps', status)
+        self.assertEqual(measure.kind_of(False, False, True, True), 'probe-failed')
+
+    def test_a_partial_reading_is_kept_as_probe_failed_and_not_dropped_as_unstable(self):
+        rows, status = self.measure_page(failed_on(fleet_record(links=LINKS[:1]), 'links'))
+        self.assertEqual(self.kinds(rows, 'links'), {'probe-failed'})
+        self.assertNotIn('links', [u['channel'] for u in status['unstable']])
+
+    def test_a_failure_in_the_second_capture_only_is_not_the_page_differing(self):
+        base, _ = self.measure_page(fleet_record())
+        rows, status = self.measure_page(fleet_record(), failed_on(fleet_record(links=LINKS[:1]), 'links'))
+        self.assertEqual(self.kinds(rows, 'links'), {'fleet-vs-passive', 'passive-vs-passive'})
+        self.assertEqual([r for r in rows if r['channel'] != 'links'], [r for r in base if r['channel'] != 'links'])
+        self.assertNotIn('failedProbes', status); self.assertEqual(list(status['failedProbesSecond']), ['links'])
+        self.assertIn('second fleet capture', measure.report(rows, {PAGE: status}))
+
+    def test_a_page_with_none_of_the_thing_and_no_failure_is_read_as_before(self):
+        record = fleet_record(links=()); record['capture']['observed'] = {'links': {'asked': True}}
+        rows, status = self.measure_page(record, fleet_record(links=()))
+        plain, plain_status = self.measure_page(fleet_record(links=()), fleet_record(links=()))
+        self.assertEqual((rows, status), (plain, plain_status))
+        self.assertNotIn('failedProbes', status)
+
+    def test_the_report_gives_the_figure_with_them(self):
+        rows, status = self.measure_page(failed_on(fleet_record(), 'typedFeedback'))
+        main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
+        ok, n = sum(r['ok'] for r in main), len(main)
+        text = measure.report(rows, {PAGE: status})
+        self.assertIn(f'figure with the 4 units of channels a probe of ours failed on (probe-failed, in no figure) counted too: {ok + 4} of {n + 4} units agreed', text)
+        self.assertIn(f'  probe failed on {PAGE}: field 1, typed 3', text)
 
 
 def planned_by(record, caps, **forward):

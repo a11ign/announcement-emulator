@@ -73,6 +73,19 @@ class Verdicts(unittest.TestCase):
         found = judge(pair(links=numbered(19)), new)
         self.assertEqual((found['verdict'], found['leftOut'], found['units']), (rv.STAYS, ['links'], 1))
 
+    def test_a_channel_a_probe_of_ours_failed_on_is_left_out_and_named(self):
+        new = pair(links=numbered(20, changed=range(5)))
+        new[1]['capture']['observed'] = {'links': {'asked': True, 'failed': {'step': 'the sweep', 'message': 'timed out'}}}
+        entry = judge(pair(links=numbered(20)), new)
+        self.assertEqual(entry['leftOut'], ['links'])
+        self.assertNotIn('links', entry['lists'])
+
+    def test_a_list_a_probe_of_ours_failed_on_does_not_void_the_capture_as_under_half(self):
+        new = pair(links=[])
+        for each in new: each['capture']['observed'] = {'links': {'asked': False, 'failed': {'step': 'the sweep', 'message': 'timed out'}}}
+        entry = judge(pair(links=numbered(20)), new)
+        self.assertEqual(entry.get('leftOut'), ['links'], entry)
+
     def test_a_list_cut_short_in_a_stored_capture_only_is_a_difference(self):
         found = judge(pair(cut=('links',)), pair())
         self.assertEqual((found['verdict'], found['difference'], found['cutInStoredOnly']), (rv.REPLACE, 1, ['links']))

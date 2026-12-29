@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 import banner_state                 # noqa: E402
 import compare_sources as cs
 import fields_after_the_figure as fa
+import measure
 
 READINGS = ('devtools-linux', 'devtools-macos', 'devtools-ubuntu-ci')
 OLD_DIRS = ('tree-source', 'tree-source-structure')      # steps 1 and 2, under middleware/results
@@ -277,6 +278,8 @@ def main(argv):
         aside = [address for address, page in agreement['status'].items() if page['status'] == banner_state.OTHER_PAGE_STATE or page.get('setAside')]
         unfinished = [address for address, page in agreement['status'].items() if page.get('unfinishedSweeps')]
         if unfinished: sys.exit(f'compare_devtools.py: {name}: the fleet\'s sweep did not finish a list on {", ".join(unfinished)} (measure.py, `unfinishedSweeps`), and this comparison with earlier runs would count its units as recovered')
+        failed = [address for address, page in agreement['status'].items() if set(page.get('failedProbes', ())) & set(measure.OBSERVED.values())]      # one that fills no channel sets no unit aside
+        if failed: sys.exit(f'compare_devtools.py: {name}: a probe of ours failed on {", ".join(failed)} (measure.py, `failedProbes`), and this comparison with earlier runs would count its units as recovered')
         if aside: sys.exit(f'compare_devtools.py: {name}: the page state set units aside on {", ".join(aside)} (measure.py, `banner`, `leftOpen` and `pressedOpen`), and this comparison with earlier runs would count its units as recovered')
         return cs.Reading(name, agreement)
     readings = {n: r for n in READINGS if (r := load(n))}

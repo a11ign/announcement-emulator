@@ -461,6 +461,15 @@ class UnfinishedSweepsBars(Bars):
         self.assertEqual((got['withUnfinishedSweeps'], got['unfinishedSweeps']), ({'agreed': 930, 'units': 1100}, {'agreed': 30, 'units': 100, 'pages': 1}))
         self.assertIn("  figure with the 100 units of sweeps the fleet did not finish counted too: 930 of 1100 = 84.5% (the figure above is without them; the bar is read on it)", r2.reading_lines(got))
 
+    def test_the_figure_with_the_units_of_failed_probes_is_told_too(self):
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', agreed=900, units=1000, second=(900, 1000))
+        path = os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-linux', 'rates.json')
+        with open(path) as f: rates = json.load(f)
+        rates.update({'failedProbes': {'agreed': 30, 'units': 100, 'pages': 1}, 'headlineWithFailedProbes': {'agreed': 930, 'units': 1100}})
+        with open(path, 'w') as f: json.dump(rates, f)
+        self.assertIn('  figure with the 100 units of channels a probe of ours failed on counted too: 930 of 1100 = 84.5% (the figure above is without them; the bar is read on it)', r2.reading_lines(r2.bars(self.round)[0]))
+
     def test_a_reading_with_none_or_made_before_the_rule_tells_no_such_figure(self):
         self.assertNotIn('did not finish', r2.bars_text([self.with_sweeps(900, 1000, (0, 0))]))
         got = self.bars(agreed=900, units=1000, second=(900, 1000))

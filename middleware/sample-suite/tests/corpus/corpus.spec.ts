@@ -7,6 +7,7 @@ import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
 import { readThrough } from "./read-through.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
+import { noteFocusTimers } from "./focus-timers.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, type WalkStart } from "./walk-start.ts";
@@ -39,6 +40,8 @@ test.afterEach(() => memory?.finish());
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.
 test.beforeEach(({ context }) => watchTimers(context));
+// The timers a focus sets are noted for its reading to wait for (focus-timers.ts, A11-1128).
+test.beforeEach(({ context }) => noteFocusTimers(context));
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 const readSideways = async (page: BrowserPage) => {
   await readThrough(page);

@@ -459,7 +459,7 @@ class FleetDiffers(unittest.TestCase):
         r['ceiling'] = {'agreed': 3, 'units': r['headline']['units'] + self.DIFFER['units']}      # the ceiling is over all 4
         self.assertNotIn('NOTE the ceiling', rnd.render_reading('x', r, None))
         r['ceiling']['units'] += 1      # a unit of the ceiling that is neither: a page whose second capture is missing counts in the figure and not in the ceiling, or the other way
-        self.assertIn(f"NOTE the ceiling is over {r['ceiling']['units']} units and the figure over {r['headlineWithFleetDiffers']['units']}: a page lacks a second fleet capture", rnd.render_reading('x', r, None))
+        self.assertIn(f"NOTE the ceiling is over {r['ceiling']['units']} units and the figure over {r['headlineWithFleetDiffers']['units']}: a page lacks a second fleet capture, or a probe of ours failed in it", rnd.render_reading('x', r, None))
 
     def test_the_previous_figure_is_read_from_the_line_without_them_and_not_the_line_with_them(self):
         text = "all channels: 2202 of 3435 units agreed = 64.1%\nwith the 410 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2210 of 3845 units agreed = 57.5%\n"
@@ -683,6 +683,23 @@ class LeftOutStops(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class FailedProbes(unittest.TestCase):
+    """A11-1122: the units `measure.py` kept under `probe-failed` are in no figure and no miss class, are counted in `rates.json`, and the text gives the figure with them."""
+
+    def rows(self):
+        return [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'c', klass='unexplained'), row(GOV, 'links', 0, 'x', 'x', 'probe-failed'), row(GOV, 'links', 1, 'y', None, 'probe-failed', klass='no counterpart')]
+
+    def test_they_are_counted_from_the_reading_and_said_beside_the_figure(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, 'devtools-linux', self.rows())
+            found = rnd.failed_probes_of(root, '', 'devtools-linux')
+        self.assertEqual(found, {'units': 2, 'agreed': 1, 'pages': 1})
+        rates = rnd.rates_of(reading(self.rows()[:2]), [], False, failed_probes=found)
+        self.assertEqual((rates['failedProbes'], rates['headlineWithFailedProbes']), (found, {'agreed': 2, 'units': 4}))
+        text = rnd.render_reading('devtools-linux', rates, None)
+        self.assertIn('2 units of 1 pages are of channels a probe of ours failed on (`probe-failed`; the pages stay compared and the units are no miss); with them counted: 2 of 4 = 50.0%', text)
 
 
 class UnfinishedSweeps(unittest.TestCase):

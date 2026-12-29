@@ -3,7 +3,8 @@ import type { Frame, JSHandle, Page } from "@playwright/test";
 
 // The fleet goes on after a key only once the page is still (screenreader-worker `waitForScrollToSettle`, `SCROLL_STABLE_MS` 100, `SCROLL_MAX_MS` 1000), then has NVDA say where it is. A key pressed while the page still
 // moves is one the fleet never pressed. So in an agreement run the walk's next key waits for the middleware's reading (runtime/page_script.py `__aeReading`), which ends once the scroll and the focused element have been
-// still for 100 ms, or at 1 s. A page that does not move has had it within the walk's pace, and waits no longer (A11-1058).
+// still for 100 ms and nothing the focus set off is still to come (a timer, ./focus-timers.ts; an animation or transition), or at 1 s. A page that does not move has had it within the walk's pace, and waits no
+// longer (A11-1058, A11-1128).
 export const agreementRun = !!process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS;
 const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a frame that cannot answer gets this far
 

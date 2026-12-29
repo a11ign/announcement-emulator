@@ -140,6 +140,16 @@ class Tables(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'would count its units as recovered'):
             cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
 
+    def test_a_probe_that_fills_no_channel_refuses_nothing(self):
+        self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'failedProbes': {'stateChanges': {'step': 's', 'message': 'm'}}}}, 'rows': []})
+        try: cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
+        except SystemExit as e: self.assertNotIn('failedProbes', str(e))
+
+    def test_a_page_a_probe_of_ours_failed_on_is_refused_and_not_counted_as_recovered(self):
+        self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'failedProbes': {'links': {'step': 's', 'message': 'm'}}}}, 'rows': []})
+        with self.assertRaisesRegex(SystemExit, f'{A}.*failedProbes.*would count its units as recovered'):
+            cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
+
     def test_a_page_whose_list_the_fleets_sweep_did_not_finish_is_refused_and_not_counted_as_recovered(self):
         self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'unfinishedSweeps': {'formFields': {'prev': 'cap', 'next': 'cap'}}}}, 'rows': []})
         with self.assertRaisesRegex(SystemExit, f'{A}.*unfinishedSweeps.*would count its units as recovered'):

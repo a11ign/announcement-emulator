@@ -429,7 +429,7 @@ def focus_geometry(trees, node, event, stays):
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     reading = event.get('reading')
     answered = answer_at_stop(trees, node, event)[1]
-    ended = None if not reading else {key: reading.get(key) for key in ('ended', 'waitedMs', 'costMs')}
+    ended = None if not reading else {key: reading[key] for key in ('ended', 'waitedMs', 'costMs', 'waitedFor') if key in reading}
     return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays, 'reading': ended, 'answeredBy': answered}
 
 
