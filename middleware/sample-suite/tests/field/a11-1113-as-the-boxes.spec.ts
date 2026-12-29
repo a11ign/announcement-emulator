@@ -78,6 +78,14 @@ for (const [name, field, around] of [["in the page", '[role="textbox"][aria-labe
   });
 }
 
+test("a field that moves the focus on as it takes it keeps it where the page put it", async ({ page }) => {
+  await page.setContent('<main tabindex="-1" id="main"><input id="search"><input id="overlay"></main><script>search.addEventListener("focus", () => overlay.focus());</script>');
+
+  expect(await reachField(page.locator("#search"))).toEqual({ reached: "focused" });
+
+  await expect(page.locator("#overlay")).toBeFocused();
+});
+
 test("a page that moves the focus on the keyup of Tab does not move the first stop, and does move the second", async ({ page }) => {
   await tabbed(page, "moves-on-keyup", 0);
   await startAtDocumentStart(page);

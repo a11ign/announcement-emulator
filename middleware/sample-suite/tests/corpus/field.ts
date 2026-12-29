@@ -183,9 +183,14 @@ function focusItOrAround(element: Element): boolean {
     return of.assignedSlot ?? of.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
   };
   for (let at: Element | null = element; at; at = parentOf(at)) {
+    // a page that moves the focus on as the element takes it (a search box that opens another over itself) keeps it where it put it
+    let taken = false;
+    const note = () => { taken = true; };
+    at.addEventListener("focus", note);
     (at as HTMLElement).focus();
+    at.removeEventListener("focus", note);
     // `focus()` returns as well where no focus is taken: a disabled or inert element, one behind a modal dialog
-    if (at.matches(":focus")) return true;
+    if (taken || at.matches(":focus")) return true;
   }
   return false;
 }
