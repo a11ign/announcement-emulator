@@ -27,7 +27,7 @@ One reading of the branch and one of `main` (`d20378c3`, which has step 1), both
 ## What is left, and why
 
 * **18634 stops 22 and 23** (a counter in a link's name) and **18139 stop 18** on the runs that miss it: the box asked NVDA+Tab later than Foresay's page reading, which is taken 100 to 180 ms after the focus.
-* **18128 stop 2** (159), on the runs that miss it: the stop is told from a tree begun 420 ms after the focus, after the next Tab had left the combo box. A tree begun after the note stands, so the note does not reach it. Tried: let a tree that no longer has the focus on the control yield to the note. Replayed over the branch's recordings (25 the same, 3 differ), it gained this stop and lost 18139 stop 18 on both builds, which agrees on 159 today: a tree read after the focus left is right there, since the box asked late. It is not in the change.
+* **18128 stop 2** (159), on the runs that miss it: the stop is told from a tree begun 420 ms after the focus, after the next Tab had left the combo box. A tree begun after the note stands, so the note does not reach it. Tried twice over the branch's recordings: a tree that no longer has the focus on the control yields to the note, whole, and fact by fact (states, value, caret and selection from the note; role, name and description from the tree). Both gain this stop and lose 18139 stop 18 on 159, which agrees today: `expanded` decides it (`docs/rules.md`, the paragraph on moments). Neither is in the change.
 * **18606 stop 12** (Play's icon with the word Pause): unchanged by the note. No moment of Foresay's page gives the box's words.
 * **18511 stop 21**: the slider is 100% in every tree; Foresay's page never has 0.
 * **18100, 18145, 18626, 18663, 18688**: the place, not the moment (A11-1106).
