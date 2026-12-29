@@ -7,7 +7,7 @@ The reading of the seven pages needs the agents host and is not part of the bloc
 Acceptance:
 
 ```bash
-env --chdir=middleware/sample-suite npx playwright test --config playwright.plain.config.ts --project=field a11-1123
+env --chdir=middleware/sample-suite npx playwright test --config playwright.plain.config.ts --project=field reach-as-nvda
 EMU_DOWNLOADS="$HOME/spikes/announcement-emulator-a11-832" python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1123_reach_as_nvda.py' -v
 python3 middleware/results/dev-loop/a11-1048/check_rules.py
 ```
