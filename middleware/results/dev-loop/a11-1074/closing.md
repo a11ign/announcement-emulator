@@ -40,4 +40,4 @@ It is left as written.
 
 ## Running the probe
 
-It needs the saved page, which the agents host holds. [The acceptance file](../../../../.acceptance/admin~a11-1074-frozen-pages-captured-on-2026-12-25-never.md) serves it, runs the probe and stops the server. The probe exits 1, naming the difference, unless the normal load fires `load`, gains no heading while unscrolled and more than doubles its headings by scrolling, and the stalled load fires no `load`, stays `interactive`, holds as many headings as the normal load before scrolling, scrolls, and gains no heading by it.
+It needs the saved page, which the agents host holds. [The acceptance file](../../../../.acceptance/admin~a11-1074-frozen-pages-captured-on-2026-12-25-never.md) runs `run_probe.sh`, which serves it, runs the probe and stops the server. The probe exits 1, naming the difference, unless the normal load fires `load`, gains no heading while unscrolled and more than doubles its headings by scrolling, and the stalled load fires no `load`, stays `interactive`, holds as many headings as the normal load before scrolling, scrolls, and gains no heading by it.
