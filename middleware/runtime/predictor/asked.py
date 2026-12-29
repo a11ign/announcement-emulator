@@ -107,7 +107,9 @@ class AskedLists:
     def take_walk_tree(self, page, snap):
         """Whether `snap` is the walk's alone. Another document ends the call, as another address ends a walk that has begun, and the tree is the page's as any is."""
         walk = page.asked
-        if walk is None or not walk.requests: return False      # a call that waits for quiet holds no tree yet
+        if walk is None: return False
+        if walk.began is None: self.start_overdue(walk)
+        if not walk.requests: return False      # a call that waits for quiet holds no tree yet
         if snap['nodes'][0]['uid'] != walk.root or walk.began is not None and without_fragment(address_of(snap)) != without_fragment(walk.url):
             self.stop_walk(walk, 'the page navigated')
             return False
@@ -120,6 +122,13 @@ class AskedLists:
         if changed: walk.tree = snap
         self.answer_walk(walk, changed)
         return True
+
+    def start_overdue(self, walk):
+        """A page that goes on changing leaves the runtime no idle moment, at which calls are otherwise taken up and walks sent: one that has waited `QUIET_LIMIT` is, as a tree of its page comes."""
+        now = clock.time.time()
+        if now - walk.since <= QUIET_LIMIT: return
+        self.start_walks(now, reading=True)
+        self.run_sweep()
 
     def stop_walk(self, walk, reason):
         """The walk will not be made: told as `sweep-skipped`, and the page's call is answered."""

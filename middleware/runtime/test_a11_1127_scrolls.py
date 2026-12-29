@@ -73,6 +73,25 @@ class TheRestBetweenReads(unittest.TestCase):
         self.assertGreaterEqual(self.rested({'mutation'}), 0.3)
 
 
+class APageThatNeverRests(unittest.TestCase):
+    def sent_by_a_tree(self, waited):
+        """What is queued and sent when a tree comes, `waited` seconds after the call, with no idle moment since."""
+        did = []
+        lists = AskedLists()
+        lists.calls, lists.queue_walk, lists.run_sweep = {}, lambda walk: did.append('queued'), lambda: did.append('sent')
+        page = mock.Mock(last={}, state={'snap': {}}, asked=None)
+        page.asked = Asked(page, 'call', 0, time.time() - waited)
+        lists.pages = {1: page}
+        lists.take_walk_tree(page, {})
+        return did
+
+    def test_a_call_that_has_waited_its_limit_is_walked_as_a_tree_comes(self):
+        self.assertEqual(self.sent_by_a_tree(waited=11), ['queued', 'sent'])
+
+    def test_a_call_that_has_not_waits_for_the_page_to_be_quiet(self):
+        self.assertEqual(self.sent_by_a_tree(waited=1), [])
+
+
 class TheNamesInThePage(unittest.TestCase):
     def test_no_name_the_call_and_the_runtime_leave_in_the_page_is_one_of_the_page_scripts(self):
         """Both run in the page's own world: a name of one that the other has takes its place (`__aeHear` is how the runtime asks whether a frame is heard)."""
