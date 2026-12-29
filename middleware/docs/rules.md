@@ -81,6 +81,8 @@ Each is a part of its own here, as it is a commit of its own, so that one can be
 
 ### A box of no size with a pseudo-element
 
+A `::before` or `::after` with a box is a child of the element, and a box of no size takes its children's (A11-1129). Where the element's own box has an empty side, the page's reading holds those two as children: Chromium's tree holds one that has a box, though ignored (`AXObjectCacheImpl::IsRelevantPseudoElement`, `ax_object_cache_impl.cc:1328/1325`, `AXObject::ComputeIsIgnoredButIncludedInTree`, `ax_object.cc:4583/4677`) and unites its box into the empty one (`ax_tree.cc:1006-1022`). No script measures that box, so its size is what its style says (`page_script.py` `pseudoOf`). A replaced element draws none, whatever its style says.
+
 ### The element NVDA's own Tab goes on to
 
 ### When the walk calms a page

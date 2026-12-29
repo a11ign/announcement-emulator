@@ -15,6 +15,7 @@ from .trees import node_of, trees_around
 # ------------------------------------------------------------------------------------------------ what: the walk
 
 UNCLIPPING_DISPLAYS = ('inline', 'contents', 'table-row', 'table-row-group', 'table-header-group', 'table-footer-group')      # `overflow` does not apply to such a box
+PSEUDO_ELEMENTS = ('::before', '::after')
 SVG_SHAPES = ('circle', 'defs', 'ellipse', 'g', 'line', 'path', 'polygon', 'polyline', 'rect', 'symbol', 'use')      # an <svg> draws with these, and Chromium's tree does not hold them: not children of it
 
 
@@ -171,11 +172,12 @@ def document_scroll(viewport, frame):
 
 def held_children(dom, backend):
     """The elements and texts with a box that Chromium's tree holds as the element's children: a wrapper with no box, or an inline one of no size (`display: contents`, `<picture>`), is passed
-    through, and what the tree leaves out (hidden, `aria-hidden`, an <svg>'s shapes) is not counted."""
+    through, and what the tree leaves out (hidden, `aria-hidden`, an <svg>'s shapes) is not counted. A pseudo-element is held though it is hidden (`AXObject::ComputeIsIgnoredButIncludedInTree`)."""
     for child in dom.get(backend).get('children', ()):
         element = dom.get(child)
         style, box = element.get('style', {}), element.get('bounds')
-        if element.get('tag') in SVG_SHAPES or style.get('visibility') in ('hidden', 'collapse') or element.get('attrs', {}).get('aria-hidden') == 'true': continue
+        hidden = style.get('visibility') in ('hidden', 'collapse') and element.get('tag') not in PSEUDO_ELEMENTS
+        if element.get('tag') in SVG_SHAPES or hidden or element.get('attrs', {}).get('aria-hidden') == 'true': continue
         if not box or (style.get('display') == 'inline' and box[2] <= 0 and box[3] <= 0): yield from held_children(dom, child)
         if box: yield child
 
