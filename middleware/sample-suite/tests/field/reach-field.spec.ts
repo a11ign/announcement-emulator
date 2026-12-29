@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
-import { FIELD_WAIT_MS, reachField } from "../corpus/field.ts";
+import { reachField } from "../corpus/field.ts";
 
 // A11-647: the walk's test types into the first text field of a page, and a real page's field may lie where no pointer reaches it. It is focused, never clicked (A11-1113). npx playwright test --config playwright.plain.config.ts --project=field
 const TYPED = "123456";
