@@ -76,6 +76,7 @@ const CASES = {
   'moved on from a focus handler': [two + '<script>one.addEventListener("focus", () => two.focus());</script>', 1],
   'moved on within a shadow tree': [inShadow, 1],
   'not moved': [two, 2],
+  'not moved within a shadow tree': ['<div id="host"></div><script>host.attachShadow({mode: "open"}).innerHTML = `' + two + '`;</script>', 2],
   'moved on by a timer': [two + '<script>one.addEventListener("focus", () => setTimeout(() => two.focus(), 20));</script>', 1],
   'blurred at once, and then another Tab': [two + '<script>one.addEventListener("focus", () => one.blur());</script>', 2],
 };
@@ -104,7 +105,7 @@ class ThePageSaysItPassedTheFocusOn(unittest.TestCase):
     """page_script.py `LISTENER` in a real Chromium."""
     def test_only_a_move_from_an_element_that_had_no_focusin_says_so(self):
         from page_script import LISTENER
-        self.assertEqual(driven(PASSED, stdin=LISTENER), {'moved on from a focus handler': [True], 'moved on within a shadow tree': [True], 'not moved': [False, False],
+        self.assertEqual(driven(PASSED, stdin=LISTENER), {'moved on from a focus handler': [True], 'moved on within a shadow tree': [True], 'not moved': [False, False], 'not moved within a shadow tree': [False, False],
                                                           'moved on by a timer': [False, False], 'blurred at once, and then another Tab': [False]})
 
 
