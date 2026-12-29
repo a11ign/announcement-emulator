@@ -243,12 +243,18 @@ const [listener] = [require('node:fs').readFileSync(0, 'utf8')];
     widest: `<input value="${'\u4e00'.repeat(200)}" placeholder="${'\u4e00'.repeat(200)}">`, textarea: '<textarea readonly>one\ntwo</textarea>', editable: '<div contenteditable="true" tabindex="0" required>hi</div>',
     number: '<input type="number" value="12" aria-required="true">', words: '<input type="number" value="3" aria-valuetext="three">', native: '<input type="email" value="no" aria-label="m">',
     said: '<input aria-invalid="true">', denied: '<input type="email" value="no" aria-invalid="FALSE">', unwilled: '<input type="email" value="no" readonly>', needed: '<input required>', aria: '<input type="email" value="no" aria-invalid="">',
+    nested: '<div contenteditable="true"><div tabindex="0" data-again>in</div></div>', bad: '<input type="number">',
     combo: '<input role="combobox" aria-expanded="false">', custom: '<input><script>document.querySelector("input").setCustomValidity("no")</script>', checkbox: '<input type="checkbox">', button: '<button>Go</button>',
   };
   for (const [name, html] of Object.entries(cases)) {
     await page.goto('data:text/html,<!doctype html><meta charset="utf-8">' + encodeURIComponent(html));
     await page.keyboard.press('Tab');
     await page.waitForFunction(() => window.__sent.some((s) => s.includes('"e":"reading"')));
+    if (name === 'bad' || name === 'nested') {      // Tab cannot make these: only typing makes a number field hold what is no number, and Tab stops at an editor's host
+      if (name === 'bad') await page.keyboard.type('-');
+      await page.evaluate(() => { const field = document.querySelector('[data-again]') || document.activeElement; field.blur(); window.__sent.length = 0; field.focus(); });
+      await page.waitForFunction(() => window.__sent.some((s) => s.includes('"e":"reading"')));
+    }
     got[name] = await page.evaluate(() => Object.fromEntries(window.__sent.map((s) => JSON.parse(s)).filter((m) => m.e === 'focusin' || m.e === 'reading').map((m) => [m.e, m.control === undefined ? null : {control: m.control, bytes: new TextEncoder().encode(JSON.stringify(m.control)).length}])));
     // and what the browser's own accessibility tree says of the same element
     const session = await page.context().newCDPSession(page);
@@ -355,6 +361,8 @@ class TheNote(unittest.TestCase):
         self.assertEqual(self.control('editable')['value'], 'hi')
         self.assertEqual((self.control('number')['value'], self.control('number')['required']), ('12', True))
         self.assertNotIn('value', self.control('words'))
+        self.assertNotIn('value', self.control('bad'))
+        self.assertIsNone(self.control('nested'))      # an editor's inner part: its host is the field
         self.assertIsNone(self.control('checkbox'))
         self.assertIsNone(self.control('button'))
 
