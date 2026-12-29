@@ -84,3 +84,23 @@ test("the suite's configuration lists the reporter only where $CORPUS_FINISHED n
   assert.match(reporters("/somewhere"), /finished-pages\.ts/);
   assert.doesNotMatch(reporters(""), /finished-pages/);
 });
+
+test("an error with no message or no stack is the page's own, and does not break the reporter", () => {
+  assert.deepEqual(ended({ status: "failed", errors: [{ value: "thrown" }], attachments: [] }), { kind: "page" });
+  assert.deepEqual(ended({ status: "failed", errors: [{ message: "broke" }], attachments: [] }), { kind: "page" });
+  assert.deepEqual(ended({ status: "failed", errors: [{ stack: `Error\n    at ${TESTS}corpus/walk.ts:5:1` }], attachments: [] }), { kind: "own-code", error: "", at: "corpus/walk.ts:5" });
+});
+
+test("the reporter leaves the output to the others, names a build it cannot tell, and leaves the page's address out of what it writes", () => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-finished-"));
+  const held = { folder: process.env.CORPUS_FINISHED, path: process.env.ANNOUNCEMENT_EMULATOR_PATH };
+  process.env.CORPUS_FINISHED = folder;
+  delete process.env.ANNOUNCEMENT_EMULATOR_PATH;
+  const reporter = new FinishedPagesReporter();
+  assert.equal(reporter.printsToStdio(), false);
+  const here = fileURLToPath(new URL("../sample-suite/tests/corpus/walk.ts", import.meta.url));
+  reporter.onTestEnd({ id: "abc", title: `keyboard walk of ${ADDRESS}` }, { status: "failed", errors: [{ message: `no field on ${ADDRESS}`, stack: `Error\n    at ${here}:5:1` }], attachments: [] } as unknown as TestResult);
+  assert.deepEqual(JSON.parse(readFileSync(join(folder, "unknown-abc.json"), "utf8")), { kind: "own-code", error: "no field on <page>", at: "corpus/walk.ts:5" });
+  rmSync(folder, { recursive: true });
+  for (const [name, value] of [["CORPUS_FINISHED", held.folder], ["ANNOUNCEMENT_EMULATOR_PATH", held.path]] as const) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+});
