@@ -1,7 +1,6 @@
 """The predictor (predictor.py): answering a page's event from a tree."""
 from .trees import focus_node, node_of_element
-from .keys import read_as_it_happened, next_focus_move, focus_has_left, typed_after
-from .as_at_focus import before_typing
+from .keys import read_as_it_happened, next_focus_move, focus_has_left
 from .off_screen import waits_for_scroll
 from .matching import unanswered, match_focus, acts_on_the_focus, of_another_document, held_before, focused_within, grafted_focus
 from .page import NEXT_MOVE, SCROLLING
@@ -51,7 +50,6 @@ class Answers:
         if node is None:
             self.give_up(e)
             return True
-        snap, node = before_typing(page.trees, snap, node, e, typed_after(self.typed, e))      # the test typed into the field before this tree was read: it is told as it was when the typing began (A11-791)
         page.reports_focus = True
         if takes_no_focus(node) and self.tab_target_of(page, snap, node, e) is None:      # NVDA's focus stays where it was: nothing moves, and there is no scroll to wait for
             sampled, page.focus_sampled = page.focus_sampled, None

@@ -68,7 +68,7 @@ def seen_as_next(snap, node, wanted, e):
     after = snap['nodes'][next(i for i, n in enumerate(snap['nodes']) if n['uid'] == node['uid']) + 1:]
     reached = next((n for n in after if n.get('state', {}).get('focusable')), None)
     if reached is None or reached['uid'] != wanted['uid'] or normal(wanted.get('name')) not in {normal(name) for name in found['names']}: return unreached
-    return {'reading': {**e['reading'], 'elements': found['elements'], 'frame': None, 'next': None}}      # that element's boxes, at the same moment
+    return {'reading': {**{k: v for k, v in e['reading'].items() if k != 'control'}, 'elements': found['elements'], 'frame': None, 'next': None}}      # that element's boxes, at the same moment
 
 
 def with_no_focus(snap, uid):

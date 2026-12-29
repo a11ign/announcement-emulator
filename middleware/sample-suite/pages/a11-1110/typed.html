@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- A11-1110: a field typed into as soon as it has the focus. `?case=<id>` shows that field alone, so that no load depends on another. The field appears at the test's Tab and takes the focus there, so that no tree
+     read before the typing has it: the case the recordings show (18505). -->
+<html lang="en"><head><title>Typed at once</title></head><body>
+<main id="main"><h1>Typed at once</h1></main>
+<script>
+  const CASES = {
+    empty: '<label>Name <input></label>',
+    filled: '<label>Name <input value="abc"></label>',
+    placeholder: '<label>Name <input placeholder="Your name"></label>',
+    removed: '<label>Name <input placeholder="Your name" onfocus="this.removeAttribute(\'placeholder\')"></label>',
+    password: '<label>Secret <input type="password"></label>',
+    textarea: '<label>Notes <textarea></textarea></label>',
+    editable: '<div contenteditable="true" role="textbox" tabindex="0" aria-label="Notes"></div>',
+    number: '<label>Count <input type="number"></label>',
+    marked: '<label>Code <input oninput="this.setAttribute(\'aria-invalid\', \'true\')"></label>',
+    locked: '<label>Ref <input oninput="this.readOnly = true"></label>',
+    needed: '<label>Mail <input oninput="this.required = true"></label>',
+    framed: '<label>Framed <input></label>',
+  };
+  const wanted = new URLSearchParams(location.search).get('case'), main = document.getElementById('main');
+  if (wanted === 'framed') main.insertAdjacentHTML('beforeend', '<iframe title="Form" srcdoc=""></iframe>');
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    const into = wanted === 'framed' ? main.querySelector('iframe').contentDocument.body : main;
+    into.insertAdjacentHTML('beforeend', CASES[wanted]);
+    into.querySelector('input, textarea, [contenteditable]').focus();
+  });
+  // as much again as a real page holds after the field, so that a tree takes as long to read as there (130 to 400 ms) and the typing lands in it
+  document.body.insertAdjacentHTML('beforeend', '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) + '</aside>');
+</script>
+</body></html>
