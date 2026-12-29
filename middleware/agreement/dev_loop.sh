@@ -451,7 +451,9 @@ give_way() {
 
 stop_frozen() {
   [ "$STARTED_SERVER" != 1 ] || sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
-  rm -f "${SERVED_PAGES:?}"; rm -rf "${HOME_DIR:?}/batches"
+  rm -f "${SERVED_PAGES:?}"
+  # a reading that was ended (A11-1125, or a signal) may still have a browser writing there: a removal that fails must not end this before the address is taken out of the logs
+  rm -rf "${HOME_DIR:?}/batches" || true
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
 }
 
@@ -477,7 +479,7 @@ read_batch() {
   (cd "$proj" && rm -rf test-results playwright-report)
   mkdir -p "$here"
   if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
-    meta="$(unbuilt python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
+    meta="$(unbuilt python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit "${HEADER_STATUS:-1}"; }
     export AE_RECORD="$here/recording-%p.jsonl.gz" AE_RECORD_META="$meta"      # `.gz`: the runtime packs it as it writes it (A11-970), so the plain file never reaches the disk
   fi
   run_corpus "$pages" "$proj" "$each" >> "$log_to" 2>&1 || true      # a test that fails is a reading too
@@ -487,6 +489,25 @@ read_batch() {
   if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with
     cp "$proj"/test-results/announcement-emulator/records-*.json "$here/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
   fi
+}
+
+# A11-1125: a fault in the corpus test itself is met on every page of both builds. So while the runs (the PIDs `$2`...) read, same_failure.py looks at the pages as they finish, and where the first of them, as many as the
+# copies started (`$1`) and at least 3, have all failed with one error in the test's own code, it ends the runs. `await_runs` sets `failed` (how many ended non-zero) and `last_failed` (the status of the last of
+# them); `end_if_alike` then says the line once and ends the script, which ends what it started as on any end.
+await_runs() {
+  need="$1"; shift
+  [ "$need" -ge 3 ] || need=3
+  python3 "$HERE/same_failure.py" watch "$CORPUS_FINISHED" "$need" "$@" 7>&- 8>&- 9>&- &
+  watcher=$!
+  trap "kill $* $watcher 2>/dev/null || true; exit 130" INT TERM      # a signal ends the runs too: they are not children that a signal reaches
+  failed=0; last_failed=0
+  for pid in "$@"; do wait "$pid" || { last_failed=$?; failed=$((failed + 1)); }; done
+  trap 'exit 130' INT TERM
+  kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true
+}
+end_if_alike() {
+  alike="$(python3 "$HERE/same_failure.py" check "$CORPUS_FINISHED" "$need")"
+  [ -z "$alike" ] || { echo "$alike" >&2; exit 1; }
 }
 
 # A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with browsers and
@@ -507,11 +528,11 @@ read_corpus() {
       pids="$pids $!"
     done
     build_widest="$n"      # one worker to a shard, and as many shards as there are files of pages
-    trap 'kill $pids 2>/dev/null || true; exit 130' INT TERM      # a signal ends the shards too: they are not children that a signal reaches
-    failed=0; for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
-    trap 'exit 130' INT TERM
-    rm -rf "${batches:?}"/project-*
+    # shellcheck disable=SC2086
+    await_runs "$n" $pids
     for pages in $files; do cat "${pages%.json}.log" >> "$OUT/read-$build.log" 2>/dev/null || true; done
+    end_if_alike      # before the copies are removed: the browsers of an ended reading may still be writing there
+    rm -rf "${batches:?}"/project-*
     [ "$failed" -eq 0 ] || { echo "dev_loop.sh: $failed of $SHARDS shards of $build left no reading" >&2; return 1; }
     kept="$(for pages in $files; do printf ' %s' "${pages%.json}"; done)"
   else
@@ -523,7 +544,13 @@ read_corpus() {
         workers="$again"; [ "$workers" -le "$build_widest" ] || build_widest="$workers"
       fi
       first=""
-      read_batch "$pages" "$project" "$workers" "$OUT/read-$build.log" || return 1
+      # `set +e`, as it was read in this shell: a subshell takes errexit up again. HEADER_STATUS tells a header that could not be made from a batch that left no reading
+      ( set +e; HEADER_STATUS=70; read_batch "$pages" "$project" "$workers" "$OUT/read-$build.log" ) &
+      await_runs "$workers" $!
+      end_if_alike
+      unset AE_RECORD AE_RECORD_META      # read_batch unsets them in its own shell alone
+      [ "$last_failed" -ne 70 ] || exit 1
+      [ "$failed" -eq 0 ] || return 1
       kept="$kept ${pages%.json}"
     done
   fi
@@ -624,6 +651,9 @@ read_pages() {
   widest=0
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
+  # A11-1125: how each page ended, as the reading's runs write it. It holds errors' words, so it is under the loop's home and in no out dir (ADR 0047), and not under batches/, which each build empties
+  CORPUS_FINISHED="$HOME_DIR/finished-pages"; rm -rf "${CORPUS_FINISHED:?}"; mkdir -p "$CORPUS_FINISHED" || exit 1
+  export CORPUS_FINISHED
   python3 "$HERE/dev_loop.py" free-space || true
   serve_frozen
   plan_sweeps
@@ -659,6 +689,7 @@ read_pages() {
     (cd "$project" && rm -rf test-results playwright-report)
   done
   rm -rf "${HOME_DIR:?}/batches"
+  [ "$status" -ne 0 ] || rm -rf "${CORPUS_FINISHED:?}"
   if [ -n "$RECORD" ] && [ "$status" -eq 0 ]; then keep_recordings; fi
   return $status
 }

@@ -13,7 +13,7 @@ export const ALIVE_MS = 60_000;
 type Sweep = { trigger?: string; lists?: Record<string, unknown>; census?: Record<string, number> };
 type Attached = Pick<TestResult, "attachments">;
 
-function attached<T>(result: Attached, name: string): T | undefined {
+export function attached<T>(result: Attached, name: string): T | undefined {
   try {
     const found = result.attachments.find((a) => a.name === name);
     const text = found?.body ?? (found?.path ? readFileSync(found.path) : undefined);
