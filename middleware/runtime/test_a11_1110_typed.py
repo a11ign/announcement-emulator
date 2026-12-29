@@ -4,12 +4,13 @@ NVDA reads a control live: for the focus announcement at the focus event, and fo
 says whether the note or the tree tells each (predictor/control_note.py `as_noted`). Pure tests of the rule on small trees; the note as a real Chromium makes it; and the words of the runtime with real NVDA over
 the generated page sample-suite/pages/a11-1110, typed into with no delay. The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names
 another Chromium to run and `AE_TYPED_LOADS` how often each field is loaded (3 by default)."""
-import json, os, pathlib, shutil, subprocess, sys, types, unittest
+import contextlib, json, os, pathlib, shutil, subprocess, sys, types, unittest
+from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
-from predictor import control_note, matching, tabs
+from predictor import control_note, matching, speaking, tabs
 from predictor.trees import node_of, index_children
 from predictor import page as predictor_page
 from predictor.predictor import Predictor
@@ -142,6 +143,12 @@ class TheRule(unittest.TestCase):
         now = self.of_rich(self.rich(('a', {'backendId': 40}), ('b123456', {'backendId': 41})), 'ab')
         self.assertEqual(texts(now), ['ab'])
 
+    def test_the_line_breaks_the_typing_made_go_with_its_text(self):
+        snap = self.rich(('a123456', {'backendId': 40}))
+        snap['nodes'][0]['childrenIx'].append(2)
+        snap['nodes'].append({'ix': 2, 'uid': 9, 'role': 'lineBreak', 'name': '\n', 'depth': 1, 'state': {}, 'children': []})
+        self.assertEqual([n['role'] for n in self.of_rich(snap, '')['nodes']], ['textField'])
+
     def test_typing_that_opened_a_combo_box_does_not_tell_it_open(self):
         for noted, state in ((False, {'collapsed': True}), (True, {'expanded': True})):
             node = told(tree(900, 90, state={'expanded' if not noted else 'collapsed': True}), report(expanded=noted))[1]
@@ -205,6 +212,19 @@ class ThroughThePredictor(unittest.TestCase):
     def test_a_tree_begun_after_the_focus_takes_its_note_only_where_the_test_typed(self):
         self.assertEqual(self.moved(report_focus=False, began=NOTED_AT + 1)[0], 'at the focus')
         self.assertEqual(self.moved(report_focus=False, began=NOTED_AT + 1, typed=False)[0], '123456')
+
+
+class Speak(unittest.TestCase):
+    def test_the_second_tree_is_read_between_the_announcement_and_nvda_s_tab(self):
+        done = []
+        p = Predictor.__new__(Predictor)
+        p.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None)
+        p.report_focus = True; p.stats = {'speechMs': 0}
+        p.spoken_since = lambda start, placeholder: []
+        p.repeat_focus = lambda page, placeholder: done.append("NVDA+Tab") or ''
+        with mock.patch.object(speaking, 'going_on_with', lambda page: contextlib.nullcontext()):
+            p.speak('focus', 0, None, {}, lambda: done.append('announced'), report=True, before_repeat=lambda: done.append('second tree'))
+        self.assertEqual(done, ['announced', 'second tree', 'NVDA+Tab'])
 
 
 NOTES = r"""
