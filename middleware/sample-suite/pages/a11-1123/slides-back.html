@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A header that slides back once the page is at the top</title><style>body { margin: 0; font: 16px sans-serif } input { width: 200px; height: 20px; margin: 0; padding: 0; border: 0; display: block } header { padding-top: 40px; height: 144px; transition: transform 0.4s linear } header.away { transform: translateY(-184px) } main { height: 3000px }</style></head>
+<body>
+<header><label for="field">Name</label><input id="field" type="text"></header>
+<main></main>
+<script>addEventListener("scroll", () => document.querySelector("header").classList.toggle("away", scrollY > 0)); addEventListener("load", () => scrollTo(0, 268));</script>
+</body></html>
