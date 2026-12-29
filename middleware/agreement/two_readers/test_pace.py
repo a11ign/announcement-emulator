@@ -56,13 +56,13 @@ class ThirdThing(unittest.TestCase):
     PHRASES = (['top', 'ad, 1', 'end'], 1)
 
     def test_another_value_where_the_lacking_side_is_constant(self):
-        self.assertTrue(pace.third_thing(self.PHRASES, None, [['top', 'video', 'end']] * 3, [['top', 'popup', 'end']]))
+        self.assertTrue(pace.third_thing(self.PHRASES, [['top', 'video', 'end']] * 3, [['top', 'popup', 'end']]))
 
     def test_the_lacking_sides_own_value_is_not_a_third(self):
-        self.assertFalse(pace.third_thing(self.PHRASES, None, [['top', 'video', 'end']] * 3, [['top', 'video', 'end']]))
+        self.assertFalse(pace.third_thing(self.PHRASES, [['top', 'video', 'end']] * 3, [['top', 'video', 'end']]))
 
     def test_a_running_clock_has_no_third_value(self):
-        self.assertFalse(pace.third_thing(self.PHRASES, None, [['top', 'ad, 7', 'end'], ['top', 'ad, 9', 'end']], [['top', 'ad, 30', 'end']]))
+        self.assertFalse(pace.third_thing(self.PHRASES, [['top', 'ad, 7', 'end'], ['top', 'ad, 9', 'end']], [['top', 'ad, 30', 'end']]))
 
 
 def captured(reader, transcript, box='w1', paced=False, stop_reason='end', **mark):
@@ -78,6 +78,16 @@ def page(fresh_paced=('A', 'B'), **paced):
     kept = {18176: {GUIDEPUP: [captured(GUIDEPUP, ['A', 'B'], f'w{i}') for i in range(6)], OWN: [captured(OWN, ['A'], f'w{i}') for i in range(6)]}}
     fresh = {18176: {GUIDEPUP: [captured(GUIDEPUP, ['A', 'B'])], OWN: [captured(OWN, ['A']), *(captured(OWN, list(fresh_paced), paced=True, **paced) for _ in range(2))]}}
     return kept, fresh
+
+
+class LackingSide(unittest.TestCase):
+    READ = {GUIDEPUP: ['fresh'], OWN: ['ours'], 'kept guidepup': ['kept'], 'kept own': ['kept ours']}
+
+    def test_the_kept_captures_stand_with_fresh_ones_that_agree(self):
+        self.assertEqual(pace.lacking_words(values(guidepup=NO, own=YES), self.READ, OWN), ['fresh', 'kept'])
+
+    def test_replaced_kept_captures_are_left_out(self):
+        self.assertEqual(pace.lacking_words(values(guidepup=NO, own=YES, fresh_guidepup=YES), self.READ, OWN), ['fresh'])
 
 
 class Reported(unittest.TestCase):
@@ -97,6 +107,11 @@ class Reported(unittest.TestCase):
         row = pace.report(*page(stop_reason='budget'))[0]['units'][0]
         self.assertEqual(row['answer'], pace.NO_ANSWER)
         self.assertIn('budget', row['note'])
+
+    def test_a_budget_ended_paced_part_has_no_answer_where_paced_captures_disagree(self):
+        kept, fresh = page(stop_reason='budget')
+        fresh[18176][OWN][2] = captured(OWN, ['A'], paced=True)
+        self.assertEqual(pace.report(kept, fresh)[0]['units'][0]['answer'], pace.NO_ANSWER)
 
     def test_a_paced_third_value_is_neither(self):
         self.assertEqual(pace.report(*page(fresh_paced=('A', 'C')))[0]['units'][0]['answer'], pace.NEITHER)

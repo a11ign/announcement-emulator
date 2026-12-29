@@ -94,7 +94,7 @@ def words_at(phrases, captured):
     return [records.at_unit(recorded, i, words) for words in captured]
 
 
-def third_thing(phrases, having, lacking, paced):
+def third_thing(phrases, lacking, paced):
     """Whether a paced capture that lacks the unit says in its place what the side that lacks it never says. Where that side's own words differ, any other value is one of them."""
     said = set(words_at(phrases, lacking))
     return len(said) == 1 and any(word not in said for word in words_at(phrases, paced))
@@ -117,6 +117,20 @@ def judge(values, place_words=None):
     return (TIME if paced == g else READER), None, note
 
 
+def lacking_words(values, read, having_paced):
+    """The words lists of the side that lacks the unit: its fresh captures, and its kept ones only where the fresh agree with them."""
+    lacking = OWN if having_paced == GUIDEPUP else GUIDEPUP
+    return read[lacking] + (read[KEPT[lacking]] if has(values[lacking]) <= has(values[KEPT[lacking]]) else [])
+
+
+def withheld(groups, channel, cause):
+    """Why the captures give no answer whatever they say, or None: the clock cut the channel, or a paced part ended on its budget where guidepup's did not."""
+    if any(channels.cut(c.capture, channel) for name in (GUIDEPUP, OWN, PACED) for c in groups[name]): return 'cut by the clock: read the page again with a higher maxMs'
+    if cause is None and any(ended_on_budget(c.capture, channel) for c in groups[PACED]) and not any(ended_on_budget(c.capture, channel) for c in groups[GUIDEPUP]):
+        return 'a paced part ended on its budget where guidepup did not'
+    return None
+
+
 def reference_of(unit, lists):
     """(the words of the list the unit is numbered in, its index there), from the lists of the captures that have it."""
     for words in lists:
@@ -137,15 +151,12 @@ def answer(unit, groups):
     phrases = reference_of(unit, [words for lists in read.values() for words in lists])
 
     def said_third(g, u):
-        having, lacking = (GUIDEPUP, OWN) if True in g else (OWN, GUIDEPUP)
         if True in has(found['values'][PACED]): return False
-        return third_thing(phrases, read[having], read[lacking] + read[KEPT[lacking]], read[PACED])
+        return third_thing(phrases, lacking_words(found['values'], read, GUIDEPUP if True in g else OWN), read[PACED])
 
     verdict, cause, note = judge(found['values'], said_third)
-    fresh = [c.capture for name in (GUIDEPUP, OWN, PACED) for c in groups[name]]
-    if any(channels.cut(c, channel) for c in fresh): verdict, cause, note = NO_ANSWER, None, 'cut by the clock: read the page again with a higher maxMs'
-    elif verdict in (TIME, READER) and cause is None and any(ended_on_budget(c.capture, channel) for c in groups[PACED]) and not any(ended_on_budget(c.capture, channel) for c in groups[GUIDEPUP]):
-        verdict, note = NO_ANSWER, 'a paced part ended on its budget where guidepup did not'
+    stopped = withheld(groups, channel, cause)
+    if stopped: verdict, cause, note = NO_ANSWER, None, stopped
     row = {'answer': verdict, 'captures': {name: {'has': sum(v in HAS for v in values), 'of': len(values)} for name, values in found['values'].items()}, 'age': ages}
     row.update({key: value for key, value in (('cause', cause), ('note', note)) if value})
     words = {'unit': unit['phrase'], 'in its place': {name: words_at(phrases, lists) for name, lists in read.items()}} if phrases else {}
