@@ -180,3 +180,90 @@ No record is replaced.
 * Whether our reader should silence NVDA and wait before every key, as guidepup does. It is the rule behind 8 of the 11 units that are ours, and it would cost part of the time saved. The other 3, the link list, come from the same early start: waiting for the page to stop changing, or noticing that NVDA's caret moved, would cover them.
 * Whether a difference that the page's own movement explains may be given a class of its own. Part 1 has none, so it counts as unexplained.
 * Whether any box is switched. These figures do not decide it.
+
+## Step 3: the units where ours was wrong
+
+The ticket's Decision of 2026-12-29 makes this step a write-up: the faults are fixed on other tickets, in `a11ign/screenreader-worker`. A11-1091 (pull requests 257 to 267) added the rule that our reader waits until the page has caught up, in `src/page-caught-up.ts`. A11-1112 (265 and 268) brings NVDA back to the page after a probe. Both are in release 0.38.3, which step 4 used.
+
+| Page and unit | What ours got wrong in Part 2 | Fixed by | In step 4 |
+|---|---|---|---|
+| 18111 `transcript` 66 | a figure read while it was counting up | A11-1091 | not apart |
+| 18111 `transcript` 80 | the same | A11-1091 | not apart |
+| 18141 `transcript` 101 | a logo missing from the line-by-line read | A11-1091 | not apart |
+| 18141 `transcript` 158 | the same | A11-1091 | not apart |
+| 18133 `escape` 2 | `off screen` missing after a reload | A11-1091 | not apart |
+| 18133 `escape` 3 | the same | A11-1091 | not apart |
+| 18182 `escape` 2 | the same | A11-1091, A11-1112 | not apart |
+| 18182 `escape` 3 | the same | A11-1091, A11-1112 | not apart |
+| 18180 `links` (3 units) | links passed over while the page typed above the list | A11-1091 | not apart |
+
+A11-1091's own report records that its rule caught the logo line of 18141 in 2 captures of 3.
+
+## Step 4: all 127 development pages on release 0.38.3
+
+Captured 2026-12-29, worker code `ae36ea16702a4148`, NVDA 2026.3.2, add-on run 52333225670. This is also the clean-start gate of A11-1046. The committed figures are `step4-report.json` and `step4-captures.csv` in `middleware/results/two-readers-a11-1050/`. No record is replaced and no box is switched.
+
+### Where it stands
+
+**124 of the 127 pages are compared. Our reader is shown wrong on one of them, 18633** (A11-1124). 34 units are explained by nobody, and three pages are not compared, so "no difference caused by our reader" cannot be said. **The clean-start gate does not hold:** guidepup agrees with itself on 99.23% of units, under the 99.5% of ADR 0001.
+
+| Pages (of 127) | Count |
+|---|---|
+| alike | 50 |
+| varies (only the page's own movement) | 37 |
+| cut by the clock | 25 |
+| apart | 12 |
+| not compared | 3 |
+
+* **Units:** 48,942 alike, 777 the page, 357 not asked of both, 56 caused by a reader, 0 left as candidates.
+* **Apart:** 18107, 18109, 18111, 18170, 18176, 18511, 18606, 18632, 18633, 18634, 18654, 18708.
+* **Not compared:** three pages. A11-1122's step 4 reads each again on a newer release.
+  * 18164: guidepup's proof that NVDA is back in browse mode after the dialog probe failed on both tries, so no guidepup capture counts. That is the fault of A11-1117, fixed after release 0.38.3. Our reader succeeds 3 of 3, its mode proven by NVDA's reading mode.
+  * 18527: no guidepup capture counts and two of ours do. On some tries the calming style could not be applied to the page (both readers), and others read Edge's notice about its toolbar.
+  * 18663: one guidepup capture counts, of the two needed. The other read Edge's notice.
+* **Cut by the clock:** all 357 units, on 30 pages, were lost on guidepup's side (`routeChange` 248).
+* **Seconds a page**, median of each page's median capture: guidepup 347, ours 184.
+* **Refusals:** 42 of 739 captures do not count. 35 guidepup captures read Edge's notice about its toolbar, and none of ours did.
+
+### The 56 units that separate the readers
+
+| Page and units | Units | Who | How sure |
+|---|---|---|---|
+| 18633 `stops`: eight Tab stops where only guidepup says `off screen` | 16 | ours is wrong | the eight links are left of the window in a headless Chromium of the boxes' window size, not in the box's Edge; why NVDA's answer to ours lacks the state is not traced |
+| 18111 `transcript` 63 | 1 | guidepup is wrong | the page holds the figure ours reads; guidepup reads it mid-count |
+| 18632 `transcript` 53, 55, 58, 84 | 4 | guidepup is wrong | the same, from the page's HTML |
+| 18708 `transcript` 158 | 1 | guidepup is wrong | the same, from the page's data |
+| 18176 `transcript`: advertisement slots and the lines after them | 19 | unexplained | not traced |
+| 18654 `focusContext`, `stops` | 3 | unexplained | not traced |
+| 18107 `escape`: words from a rotating live region | 2 | unexplained | the page rotates the words; which instant each reader read is not traced |
+| 18170 `stops`: two cards of a carousel | 2 | unexplained | not traced |
+| 18511 `stops`, `transcript`: a video's running time | 2 | unexplained | read from the words |
+| 18606 `stops`: a play or pause button | 2 | unexplained | not traced |
+| 18708 `transcript` 253, 254: a marquee | 2 | unexplained | not traced |
+| 18109 `field`: a search placeholder typed one character at a time | 1 | unexplained | as in Part 2 |
+| 18634 `links` 54: a heading link only ours lists | 1 | unexplained | not traced |
+
+**How often.** `stops` (chance 0.0001) and `transcript` (0.0003) are not put down to the page; the other channels are (0.03 to 1.0). About 600 of the 722 that the test sums for `stops` is 18662. The largest shares of `transcript` are on 18153, 18170 and 18176.
+
+### The clean-start gate
+
+Pooled over every two-pass job, a reader compared with itself:
+
+| Reader | Pages compared | All units | Tab walk |
+|---|---|---|---|
+| guidepup | 125 | 99.23% (26,149 of 26,352) | 98.58% (10,618 of 10,771) |
+| ours | 126 | 99.96% (26,493 of 26,503) | 99.96% (10,839 of 10,843) |
+| ADR 0001's limit | | 99.5% | 98% |
+
+* **18662 is 150 of guidepup's 203 disagreeing units**, all in the Tab walk. One pass, which also read Edge's notice, went round 27 stops; ours walked 150 distinct stops both times. Without those 150 the figure would be 99.80%. The gate is measured with them.
+* `a11ign-gate-report` (screenreader-fleet 0.17.0) ends `CORRECTNESS: ok` on each of the eight guidepup jobs.
+
+### Where step 4 departed from Part 1
+
+* **Two captures a reader**, not three (the ticket's Decision of 2026-12-29), for the 112 pages of the second part. `compare --a-side 2` is new for this.
+* **Part 2's jobs did not take all boxes at once,** so the two readers read each page over the same set of boxes, not on the same box. The pooled test pairs captures by box, so an unpaired capture is never swapped and the test is weaker.
+* **Rereads:** a page with a candidate unit took four more captures a reader, all on one box.
+* **Second tries:** one for each refused capture, on its box. 18164 was given none (the Decision).
+* **The first part** (16 pages, three a reader) found our reader at fault on none; it was reported on the ticket.
+* **18129 and 18149** were not read.
+* **Boxes:** all were put back and read back on the manifest, the last at 16:05Z.
