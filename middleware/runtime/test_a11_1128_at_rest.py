@@ -3,10 +3,12 @@
 `off screen` is said for NVDA+Tab alone (`states.py:62/67`, NVDA 2026.3.2), from the focus as it is when the key is pressed (`globalCommands.py:2948`). In an agreement run the walk presses no Tab before the stop's
 reading has ended (page_script.py `sample`). What is waited for is tested in sample-suite/tests/field/a11-1128-at-rest.spec.ts. Here: the words of the runtime with real NVDA over the generated pages of
 sample-suite/pages/a11-1128, walked as the corpus walk walks them. The tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names another Chromium to run."""
-import json, pathlib, shutil, sys, unittest
+import json, pathlib, shutil, sys, unittest, unittest.mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
+from predictor import off_screen
+from test_a11_791_off_screen import MOVE, button, tree_of
 from test_aria_hidden import HAVE, PYTHON
 from test_a11_1110_typed import driven
 
@@ -66,6 +68,20 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   console.log(JSON.stringify(got));
 })();
 """
+
+
+class TheGeometryRow(unittest.TestCase):
+    """The measure's row of a stop says what its reading waited for, so that a slow stop can be explained."""
+    def reading_of(self, **said):
+        tree = tree_of(button(1, 'Email'), t=1)
+        with unittest.mock.patch.object(off_screen, 'answer_at_stop', return_value=(False, 'reading')):
+            return off_screen.focus_geometry([tree], tree['nodes'][1], {**MOVE, 'reading': {'stop': 'd:1', 'ended': 'still', 'waitedMs': 400, 'costMs': 1.5, **said}}, False)['reading']
+
+    def test_what_was_waited_for_is_carried(self):
+        self.assertEqual(self.reading_of(waitedFor=['timer']), {'ended': 'still', 'waitedMs': 400, 'costMs': 1.5, 'waitedFor': ['timer']})
+
+    def test_a_reading_that_waited_for_nothing_has_no_such_key(self):
+        self.assertEqual(self.reading_of(), {'ended': 'still', 'waitedMs': 400, 'costMs': 1.5})
 
 
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
