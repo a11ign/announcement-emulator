@@ -5,6 +5,6 @@ The rules are asked of Chromium itself on small generated pages. The readings of
 Acceptance:
 
 ```bash
-cd middleware/runtime && python3 -B -m unittest test_a11_1129_off_screen test_a11_1030_off_screen
+cd middleware/runtime && python3 -B -m unittest test_a11_1129_off_screen test_a11_1129_next_element test_a11_1129_fixed_box test_a11_1030_off_screen
 cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts --project=fixtures as-captured settle
 ```

@@ -37,4 +37,4 @@ On 18115 and 18149 the box calms after its scroll pass and the walk calms before
 
 ## What a review of the change found
 
-An independent read of the first three commits found three faults, each fixed with a test: a `::before` was assumed on replaced elements, which draw none; a `fixed` box was taken to be held by any positioned box above it; and a focus style of `overflow-wrap` dropped a reading. Testing the second showed an older one: a `fixed` box inside a transformed box was measured from the window (`page_dom.py` `_offset_container`), which the fourth commit fixes.
+An independent read of the first three commits found three faults, each fixed with a test: a `::before` was assumed on replaced elements, which draw none; a `fixed` box was taken to be held by any positioned box above it; and a focus style of `overflow-wrap` dropped a reading. Testing the second showed an older one: a `fixed` box inside a transformed box was measured from the window (`page_dom.py` `_offset_container`), which a commit of its own fixes.
