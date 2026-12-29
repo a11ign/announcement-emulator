@@ -10,6 +10,7 @@ import pages from "./pages.json" with { type: "json" };
 const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
+test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
@@ -17,7 +18,6 @@ const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) =
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
 const TYPED = "123456";
 
-test.beforeEach(({ context }) => holdKeysFromThePage(context));
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
