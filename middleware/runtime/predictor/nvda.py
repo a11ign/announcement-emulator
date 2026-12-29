@@ -65,7 +65,13 @@ class SweepSession(SnapshotSession):
 
 def boot_nvda():
     """NVDA and its stand-ins, and the emulator's modules that drive it; takes seconds. One to a process: the runtime's, and its sweeper's (sweeper.py)."""
+    history = os.environ.get('AE_HISTORY')
+    if history: os.environ['AE_HISTORY'] = os.path.abspath(history)      # before NVDA's boot changes the working directory
     import boot
     boot.FAKE_APP_MODULE.__dict__.setdefault('_browseModeRememberedCaretPositions', {})      # what a buffer asks the app module for when a document first has the focus
     import driver, live, livepage, sweep
-    return types.SimpleNamespace(boot=boot, driver=driver, live=live, livepage=livepage, sweep=sweep)
+    modules = types.SimpleNamespace(boot=boot, driver=driver, live=live, livepage=livepage, sweep=sweep)
+    if history:      # A11-1137: why each phrase was said (history/); without the option nothing of it is imported
+        from .history import start
+        start(modules)
+    return modules
