@@ -98,6 +98,13 @@ for (const [what, html] of READ_AT_ONCE) {
   });
 }
 
+// The listener notes a change of the page by a timer of its own, which no stop is held for.
+test("a focus that changes the page is not waited for by the listener's own timer", async ({ page }) => {
+  const reading = await readMade(page, onFocus('document.body.dataset.shown = "yes";'));
+  expect(reading.ended).toBe("still");
+  expect(reading.waitedFor).toBeUndefined();
+});
+
 test("a timer is waited for until 100 ms after it ran, though it moved nothing", async ({ page }) => {
   const reading = await readMade(page, onFocus("setTimeout(() => {}, 400);"));
   expect(reading).toMatchObject({ ended: "still", waitedFor: ["timer"] });
@@ -135,13 +142,14 @@ const LEFT: [string, string][] = [
   ["drops the focus by a timer", onFocus("setTimeout(() => document.activeElement.blur(), 300);")],
   ["takes the element away by a timer", onFocus('setTimeout(() => document.getElementById("stop").remove(), 300);')],
   ["moves the focus on while a transition runs", `${onFocus('document.getElementById("stop").animate([{ opacity: 0.5 }], { duration: 800 }); setTimeout(() => document.getElementById("other").focus(), 300);')}${OTHER}`],
+  ["drops the focus while a long animation runs", onFocus('document.getElementById("stop").animate([{ opacity: 0.5 }], { duration: 10000 }); setTimeout(() => document.activeElement.blur(), 300);')],
 ];
 for (const [what, html] of LEFT) {
   test(`a stop is still read where the page ${what}`, async ({ page }) => {
     await prepare(page, { "made.html": html });
     await page.goto("/a11-1128/made.html");
     await page.keyboard.press("Tab");
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(700);      // told as the focus leaves, well before the reading's limit
     const told = await page.evaluate(() => (window as unknown as { sent: { e: string; stop?: string }[] }).sent.filter((said) => said.e === "focusin" || said.e === "reading"));
     expect(told.slice(0, 2).map((said) => said.e)).toEqual(["focusin", "reading"]);
     expect(told[1]!.stop).toBe(told[0]!.stop);
