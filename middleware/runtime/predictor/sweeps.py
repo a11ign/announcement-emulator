@@ -97,6 +97,7 @@ class Sweeps:
         """One result of the sweeper's: what a walk found, or why it has none; or that the sweeper has gone."""
         if result.get('gone'): return self.lose_sweeper()
         if 'ask' in result:
+            self.walk_questions += 1
             walk = self.sweeping.get(result['id'])
             if walk is not None: self.walk_asks(walk, result)
             return

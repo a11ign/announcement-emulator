@@ -69,6 +69,8 @@ test("the reporter is given the bundle and the options, and nothing about an ext
     assert.deepEqual(options, { bundle, sweeps: false, verify: true });
     const following = ((announce({}, { followNvdaFocus: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
     assert.equal(following.followNvdaFocus, true);
+    const scrolling = ((announce({}, { scrollAsNvda: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
+    assert.equal(scrolling.scrollAsNvda, true);
   });
 });
 

@@ -343,8 +343,10 @@ def main():
     inbox = queue.Queue(); read_input(inbox.put, lambda: inbox.put(None), CHILD_END_WAIT)      # before the boot: a runtime that is killed meanwhile is heard
     modules = boot_nvda()
     def answer(line): protocol.write(line); protocol.flush()
-    from lists_as_scrolled import walk_as_scrolled      # it takes from this module, which is `__main__` here
-    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules), lambda snap, ask: walk_as_scrolled(snap, modules, ask))
+    def scrolled(snap, ask):
+        from lists_as_scrolled import walk_as_scrolled      # it takes from this module, which is `__main__` here; loaded for the first walk of a live page, which most runs never make
+        return walk_as_scrolled(snap, modules, ask)
+    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules), scrolled)
     except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell
 
 

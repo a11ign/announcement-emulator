@@ -194,10 +194,11 @@ class Feed:
         return None if self.ordered.held or event.get('undelivered') else arrived
 
     def collect_sweeps(self):
-        """What the sweeper has sent back; how many results that took is what a recording keeps of it (`Recording.swept`)."""
-        waiting = len(self.predictor.sweeping)
+        """What the sweeper has sent back; how many results that took is what a recording keeps of it (`Recording.swept`). A walk of the live page sends one for each scroll it asks for, which ends no walk (A11-1127)."""
+        def questions(): return getattr(self.predictor, 'walk_questions', 0)      # a stand-in predictor of a test walks no live page
+        waiting, asked = len(self.predictor.sweeping), questions()
         try: self.predictor.collect_sweeps()
-        finally: self.taken = waiting - len(self.predictor.sweeping)
+        finally: self.taken = waiting - len(self.predictor.sweeping) + questions() - asked
 
     def snapshots(self, final=False):
         for snap in self.ordered.ready(self.clock(), final):
@@ -385,7 +386,7 @@ def open_recording(args):
     if not path: return None
     try: made_by = json.loads(os.environ.get('AE_RECORD_META') or '{}')
     except ValueError: made_by = {}      # a header that cannot be read is no reason to lose the recording
-    return Recording(path.replace('%p', str(os.getpid())), **{**made_by, 'sweeps': not args.no_sweeps, 'reportFocus': args.report_focus, **({'scrollAsNvda': True} if args.scroll_as_nvda else {})})
+    return Recording(path.replace('%p', str(os.getpid())), **{**made_by, 'sweeps': not args.no_sweeps, 'reportFocus': args.report_focus, **({'scrollAsNvda': True} if getattr(args, 'scroll_as_nvda', False) else {})})
 
 
 if __name__ == '__main__': main()

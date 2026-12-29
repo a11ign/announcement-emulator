@@ -3,7 +3,7 @@
 NVDA says a target, then scrolls it into view (browseMode.py `_quickNavScript`: `item.report()`, `item.moveTo()`; `:1973`), and looks for the next in what the page has become. Here: the lists of the runtime with real
 NVDA over the generated pages of sample-suite/pages/a11-1127, asked for through the package's own `readListsAsNvda` (src/lists-as-nvda.ts). The expected lists are written from that order, not from a run.
 The tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names another Chromium to run."""
-import json, pathlib, shutil, sys, unittest
+import json, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
@@ -20,7 +20,7 @@ const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const {pathToFileURL} = require('node:url');
 const net = require('node:net');
-const [python, main, middleware, cases] = process.argv.slice(1);
+const [python, main, middleware, cases, recording] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 
 (async () => {
@@ -32,7 +32,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   const got = {};
   for (const {name, page: file, on, start, strip, navigate} of JSON.parse(cases)) {
     // a runtime and a page of its own for each case, so that none depends on the one before
-    const runtime = spawn(python, ['-I', main, '--cdp', String(port), ...(on ? ['--scroll-as-nvda'] : [])], {stdio: ['pipe', 'pipe', 'inherit']});
+    const runtime = spawn(python, ['-I', main, '--cdp', String(port), ...(on ? ['--scroll-as-nvda'] : [])], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, ...(name === 'strip-at-its-end' ? {AE_RECORD: recording} : {})}});
     const records = [];
     let heard = () => {};
     createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
@@ -84,7 +84,9 @@ def cases():
 class ListsAsScrolled(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(RUNTIME.parent), json.dumps(cases()))
+        made = tempfile.TemporaryDirectory(); cls.addClassCleanup(made.cleanup)
+        cls.recording = str(pathlib.Path(made.name) / 'recording.jsonl')
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(RUNTIME.parent), json.dumps(cases()), cls.recording)
         print(json.dumps(cls.got, indent=1), file=sys.stderr)      # the words, for the pull request
 
     def lists(self, name, which='asked'):
@@ -136,8 +138,24 @@ class ListsAsScrolled(unittest.TestCase):
             self.assertEqual(self.got[name]['after'][key], self.got[name]['before'][key], name)
 
     def test_a_navigation_during_the_walk_is_recorded_and_the_test_goes_on(self):
-        self.assertEqual(self.got['navigation']['skipped'], [['asked', 'the page navigated']])
+        [(trigger, reason)] = self.got['navigation']['skipped']
+        self.assertEqual(trigger, 'asked')
+        self.assertIn(reason, ('the page navigated', 'the page was closed'))      # whichever the runtime is told first: the new document's tree, or the old one's end
         self.assertIsNone(self.got['navigation']['asked'])
+
+
+    def test_the_lists_without_the_option_are_the_same_with_it_on(self):
+        self.assertEqual(self.lists('seen', 'load'), self.got['off']['load']['lists'])
+
+    def test_a_recording_replays_the_walk_from_the_scrolls_it_recorded(self):
+        """No browser: replay.py answers the walk from the rows, in order, and asks for no other node."""
+        out = self.recording + '.records'
+        done = subprocess.run([str(PYTHON), '-I', str(RUNTIME / 'replay.py'), self.recording, '--out', out], capture_output=True, text=True, timeout=600)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(out, encoding='utf-8') as f: records = json.load(f)['records']
+        asked = [r for r in records if r.get('kind') == 'sweep' and r.get('trigger') == 'asked']
+        self.assertEqual([(r['lists'], r['scrolls']) for r in asked], [(self.lists('strip-at-its-end'), self.got['strip-at-its-end']['asked']['scrolls'])])
+        self.assertNotIn('askedElsewhere', done.stdout + done.stderr)
 
 
 if __name__ == '__main__':
