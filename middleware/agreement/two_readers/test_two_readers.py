@@ -1,7 +1,8 @@
 """A11-1050: the design, which captures count, how a unit is sorted and the records part, on small made-up records."""
 import copy, dataclasses, json, os, tempfile, unittest
+from unittest import mock
 
-from two_readers import captures, channels, check, compare, design, records
+from two_readers import __main__, captures, channels, check, compare, design, records
 from two_readers.design import GUIDEPUP, OWN
 
 CODE, EDGE = 'abc123', '156.0.0.0'
@@ -262,6 +263,20 @@ class Report(unittest.TestCase):
         self.assertEqual(report['seconds a page'][OWN]['pages'][18100], 90)
         self.assertEqual(report['apart'], {18129: {GUIDEPUP: 0, OWN: 0}})
         self.assertEqual(words, {})
+
+    def test_two_captures_a_side_count_only_where_asked_and_keep_a_difference_to_be_read_again(self):
+        counted = {18100: {GUIDEPUP: three(GUIDEPUP)[:2], OWN: three(OWN, {'links': ('A, link', 'Bee, link')})[:2]}, 18101: {GUIDEPUP: three(GUIDEPUP)[:1], OWN: three(OWN)[:2]}}
+        self.assertEqual(compare.compare(counted, [18100], draws=10)[0]['pages'][18100]['verdict'], 'not compared')
+        report, _ = compare.compare(counted, [18100, 18101], draws=10, a_side=2)
+        self.assertEqual({p: v['verdict'] for p, v in report['pages'].items()}, {18100: 'apart', 18101: 'not compared'})
+        self.assertEqual({row['class'] for row in report['differences']}, {compare.CANDIDATE})
+        self.assertEqual(report['read again'], [18100])
+
+    def test_the_command_takes_the_captures_a_side(self):
+        asked = []
+        with mock.patch.object(__main__, 'counted_of', return_value=({}, [], [])), mock.patch.object(compare, 'compare', side_effect=lambda *a, **kw: asked.append(kw['a_side']) or ({'verdicts': {}, 'units': {}, 'read again': [], 'how often': {}}, {})), mock.patch.object(__main__, 'write'), mock.patch('builtins.print'):
+            for extra in ([], ['--a-side', '2']): __main__.main(['compare', 'jobs', '--code', 'c', '--homes', 'h', '--out', 'o', '--detail', 'd', *extra])
+        self.assertEqual(asked, [3, 2])
 
     def test_the_report_holds_no_words_and_the_detail_does(self):
         counted = {18100: {GUIDEPUP: three(GUIDEPUP), OWN: three(OWN, {'links': ('A, link', 'Bee, link')})}}

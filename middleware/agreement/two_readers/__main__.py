@@ -2,7 +2,7 @@
 
     python3 -m two_readers design  <out.json> [--jobs <dir> --bind <address> --boxes <names> --trial <package@version>]
     python3 -m two_readers check   <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...]
-    python3 -m two_readers compare <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <report.json> --detail <words.json>
+    python3 -m two_readers compare <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <report.json> --detail <words.json> [--a-side <n>]
     python3 -m two_readers records <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <records.json> --detail <words.json> [--assigned <left-over.json>] [--banner-ports <ports.json>]
 
 Run from middleware/agreement. `<jobs dir>` holds the folders `fleet job fetch` wrote. What `--out` writes names a unit by port, channel and number and holds no page text; `--detail` holds the words and stays on the host (ADR 0047)."""
@@ -48,7 +48,7 @@ def do_check(a):
 def do_compare(a):
     counted, refused, _ = counted_of(a, records.current())
     plan = design.design(design.development_pages())
-    report, words = compare.compare(counted, plan['compared'], plan['apart'])
+    report, words = compare.compare(counted, plan['compared'], plan['apart'], a_side=a.a_side)
     report['refused for the Edge notice'] = check.edge_notice_count(refused)
     write(a.out, report); write(a.detail, words)
     print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'read again', 'how often')}, indent=1))
@@ -69,6 +69,7 @@ def main(argv):
     for name, run in (('check', do_check), ('compare', do_compare), ('records', do_records)):
         c = commands.add_parser(name); c.add_argument('jobs'); c.add_argument('--code', required=True); c.add_argument('--homes', nargs='+', required=True); c.add_argument('--retries', nargs='+', default=[], help='the jobs that are second tries'); c.set_defaults(run=run)
         if name != 'check': c.add_argument('--out', required=True); c.add_argument('--detail', required=True)
+        if name == 'compare': c.add_argument('--a-side', type=int, default=compare.CAPTURES_A_SIDE, help='counted captures a reader a page needs')
         if name == 'records': c.add_argument('--assigned'); c.add_argument('--banner-ports')
     a = ap.parse_args(argv)
     a.run(a)
