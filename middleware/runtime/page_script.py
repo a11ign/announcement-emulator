@@ -76,6 +76,7 @@ LISTENER = r"""(() => {
   const heard = new WeakSet(), listened = new WeakSet();      // every event told, and not the last alone: a page's own handler may move the focus on before the next listener hears this one
   const hostOf = node => { const tree = node.getRootNode(); return tree.nodeType === 11 ? tree.host : null; };      // of a shadow tree only: a document's `host` may be a form or a picture of that name
   const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focus', onFocusBegun, true); tree.addEventListener('focusin', onFocus, true); } };
+  const listenAround = el => { for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode()); };      // every shadow tree `el` is in
   const inDialog = el => { for (let n = el; n; n = hostOf(n)) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
   // Whether the element is shown as it takes the focus: the tree is read some time later, when a menu may have closed and the browser calls the stop hidden (predict.py `shown_on_focus`). `null` where the check threw.
   const shown = el => {
@@ -421,7 +422,7 @@ LISTENER = r"""(() => {
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1 || el === begun) return;
     passedOn = !!begun; begun = el;
-    for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());      // a move within a shadow tree is told on that tree alone, and no `focusin` may have had it listened on
+    listenAround(el);      // a move within a shadow tree is told on that tree alone, and no `focusin` may have had it listened on
   };
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
@@ -429,7 +430,7 @@ LISTENER = r"""(() => {
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
-    for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
+    listenAround(el);
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     const stop = `${documentId}:${focusSeq}`;      // what the reading is paired with
     const passed = passedOn; begun = null; passedOn = false;

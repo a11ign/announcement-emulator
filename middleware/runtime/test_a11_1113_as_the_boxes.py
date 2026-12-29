@@ -54,7 +54,7 @@ class ThePassedStop(unittest.TestCase):
         p.move_focus = lambda *args, **more: said.append('told') or True
         page = types.SimpleNamespace(tab_target={}, trees=[], url='u', uid=1, focus_sampled=None)
         with mock.patch.object(tabs, 'as_nvdas_focus_leaves', lambda trees, snap, wanted: (snap, wanted)), mock.patch.object(tabs, 'seen_as_next', lambda *args: {}):
-            got, replaced = p.tab_override(page, snap, nodes['two'], {'t': 1, **event})
+            got, _ = p.tab_override(page, snap, nodes['two'], {'t': 1, **event})
         return got['name'], len(said)
 
     def test_the_element_passed_on_from_is_not_told(self):
