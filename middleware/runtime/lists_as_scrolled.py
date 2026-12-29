@@ -17,8 +17,8 @@ CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on
 
 def what_a_list_says(node):
     """`node` without what `SAID_BY_NO_KEY` names."""
-    said = {key: value for key, value in node.items() if key != 'location'}
-    if 'state' in said: said['state'] = {key: value for key, value in said['state'].items() if key != 'offscreen'}
+    said = {key: value for key, value in node.items() if key not in SAID_BY_NO_KEY}
+    if 'state' in said: said['state'] = {key: value for key, value in said['state'].items() if key not in SAID_BY_NO_KEY}
     return said
 
 
