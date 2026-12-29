@@ -2,20 +2,23 @@
 
 NVDA reads a control's properties live, for the focus announcement within one pump of the focus event and for NVDA+Tab when that is pressed, and empties its cache after each pump (`source/core.py`
 `CorePump.Notify`, `invalidateCaches`). A tree takes 130 to 400 ms to read, so it can show the control after the test typed into it. The page notes the element's own properties at both moments (page_script.py
-`controlNote`): `control` on the `focusin` and on the `reading`. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110)."""
+`controlNote`): `control` on the `focusin` and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110)."""
+import math
+from node_facts import CHECKABLE, RANGE_ROLES
 from node_words import sentence_starts, word_bounds
 from .names import squashed
 from .trees import index_children, node_of, subtree, with_parts, without_elements
 
 
-def as_noted(snap, node, report, backend, typed_at):
+def as_noted(snap, node, report, backend, typed_at, other=None):
     """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin` or the `reading`), or `snap` and `node` as they are. A tree whose read began after the note is newer and
-    stands, unless its read ended after the test typed into the element (`typed_at`). A property the note does not hold is left to the tree, and so is a node that is not of that very DOM element."""
+    stands, unless its read ended after the test typed into the element (`typed_at`). A property the note does not hold is left to the tree, and so is a node that is not of that very DOM element.
+    `other` is the report of the other moment: the node's name and description are changed only where they are what the page held then (`as_worded`)."""
     note = (report or {}).get('control')
     if not note or backend is None or node.get('backendId') != backend: return snap, node
     typed_over = typed_at is not None and snap['t'] + snap.get('ms', 0) > typed_at
     if snap['t'] > report['t'] and not typed_over: return snap, node
-    told = with_properties(node, note)
+    told = as_worded(with_properties(node, note), note, (other or {}).get('control') or {})
     value = note.get('value')
     if value is not None and not holds(snap, node, value): return with_value(snap, node, told, value, note.get('sel') or (0, 0))
     if told == node: return snap, node
@@ -23,12 +26,14 @@ def as_noted(snap, node, report, backend, typed_at):
 
 
 def with_properties(node, note):
-    """A copy of `node` with the placeholder, read-only, required, invalid and expanded marks of `note`, each only where the note holds it."""
+    """A copy of `node` with the states and values of `note`, each only where the note holds it, and the marks a node has only for some (checked, selected, expanded) only where the browser gave it one."""
     told = dict(node, state=dict(node.get('state', {})))
     if 'placeholder' in note and node.get('nameFrom') != 'placeholder':      # a field named by its placeholder keeps it
         if note['placeholder']: told['placeholder'] = note['placeholder']
         else: told.pop('placeholder', None)
-    if 'readOnly' in note and node.get('restriction') != 'disabled':      # NVDA is told a disabled control is unavailable, and not that it is read only
+    if note.get('disabled'): told['restriction'] = 'disabled'
+    elif 'disabled' in note and told.get('restriction') == 'disabled': del told['restriction']
+    if 'readOnly' in note and told.get('restriction') != 'disabled':      # NVDA is told a disabled control is unavailable, and not that it is read only
         if note['readOnly']: told['restriction'] = 'readOnly'
         else: told.pop('restriction', None)
     if 'required' in note:
@@ -37,9 +42,49 @@ def with_properties(node, note):
     if 'expanded' in note and {'expanded', 'collapsed'} & told['state'].keys():      # only of a node the browser says can be either
         told['state'].pop('expanded', None); told['state'].pop('collapsed', None)
         told['state']['expanded' if note['expanded'] else 'collapsed'] = True
+    with_checked(told, note)
+    if 'selected' in note and 'selected' in told: told['selected'] = note['selected'] is True
+    if 'range' in note and told['role'] in RANGE_ROLES and not same_value(told.get('value'), note['range']): told['value'] = note['range']
+    if 'chosen' in note and told['role'] == 'comboBoxSelect' and squashed(told.get('value')) != squashed(note['chosen']): told['value'] = note['chosen']
     if 'invalid' in note and note['invalid'] != (node.get('invalidState') not in (None, 'false')): told['invalidState'] = 'true' if note['invalid'] else 'false'
     if 'state' not in node and not told['state']: del told['state']
     return told
+
+
+TWO_WAY = ('switch', 'radioButton', 'menuItemRadio')      # roles that are checked or not, and never partly
+
+
+def with_checked(told, note):
+    """`told`'s checked mark as `note` has it: the protocol's `checked`, or for a button its `pressed`, is one mark in the tree (axtree.py `node`), and the action a click would do goes with it."""
+    said = note.get('pressed' if told['role'] == 'toggleButton' else 'checked')
+    if said is None or 'checked' not in told: return
+    told['checked'] = str(said).lower()
+    if told['checked'] == 'mixed' and told['role'] in TWO_WAY: told['checked'] = 'false'      # as Blink has it (`AXObject::DetermineCheckedState`)
+    if told['role'] in CHECKABLE and 'defaultActionVerb' in told: told['defaultActionVerb'] = 'uncheck' if told['checked'] == 'true' else 'check'
+
+
+def same_value(held, noted):
+    """Whether a range's value in the tree is the noted one: the two write a number each in their own way (`50.0`, `50`)."""
+    try: return math.isclose(float(held), float(noted), rel_tol=1e-6)      # the protocol gives a number in single precision (`33.3` as `33.29999923706055`)
+    except (TypeError, ValueError): return squashed(held) == squashed(noted)
+
+
+def other_words(held, noted, other):
+    """The words of `noted` that stand for `held`, or None. A page cannot compute an accessible name or description, so the tree's is changed only where it is, white space aside, what the page held at the other
+    moment in the same place, and that place holds other words at this one. Where several places held it, they must all say the same now: one that did not change may be the one the browser names it by."""
+    now = [noted[source] for source, words in other.items() if source in noted and squashed(held) == squashed(words)]
+    if not now or squashed(now[0]) == squashed(held) or any(squashed(each) != squashed(now[0]) for each in now): return None
+    return now[0]
+
+
+def as_worded(told, note, other):
+    """`told` with the name and the description it had at the note's moment, where it has those of the `other` one (`other_words`)."""
+    name = other_words(told.get('name'), note.get('names') or {}, other.get('names') or {}) if told.get('name') else None
+    if name is not None: told = dict(told, name=name)
+    if told.get('descriptionFrom') != 'relatedElement' or 'description' not in note or 'description' not in other: return told
+    description = other_words(told.get('description'), {'': note['description']}, {'': other['description']})
+    if description is None: return told
+    return dict(told, description=description) if description else {k: v for k, v in told.items() if k not in ('description', 'descriptionFrom')}
 
 
 def descendants(snap, node):

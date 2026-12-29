@@ -51,6 +51,7 @@ class PageEvents:
         """The page's reading for a stop (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits, which is then told where its tree is in. One that has been answered already is left as it was. In
         agreement mode alone: a user's run tells a move as it did, whatever the page reads (`awaits_reading`)."""
         if not self.report_focus: return
+        note_typed(self.typed, event)      # before the stop is told below (`typedNext`)
         for waiting in self.events:
             if waiting['e'] == 'focusin' and waiting.get('page') == event.get('page') and waiting.get('stop') == event.get('stop'):
                 waiting['reading'] = event

@@ -97,8 +97,8 @@ TYPING_KEPT = 64      # of the keys and focus moves of a page, the newest (`note
 
 
 def note_typed(typed, event):
-    """Keep, of a page's events, the time (and document) of each printable key typed into an editable field (what `on_key` echoes) and of each focus move, in `typed` under the page: `typed_after` reads which key came right after a focus move."""
-    kind = 'focus' if event.get('e') == 'focusin' else 'key' if is_typing(event) else None
+    """Keep, of a page's events, the time (and document) of each printable key typed into an editable field (what `on_key` echoes) and of each focus move, in `typed` under the page: `typed_after` reads which key came right after a focus move. A reading that such a key ended (`typedNext`) stands for the key, which is heard after it."""
+    kind = 'focus' if event.get('e') == 'focusin' else 'key' if is_typing(event) or event.get('typedNext') else None
     if kind is None or not is_time(event.get('t')): return
     line = typed.setdefault(event.get('page'), [])
     line.append((event['t'], kind, event.get('doc')))

@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- A11-1110: a control that changes as it takes the focus, or while it has it. `?case=<id>` shows that control alone, the first and only thing a Tab reaches, so that no load depends on another. -->
+<html lang="en"><head><title>Changes at the focus</title></head><body>
+<main id="main"><h1>Changes at the focus</h1></main>
+<script>
+  const onFocus = (el, change) => el.addEventListener('focus', () => change(el));
+  const set = (name, value) => (el) => el.setAttribute(name, value);
+  // Counts the tenths of a second since the focus, so that what NVDA says tells how long after the focus it was asked. It ends at 3 s: a control that never stops changing is one the fleet's capture never gets past.
+  const count = (el, write) => { const began = performance.now(), timer = setInterval(() => { const n = Math.min(30, Math.floor((performance.now() - began) / 100)); write(el, n); if (n === 30) clearInterval(timer); }, 20); };
+  const CASES = {
+    expanded: ['<button aria-expanded="false">Menu</button>', (el) => onFocus(el, set('aria-expanded', 'true'))],
+    'expanded-focusin': ['<button aria-expanded="false">Menu</button>', (el) => el.addEventListener('focusin', () => el.setAttribute('aria-expanded', 'true'))],
+    'expanded-timer': ['<button aria-expanded="false">Menu</button>', (el) => onFocus(el, () => setTimeout(() => el.setAttribute('aria-expanded', 'true'), 50))],
+    checked: ['<label><input type="checkbox"> Updates</label>', (el) => onFocus(el, () => { el.checked = true; })],
+    'aria-checked': ['<div role="checkbox" tabindex="0" aria-checked="false">Updates</div>', (el) => onFocus(el, set('aria-checked', 'true'))],
+    pressed: ['<button aria-pressed="false">Mute</button>', (el) => onFocus(el, set('aria-pressed', 'true'))],
+    selected: ['<div role="tablist"><div role="tab" tabindex="0" aria-selected="false">Details</div></div>', (el) => onFocus(el, set('aria-selected', 'true'))],
+    disabled: ['<button aria-disabled="false">Next</button>', (el) => onFocus(el, set('aria-disabled', 'true'))],
+    enabled: ['<button aria-disabled="true">Next</button>', (el) => onFocus(el, set('aria-disabled', 'false'))],
+    slider: ['<label>Volume <input type="range" value="80"></label>', (el) => onFocus(el, () => { el.value = 20; })],
+    'aria-slider': ['<div role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"></div>', (el) => onFocus(el, set('aria-valuenow', '20'))],
+    chosen: ['<label>Size <select><option>Small</option><option>Large</option></select></label>', (el) => onFocus(el, () => { el.selectedIndex = 1; })],
+    name: ['<button>Play</button>', (el) => onFocus(el, () => { el.textContent = 'Pause'; })],
+    counting: ['<button>At 0</button>', (el) => onFocus(el, () => count(el, (e, n) => { e.textContent = 'At ' + n; }))],
+    'counting-value': ['<div role="slider" tabindex="0" aria-label="Clock" aria-valuenow="0" aria-valuetext="at 0"></div>', (el) => onFocus(el, () => count(el, (e, n) => { e.setAttribute('aria-valuenow', n); e.setAttribute('aria-valuetext', 'at ' + n); }))],
+    below: ['<div style="height:3000px"></div><button>Far down</button>', () => {}],
+    outside: ['<button style="position:absolute;left:-9999px;width:80px;height:20px">Hidden away</button>', () => {}],
+  };
+  const [html, arm] = CASES[new URLSearchParams(location.search).get('case')] || ['', () => {}];
+  const main = document.getElementById('main');
+  main.insertAdjacentHTML('beforeend', html);
+  const control = main.querySelector('button, input, select, [tabindex]');
+  if (control) arm(control);
+  // as much as a real page holds after the control, so that a tree takes as long to read as there (130 to 400 ms)
+  document.body.insertAdjacentHTML('beforeend', '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) + '</aside>');
+</script>
+</body></html>
