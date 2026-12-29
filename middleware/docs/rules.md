@@ -87,6 +87,8 @@ A `::before` or `::after` with a box is a child of the element, and a box of no 
 
 ### When the walk calms a page
 
+A box's state is also of how far the page has come when it is calmed, so Foresay's measuring walk calms it where the fleet's worker does, never after a set time: once two reads of the accessibility tree 400 ms apart count the same headings, links, graphics and landmarks (screenreader-worker `capture-core.ts` `captureWithNvda`; `middleware/sample-suite/tests/corpus/as-captured.ts`, `settle.ts`). A capture of a frozen page makes the network idle and a scroll pass before it calms, which the walk does not reproduce. Calmed at the load, an entry animation from `scale(0)` stays 0 px wide (A11-1129).
+
 ### A fixed box inside a box that holds fixed ones
 
 ## The misses
