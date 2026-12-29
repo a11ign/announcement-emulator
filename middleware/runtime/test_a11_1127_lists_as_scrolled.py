@@ -12,6 +12,8 @@ from test_a11_1110_typed import driven
 
 NODE = shutil.which('node')
 PAGES = ('strip', 'added', 'removed', 'seen', 'still', 'frame')
+# what the fleet's NVDA 2026.3.2 listed on the first four, both passes alike (job fj-20261229T180140Z-170361, Edge 156, two boxes)
+BOXES = json.loads((RUNTIME / 'fixtures' / 'a11-1127' / 'nvda.json').read_text(encoding='utf-8'))
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
@@ -102,6 +104,12 @@ class ListsAsScrolled(unittest.TestCase):
         return got[which]['lists']
 
     def fields(self, name, which='asked'): return self.lists(name, which)['formFields']
+
+    def test_the_lists_are_the_ones_the_fleets_nvda_gave(self):
+        self.assertEqual(sorted(BOXES), ['added', 'removed', 'seen', 'strip'])
+        for name, said in BOXES.items():
+            lists = self.lists(name)
+            self.assertEqual({kind: lists[kind] for kind in said}, said, name)
 
     def test_a_strip_that_disables_its_end_buttons_lists_both_ends_unavailable(self):
         """The walk back ends at the strip's start, having said the arrow before it `unavailable` there. It skipped the arrow after the strip, under the caret, and hears it last: after Control+End, one step back, onto the
