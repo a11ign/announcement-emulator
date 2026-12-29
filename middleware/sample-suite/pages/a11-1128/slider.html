@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A slider that brings the focused slide into view a moment after the focus</title>
+<style>
+  body { margin: 0; }
+  .window { overflow: clip; }
+  .track { display: flex; }
+  .track a { flex: 0 0 100vw; }
+</style>
+</head>
+<body>
+<h1>Three slides</h1>
+<div class="window"><div class="track"><a href="#one">Slide one</a><a href="#two">Slide two</a><a href="#three">Slide three</a></div></div>
+<a href="#after">After the slider</a>
+<script>
+  // The slide starts 250 ms after the focus, so that the page is still for longer than 100 ms before it moves, and a Tab pressed during a slide breaks it off where it is (A11-1128).
+  const track = document.querySelector(".track");
+  let shown = 0, frame = 0;
+  const slideTo = (at) => {
+    const from = shown, began = performance.now();
+    const step = () => {
+      const part = Math.min(1, (performance.now() - began) / 200);
+      shown = from + (at - from) * part;
+      track.style.transform = `translateX(${-shown * 100}vw)`;
+      if (part < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  [...track.children].forEach((slide, at) => slide.addEventListener("focus", () => setTimeout(() => slideTo(at), 250)));
+  addEventListener("keydown", (e) => { if (e.key === "Tab") cancelAnimationFrame(frame); }, true);
+</script>
+</body>
+</html>
