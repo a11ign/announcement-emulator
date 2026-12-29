@@ -75,7 +75,7 @@ class FocusMoves:
         snap, node, before_repeat = self.read_the_focus(snap, node, event, typed_at, name=name, offscreen=offscreen)
         if name is not None: node = dict(node, name=name)
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, before_repeat=before_repeat, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'before_repeat': before_repeat} if before_repeat else {}), **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name, page.focus_stale_before, page.focus_unknown = node['uid'], name, stale_before, False
         if told is not None: page.tab_stop = self.stop_the_page_may_drop(page, told, event)

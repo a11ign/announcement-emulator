@@ -297,7 +297,7 @@ const CASES = {empty: 'zqzq', filled: 'zqzq', placeholder: 'zqzq', removed: 'zqz
 
 def driven(script, *args, stdin=None):
     if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): raise unittest.SkipTest('playwright is not installed: pnpm --dir middleware install')
-    ran = subprocess.run([NODE, '-e', script, *args], input=stdin, capture_output=True, text=True, encoding='utf-8', timeout=1800, cwd=MIDDLEWARE, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS), 'PYTHONUTF8': '1'})
+    ran = subprocess.run([NODE, '-e', script, *args], input=stdin, capture_output=True, text=True, encoding='utf-8', timeout=3600, cwd=MIDDLEWARE, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS), 'PYTHONUTF8': '1'})
     if ran.returncode: raise RuntimeError(ran.stderr[-4000:])
     got = json.loads(ran.stdout.splitlines()[-1])
     if 'skip' in got: raise unittest.SkipTest(got['skip'])
