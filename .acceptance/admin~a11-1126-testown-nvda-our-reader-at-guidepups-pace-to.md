@@ -5,7 +5,7 @@
 Acceptance:
 
 ```bash
-cd middleware/agreement && python3 -m unittest two_readers.test_pace two_readers.test_two_readers
+(cd middleware/agreement && python3 -m unittest two_readers.test_pace two_readers.test_two_readers)
 python3 -c "import json; u = json.load(open('middleware/results/pace-a11-1126/report.json'))['units']; a = {'the page\'s time', 'the reader, or something other than time', 'neither: the page varies'}; assert len(u) == 34 and all(r['answer'] in a for r in u)"
 test "$(grep -cE '^\| 18[0-9]{3} \| `' docs/two-readers-pace-a11-1126.md)" -eq 34
 ```
