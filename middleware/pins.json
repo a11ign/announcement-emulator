@@ -1,10 +1,4 @@
 {
   "version": "0.0.0",
-  "bundles": {
-    "linux-x64": {
-      "file": "announcement-emulator-bundle-linux-x64.tar.xz",
-      "sha256": "b16b99f5ee488146cf4676480e0574ec015b6b7d98a5479f1ae08e324e5edd80",
-      "bytes": 13593380
-    }
-  }
+  "bundles": {}
 }
