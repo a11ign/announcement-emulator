@@ -1314,7 +1314,8 @@ if __name__ == '__main__': unittest.main()
 
 def failed_on(record, *entries, step='the sweep'):
     """`record` as a worker since A11-1122 writes it where an error of ours stopped the probe of each of these `observed` entries."""
-    record['capture'].setdefault('observed', {}).update({name: {'asked': True, 'complete': False, 'failed': {'step': step, 'message': 'timed out'}} for name in entries})
+    observed = record['capture'].setdefault('observed', {})
+    for name in entries: observed[name] = {**observed.get(name, {}), 'asked': True, 'complete': False, 'failed': {'step': step, 'message': 'timed out'}}
     return record
 
 
@@ -1472,6 +1473,7 @@ class FailedProbes(unittest.TestCase):
         rows, status = self.measure_page(failed_on(swept(fleet_record(), links=('cap', 'error')), 'links'))
         self.assertEqual(self.kinds(rows, 'links'), {'probe-failed'})
         self.assertNotIn('unfinishedSweeps', status)
+        self.assertEqual(measure.kind_of(False, False, True, True), 'probe-failed')
 
     def test_a_partial_reading_is_kept_as_probe_failed_and_not_dropped_as_unstable(self):
         rows, status = self.measure_page(failed_on(fleet_record(links=LINKS[:1]), 'links'))
