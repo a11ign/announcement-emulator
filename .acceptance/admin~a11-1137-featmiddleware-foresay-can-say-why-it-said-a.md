@@ -7,5 +7,6 @@
 Acceptance:
 
 ```bash
+export EMU_DOWNLOADS="${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-a11-832}"      # the agents host's folder with the pinned NVDA; CI's runtime-nvda job sets its own
 python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1137_history.py' && python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1137_live.py'
 ```
