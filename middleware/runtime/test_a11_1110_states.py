@@ -39,6 +39,15 @@ class TheRuleForStates(unittest.TestCase):
     def test_pressed_is_the_same_mark(self):
         self.assertEqual(told({'role': 'toggleButton', 'checked': 'false'}, {'pressed': True})['checked'], 'true')
 
+    def test_a_control_that_is_never_partly_checked(self):
+        for role in ('switch', 'radioButton', 'menuItemRadio'):
+            self.assertEqual(told({'role': role, 'checked': 'false'}, {'checked': 'mixed'})['checked'], 'false', role)
+
+    def test_a_button_s_mark_is_its_pressed_and_any_other_s_its_checked(self):
+        note = {'checked': False, 'pressed': True}
+        self.assertEqual(told({'role': 'toggleButton', 'checked': 'true'}, note)['checked'], 'true')
+        self.assertEqual(told({'role': 'checkBox', 'checked': 'true'}, note)['checked'], 'false')
+
     def test_selected(self):
         for held, noted in ((False, True), (True, False)):
             self.assertIs(told({'role': 'tab', 'selected': held}, {'selected': noted})['selected'], noted)
@@ -57,7 +66,8 @@ class TheRuleForStates(unittest.TestCase):
         self.assertEqual(told({'role': 'slider', 'value': 'high'}, {'range': 'low'})['value'], 'low')
 
     def test_the_same_number_written_otherwise_stays(self):
-        self.assertEqual(told({'role': 'slider', 'value': '50.0'}, {'range': '50'})['value'], '50.0')
+        for held, noted in (('50.0', '50'), ('33.29999923706055', '33.3'), ('123456792', '123456789')):
+            self.assertEqual(told({'role': 'slider', 'value': held}, {'range': noted})['value'], held)
 
     def test_a_range_value_is_for_a_range_alone(self):
         self.assertEqual(told({'role': 'button', 'value': ''}, {'range': '20'})['value'], '')
@@ -83,6 +93,9 @@ class TheRuleForWords(unittest.TestCase):
 
     def test_only_the_same_source_stands_for_a_name(self):
         self.assertEqual(told({'name': 'Play'}, {'names': {'label': 'Pause'}}, other={'names': {'text': 'Play'}})['name'], 'Play')
+
+    def test_a_name_that_a_part_which_did_not_change_also_holds_stays(self):
+        self.assertEqual(told({'name': 'Save'}, {'names': {'label': 'Save', 'text': 'Saving'}}, other={'names': {'label': 'Save', 'text': 'Save'}})['name'], 'Save')
 
     def test_with_one_moment_alone_the_name_is_the_tree_s(self):
         self.assertEqual(told({'name': 'Play'}, {'names': {'text': 'Pause'}})['name'], 'Play')
@@ -115,6 +128,11 @@ const listener = require('node:fs').readFileSync(0, 'utf8');
     named: '<label for="n">Lab</label><span id="s">By</span><input id="n" aria-label="Al" aria-labelledby="s" title="Ti" placeholder="Ph">',
     crowded: `<input type="text" aria-label="${'\u4e00'.repeat(200)}" title="${'\u4e8c'.repeat(200)}" placeholder="${'\u4e09'.repeat(200)}" value="${'\u56db'.repeat(200)}" aria-describedby="x"><p id="x">${'\u4e94'.repeat(200)}</p>`,
     video: '<video controls></video>',
+    slotted: '<div id="h"><button>b</button></div><script>const r = h.attachShadow({mode: "open"}); r.innerHTML = "<div aria-disabled=true><slot></slot></div>"</script>',
+    nearest: '<div aria-disabled="true"><div aria-disabled="false"><button>b</button></div></div>', mixedSelected: '<div role="tab" tabindex="0" aria-selected="mixed">t</div>',
+    over: '<div role="slider" tabindex="0" aria-valuenow="150">s</div>', percent: '<div role="slider" tabindex="0" aria-valuenow="50%">s</div>',
+    spin: '<div role="spinbutton" tabindex="0" aria-valuenow="1500">s</div>', meter: '<meter tabindex="0" value="0.2" aria-valuenow="9"></meter>',
+    labelled: '<select aria-label="Size"><option aria-label="Extra large">XL</option></select>',
   };
   for (const [name, html] of Object.entries(cases)) {
     await page.goto('data:text/html,<!doctype html><meta charset="utf-8">' + encodeURIComponent(html));
@@ -148,6 +166,17 @@ class TheNoteOfStates(unittest.TestCase):
     def test_disabled_by_what_holds_it_too(self):
         self.assertEqual((self.of('off', 'disabled'), self.of('on', 'disabled')), (True, False))
         self.assertIsNone(self.of('video', 'disabled'))
+
+    def test_disabled_is_said_by_the_nearest_of_the_flat_tree(self):
+        self.assertEqual((self.of('slotted', 'disabled'), self.of('nearest', 'disabled')), (True, False))
+
+    def test_a_tab_partly_selected_is_left_to_the_tree(self):
+        self.assertIsNone(self.of('mixedSelected', 'selected'))
+
+    def test_a_value_the_browser_does_not_hold_as_said_is_left_to_the_tree(self):
+        self.assertEqual([self.of(name, 'range') for name in ('over', 'percent', 'meter', 'spin')], [None, None, None, '1500'])
+
+    def test_an_option_s_label(self): self.assertEqual(self.of('labelled', 'chosen'), 'Extra large')
 
     def test_a_range_as_the_browser_has_it(self):
         self.assertEqual([self.of(name, 'range') for name in ('slider', 'spoken', 'aria')], ['30', 'low', '4'])

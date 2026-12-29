@@ -99,6 +99,12 @@ LISTENER = r"""(() => {
   const TYPED_INTO = /^(text|search|email|url|tel|password|number)$/;
   const TOGGLED = /^(true|false|mixed)$/, MEDIA = /^(video|audio)$/;
   const bytes = new TextEncoder();
+  const rangeNumber = el => {
+    const read = name => { const said = el.getAttribute('aria-' + name); return said === null || said.trim() === '' ? NaN : Number(said); };
+    const now = read('valuenow'), bounded = /^(slider|scrollbar|meter|progressbar|separator)$/.test(el.getAttribute('role'));
+    const least = Number.isNaN(read('valuemin')) ? (bounded ? 0 : -Infinity) : read('valuemin'), most = Number.isNaN(read('valuemax')) ? (bounded ? 100 : Infinity) : read('valuemax');
+    return Number.isFinite(now) && now >= least && now <= most ? el.getAttribute('aria-valuenow') : null;
+  };
   const controlNote = el => {
     try {
       const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
@@ -114,13 +120,16 @@ LISTENER = r"""(() => {
       // A native checkbox or radio is what it is, whatever `aria-checked` says of it (`AXObject::DetermineCheckedState`)
       if (ticked) control.checked = el.type === 'checkbox' && el.indeterminate ? 'mixed' : el.checked; else flag('checked', aria('checked'));
       flag('pressed', aria('pressed'));
-      flag('selected', aria('selected'));
+      if (aria('selected') !== 'mixed') flag('selected', aria('selected'));
       if (el.localName === 'option') control.selected = el.selected;
       flag('expanded', aria('expanded'));
       if (el.localName === 'summary' && el.parentElement && el.parentElement.localName === 'details') control.expanded = el.parentElement.open;
-      // Blink hands `aria-disabled` down to what the element holds, out of a shadow tree too
+      // Blink hands `aria-disabled` down the flat tree (through slots and out of shadow trees), and the nearest element that says either way decides
       let off = el.matches(':disabled');
-      for (let n = el; n && !off; n = hostOf(n)) off = !!n.closest('[aria-disabled="true"]');
+      for (let n = el; n && !off; n = flatParent(n)) {
+        const said = (n.getAttribute('aria-disabled') || '').toLowerCase();
+        if (said === 'true' || said === 'false') { off = said === 'true'; break; }
+      }
       if (!MEDIA.test(el.localName)) control.disabled = off;      // a video that failed to load is told as unavailable by another rule (media_notice.py)
       if (field || ticked || el.localName === 'select') control.required = !!el.required || aria('required') === 'true';
       if (field) {
@@ -135,9 +144,12 @@ LISTENER = r"""(() => {
         if (typeof el.selectionStart === 'number' && 'value' in control) control.sel = [el.selectionStart, el.selectionEnd];
       }
       // What a range holds: its words where the page gives them (`aria-valuetext`), else its number. A native one's number is its own, whatever `aria-valuenow` says
-      const spoken = el.getAttribute('aria-valuetext'), number = input && el.type === 'range' ? el.value : field ? null : el.getAttribute('aria-valuenow');
+      // An `aria-valuenow` that is no number, or lies outside the range, is not what Blink holds: the tree's is told then. A meter's and a progress bar's are their own
+      const native = field || /^(meter|progress)$/.test(el.localName), spoken = el.getAttribute('aria-valuetext');
+      const number = input && el.type === 'range' ? el.value : native ? null : rangeNumber(el);
       if (spoken || number !== null) hold(control, 'range', spoken || number);
-      if (el.localName === 'select' && !el.multiple && el.selectedOptions.length) hold(control, 'chosen', words(el.selectedOptions[0].label));
+      const option = el.localName === 'select' && !el.multiple && el.selectedOptions[0];
+      if (option) hold(control, 'chosen', words(option.getAttribute('aria-label') || option.label));
       if (el.hasAttribute('aria-describedby')) {
         const tree = el.getRootNode(), find = tree.getElementById ? tree : document;
         hold(control, 'description', words(words(el.getAttribute('aria-describedby')).split(' ').map(id => { const r = id && find.getElementById(id); return r ? r.textContent : ''; }).join(' ')));

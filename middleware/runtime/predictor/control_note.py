@@ -3,6 +3,7 @@
 NVDA reads a control's properties live, for the focus announcement within one pump of the focus event and for NVDA+Tab when that is pressed, and empties its cache after each pump (`source/core.py`
 `CorePump.Notify`, `invalidateCaches`). A tree takes 130 to 400 ms to read, so it can show the control after the test typed into it. The page notes the element's own properties at both moments (page_script.py
 `controlNote`): `control` on the `focusin` and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110)."""
+import math
 from node_facts import CHECKABLE, RANGE_ROLES
 from node_words import sentence_starts, word_bounds
 from .names import squashed
@@ -50,27 +51,30 @@ def with_properties(node, note):
     return told
 
 
+TWO_WAY = ('switch', 'radioButton', 'menuItemRadio')      # roles that are checked or not, and never partly
+
+
 def with_checked(told, note):
     """`told`'s checked mark as `note` has it: the protocol's `checked`, or for a button its `pressed`, is one mark in the tree (axtree.py `node`), and the action a click would do goes with it."""
-    said = note.get('checked', note.get('pressed'))
+    said = note.get('pressed' if told['role'] == 'toggleButton' else 'checked')
     if said is None or 'checked' not in told: return
     told['checked'] = str(said).lower()
+    if told['checked'] == 'mixed' and told['role'] in TWO_WAY: told['checked'] = 'false'      # as Blink has it (`AXObject::DetermineCheckedState`)
     if told['role'] in CHECKABLE and 'defaultActionVerb' in told: told['defaultActionVerb'] = 'uncheck' if told['checked'] == 'true' else 'check'
 
 
 def same_value(held, noted):
     """Whether a range's value in the tree is the noted one: the two write a number each in their own way (`50.0`, `50`)."""
-    try: return float(held) == float(noted)
+    try: return math.isclose(float(held), float(noted), rel_tol=1e-6)      # the protocol gives a number in single precision (`33.3` as `33.29999923706055`)
     except (TypeError, ValueError): return squashed(held) == squashed(noted)
 
 
 def other_words(held, noted, other):
     """The words of `noted` that stand for `held`, or None. A page cannot compute an accessible name or description, so the tree's is changed only where it is, white space aside, what the page held at the other
-    moment in the same place, and that place holds other words at this one."""
-    for source, words in other.items():
-        now = noted.get(source)
-        if now is not None and squashed(held) == squashed(words) != squashed(now): return now
-    return None
+    moment in the same place, and that place holds other words at this one. Where several places held it, they must all say the same now: one that did not change may be the one the browser names it by."""
+    now = [noted[source] for source, words in other.items() if source in noted and squashed(held) == squashed(words)]
+    if not now or squashed(now[0]) == squashed(held) or any(squashed(each) != squashed(now[0]) for each in now): return None
+    return now[0]
 
 
 def as_worded(told, note, other):
