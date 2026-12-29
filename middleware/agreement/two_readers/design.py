@@ -1,5 +1,5 @@
 """What is captured, in what order: the pages, the batches of nine, which reader goes first and each job's body (A11-1050)."""
-import json, os
+import json, os, shlex
 
 import check_pages
 
@@ -50,17 +50,26 @@ def design(pages):
     return {'steps': STEPS, 'probes': list(PROBES), 'compared': [p for p in ports if p not in APART], 'apart': [p for p in APART if p in ports], 'pages': pages, 'batches': batches_of(ports)}
 
 
+def submit_command(pages_file, body_file, plan, trial, label, extra):
+    """`fleet capture submit` of one reader's job; `extra` is what says which boxes."""
+    return shlex.join(['fleet', 'capture', 'submit', '--pages', pages_file, *extra, '--steps', str(plan['steps']), '--probe', ','.join(plan['probes']),
+                       '--body-json', body_file, '--trial', trial, '--label', label])
+
+
 def job_files(plan, out, bind, boxes, trial, label='A11-1050'):
-    """Writes each batch's pages file and each reader's body file into `out`, and returns the commands that submit them, in order. The pages files hold this host's address, so `out` is never committed (ADR 0047)."""
+    """Writes each batch's pages file and each reader's body file into `out`, and returns one shell line for each batch, in order: it submits the first reader's job, then the second's with `--same-box-as` that job, so that each page and pass is on one box for both readers and no box waits for another (A11-1119). One line, since `submit` prints the job ID and the next call of an agent's shell keeps no variable. The pages files hold this host's address, so `out` is never committed (ADR 0047)."""
     os.makedirs(out, exist_ok=True)
     paths = {page['port']: page['path'] for page in plan['pages']}
-    commands = []
+    lines = []
     for batch in plan['batches']:
         pages_file = os.path.join(out, f"batch-{batch['batch']:02d}.pages.json")
         with open(pages_file, 'w', encoding='utf-8') as f: json.dump([f'http://{bind}:{port}{paths[port]}' for port in batch['ports']], f)
+        body_files = []
         for reader in batch['readers']:
-            body_file = os.path.join(out, f"batch-{batch['batch']:02d}.{reader}.body.json")
-            with open(body_file, 'w', encoding='utf-8') as f: json.dump(body(reader, batch['ports'][0]), f)
-            commands.append(f"fleet capture submit --pages {pages_file} --boxes {boxes} --passes {batch['passes']} --all-at-once --steps {plan['steps']} --probe {','.join(plan['probes'])} "
-                            f"--body-json {body_file} --trial {trial} --label {label}")
-    return commands
+            body_files.append(os.path.join(out, f"batch-{batch['batch']:02d}.{reader}.body.json"))
+            with open(body_files[-1], 'w', encoding='utf-8') as f: json.dump(body(reader, batch['ports'][0]), f)
+        first, second = body_files
+        leader = submit_command(pages_file, first, plan, trial, label, ['--boxes', boxes, '--passes', str(batch['passes'])])
+        follower = submit_command(pages_file, second, plan, trial, label, [])
+        lines.append(f'first=$({leader}) && {follower} --same-box-as "$first"')
+    return lines
