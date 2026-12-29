@@ -469,18 +469,27 @@ class OneReadingHeldBack(unittest.TestCase):
                                               ('5', {'DEV_LOOP_LOWERED': f'6 {free}'}, 4, f'default: {free}, lowered to the 4 copies a lease of 5 cores carries'),
                                               ('4', {'DEV_LOOP_LOWERED': f'3 {few}', 'WORKERS': '5'}, 3, f'default: lowered to WORKERS=5, {few}'),
                                               ('4', {'WORKERS': '3'}, 3, 'default: lowered to WORKERS=3'),
+                                              ('5', {'SHARDS': '6'}, 4, 'SHARDS=6, lowered to the 4 copies a lease of 5 cores carries'),
                                               ('4', {'WORKERS': '5'}, 3, 'default: min of 8 and the 3 copies a lease of 4 cores carries')):
             with self.subTest(cores=cores, asked=asked), tempfile.TemporaryDirectory() as d:
                 done = self.whole_pass(d, batches=shards, ATOMAUT_BUDGET_JOBS=cores, **asked)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.opening(done)[0], f'reading in {A} with {shards} shards ({opening})')
-                self.assertEqual('outside a lease' in done.stdout, ' cores carries' in opening)      # asked for only where the cores are what is short
+                self.assertEqual('outside a lease' in done.stdout, opening.startswith('default') and ' cores carries' in opening)      # said of the default whose cores are short
 
     def test_workers_that_lower_the_default_are_not_blamed_on_the_lease(self):
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='8', WORKERS='3')
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 shards (default: lowered to WORKERS=3)', done.stderr)
         self.assertNotIn('outside a lease', done.stdout)
+
+    def test_workers_that_is_not_a_number_of_at_least_1_is_refused(self):
+        """WORKERS=0 gave the batch path no worker."""
+        for workers in ('0', '00', 'abc', '-1'):
+            with self.subTest(workers), tempfile.TemporaryDirectory() as d:
+                done = self.whole_pass(d, WORKERS=workers, ATOMAUT_BUDGET_JOBS='8')
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn('WORKERS is a number of workers, at least 1', done.stderr)
 
     def test_shards_that_is_not_a_number_is_refused(self):
         with tempfile.TemporaryDirectory() as d:

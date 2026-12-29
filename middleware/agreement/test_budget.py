@@ -182,7 +182,7 @@ class CopiesByMemory(unittest.TestCase):
         self.assertEqual(self.holds(*(mib - 1 for mib in asked[1:])), list(range(1, 16)))
 
     def test_a_memory_under_one_copy_still_holds_one(self):
-        self.assertEqual(self.holds(0, 100, 2303), [1, 1, 1])
+        self.assertEqual(self.holds(0, 100, 1000, 2303), [1, 1, 1, 1])
         self.assertEqual(ask('shared_holds 100; shared_holds 8192', self.dir.name, atomaut=False).split(), ['1', '3'])
 
     def test_what_a_copy_uses_is_the_8_copy_reading_of_a11_1069(self):
