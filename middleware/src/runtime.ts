@@ -29,11 +29,11 @@ export class Runtime {
   /** Why the runtime is not running, if it is not: the middleware must never fail a test run for the sake of a prediction. */
   failure: string | null = null;
 
-  constructor(bundle: string, browser: OwnBrowser, options: { sweeps?: boolean; log?: string; verify?: boolean; followNvdaFocus?: boolean } = {}) {
+  constructor(bundle: string, browser: OwnBrowser, options: { sweeps?: boolean; log?: string; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean } = {}) {
     const files = layout(bundle);
     if (options.log) mkdirSync(dirname(options.log), { recursive: true });
     const stderr = options.log ? openSync(options.log, "w") : "ignore";
-    this.child = spawn(files.python, ["-I", files.runtime, "--browser-mark", browser.mark, "--profiles", browser.profiles, ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(options.followNvdaFocus ? ["--follow-nvda-focus"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])], {
+    this.child = spawn(files.python, ["-I", files.runtime, "--browser-mark", browser.mark, "--profiles", browser.profiles, ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(options.followNvdaFocus ? ["--follow-nvda-focus"] : []), ...(options.scrollAsNvda ? ["--scroll-as-nvda"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])], {
       env: { ...process.env, EMU_DOWNLOADS: bundle, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
       stdio: ["pipe", "pipe", stderr],
     });

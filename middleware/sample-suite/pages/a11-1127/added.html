@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A control added on scroll</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } .room { height: 1400px; }</style></head>
+<body>
+<h1>News</h1>
+<button>Search</button>
+<div class="room"></div>
+<div id="foot"><button>Subscribe</button></div>
+<script>
+addEventListener("scroll", () => {
+  if (scrollY > 400 && !document.getElementById("up")) { const up = document.createElement("button"); up.id = "up"; up.textContent = "Back to top"; document.getElementById("foot").append(up); }
+});
+</script>
+</body></html>

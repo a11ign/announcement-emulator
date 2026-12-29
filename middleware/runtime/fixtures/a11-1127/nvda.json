@@ -1,0 +1,62 @@
+{
+ "added": {
+  "headings": [
+   "News, heading, level 1"
+  ],
+  "landmarks": [],
+  "formFields": [
+   "Subscribe, button",
+   "Search, button",
+   "Back to top, button"
+  ],
+  "graphics": [],
+  "links": [],
+  "lists": [],
+  "frames": []
+ },
+ "removed": {
+  "headings": [
+   "News, heading, level 1"
+  ],
+  "landmarks": [],
+  "formFields": [
+   "Search, button",
+   "Subscribe, button"
+  ],
+  "graphics": [],
+  "links": [],
+  "lists": [],
+  "frames": []
+ },
+ "seen": {
+  "headings": [
+   "News, heading, level 1"
+  ],
+  "landmarks": [],
+  "formFields": [
+   "Load more, button",
+   "Subscribe, button"
+  ],
+  "graphics": [],
+  "links": [],
+  "lists": [],
+  "frames": []
+ },
+ "strip": {
+  "headings": [
+   "Offers, heading, level 1"
+  ],
+  "landmarks": [],
+  "formFields": [
+   "Third offer, button",
+   "Second offer, button",
+   "First offer, button",
+   "Previous slide, button, unavailable",
+   "Next slide, button, unavailable"
+  ],
+  "graphics": [],
+  "links": [],
+  "lists": [],
+  "frames": []
+ }
+}

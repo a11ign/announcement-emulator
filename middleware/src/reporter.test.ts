@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FullConfig } from "@playwright/test/reporter";
-import AnnouncementsReporter from "./reporter.ts";
+import AnnouncementsReporter, { NOTHING_ASKED } from "./reporter.ts";
 import { RUN_ENV } from "./run.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
 
@@ -14,8 +14,8 @@ interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number;
 const pressSteps = (n: number) => Array.from({ length: n }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
 
 /** Ends a run of tests for each runtime (one, unless `tests` says more), each runtime answering its drain with `lost` events and, where it failed, why, and with what it heard where it says. Each test's window is 0 to 1 ms and the next one's after it. */
-async function endOfRun(workers: Worker[]) {
-  const reporter = new AnnouncementsReporter({ bundle: "/no/bundle" });
+async function endOfRun(workers: Worker[], options: { scrollAsNvda?: boolean } = {}) {
+  const reporter = new AnnouncementsReporter({ bundle: "/no/bundle", ...options });
   const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
   const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard ? { heard: worker.heard } : {}) }), stop: async () => {} }));
   const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as { type: string; description: string }[] }, result: { attachments: [] as { name: string; body: Buffer }[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0)] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100000, end: i * 100000 + 1 } })));
@@ -178,4 +178,19 @@ test("each worker slot of a run has a mark of its own, two runs share none, and 
   } finally {
     if (before === undefined) delete process.env[RUN_ENV]; else process.env[RUN_ENV] = before;
   }
+});
+
+test("a run with `scrollAsNvda` on in which no list was asked for says so once, and no other run does (A11-1127)", async () => {
+  const count = (said: string) => said.split(NOTHING_ASKED).length - 1;
+  assert.equal(count((await endOfRun([{ lost: 0 }, { lost: 0 }], { scrollAsNvda: true })).said), 1);
+  assert.equal(count((await endOfRun([{ lost: 0 }])).said), 0);
+  for (const kind of ["sweep", "sweep-skipped"]) {
+    const asked = { kind, trigger: "asked", t: 0, url: "http://x/", lists: {}, counts: {}, reason: "the page navigated" };
+    assert.equal(count((await endOfRun([{ records: [asked] }], { scrollAsNvda: true })).said), 0);
+  }
+});
+
+test("the run summary says it was read with `scrollAsNvda`, and says nothing of it otherwise: the scoring reads that (A11-1127)", async () => {
+  assert.equal((await endOfRun([{ lost: 0 }], { scrollAsNvda: true })).run.scrollAsNvda, true);
+  assert.ok(!("scrollAsNvda" in (await endOfRun([{ lost: 0 }])).run));
 });

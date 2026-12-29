@@ -14,6 +14,7 @@ from devtools import Devtools
 from frame_listening import FrameListening
 from page_script import PAGE_FACTS_JS
 from tab_hold import TabHolds
+from asked_page import AskedPage
 from predictor.clock import is_time      # what the predictor orders events by
 from resolution import Resolution
 
@@ -63,7 +64,7 @@ def browser_build(version):
 
 
 
-class Cdp(FrameListening, TabHolds, Devtools):
+class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
@@ -160,6 +161,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
             if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
+            if event.get('e') == 'asked-scrolled' and not (event.get('moved') or event.get('fresh')): return self._deliver(event)      # nothing moved: there is no tree to read for it
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
 
@@ -238,7 +240,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
     def _want(self, session, why):
         if not session: return
         if session in self.frames: session = self.frames[session]['page']      # what a frame says is for the tree of the page that holds it
-        with self.wake: self.wanted.setdefault(session, set()).add(why); self.wake.notify()
+        with self.wake: self.wanted.setdefault(session, set()).add(why); self.wake.notify_all()      # the page's reader may be at rest, and `_trees` waits on the same
 
     def _read(self, session, target, generation, cost=None):
         """The converted tree of one page, with what reading it cost put into `cost`: read by the page's own process, or here where it has none."""
@@ -347,6 +349,10 @@ class Cdp(FrameListening, TabHolds, Devtools):
                     self.tree_threads[session] = threading.Thread(target=self._page_trees, args=(session,), daemon=True, name='trees')
                     self.tree_threads[session].start()
 
+    def _rest(self, session, seconds):
+        """Waits `seconds` before the page is read again, but not where a walk of the live page has scrolled it: the walk and its test wait for that read, once for each scroll (A11-1127)."""
+        with self.wake: self.wake.wait_for(lambda: self.stopped or 'asked-scrolled' in self.wanted.get(session, ()), seconds)
+
     def _page_trees(self, session):
         """Reads one page's tree until nothing more is wanted of it, one read at a time (its `incremental.Reader` holds what the last read left), and rests as long as a read took when that was more than a tenth of
         a second (so that reading is at most half the time of a busy page)."""
@@ -361,7 +367,7 @@ class Cdp(FrameListening, TabHolds, Devtools):
                     with self.wake:
                         self.serving.discard(session)      # after the tree has been handed on, so that `busy` holds until it has
                         if session in self.target_of: self.read_ended[session] = time.monotonic()      # what waits for this read's page counts from here (`Resolution`)
-                if took > 0.1: time.sleep(min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
+                if took > 0.1: self._rest(session, min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
         finally:
             with self.wake: self.tree_threads.pop(session, None); self.wake.notify()      # what was wanted of it since is for another reader to take
 

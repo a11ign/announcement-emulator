@@ -271,21 +271,26 @@ def misses_of(scored):
     return found
 
 
+def round_pages(held_out, scored, addresses, builds, reading):
+    """{(build, address): {units, misses} or {not: why}} of the pages of one scored round: `held_out` holds its agreement.json a build, `scored` its records of the misses."""
+    found, misses = {}, misses_of(scored)
+    for build in builds:
+        agreement = loop.load(os.path.join(held_out, build, reading, 'agreement.json'))
+        units = collections.defaultdict(set)
+        for row in agreement['rows']:
+            if row['kind'] == 'fleet-vs-passive': units[row['address']].add((row['channel'], row['i']))
+        for address in addresses:
+            status = agreement['status'][address]['status']
+            found[build, address] = {'units': units[address], 'misses': misses[build, address]} if status == 'comparable' else {'not': status}
+    return found
+
+
 def side_pages(work, rounds, builds):
-    """{(build, address): {units, misses} or {not: why}} of the pages of a scored side."""
+    """`round_pages` of every page of a scored side."""
     found = {}
     for folder, pages in rounds:
         name = loop.round_name(folder)
-        misses = misses_of(os.path.join(work, 'scored', name))
-        for build in builds:
-            agreement = loop.load(os.path.join(work, 'work', name, 'held-out', build, loop.LINUX, 'agreement.json'))
-            units = collections.defaultdict(set)
-            for row in agreement['rows']:
-                if row['kind'] == 'fleet-vs-passive': units[row['address']].add((row['channel'], row['i']))
-            for page in pages['sample']:
-                address = page['url']
-                status = agreement['status'][address]['status']
-                found[build, address] = {'units': units[address], 'misses': misses[build, address]} if status == 'comparable' else {'not': status}
+        found.update(round_pages(os.path.join(work, 'work', name, 'held-out'), os.path.join(work, 'scored', name), [page['url'] for page in pages['sample']], builds, loop.LINUX))
     return found
 
 
@@ -332,7 +337,7 @@ def compare_pages(builds_of, addresses, sides):
 
 def unchanged(page):
     """Whether a guard page has nothing to show: compared on both sides in every build, no miss gained and the same units in the figure."""
-    return all('not' not in c['before'] and 'not' not in c['after'] and not (c['gained'] or c['entered'] or c['left']) for c in page['builds'].values())
+    return all('not' not in c['before'] and 'not' not in c['after'] and not (c['gained'] or c['entered'] or c['left']) for c in [*page['builds'].values(), *page.get('scrolled', {}).values()])
 
 
 # ---- the report
@@ -357,7 +362,14 @@ def build_lines(build, found):
 
 
 def page_lines(page):
-    return [f"{page['port']} {page['address']}", *(line for build, found in page['builds'].items() for line in build_lines(build, found))]
+    scrolled = [line for build, found in page.get('scrolled', {}).items() for line in build_lines(build, found)]
+    return [f"{page['port']} {page['address']}", *(line for build, found in page['builds'].items() for line in build_lines(build, found)),
+            *(['  with scrollAsNvda on (BEFORE against the same reading\'s `asked` lists):', *(f'  {line}' for line in scrolled)] if scrolled else [])]
+
+
+def list_lines(lists):
+    import scrolled_lists
+    return ['', *scrolled_lists.figure_lines(lists['figures'], lists['leftOut'])] if lists else []
 
 
 def guard_lines(guard, not_read):
@@ -373,7 +385,7 @@ def report_text(result):
     before = result['before']
     lines = [HEADING, '', f"BEFORE: pass {before['pass'] or '(unnamed)'}, ended {before['ended']}, commit {before['commit'][:10]}, {before['out']}", *result['warnings'], f"AFTER: readings {result['after']}", '']
     lines.extend(line for page in result['asked'] for line in page_lines(page))
-    lines.extend(['', *guard_lines(result['guard'], result['guardNotRead'])])
+    lines.extend(['', *guard_lines(result['guard'], result['guardNotRead']), *list_lines(result.get('lists'))])
     return '\n'.join(lines).rstrip()
 
 
@@ -408,6 +420,29 @@ def scored_sides(out_dir, readings_of, rounds, builds):
     with concurrent.futures.ThreadPoolExecutor() as pool:
         for done in [pool.submit(score_side, works[side], readings_of[side], rounds, builds) for side in SIDES]: done.result()
     return {side: side_pages(works[side], rounds, builds) for side in SIDES}
+
+
+def scored_scrolled(out_dir, readings, rounds, builds):
+    """(the pages of the readings scored with their `asked` lists standing as the load's, {build: the pages with no `asked` sweep}) (A11-1127). Nothing is scored where no page has one."""
+    import scrolled_lists      # it reads a scored side as this script does
+    work = os.path.join(out_dir, 'only', 'scrolled')
+    shutil.rmtree(work, ignore_errors=True)
+    addresses = {page['url'] for _, pages in rounds for page in pages['sample']}
+    left_out = scrolled_lists.copy(readings, os.path.join(work, 'readings'), builds)
+    left_out = {build: [address for address in pages if address in addresses] for build, pages in left_out.items()}
+    if all(set(pages) >= addresses for pages in left_out.values()): return {}, left_out
+    score_side(work, os.path.join(work, 'readings'), rounds, builds)
+    return side_pages(work, rounds, builds), left_out
+
+
+def with_scrolled(result, sides, on, left_out):
+    """Adds to `result` what `scrollAsNvda` gives from the same AFTER reading: both list figures, and each page's units against BEFORE with the option on."""
+    import scrolled_lists
+    result['lists'] = {'figures': scrolled_lists.figures(sides['after'], on, left_out), 'leftOut': left_out}
+    for page in [*result['asked'], *result['guard']]:
+        page['scrolled'] = {build: compared(sides['before'][build, page['address']], on[build, page['address']]) for build in page['builds']
+                            if (build, page['address']) in on and page['address'] not in left_out.get(build, ())}
+    return result
 
 
 def refuse_out_dir(out_dir, before):
@@ -459,7 +494,8 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
     result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
               'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
-    return write_report(out_dir, result)
+    on, left_out = scored_scrolled(out_dir, readings, rounds, builds)
+    return write_report(out_dir, with_scrolled(result, sides, on, left_out) if on else result)      # readings made without the option are reported as before
 
 
 def write_report(out_dir, result):

@@ -212,6 +212,7 @@ class PageStates:
             quiet = now - page.state['seen']
             if quiet > STATE_QUIET + (BUSY_HOLD if reading else 0): self.end_state(page, 'quiet')
             elif reading and quiet > STATE_QUIET: page.state['read_in_flight'] = True
+        self.start_walks(now, reading)
 
     def sweep_dialog(self, page):
         """The first tree at or after the page's report of a dialog that has a dialog in it."""

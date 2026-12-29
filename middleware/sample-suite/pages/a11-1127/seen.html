@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A control that changes only when it is itself scrolled to</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } .room { height: 1400px; }</style></head>
+<body>
+<h1>News</h1>
+<div class="room"></div>
+<button id="more">Load more</button>
+<div class="room"></div>
+<button>Subscribe</button>
+<script>
+const more = document.getElementById("more");
+new IntersectionObserver(([entry]) => { more.textContent = entry.isIntersecting ? "Loaded" : "Load more"; }).observe(more);
+</script>
+</body></html>

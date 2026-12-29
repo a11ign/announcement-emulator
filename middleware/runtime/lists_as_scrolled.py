@@ -1,0 +1,106 @@
+"""The structure sweep of a live page, scrolled as NVDA's quick-navigation jumps scroll it (A11-1127, rules.md `sweep-scroll`): the option `scrollAsNvda`, made in the sweeper's process (sweeper.py `serve`).
+
+NVDA says a target from the buffer as it stands, then scrolls it into view (browseMode.py `_quickNavScript`: `item.report()`, `item.moveTo()`, whose `_set_selection` calls `obj.scrollIntoView()`), and looks for
+the next in what the page has become. So NVDA's own walk (q3/sweep.py) goes over a session whose `scroll` asks the runtime to have the page scrolled, and the tree it goes on over is the one read after that.
+The walk asks `{ask: 'scroll', uid, fresh}` and is answered `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it stood before it is scrolled, and the whole tree is told.
+
+None of the rules that guess what a scroll changed is applied (predictor/scrolling.py): the page says what it changed.
+"""
+import time
+
+from predictor.nvda import SweepSession
+from sweeper import SWEEP_GUARD, as_walked, plan_of, read_through_of, walk_mark
+
+SAID_BY_NO_KEY = ('location', 'offscreen')      # what a scroll moves and no quick-navigation key says (rules.md `sweep-scroll`)
+CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
+
+
+def what_a_list_says(node):
+    """`node` without what `SAID_BY_NO_KEY` names."""
+    said = {key: value for key, value in node.items() if key not in SAID_BY_NO_KEY}
+    if 'state' in said: said['state'] = {key: value for key, value in said['state'].items() if key not in SAID_BY_NO_KEY}
+    return said
+
+
+def changes(before, after):
+    """What of the tree `after` differs from `before`, for the walk to take up (`applied`), or None where nothing a list can say has changed: `{count, nodes: [[place, node]], tree}`."""
+    old, new = before['nodes'], after['nodes']
+    if len(old) == len(new) and before.get('focusIx') == after.get('focusIx') and all(what_a_list_says(a) == what_a_list_says(b) for a, b in zip(old, new)): return None
+    return {'count': len(new), 'nodes': [[place, node] for place, node in enumerate(new) if place >= len(old) or old[place] != node], 'tree': {key: value for key, value in after.items() if key != 'nodes' and not key.startswith('_')}}
+
+
+def applied(snap, changed):
+    """The tree `changes` was made from, from `snap` and what it gave."""
+    nodes = snap['nodes'][:changed['count']] + [None] * (changed['count'] - len(snap['nodes']))
+    for place, node in changed['nodes']: nodes[place] = node
+    return {**changed['tree'], 'nodes': nodes}
+
+
+class LiveSession(SweepSession):
+    """A sweep's session whose scrolls reach the page. A node has one number through the whole walk: the buffer finds the caret, and the containers it has said, by that number, and each read of a tree numbers its
+    nodes afresh. A node keeps the number it had first, and a new one takes a new number."""
+    def __init__(self, snap, ask):
+        super().__init__(snap)
+        self.ask = ask; self.numbers = {}; self.uids = {}; self.live = False; self.stopped = None; self.fresh = False; self.asked = 0
+
+    def dump(self):
+        nodes, focus_ix = super().dump()
+        number = {}
+        for node in nodes:
+            uid = node['uid']
+            if uid not in self.numbers:
+                first = node['ix'] if node['ix'] not in self.uids else max(self.uids) + 1
+                self.numbers[uid] = first; self.uids[first] = uid
+            number[node['ix']] = self.numbers[uid]
+        def renumbered(node):
+            out = {**node, 'ix': number[node['ix']]}
+            for key in ('childrenIx', 'labelledByIx', 'detailsIx', 'labelForIx'):
+                if key in node: out[key] = [number.get(i, -1) for i in node[key]]
+            return out
+        return [renumbered(node) for node in nodes], number.get(focus_ix, -1)
+
+    def scroll(self, ix):
+        """Whether the page, scrolled to the node `ix`, gave a tree to go on over."""
+        if not self.live: return self._refuse('scroll')
+        if self.stopped: return False
+        self.asked += 1
+        answer = self.ask({'ask': 'scroll', 'uid': self.uids[ix], 'fresh': self.fresh})
+        self.fresh = False
+        if answer.get('stop'): self.stopped = answer['stop']; return False
+        if not answer.get('tree'): return False
+        self.snap = applied(self.snap, answer['tree'])
+        return True
+
+
+def walk_as_scrolled(snap, modules, ask):
+    """What the walk of the live page finds, `snap` being the tree in force: the keys of a sweep's record (sweeper.py `sweep_snapshot`), or `{stopped: why}`.
+    Under a step plan the plan's walk is made first, and is the only one where none of its directions ended on its steps; else a second walk is made from the same start."""
+    started = time.perf_counter()
+    plan = plan_of(snap.get('url'))
+    held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {}), **{k: dict(plan[k]) for k in ('head', 'meet') if k in plan}} if plan else None
+    planned = None
+    if held:
+        planned = one_walk(snap, modules, ask, held, fresh=False)
+        if 'stopped' in planned: return planned
+    if planned and not any(stop in CUT_SHORT for stops in planned['stops'].values() for stop in stops): whole = planned
+    else:
+        whole = one_walk(snap, modules, ask, None, fresh=bool(held))
+        if 'stopped' in whole: return whole
+    told = {'planned': {'plan': held, **{key: planned[key] for key in ('readThrough', 'lists', 'walks', 'errors')}}} if planned else {}
+    return {**whole, **told, 'ms': round((time.perf_counter() - started) * 1000)}
+
+
+def one_walk(snap, modules, ask, plan, fresh):
+    """The read-through over `snap`, of whose scrolls only the last reaches the page, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for."""
+    deadline = time.time() + SWEEP_GUARD
+    session = LiveSession(snap, ask)
+    _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session)
+    session.live, session.fresh = True, fresh
+    doc.go_live()
+    structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
+    census = {k: v for k, v in doc.census().items() if k != 'roles'}
+    if session.stopped: return {'stopped': session.stopped}
+    kept = {key: value for key, value in snap.items() if key == 'nodes' or key in ('focusIx', 'url', 'title', 'viewport', 'sel', 'rootedAt', 'hiddenLineBreaks')}
+    structure, marks, errors = as_walked(kept, modules, deadline, structure, marks, walker.errors, plan)      # the landmarks' words are of the tree with its line breaks (A11-1101), which no scroll is part of
+    return {'lists': structure, 'counts': {k: len(v) for k, v in structure.items()}, 'census': census, 'keys': walker.actions, 'errors': errors, 'readThrough': reading,
+            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'scrolls': session.asked}
