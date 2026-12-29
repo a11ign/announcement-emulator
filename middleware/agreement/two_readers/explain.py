@@ -222,7 +222,7 @@ def explain_unit(unit, page):
     kind, values = moments.changing_value([words for _, words in said]) if said else (None, [])
     by_reader = {reader: [c.capture for c, _ in said if group_of(c) == reader] for reader in READERS}
     others = other_channels(unit, said, page)
-    out = {'channel': unit['channel'], 'number': unit['number'], 'class': unit['class'], 'phrase': unit['phrase'], 'captures': rows, 'other channels': others, 'changes as': kind,
+    out = {'channel': unit['channel'], 'number': unit['number'], 'phrase': unit['phrase'], 'captures': rows, 'other channels': others, 'changes as': kind,
            'time': moments.fits(kind, [(row['group'], ages, value) for (row, ages), value in zip(built, values)]),
            'side by side': moments.side_by_side(by_reader, window_of(unit, press)), 'code': code_for(unit, said, kind, page)}
     out['readers disagree across channels'] = disagreement(others, rows)
@@ -275,7 +275,7 @@ def unit_text(unit, words):
     """The lines of one unit; without `words`, none that holds page text or an address."""
     head = f"== {unit['channel']} {unit['number']}"
     if 'error' in unit: return [head, f"  failed: {unit['error'] if words else unit['error'].split(':')[0]}"]
-    out = [f"{head} ({unit['class']})" + (f": {unit['phrase']}" if words else '')]
+    out = [head + (f": {unit['phrase']}" if words else '')]
     if words:
         out.append('1. What each capture has there')
         said = collections.defaultdict(list)

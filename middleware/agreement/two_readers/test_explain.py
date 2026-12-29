@@ -260,6 +260,16 @@ class Compare(Case):
         self.assertIn(f"{PORT} links 0: not explained, KeyError\n", errors)      # no message: it can quote the page
 
 
+class NoVerdict(Case):
+    def test_neither_the_text_nor_the_json_says_whose_the_difference_is(self):
+        self.set_of([a_record(links=['A, link'])] * 3, [a_record(links=['B, link'])] * 3)
+        result, summary, full = self.run_explain()
+        self.assertTrue(result['units'])
+        self.assertEqual([u for u in result['units'] if 'class' in u], [])
+        for label in ('candidate', 'caused by a reader'):
+            self.assertNotIn(label, summary + full)
+
+
 class Repeated(Case):
     def test_the_key_is_the_one_of_the_units_own_occurrence(self):
         steps = [(100, 'down', 'More, link'), (300, 'down', 'Between'), (700, 'down', 'More, link')]
