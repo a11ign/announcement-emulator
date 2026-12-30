@@ -2,7 +2,7 @@
 
 For each page: the swap both ways (`run.py`), the inputs in which the box's tree differs from the tree of our own recording (`inputs.py`), and for each missed unit of the pass what was found and what `sort.py`
 makes of it. What it writes holds the pages' words: it stays on the host, and an out folder inside a git checkout is refused (ADR 0047). Run with the bundle's Python and NVDA, as `replay.py` is."""
-import argparse, difflib, glob, json, os, subprocess, sys, time, urllib.parse
+import argparse, dataclasses, difflib, glob, json, os, subprocess, sys, time, urllib.parse
 
 import box_tree
 import measure
@@ -102,25 +102,40 @@ def step_of(keys, channel, words, earlier):
     return held[min(before, len(held) - 1)] if held else None
 
 
-def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds, deciding, our_lists):
+@dataclasses.dataclass
+class Page:
+    """What was found of one page, for each of its missed units to be asked of."""
+    record: object              # the box's `records.Record`
+    pressed: list               # the swap key by key
+    lists: dict                 # the swap's lists
+    our_lists: dict             # the lists of our own tree's buffer
+    box_lists: dict             # the lists the box's capture holds
+    units: list                 # the pass's units of the build
+    other_builds: dict          # {(channel, i): what Foresay said of the unit in the other builds}
+    compare_at: object          # (step, *words) -> the differences at the element the step said
+    deciding: object            # step -> which differing inputs change the words
+
+
+def unit_row(unit, page):
     channel, i = unit['channel'], unit['i']
-    oracle, listed = fleet_list(units, channel), box_lists.get(channel)
+    record, pressed, lists, our_lists = page.record, page.pressed, page.lists, page.our_lists
+    oracle, listed = fleet_list(page.units, channel), page.box_lists.get(channel)
     pass_words, our_words = records.joined([unit['fleet_text_1']]), records.joined([unit['foresay_text'] or ''])
     place = None if listed is None else place_of(oracle, listed, i)
     box_words = None if place is None else records.joined([listed[place]])
     step = None if box_words is None else step_of(record.keys, channel, box_words, listed[:place])
     said = next((p for p in pressed if step is not None and p.key is step), None)
     swap_words = said.swap if said else None
-    about = compare_at(step, pass_words, box_words, swap_words, our_words)
+    about = page.compare_at(step, pass_words, box_words, swap_words, our_words)
     found = sorted({d.name for d in about if not d.derived and d.name not in NOISE})
-    other = any(records.joined([t]) == box_words != pass_words for t in other_builds.get((channel, i), []) if t)
+    other = any(records.joined([t]) == box_words != pass_words for t in page.other_builds.get((channel, i), []) if t)
     held_by_ours = held_at(channel, i, oracle, our_lists.get(channel))
     named = sort.sort_unit(pass_words, box_words, swap_words, our_words, [] if held_by_ours else found, another_tree=other)
     return {'channel': channel, 'i': i, 'pass': pass_words, 'box': box_words, 'swap': swap_words, 'ours': our_words, 'step': step.index if step else None,
             'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, listed),
             'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel), 'oursBufferHolds': held_by_ours,
             'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:80], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in about if d.name not in NOISE],
-            'decides': deciding(step) if step else None, 'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
+            'decides': page.deciding(step) if step else None, 'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
 
 
 def page(args, port):
@@ -182,7 +197,8 @@ def page(args, port):
     for unit in all_units(args.units, port):
         if unit['build'] != args.build: other_builds.setdefault((unit['channel'], unit['i']), []).append(unit['foresay_text'])
     channels = measure.fleet_channels(body) or {}
-    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds, deciding, our_lists) for u in missed(units)]
+    found_of_page = Page(record=record, pressed=pressed, lists=lists, our_lists=our_lists, box_lists=channels, units=units, other_builds=other_builds, compare_at=compare_at, deciding=deciding)
+    rows = [unit_row(u, found_of_page) for u in missed(units)]
     # Every unit, missed or not: on a page with no misses, what the swap's lists add to the box's.
     whole = {}
     for channel in records.WALK_KEYS:
