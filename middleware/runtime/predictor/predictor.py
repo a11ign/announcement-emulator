@@ -46,6 +46,7 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.release_tab = lambda hold, backend_node_id, followed=None: followed and self.emit(followed)      # lets a held Tab go (cdp.py `decide`), which tells of the move once it is made; a replay holds none, and tells what the run did
         self.scroll_as_nvda = scroll_as_nvda; self.ask_page = lambda page, message, backend_node_id=None: None      # the lists of the live page (asked.py); `ask_page` is cdp.py's, and a replay has no page to tell
+        self.tell_at_work = lambda page, word: None      # cdp.py's too
         self.stats = {'askedElsewhere': 0, 'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0, 'untoldTabs': 0}
 
     def release_closed(self, waiting):

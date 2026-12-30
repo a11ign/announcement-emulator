@@ -51,6 +51,8 @@ def read_time(text):
         except (OverflowError, OSError, ValueError): return None      # a year the clock has no number for
     if not math.isfinite(number): return None
     return int(number) if number == int(number) else number
+READ_AGAIN_REST = 0.5      # seconds before a read that failed while a walk held its page is made again (A11-1155)
+READ_AGAIN_TIMES = 5      # reads made again for one question of a walk: a page that cannot be read is not read for the walk's whole time
 LOAD_SAID_TWICE = 2.0      # seconds: a load that both this connection and a page's process say they heard is one load
 RAW_LOG = os.environ.get('AE_RAW')      # a file to append the raw answers of each tree read to: how a DevTools fixture is made
 CONVERSATION_LOG = os.environ.get('AE_CONVERSATION')      # a file to append one line to for each tree read: the commands it sent, what the browser answered, and the tree it made (middleware/runtime/fixtures/incremental)
@@ -85,6 +87,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
+        self.held = {}      # a page's session -> the call whose walk it is read for alone (`ask_page`, A11-1155)
+        self.calling = {}      # a page's session -> the call that the document now in it made: no other may hold the page
+        self.retried = {}      # a page's session -> how many reads of the question out have been made again
         self.asked = 0; self.heard_answers = set()      # `_check_heard`: how many times a frame has been asked, and the numbers of the questions whose answers have come through `__ae`
         self.checking = set()      # (session, context) of each frame's document that is being asked, or was given up on
         self.frames = {}; self.frame_count = {}; self.focus_frame = {}      # frames: a frame's session -> {'page': the page's session, 'id': the frame's id, 'number': its number in the page}; frame_count: a page's session -> how many frames it has had; focus_frame: a page's session -> the session of the frame that has the focus
@@ -105,7 +110,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if self.ws is None: return
             self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.frames.clear(); self.frame_count.clear(); self.focus_frame.clear(); self.generation += 1
             if self.page_readers and self.generation > 1: self.page_readers.restart()      # the processes of the browser before are of no use
-            with self.wake: self.wanted.clear()      # the tree reader takes from it under this lock
+            with self.wake: self.wanted.clear(); self.held.clear(); self.calling.clear()      # the tree reader takes from them under this lock
             try:
                 self.on_connect()
                 # A page is held until its listener is in, so that a test that is quick still has its first tree read (everything but a page is let go at once, below)
@@ -131,7 +136,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             self._send('Target.attachToTarget', {'targetId': m['params']['targetInfo']['targetId'], 'flatten': True})
         elif method == 'Target.detachedFromTarget': self._detached(m['params'].get('sessionId'))
         elif method == 'Target.targetDestroyed': self._forget_target(m['params'].get('targetId'))      # a late `targetInfoChanged` can put the address back after the detach
-        elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'): self._track_context(m)
+        elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'):
+            self._track_context(m)
+            if method == 'Runtime.executionContextsCleared' and m.get('sessionId') in self.target_of: self._new_document(m['sessionId'])      # the page's own document is gone, not a frame's
         elif method == 'Debugger.paused': self._paused(m.get('sessionId'), m['params'])
         elif method == 'Page.frameStoppedLoading': self._loaded_frame(m.get('sessionId'), m['params']['frameId'])
         elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
@@ -144,6 +151,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         elif method == 'Accessibility.loadComplete':
             session = m.get('sessionId')
             with self.wake: self.loaded.add(session); self.heard_load[session] = time.time()
+            self._unhold(session)      # a new document is read whoever's walk was on the one before
             self._want(session, 'loadComplete')
         elif method == 'Runtime.bindingCalled' and m['params']['name'] == '__ae':
             try: event = json.loads(m['params']['payload'])
@@ -162,7 +170,11 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
             if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'asked-scrolled' and not (event.get('moved') or event.get('fresh')): return self._deliver(event)      # nothing moved: there is no tree to read for it
+            if event.get('e') == 'asked-lists':
+                with self.wake: self.calling[session] = event.get('id')
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
+            elif event.get('e') == 'asked-scrolled': self._deliver(event, then=lambda: self._want(session, 'asked-scrolled'))      # a tree of a held page handed on ahead of this event would be nobody's, and no other would be read
+            elif event.get('e') == 'asked-left': self._deliver(event)      # the test has stopped waiting: there is no tree to read
             else: self._deliver(event); self._want(session, event.get('e'))
 
     def _detached(self, gone):
@@ -193,7 +205,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
 
     def _forget_session(self, session):
         with self.wake:
-            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended): held.pop(session, None)
+            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended, self.held, self.calling, self.retried): held.pop(session, None)
             self.loaded.discard(session)
         for held in (self.frames, self.frame_count, self.focus_frame, self.facts_asked): held.pop(session, None)
 
@@ -202,9 +214,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
 
     def _tell_closed(self, number): self._deliver({'e': 'closed', 't': round(time.time() * 1000), 'page': number})
 
-    def _deliver(self, event, pending=False):
-        """Hands an event to `on_event` in the order its page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it of that page, so that a key typed after a focus move is heard after it, and those of no other. Returns the entry to `_release`."""
-        entry = {'event': event, 'ready': not pending}
+    def _deliver(self, event, pending=False, then=None):
+        """Hands an event to `on_event` in the order its page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it of that page, so that a key typed after a focus move is heard after it, and those of no other. Returns the entry to `_release`. `then` is called once the event has been handed on."""
+        entry = {'event': event, 'ready': not pending, 'then': then}
         with self.out: self.outbox.append(entry); self._flush()
         return entry
 
@@ -215,14 +227,33 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         waiting, at = set(), 0      # `waiting`: the pages that have an event held
         while at < len(self.outbox):
             page = self.outbox[at]['event'].get('page')
-            if self.outbox[at]['ready'] and page not in waiting: self.on_event(self.outbox.pop(at)['event'])
+            if self.outbox[at]['ready'] and page not in waiting:
+                entry = self.outbox.pop(at)
+                self.on_event(entry['event'])
+                if entry.get('then'): entry['then']()
             else: waiting.add(page); at += 1
 
     def busy(self):
-        """Whether the browser's side still has something to give: an event that waits (for its own `Resolution`, or behind one), or a tree that is wanted or being read."""
+        """Whether the browser's side still has something to give: an event that waits (for its own `Resolution`, or behind one), or a tree that is due or being read."""
         with self.out:
             if self.outbox: return True
-        with self.wake: return bool(self.wanted) or bool(self.serving)
+        with self.wake: return any(map(self._due, self.wanted)) or bool(self.serving)
+
+    def _due(self, session):
+        """Whether a read of the page is to be begun. A page held for a walk is read for the walk alone, after a scroll of it: any other tree is thrown away (predictor/asked.py `take_walk_tree`), and the walk
+        would wait for that read to end before its own began (A11-1155). What else is wanted of it is kept, for the next read or the hold's end. Called under `wake`."""
+        why = self.wanted.get(session)
+        return why is not None and (session not in self.held or 'asked-scrolled' in why)
+
+    def _new_document(self, session):
+        """The document that made a call is gone: what is in its place is read as any page is, whatever the walk goes on to ask."""
+        with self.wake: self.calling.pop(session, None)
+        self._unhold(session)
+
+    def _unhold(self, session, ident=None):
+        """Ends the hold of a page, of the call `ident` alone where one is named, and has what was kept read."""
+        with self.wake:
+            if ident is None or self.held.get(session) == ident: self.held.pop(session, None); self.wake.notify_all()
 
     def undelivered(self):
         """Takes the events that have not been handed on, as they are."""
@@ -261,6 +292,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         """What a page's process says: the page is to be read again. Of a load it says what this connection may not have heard (it did not ask for the page's tree, which the browser says a load of it for); the same load is not read twice."""
         if session not in self.target_of: return      # the page has been closed: nothing is kept of it
         if why == 'loadComplete':
+            self._unhold(session)
             with self.wake:
                 if time.time() - self.heard_load.get(session, 0) > LOAD_SAID_TWICE: self.loaded.add(session)
         self._want(session, why)
@@ -343,7 +375,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         """Gives each page that has changed, and has none, a reader of its own (`_page_trees`), so that the first tree of one page is not waited for behind a slow read of another."""
         while not self.stopped:
             with self.wake:
-                unread = [session for session in self.wanted if session not in self.tree_threads]
+                unread = [session for session in self.wanted if session not in self.tree_threads and self._due(session)]
                 if not unread: self.wake.wait(0.5)
                 for session in unread:
                     self.tree_threads[session] = threading.Thread(target=self._page_trees, args=(session,), daemon=True, name='trees')
@@ -359,8 +391,8 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         try:
             while not self.stopped:
                 with self.wake:
-                    why = self.wanted.pop(session, None)
-                    if why is None: return
+                    if not self._due(session): return
+                    why = self.wanted.pop(session)
                     self.serving.add(session)
                 try: took = self._serve(session, why)
                 finally:
@@ -383,9 +415,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     def _read_and_hand_on(self, session, target, generation, why):
         started = time.time(); cost = {}
         try: converted = self._read_frame(session, self._read(session, target, generation, cost), cost)
-        except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e)      # the page is gone, or navigating: the next note reads it again
+        except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e, session, why)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
-            import traceback; traceback.print_exc(); return self._read_failed(generation, target, e)
+            import traceback; traceback.print_exc(); return self._read_failed(generation, target, e, session, why)
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
         took = time.time() - started
@@ -413,10 +445,19 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         try: self._post('Runtime.evaluate', {'expression': PAGE_FACTS_JS, 'returnByValue': True}, session, then=answered)
         except (RuntimeError, ConnectionError, OSError): self.facts_asked.pop(session, None)
 
-    def _read_failed(self, generation, target, error):
+    def _read_failed(self, generation, target, error, session, why):
         with self.wake: self.reads['failed'] += 1
         self.on_read_failed({'t': round(time.time() * 1000), 'page': self._page_number(generation, target), 'url': self.url_of.get(target), 'error': f'{type(error).__name__}: {error}'})
+        if 'asked-scrolled' in why: self._read_again(session)
         return 0
+
+    def _read_again(self, session):
+        """A walk's read that failed is made again where the walk still holds the page: the page's next change, which would otherwise read it, is kept back by the hold (A11-1155)."""
+        with self.wake:
+            self.wake.wait_for(lambda: self.stopped or session not in self.held, READ_AGAIN_REST)
+            if session not in self.held or session not in self.target_of or self.retried.get(session, 0) >= READ_AGAIN_TIMES: return
+            self.retried[session] = self.retried.get(session, 0) + 1
+            self._want(session, 'asked-scrolled')
 
     def stop(self):
         self.stopped = True

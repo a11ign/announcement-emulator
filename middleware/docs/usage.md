@@ -55,7 +55,7 @@ What the call does to your page:
 * The page is put back where it stood when the call ends. Only the scroll is put back: what the page changed by itself stays.
 * The test does nothing else while the call is awaited. Each element it moves to costs a scroll and a read of the page, so a long page takes minutes: raise the test's timeout for it (`test.setTimeout`). On saved copies of two heavy pages, one call took about 6 minutes (some 1,000 moves to scroll to) and about 8 minutes (some 700, on a larger tree), with three copies reading at once on a 16-core host.
 
-The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, or one walk takes over 15 minutes), an entry of `sweepsNotMade[]` says why and your test goes on. The agreement figure in the report's header is for lists read without the option.
+The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, one walk takes over 15 minutes, or the call hears nothing from Foresay for 4 minutes: `the test stopped waiting for the runtime`), an entry of `sweepsNotMade[]` says why and your test goes on. A call that waits while Foresay is busy with another page's lists is not given up. The agreement figure in the report's header is for lists read without the option.
 
 ## Command line
 

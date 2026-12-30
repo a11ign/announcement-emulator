@@ -79,6 +79,7 @@ class APageThatNeverRests(unittest.TestCase):
         did = []
         lists = AskedLists()
         lists.calls, lists.queue_walk, lists.run_sweep = {}, lambda walk: did.append('queued'), lambda: did.append('sent')
+        lists.seen_now, lists.tell_at_work = time.time, lambda number, word: None
         page = mock.Mock(last={}, state={'snap': {}}, asked=None)
         page.asked = Asked(page, 'call', 0, time.time() - waited)
         lists.pages = {1: page}

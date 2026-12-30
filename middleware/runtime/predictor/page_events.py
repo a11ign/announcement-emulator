@@ -34,7 +34,7 @@ class PageEvents:
             if page and page.asked: self.stop_walk(page.asked, 'the page was closed')
             if event.get('page') in self.calls: self.drop_call(event.get('page'), 'the page was closed')
             return self.closed.add(event.get('page'))
-        if event.get('e') in ('asked-lists', 'asked-scrolled'): return self.on_asked(event, arrived)
+        if event.get('e') in ('asked-lists', 'asked-scrolled', 'asked-left'): return self.on_asked(event, arrived)
         if event.get('e') == 'reading': return self.note_reading(event)
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))

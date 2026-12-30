@@ -47,7 +47,7 @@ class Resolution:
         """How many seconds more the move is waited for, none or fewer where it is over. Called with the lock held."""
         now = time.monotonic(); left = self.began + self.LIMIT - now
         if self.identified: return 0      # the element is named: all that could still come is its focus tree, which is too late (`add_focus_tree`)
-        with self.cdp.wake: busy = self.page in self.cdp.serving or self.page in self.cdp.wanted; ended = self.cdp.read_ended.get(self.page)
+        with self.cdp.wake: busy = self.page in self.cdp.serving or self.cdp._due(self.page); ended = self.cdp.read_ended.get(self.page)
         if busy:
             self.waited_for_a_read = True
             return min(self.WAIT, left)

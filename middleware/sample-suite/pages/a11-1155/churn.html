@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A page that changes as it scrolls</title>
+<style>section { min-height: 900px; }</style></head>
+<body>
+<h1>Catalogue</h1>
+<p id="seen">Scrolls: 0</p>
+<main></main>
+<script>
+  // A11-1155: each scroll changes the page at once and once more a little later, so that a read of the page is wanted before the test can say it has scrolled.
+  const main = document.querySelector('main');
+  for (let at = 1; at <= 8; at += 1) main.insertAdjacentHTML('beforeend', `<section><h2>Shelf ${at}</h2><button>Add ${at}</button><a href="#top">Top ${at}</a></section>`);
+  let scrolls = 0;
+  addEventListener('scroll', () => {
+    scrolls += 1;
+    document.getElementById('seen').textContent = `Scrolls: ${scrolls}`;
+    setTimeout(() => { document.body.dataset.scrolled = String(scrolls); }, 30);
+  });
+</script>
+</body>
+</html>
