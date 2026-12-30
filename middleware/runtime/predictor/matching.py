@@ -113,7 +113,7 @@ def focused_within(event):
     while below:
         node = by_ix[below.pop()]
         if node.get('state', {}).get('focused') and node.get('backendId') is not None:
-            of_the_host = ('reading', 'stop', 'control')
+            of_the_host = ('reading', 'stop', 'control', 'atFocus')
             return dict({k: v for k, v in event.items() if k not in of_the_host}, backendNodeId=node['backendId'], tag=node.get('htmlTag') or event.get('tag'), id=node.get('htmlId'), axName=node.get('name', ''), axRole=node['role'])
         below.extend(node.get('childrenIx', []))
     return event

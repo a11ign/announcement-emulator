@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- A11-1157: a combo box that its page opens at some moment of the focus. `?case=<id>` shows it alone, after a button that moves the focus to it: a box records what NVDA said after a press, and after a Tab only its NVDA+Tab. -->
+<html lang="en"><head><title>Opened at the focus</title></head><body>
+<main id="main"><h1>Opened at the focus</h1><button type="button" aria-expanded="false">Choose</button> <input role="combobox" aria-label="Search" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden><li role="option">One</li></ul> <a href="#main">Onward</a></main>
+<script>
+  const box = document.querySelector('input'), found = document.getElementById('found');
+  const set = (shown) => { box.setAttribute('aria-expanded', String(shown)); found.hidden = !shown; };
+  let waiting = null;
+  const open = () => { if (document.activeElement === box) set(true); };
+  // Shut again, with nothing left to open it, as the focus leaves: a box focuses the control more than once in a capture, and each focus must find it as the first did.
+  box.addEventListener('blur', () => { clearTimeout(waiting); set(false); });
+  const onFocusin = (then) => () => document.addEventListener('focusin', (e) => { if (e.target === box) then(); });
+  const after = (ms) => onFocusin(() => { waiting = setTimeout(open, ms); });
+  const CASES = {
+    focus: () => box.addEventListener('focus', open),
+    focusin: onFocusin(open),
+    frame: onFocusin(() => requestAnimationFrame(open)),
+    t0: after(0), t10: after(10), t20: after(20), t50: after(50), t100: after(100), t300: after(300),
+    never: () => {},
+  };
+  // the address is only compared with the table's names, never used to look one up: it cannot choose what is called
+  const wanted = new URLSearchParams(location.search).get('case');
+  for (const [id, arm] of Object.entries(CASES)) if (id === wanted) arm();
+  document.querySelector('button').addEventListener('click', () => box.focus());
+</script>
+</body></html>

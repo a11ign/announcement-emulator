@@ -68,6 +68,7 @@ class FocusMoves:
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
         offscreen = judged is not None and off_screen_at_stop(page.trees, node, judged)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
+        if event is not None and 'atFocus' in event: diagnostics = {**(diagnostics or {}), 'atFocus': event['atFocus'].get('ended')}      # what ended the wait for the note of the focus
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
         tree_at = None if snap is page.last else snap['t']
         if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
@@ -82,7 +83,7 @@ class FocusMoves:
 
     def read_the_focus(self, snap, node, event, typed_at, name, offscreen):
         """Have the document read `snap` with the focus on `node`, as NVDA reads it for the focus announcement: (the tree, the node, and what has the document read NVDA+Tab's moment instead, or None where that is
-        the same). A control has what the page noted at each moment (control_note.py `as_noted`): at the focus, and with the reading. The node returned has the name `name`, where one is given, unless the note has another."""
+        the same). A control has what the page noted at each moment (control_note.py `as_noted`): at NVDA's moment for the focus (`atFocus`, else the `focusin`'s own), and with the reading. The node returned has the name `name`, where one is given, unless the note has another."""
         if name is not None: snap, node = with_node_told(snap, node, dict(node, name=name))
         def focused_in(read, told_node):
             focused = focused_on(read, told_node, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
@@ -92,10 +93,10 @@ class FocusMoves:
         asked = None
         if event is not None:
             backend = event.get('backendNodeId')
-            reading = event.get('reading')
+            reading, noted = event.get('reading'), event.get('atFocus') or event
             turn_end = turn_ended(self.moves_heard, event)
-            if self.report_focus: asked = as_noted(snap, node, reading or event, backend, typed_at, other=event, turn_end=turn_end)
-            snap, node = as_noted(snap, node, event, backend, typed_at, other=reading, turn_end=turn_end)
+            if self.report_focus: asked = as_noted(snap, node, reading or noted, backend, typed_at, other=noted, turn_end=turn_end, earlier=event)
+            snap, node = as_noted(snap, node, noted, backend, typed_at, other=reading, turn_end=turn_end, earlier=event)
         self.read_from(focused_in(snap, node))
         if asked is None or asked[1] == node: return snap, node, None
         again = focused_in(*asked)

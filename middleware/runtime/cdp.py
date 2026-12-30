@@ -168,7 +168,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
-            if event.get('e') == 'reading': self._deliver(event); return      # the boxes at NVDA's moment (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
+            if event.get('e') in ('reading', 'at-focus'): self._deliver(event); return      # what the page holds at one of NVDA's moments (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'asked-scrolled' and not (event.get('moved') or event.get('fresh')): return self._deliver(event)      # nothing moved: there is no tree to read for it
             if event.get('e') == 'asked-lists':
                 with self.wake: self.calling[session] = event.get('id')

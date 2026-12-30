@@ -76,6 +76,7 @@ LISTENER = r"""(() => {
   };
   const onKeydown = e => {
     if (!e.isTrusted) return;
+    endFocusNote('next-key');
     take('next-key', e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && !!(where() || {}).editable);      // the state this stop ended in, read before the page hears the key
     begun = null; passedOn = false;      // a focus that a key finds with no `focusin` (one blurred at once) is not passed on to what the key reaches
     last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; }      // the trigger's guess for a dialog (`triggerAt`)
@@ -128,7 +129,7 @@ LISTENER = r"""(() => {
     try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
   // A control's own properties, as they are at this moment: NVDA reads them live, and the tree is read later, after the page or the test may have changed them (predictor/control_note.py, A11-1110). Made at the two
-  // moments NVDA reads: at the focus and with the reading. Only what the element has; a string over CUT is left out, and so is one that would take the note over MOST bytes, for the tree to answer. A password is
+  // moments NVDA reads: at the focus (the `focusin`'s, and again `at-focus`, below) and with the reading. Only what the element has; a string over CUT is left out, and so is one that would take the note over MOST bytes, for the tree to answer. A password is
   // sent as that many bullets and never as its characters.
   const CUT = 200, MOST = 2048;
   const TYPED_INTO = /^(text|search|email|url|tel|password|number)$/;
@@ -499,6 +500,7 @@ LISTENER = r"""(() => {
   const take = (ended, typedNext) => {
     const w = waiting;
     if (!w) return;
+    if (focusing?.stop === w.stop && !holdsFocus(w.el)) endFocusNote('moved');
     waiting = null;
     try {
       // Where the focus has moved on without a key, a focus that left before the page was still was no stop; one that left a still page which was waited for is told as that page showed it.
@@ -531,7 +533,7 @@ LISTENER = r"""(() => {
     const still = now - w.changed >= STILL_MS, heldBy = still ? awaited(w, now) : null;
     if (heldBy) w.waitedFor.add(heldBy);
     w.cost += clock() - began;
-    if (still && !heldBy) return take('still');
+    if (still && !heldBy && focusing?.stop !== w.stop) return take('still');      // a frame can be 100 ms from the next on a busy host
     if (heldBy) w.whenStill ||= readingOf(w, 'still');
     frameWait(() => sample(w));
   };
@@ -543,6 +545,46 @@ LISTENER = r"""(() => {
       if (frameWait) frameWait(() => sample(w));
     } catch (x) { waiting = null; }      // the move is told whatever the reading does
   };
+  // The control's note at NVDA's moment for the focus announcement (A11-1157, rules.md `stop-states`). The `focusin` note is taken before the page's handlers have all run. Chromium tells its accessibility cache of the focus
+  // after `focus`, `focusin` and `DOMFocusIn` (`document.cc` `SetFocusedElement`) and serializes it with the next frame, and NVDA reads the states live once it has that: so the note is taken again at the end of a
+  // frame, which a `ResizeObserver` new to the root element says (after the frame's `requestAnimationFrame` callbacks). The second frame's, so that a task the focus posted has run, and where an agreement run notes the
+  // page's timers, not before one due within BOUND_MS of the focus's handlers has run. A key or a move of the focus ends the wait, ahead of what is told of it; LIMIT_MS is the last guard. `ended` says which: `settled`,
+  // `next-key`, `acted`, `moved` or `limit`. The reading waits for it, so the two are told in this order.
+  const BOUND_MS = 50;      // the longest delay of a timer set at the focus whose work the fleet's NVDA still says: `expanded` at 50 ms, `collapsed` at 100 (fixtures/a11-1157/nvda.json)
+  const Resized = window.ResizeObserver;
+  let focusing = null;      // the stop whose note is still to be taken
+  const noteNow = w => { const note = controlNote(w.el); return note.control ? {t: Date.now(), ...note} : null; };
+  const endFocusNote = ended => {
+    const w = focusing;
+    if (!w) return;
+    focusing = null; w.observer?.disconnect();
+    // where the focus has moved on, what the last frame that ended with it showed, if one did
+    const held = holdsFocus(w.el), said = held ? noteNow(w) : w.last;
+    if (said) send({e: 'at-focus', stop: w.stop, ended: held ? ended : 'moved', ...said});
+  };
+  // Set from the frame's own callbacks: a box observed from inside a `ResizeObserver` one, as where the page moves the focus there, is an error on its window.
+  const atFrameEnd = (w, then) => frameWait(() => {
+    if (focusing !== w) return;
+    w.observer = new Resized(() => { w.observer.disconnect(); if (focusing === w) then(); });
+    w.observer.observe(document.documentElement);
+  });
+  const frameEnded = w => {
+    if (!holdsFocus(w.el)) return endFocusNote('moved');
+    w.frames += 1;
+    if (w.frames > 1 && !timerNotes()?.ask(w.since + BOUND_MS).pending) return endFocusNote('settled');
+    w.last = noteNow(w);
+    unnoted(later)(() => { if (focusing === w) atFrameEnd(w, () => frameEnded(w)); }, 0);
+  };
+  const noteAtFocus = (el, stop) => {
+    try {
+      const w = focusing = {el, stop, since: clock(), frames: 0, last: null};
+      unnoted(later)(() => { w.since = clock(); }, 0);      // once the handlers of the focus have run: what BOUND_MS is counted from, or a timer of that delay set by one is due just past it
+      unnoted(later)(() => { if (focusing === w) endFocusNote('limit'); }, LIMIT_MS);
+      atFrameEnd(w, () => frameEnded(w));
+    } catch (x) { focusing = null; }      // the move is told whatever the note does
+  };
+  // What the test does to the element by the mouse or by `fill`, which press no key: the note is taken before the page hears it, as before a key. `mouseup` comes before a click's own work, `beforeinput` before the text.
+  const onAct = e => { if (e.isTrusted) endFocusNote('acted'); };
   // A page that moves the focus on from a `focus` handler leaves the element it moved it from with no `focusin` (`Document::SetFocusedElement`): only its `focus` says the focus was there (A11-1113).
   let begun = null, passedOn = false;
   const onFocusBegun = e => {
@@ -555,6 +597,7 @@ LISTENER = r"""(() => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    endFocusNote('moved');
     tellLeft();
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
@@ -563,6 +606,7 @@ LISTENER = r"""(() => {
     const stop = `${documentId}:${focusSeq}`;      // what the reading is paired with
     const passed = passedOn; begun = null; passedOn = false;
     send({e: 'focusin', seq: focusSeq, stop, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el), ...controlNote(el), ...(passed ? {passedOn: true} : {})});
+    noteAtFocus(el, stop);
     read(el, stop);
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
@@ -801,6 +845,8 @@ LISTENER = r"""(() => {
   const arm = () => {
     for (const [type, handler] of ticks) listenOn(type, handler, true);
     listenOn('keydown', onKeydown, true);
+    listenOn('mouseup', onAct, true);
+    listenOn('beforeinput', onAct, true);
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});
     listenOn('focus', onFocusBegun, true);
