@@ -10,6 +10,8 @@ import quiet_monitoring  # noqa: E402,F401
 import frozen_pages as fp
 import test_frozen_pages as fixtures
 
+RUNS_ALONE = "its servers listen on fixed ports"      # side_by_side.py
+
 SCRIPT = os.path.join(HERE, 'frozen_pages.sh')
 REPO = subprocess.run(['git', '-C', HERE, 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip()
 REFUSED = 3

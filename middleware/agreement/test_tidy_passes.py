@@ -10,6 +10,8 @@ import replay_pass
 import test_dev_loop as loop_tests      # its stand-ins for a whole pass; imported as a module, so that its tests do not run twice
 import tidy_passes as tp
 
+RUNS_ALONE = "the tidy looks at every process of the computer, another test's too"      # side_by_side.py
+
 DEV_LOOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.py')
 BUILD = loop_tests.A
 OLD = 10      # days: past the 3 that keep a pass

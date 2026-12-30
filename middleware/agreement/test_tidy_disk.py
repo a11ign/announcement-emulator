@@ -8,6 +8,8 @@ import tidy_exams
 import tidy_keeps
 import tidy_passes as tp
 
+RUNS_ALONE = "the tidy looks at every process of the computer, another test's too"      # side_by_side.py
+
 GB = tp.GB
 
 

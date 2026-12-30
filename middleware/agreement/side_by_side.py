@@ -2,6 +2,7 @@
 
 One process took 14 minutes in CI, which every pull request waits for twice (its own checks and the merge queue). A group is at most `GROUP` tests of one module, in their order, and no class that fits in one is cut.
 Each group's log is printed whole when it ends. The run fails when a group fails, and when the groups together ran another number of tests than were found: a group that ends early must not pass as a short one.
+A module that shares something with the whole computer, such as a fixed port or the list of its processes, says so with `RUNS_ALONE = '<why>'`: it runs after the others, with nothing beside it.
 """
 import os, re, subprocess, sys, time, unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -42,6 +43,9 @@ def groups(ids, size=GROUP):
     return made
 
 
+def runs_alone(group): return hasattr(sys.modules.get(module_of(group[0])), 'RUNS_ALONE')
+
+
 def run(group, start):
     """(whether the group passed, how many tests it ran, its log, its seconds)."""
     began = time.monotonic()
@@ -50,15 +54,23 @@ def run(group, start):
     return done.returncode == 0, int(ran[-1]) if ran else 0, done.stdout, time.monotonic() - began
 
 
+def results(made, start):
+    """(group, its result) of each group: the ones that may share the computer side by side, then the others one by one."""
+    alone = [group for group in made if runs_alone(group)]
+    beside = [group for group in made if group not in alone]
+    with ThreadPoolExecutor(len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count()) as pool:
+        yield from zip(beside, pool.map(lambda group: run(group, start), beside))
+    for group in alone: yield group, run(group, start)
+
+
 def main(start):
     ids = found(start)
     made, failed, ran, slowest = groups(ids), [], 0, []
-    with ThreadPoolExecutor(len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count()) as pool:
-        for group, (passed, count, log, seconds) in zip(made, pool.map(lambda group: run(group, start), made)):
-            print(log, flush=True)
-            ran += count
-            slowest.append((round(seconds), group[0], len(group)))
-            if not passed: failed.append(group[0])
+    for group, (passed, count, log, seconds) in results(made, start):
+        print(log, flush=True)
+        ran += count
+        slowest.append((round(seconds), group[0], len(group)))
+        if not passed: failed.append(group[0])
     for seconds, first, count in sorted(slowest, reverse=True)[:5]: print(f'{seconds} s: {count} tests from {first}')
     print(f'{ran} of {len(ids)} tests ran in {len(made)} groups')
     for first in failed: print(f'FAILED: the group from {first}')
