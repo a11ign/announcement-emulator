@@ -60,27 +60,31 @@ class LoadAgain(unittest.TestCase):
     """A11-991: the box loaded a feed again before its Tab walk."""
 
     def test_a_page_both_passes_loaded_again_that_grew_in_both_is_loaded_again(self):
-        self.assertEqual(cv.walk_start_of([swept(True, (167, 244), scroll_y=655), swept(True, (167, 244))]), {'scrollY': 0, 'loadAgain': True})
+        self.assertEqual(cv.walk_start_of([swept(True, (167, 244), scroll_y=655), swept(True, (167, 244))]), {'scrollY': 0, 'reloaded': True, 'loadAgain': True})
 
     def test_a_page_that_grew_in_one_pass_or_in_none_is_not(self):
         for links in ([(171, 171), (171, 172)], [(171, 172), (171, 171)], [(360, 360), (360, 360)]):
-            self.assertEqual(cv.walk_start_of([swept(True, links[0]), swept(True, links[1])]), {'scrollY': 0}, links)
+            self.assertEqual(cv.walk_start_of([swept(True, links[0]), swept(True, links[1])]), {'scrollY': 0, 'reloaded': True}, links)
 
     def test_a_page_that_grew_in_height_alone_is_not(self):
-        self.assertEqual(cv.walk_start_of([swept(True, (77, 77), height=(6771, 7158))] * 2), {'scrollY': 0})
+        self.assertEqual(cv.walk_start_of([swept(True, (77, 77), height=(6771, 7158))] * 2), {'scrollY': 0, 'reloaded': True})
 
     def test_a_page_not_loaded_again_is_not_and_keeps_where_its_sweeps_left_it(self):
         self.assertEqual(cv.walk_start_of([swept(False, (167, 244), scroll_y=655)] * 2), {'scrollY': 655})
 
     def test_a_record_that_does_not_say_how_many_links_there_were_keeps_its_scroll(self):
-        self.assertEqual(cv.walk_start_of([walked(True, 655)] * 2), {'scrollY': 0})
+        self.assertEqual(cv.walk_start_of([walked(True, 655)] * 2), {'scrollY': 0, 'reloaded': True})
 
 
 class WalkStartOf(unittest.TestCase):
     """A11-971: where the box's Tab walk started from."""
 
+    def test_a_page_one_pass_loaded_again_says_so(self):
+        self.assertEqual(cv.walk_start_of([walked(False, 0), walked(True, 655)]), {'scrollY': 0, 'reloaded': True})
+        self.assertEqual(cv.walk_start_of([walked(False, 0)] * 2), {'scrollY': 0})
+
     def test_a_page_both_passes_loaded_again_is_at_the_top(self):
-        self.assertEqual(cv.walk_start_of([walked(True, 655), walked(True, 0)]), {'scrollY': 0})
+        self.assertEqual(cv.walk_start_of([walked(True, 655), walked(True, 0)]), {'scrollY': 0, 'reloaded': True})
 
     def test_a_page_not_loaded_again_is_where_the_sweeps_left_it(self):
         self.assertEqual(cv.walk_start_of([walked(False, 7879), walked(False, 7879)]), {'scrollY': 7879})
