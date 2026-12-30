@@ -24,7 +24,8 @@ def same(a, b):
 
 def sort_unit(pass_words, box_words, swap_words, our_words, inputs, another_tree=False):
     """(class, kind). `pass_words`: what the pass was scored against; `box_words`: what the box said of the element in the trial, None where it said nothing of it; `swap_words` and `our_words`: Foresay on the box's tree and on its own;
-    `inputs`: the names of the inputs that differ at the element; `another_tree`: whether another tree of our own recording gives the box's words."""
+    `inputs`: the names of the inputs that differ at the element and that our buffer loses it by (none where
+    Foresay's walk of our own buffer holds the unit: what the buffer holds is then not what lost it); `another_tree`: whether another tree of our own recording gives the box's words."""
     if another_tree: return MOVED_ON, None
     if box_words is None: return UNSORTED, 'the box said nothing that pairs with the unit'
     if not same(box_words, pass_words): return MOVED_ON, None

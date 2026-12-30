@@ -92,6 +92,12 @@ def walk_starts(record):
     return found
 
 
+def lists_of_buffer(buffer, address=None, plan=None):
+    """({list: the phrases Foresay's walk lists}, [errors]) of one buffer read from its top: of our own tree's buffer, whether a unit is lost to what it holds or to what was done with it."""
+    keys = [records.Key(index=0, key=names[0], phrases=['x'], before={'buffer': 1, 'offset': 0}, now=None) for names in WALK_KEYS.values()]
+    return whole_lists(records.Record(keys=keys, buffers={1: buffer.text(0, buffer.root.length, True)}, costs={}, address=address, captured_at=''), plan=plan)
+
+
 def whole_lists(record, plan=None, seconds=900):
     """({list: the phrases Foresay's walk lists}, [errors]). Lists whose walks began on one buffer share one sweep of it."""
     by_start = {}

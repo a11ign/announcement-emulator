@@ -102,7 +102,7 @@ def step_of(keys, channel, words, earlier):
     return held[min(before, len(held) - 1)] if held else None
 
 
-def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds, deciding):
+def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds, deciding, our_lists):
     channel, i = unit['channel'], unit['i']
     oracle, listed = fleet_list(units, channel), box_lists.get(channel)
     pass_words, our_words = records.joined([unit['fleet_text_1']]), records.joined([unit['foresay_text'] or ''])
@@ -112,12 +112,13 @@ def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_b
     said = next((p for p in pressed if step is not None and p.key is step), None)
     swap_words = said.swap if said else None
     about = compare_at(step, pass_words, box_words, swap_words, our_words)
-    found = sorted({d.name for d in about if not d.derived})
+    found = sorted({d.name for d in about if not d.derived and d.name not in NOISE})
     other = any(records.joined([t]) == box_words != pass_words for t in other_builds.get((channel, i), []) if t)
-    named = sort.sort_unit(pass_words, box_words, swap_words, our_words, found, another_tree=other)
+    held_by_ours = held_at(channel, i, oracle, our_lists.get(channel))
+    named = sort.sort_unit(pass_words, box_words, swap_words, our_words, [] if held_by_ours else found, another_tree=other)
     return {'channel': channel, 'i': i, 'pass': pass_words, 'box': box_words, 'swap': swap_words, 'ours': our_words, 'step': step.index if step else None,
             'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, listed),
-            'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel),
+            'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel), 'oursBufferHolds': held_by_ours,
             'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:80], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in about if d.name not in NOISE],
             'decides': deciding(step) if step else None, 'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
 
@@ -143,6 +144,7 @@ def page(args, port):
     nodes, _ = SweepSession(our_snapshot(args.recordings, args.build, port)).dump()
     ours = standin.Builder(standin.build_platform_tree(nodes), markup.HANDLE).build()
     boxes, compared_with = {}, {}
+    our_lists, _ = run.lists_of_buffer(ours, record.address, plan)
 
     def differences_on(number):
         if number not in compared_with:
@@ -180,7 +182,7 @@ def page(args, port):
     for unit in all_units(args.units, port):
         if unit['build'] != args.build: other_builds.setdefault((unit['channel'], unit['i']), []).append(unit['foresay_text'])
     channels = measure.fleet_channels(body) or {}
-    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds, deciding) for u in missed(units)]
+    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds, deciding, our_lists) for u in missed(units)]
     # Every unit, missed or not: on a page with no misses, what the swap's lists add to the box's.
     whole = {}
     for channel in records.WALK_KEYS:

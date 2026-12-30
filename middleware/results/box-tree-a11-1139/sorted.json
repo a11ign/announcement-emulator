@@ -1,0 +1,389 @@
+{
+ "trial": {
+  "capturedAt": "2026-12-30T05:44Z to 06:13Z",
+  "edge": "156.0.4314.42",
+  "build": "159.0.8154.6"
+ },
+ "units": [
+  {
+   "port": 18170,
+   "channel": "graphics",
+   "i": 0,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "image"
+   ],
+   "evidence": "the box's list holds other items here, and the tree of our own recording holds them too"
+  },
+  {
+   "port": 18170,
+   "channel": "graphics",
+   "i": 1,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "image"
+   ],
+   "evidence": "the box's list holds other items here, and the tree of our own recording holds them too"
+  },
+  {
+   "port": 18170,
+   "channel": "graphics",
+   "i": 2,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "image"
+   ],
+   "evidence": "the box's list holds other items here, and the tree of our own recording holds them too"
+  },
+  {
+   "port": 18170,
+   "channel": "graphics",
+   "i": 3,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel had another slide shown when our pass walked than when the box did: between the pass's recording and the trial (30 December, 05:49Z)",
+   "roles": [
+    "image"
+   ],
+   "evidence": "our recording's last tree holds the image with equal text; the swap's walk of the box's buffer lists it"
+  },
+  {
+   "port": 18170,
+   "channel": "graphics",
+   "i": 4,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel had another slide shown when our pass walked than when the box did: between the pass's recording and the trial (30 December, 05:49Z)",
+   "roles": [
+    "image"
+   ],
+   "evidence": "our recording's last tree holds the image with equal text; the swap's walk of the box's buffer lists it"
+  },
+  {
+   "port": 18170,
+   "channel": "links",
+   "i": 0,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "link"
+   ],
+   "evidence": "the box's list holds other links here or none"
+  },
+  {
+   "port": 18170,
+   "channel": "links",
+   "i": 13,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "link"
+   ],
+   "evidence": "the box's list holds other links here or none"
+  },
+  {
+   "port": 18170,
+   "channel": "links",
+   "i": 14,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "link"
+   ],
+   "evidence": "the box's list holds other links here or none"
+  },
+  {
+   "port": 18170,
+   "channel": "formFields",
+   "i": 0,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "button"
+   ],
+   "evidence": "the box's list holds another button here"
+  },
+  {
+   "port": 18170,
+   "channel": "lists",
+   "i": 2,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the carousel held other items in this place: between the pass's oracle capture (22 December) and the trial (30 December, 05:49Z)",
+   "roles": [
+    "list"
+   ],
+   "evidence": "the box's list holds another first item here"
+  },
+  {
+   "port": 18170,
+   "channel": "stops",
+   "i": 13,
+   "class": "page moved on",
+   "kind": null,
+   "named": "the slide with this link was not shown when our pass tabbed: between snapshots of our own recording of 30 December",
+   "roles": [
+    "link"
+   ],
+   "evidence": "304 of 798 snapshots of the page in our recording hold the link, the last does not; the box's buffers hold it"
+  },
+  {
+   "port": 18170,
+   "channel": "landmarks",
+   "i": 2,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the search field's placeholder, which is its name",
+   "roles": [
+    "search",
+    "comboBox"
+   ],
+   "evidence": "the box's buffer gives the box's words; ours holds the longer placeholder that the page shows at another window width"
+  },
+  {
+   "port": 18170,
+   "channel": "formFields",
+   "i": 11,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the search field's placeholder, which is its name",
+   "roles": [
+    "comboBox"
+   ],
+   "evidence": "the box's buffer gives the box's words; ours holds the longer placeholder that the page shows at another window width"
+  },
+  {
+   "port": 18604,
+   "channel": "graphics",
+   "i": 6,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "the box's buffer gives the box's words; both buffers hold the elements, with equal attributes; the markup does not show whether Edge gave the space or fillVBuf made it"
+  },
+  {
+   "port": 18604,
+   "channel": "graphics",
+   "i": 7,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "the box's buffer gives the box's words; both buffers hold the elements, with equal attributes; the markup does not show whether Edge gave the space or fillVBuf made it"
+  },
+  {
+   "port": 18604,
+   "channel": "graphics",
+   "i": 8,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "the box's buffer gives the box's words; both buffers hold the elements, with equal attributes; the markup does not show whether Edge gave the space or fillVBuf made it"
+  },
+  {
+   "port": 18604,
+   "channel": "links",
+   "i": 19,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "the box's buffer gives the box's words; both buffers hold the elements, with equal attributes; the markup does not show whether Edge gave the space or fillVBuf made it"
+  },
+  {
+   "port": 18604,
+   "channel": "links",
+   "i": 29,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "the box's buffer gives the box's words; both buffers hold the elements, with equal attributes; the markup does not show whether Edge gave the space or fillVBuf made it"
+  },
+  {
+   "port": 18604,
+   "channel": "links",
+   "i": 57,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "taking that image out of the box's buffer gives Foresay's words"
+  },
+  {
+   "port": 18604,
+   "channel": "links",
+   "i": 58,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the text of the image in a link's ::after: one space in the box's buffer, none in ours",
+   "roles": [
+    "link",
+    "genericContainer",
+    "image"
+   ],
+   "evidence": "taking that image out of the box's buffer gives Foresay's words"
+  },
+  {
+   "port": 18685,
+   "channel": "stops",
+   "i": 74,
+   "class": "wrong rule",
+   "kind": "outside NVDA",
+   "named": "the order of the Tab stops in Foresay's Tab walk (which stop comes next)",
+   "roles": [
+    "button",
+    "section"
+   ],
+   "evidence": "order only: every word is equal and the box holds the pass's order; the swap does not press Tab, so this is by the rule row and not shown by the swap"
+  },
+  {
+   "port": 18685,
+   "channel": "stops",
+   "i": 75,
+   "class": "wrong rule",
+   "kind": "outside NVDA",
+   "named": "the order of the Tab stops in Foresay's Tab walk (which stop comes next)",
+   "roles": [
+    "button",
+    "section"
+   ],
+   "evidence": "order only: every word is equal and the box holds the pass's order; the swap does not press Tab, so this is by the rule row and not shown by the swap"
+  },
+  {
+   "port": 18685,
+   "channel": "stops",
+   "i": 88,
+   "class": "wrong rule",
+   "kind": "outside NVDA",
+   "named": "the order of the Tab stops in Foresay's Tab walk (which stop comes next)",
+   "roles": [
+    "button",
+    "section"
+   ],
+   "evidence": "order only: every word is equal and the box holds the pass's order; the swap does not press Tab, so this is by the rule row and not shown by the swap"
+  },
+  {
+   "port": 18710,
+   "channel": "stops",
+   "i": 1,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the visited state (STATE_SYSTEM_TRAVERSED) of the link",
+   "roles": [
+    "link"
+   ],
+   "evidence": "the box's focus object holds the state and ours does not; the box's browser had visited the address"
+  },
+  {
+   "port": 18710,
+   "channel": "stops",
+   "i": 32,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the visited state (STATE_SYSTEM_TRAVERSED) of the link",
+   "roles": [
+    "link"
+   ],
+   "evidence": "the box's focus object holds the state and ours does not; the box's browser had visited the address"
+  },
+  {
+   "port": 18710,
+   "channel": "field",
+   "i": 0,
+   "class": "wrong rule",
+   "kind": "outside NVDA",
+   "named": "what Foresay says of a field focused by a click: the focus announcement (typed feedback, focusBefore)",
+   "roles": [
+    "textField"
+   ],
+   "evidence": "the box's reader and the oracle say the pass's words on a click (kept captures of 29 December); on Tab the box says Foresay's words; the trial did not click"
+  },
+  {
+   "port": 18712,
+   "channel": "stops",
+   "i": 14,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the focus object's off-screen state (STATE_SYSTEM_OFFSCREEN) and its text",
+   "roles": [
+    "document"
+   ],
+   "evidence": "with the box's focus chain Foresay says the box's words; our tree marks the frame's document off screen"
+  },
+  {
+   "port": 18712,
+   "channel": "landmarks",
+   "i": 1,
+   "class": "wrong information",
+   "kind": null,
+   "named": "an element that only the box's tree holds: a div with text inside the player's frame",
+   "roles": [
+    "frame",
+    "genericContainer"
+   ],
+   "evidence": "taking that one element out of the box's buffer removes the unit from the swap's walk; no other single difference does"
+  },
+  {
+   "port": 18712,
+   "channel": "frames",
+   "i": 1,
+   "class": "wrong information",
+   "kind": null,
+   "named": "an element that only the box's tree holds: a div with text inside the player's frame",
+   "roles": [
+    "frame",
+    "genericContainer"
+   ],
+   "evidence": "taking that one element out of the box's buffer removes the unit from the swap's walk; no other single difference does"
+  },
+  {
+   "port": 18679,
+   "channel": "stops",
+   "i": 38,
+   "class": "wrong information",
+   "kind": null,
+   "named": "the button's off-screen state: our tree holds the button and marks it off screen, the box's does not",
+   "roles": [
+    "button"
+   ],
+   "evidence": "the box's buffer held an unnamed button with a press action; ours holds it too; why Foresay's Tab walk makes no stop there is not established"
+  }
+ ]
+}
