@@ -48,6 +48,7 @@ async function watched(browser, port, withInput) {
     }
     return happened;
   } finally {
+    watching = false;      // the context closing is no doing of the page's
     await context.close().catch(() => undefined);
   }
 }

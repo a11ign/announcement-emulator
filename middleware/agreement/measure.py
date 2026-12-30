@@ -104,7 +104,7 @@ import lost_pages      # noqa: E402
 import own_page      # noqa: E402
 import served_by      # noqa: E402
 import sweep_plans      # noqa: E402
-from own_page import chosen_sweep      # noqa: E402
+from own_page import attached, chosen_sweep      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
@@ -374,9 +374,6 @@ def passive_channels(prediction):
            'field': [field.get('repeatFocus', field['text'])] if field else [], 'typed': [s['text'] for s in speech if s['cause'] == 'typed']}
     out.update({ch: list(((sweep or {}).get('lists') or {}).get(ch, [])) for ch in LISTS})
     return out, ((sweep or {}).get('census') or None)
-
-
-def attached(attachment): return json.loads(base64.b64decode(attachment['body']))
 
 
 def prediction_of(attachments):

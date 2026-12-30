@@ -75,7 +75,7 @@ def lost_part(prediction):
     reasons = []
     tabs, unnamed = lost_keys(prediction)
     if tabs: reasons.append(f"{tabs} Tab press{'es were' if tabs > 1 else ' was'} not heard")
-    reasons += [f"the page went away before the walk's last Tab ({note['kind']})" for note in prediction.get('left', [])]
+    reasons += [f"the page went away before the walk's last Tab ({kind})" for kind in dict.fromkeys(note['kind'] for note in prediction.get('left', []))]
     if any(s['trigger'] == 'asked' and s['reason'] == 'the page was closed' for s in prediction.get('sweepsNotMade', [])):
         reasons.append('the second reading of its lists was not made: the page was closed')
     if unnamed > OLD_KEYS_LOST: reasons.append(f'{unnamed} key presses were not heard, in a report that does not name them')
@@ -184,25 +184,25 @@ def repeats(report, second):
     return [{'address': address, 'reasons': reasons, 'valid': bool(again.get(address)) and not not_a_reading(again[address])} for address, reasons in failures(report).items()]
 
 
-def name(address): return str(urllib.parse.urlsplit(address).port or address)
+def name_of(address): return str(urllib.parse.urlsplit(address).port or address)
 
 
 def said(repeated):
     """The lines a pass says of its repeats: how many, also when none, and the pages that are not read, by name, with why each was read again."""
-    lines = [f"Readings repeated: {len(repeated)}" + (f" ({', '.join(name(r['address']) for r in repeated)})" if repeated else '')]
-    lost = [name(r['address']) for r in repeated if not r['valid']]
-    why = [f"  {name(r['address'])}: {'; '.join(r['reasons'])}" for r in repeated if not r['valid'] and r.get('reasons')]
+    lines = [f"Readings repeated: {len(repeated)}" + (f" ({', '.join(name_of(r['address']) for r in repeated)})" if repeated else '')]
+    lost = [name_of(r['address']) for r in repeated if not r['valid']]
+    why = [f"  {name_of(r['address'])}: {'; '.join(r['reasons'])}" for r in repeated if not r['valid'] and r.get('reasons')]
     return lines + ([f"Not read, by name: {', '.join(lost)}", *why] if lost else [])
 
 
-def checked(report):
+def check_lines(report):
     """The lines that say what a report already kept would have had read again: the readings it holds, each of them by port with its reasons, and how many could not be judged by every sign."""
     readings = [prediction for _, spec in specs(report) if (prediction := prediction_in(spec))]
     again = failures(report)
     old = sum(lost_keys(p)[1] > 0 for p in readings)
     unnoted = sum('left' not in p for p in readings)
     return [f"{len(readings)} readings, {len(again)} to be read again, {old} with lost keys judged by their count, {unnoted} with no note of the page going away",
-            *(f"  {name(address)}: {'; '.join(reasons)}" for address, reasons in again.items())]
+            *(f"  {name_of(address)}: {'; '.join(reasons)}" for address, reasons in again.items())]
 
 
 # ---- the command
@@ -239,13 +239,13 @@ def main(argv):
     if a.command == 'say':
         print('\n'.join(said([row for path in a.args for row in load(path)])))
     elif a.command == 'lost':
-        for path in a.args: print('\n'.join([f'{path}:', *checked(load(path))]))
+        for path in a.args: print('\n'.join([f'{path}:', *check_lines(load(path))]))
     elif a.command == 'replace':
         replace_command(*a.args)
     else:
         report, pages, out = a.args
         first = load(report)
-        for address, reasons in failures(first).items(): print(f"{name(address)}: {'; '.join(reasons)}")
+        for address, reasons in failures(first).items(): print(f"{name_of(address)}: {'; '.join(reasons)}")
         found = pages_to_repeat(first, load(pages))
         if found: write(out, found)
     return 0

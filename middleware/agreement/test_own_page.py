@@ -151,6 +151,8 @@ class LostPart(unittest.TestCase):
         for kind in ('closed', 'crashed', 'another-document'):
             self.assertEqual(own_page.lost_part({**prediction(), 'left': [{'kind': kind, 'atMs': 5}]}), [f"the page went away before the walk's last Tab ({kind})"])
         self.assertEqual(own_page.lost_part({**prediction(), 'left': []}), [])
+        twice = {**prediction(), 'left': [{'kind': 'another-document', 'atMs': 5}, {'kind': 'another-document', 'atMs': 9}]}
+        self.assertEqual(len(own_page.lost_part(twice)), 1)
 
     def test_a_second_reading_of_the_lists_that_ended_with_the_page_closed_is_a_loss(self):
         self.assertEqual(own_page.lost_part(not_made('asked', 'the page was closed')), ['the second reading of its lists was not made: the page was closed'])
