@@ -123,6 +123,12 @@ jobs:
   sample-suite:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    # Four parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
+    # Every step below names its part: a step without one runs in all four.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [suite, memory-limit, runtime, off-screen-rules]
     defaults:
       run:
         working-directory: middleware
@@ -134,15 +140,19 @@ jobs:
         with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:sample-suite
+      - if: matrix.part == 'suite'
+        run: pnpm run test:sample-suite
       # Two copies of the corpus walk under a memory limit each, a page that grows without end in one (A11-1057): real scopes and a real Chromium, and a skip fails the step.
       - name: The copy's memory limit, in a real Chromium
+        if: matrix.part == 'memory-limit'
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1057_two_copies.py' -v
       # A reading whose first pages all fail with one error in the test's own code ends at once (A11-1125): a real dev_loop.sh, Playwright and Chromium, and a skip fails the step.
       - name: A reading whose pages all fail alike, in a real Chromium
+        if: matrix.part == 'off-screen-rules'
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1125_same_failure.py' -v
       # A runtime test that drives a real browser through Playwright skips in `python` and `runtime-nvda`, which install neither. It runs here, where both are, and a skip fails the step (A11-902).
       - name: The runtime's srcdoc frame test, in a real Chromium
+        if: matrix.part == 'runtime'
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_902_srcdoc_frame.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -150,6 +160,7 @@ jobs:
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # What the page's script notes of a control (A11-1110) and of a focus passed on (A11-1113), read from the listener in a real Chromium: the same rule for a skip.
       - name: The page's note of a control, in a real Chromium
+        if: matrix.part == 'runtime'
         run: |
           log="$(mktemp)"
           (cd runtime && python3 -m unittest -v test_a11_1110_typed.TheNote test_a11_1110_states.TheNoteOfStates test_a11_1113_as_the_boxes.ThePageSaysItPassedTheFocusOn) > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -157,6 +168,7 @@ jobs:
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # Two runs side by side, each runtime hearing its own browser and no other (A11-945): real browsers, and the same rule for a skip.
       - name: The runtime's two-runs test, in a real Chromium
+        if: matrix.part == 'runtime'
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_945_two_runs.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -164,6 +176,7 @@ jobs:
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # The browser as a run launches it, with a team's own `--disable-blink-features` beside the middleware's (A11-1053): the same rule for a skip.
       - name: The runtime's launched-browser test, in a real Chromium
+        if: matrix.part == 'runtime'
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1053_launched_browser.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -171,6 +184,7 @@ jobs:
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # The page's reading of the boxes at NVDA's moment, and the walk of `off screen` beside Chromium's own tree, in a real browser (A11-1030, A11-1058): the same rule for a skip.
       - name: The runtime's off-screen test, in a real Chromium
+        if: matrix.part == 'runtime'
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1030_off_screen.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -178,13 +192,14 @@ jobs:
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # The rules of `off screen` that a reading of the focused element lacked (A11-1129), beside Chromium's own answer: the same rule for a skip.
       - name: The runtime's off-screen rules test, in a real Chromium
+        if: matrix.part == 'off-screen-rules'
         run: |
           log="$(mktemp)"
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1129_*.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() && matrix.part == 'suite'
         with:
           name: sample-suite-report
           path: middleware/sample-suite/playwright-report

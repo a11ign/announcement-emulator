@@ -927,3 +927,15 @@ test("A11-836: ci.yml's keep-lists waits on a pull request that changes a keep i
   assert.equal(waiting.env?.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
   assert.match(stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!, /for result in [^\n]*needs\['keep-lists'\]\.result[^\n]*; do/);
 });
+
+// ---- the sample suite's parts run side by side -----------------------------------------------------------------------------------------------------------------------------------
+
+test("every step of ci.yml's sample-suite after its set-up runs in exactly one part that the matrix has, and every part runs something", () => {
+  const job = workflow("ci.yml").jobs!["sample-suite"]!;
+  const { part: parts } = job.strategy!.matrix as unknown as { part: string[] };
+  const steps = stepsOf(job);
+  const setUp = steps.findIndex((step) => step.run?.startsWith("pnpm exec playwright install"));
+  assert.ok(setUp > 0, "the set-up ends with the browser's install");
+  const partOf = steps.slice(setUp + 1).map((step) => /^(?:failure\(\) && )?matrix\.part == '([\w-]+)'$/.exec(step.if ?? "")?.[1] ?? assert.fail(`the step ${step.run ?? step.uses} names no part`));
+  assert.deepEqual([...new Set(partOf)].sort(), [...parts].sort());
+});
