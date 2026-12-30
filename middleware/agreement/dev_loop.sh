@@ -620,7 +620,7 @@ ran_in_build() {
   node -e 'const w = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build" "$1"
 }
 
-# A11-1064: the pages of the joined reading whose lists contradict their own page (own_page.py) are read once more, as one more batch with one worker, a browser and a runtime of its own. Each takes its first
+# A11-1064, A11-1153: the pages of the joined reading whose lists contradict their own page, or that lost part of it (own_page.py), are read once more, as one more batch with one worker, a browser and a runtime of its own. Each takes its first
 # reading's place, and the batch is kept under a name that sorts after the others, so that a replay, which takes a page's last test, uses it too.
 repeat_contradicted() {
   again="$batches/repeat.json"; joined="$batches/joined"; report="$project/test-results/report.json"; summary="$project/test-results/announcement-emulator/run.json"
@@ -630,7 +630,7 @@ repeat_contradicted() {
   [ ! -f "$summary" ] || cp "$summary" "$joined/run.json" || return 1
   python3 "$HERE/own_page.py" again "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
   if [ -f "$again" ]; then
-    stamp "reading again in $build: its lists contradict its own page" | tee -a "$OUT/read-$build.log"
+    stamp "reading again in $build" | tee -a "$OUT/read-$build.log"
     # a repeat that cannot be trusted is dropped, not the reading it was for: its pages keep their first, which the measure names as not read
     if read_batch "$again" "$project" 1 "$OUT/read-$build.log" && python3 "$HERE/dev_loop.py" whole "${again%.json}/run.json" >&2 && ran_in_build "${again%.json}/run.json"; then
       kept="$kept ${again%.json}"
