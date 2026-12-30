@@ -1,6 +1,8 @@
 # A focused menu's value is told as the screen shows it
 
-The page's note of a select held the option's own label, and Blink holds the text the screen shows, `text-transform` with it.
+The page's note of a select tells its value as Blink holds it: the option's `aria-label`, else its label as the screen shows it, in capitals, in small letters or capitalised where `text-transform` says so.
+
+Where the page alone cannot know the shown text, the note holds no value, and the value is the one in the browser's own tree, which is Blink's. That is so for any other `text-transform` (`math-auto`) and for a select with `appearance: base-select`.
 
 Acceptance:
 
