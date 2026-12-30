@@ -26,6 +26,11 @@ class TheTimes(unittest.TestCase):
                          {'span': 10, 'firstQuestion': 2, 'movedScroll': 2, 'readWait': 2, 'read': 1, 'takenUp': 0.5, 'sweeperAfterTree': 1.5, 'stillScroll': 0.25, 'sweeperAfterStill': 0.75})
         self.assertEqual({key: found[key] for key, _ in walk_times.COUNTS}, {'scrolls': 3, 'moved': 2, 'met': 1, 'unanswered': 1, 'neverStill': 1, 'reads': 2})
 
+    def test_a_tree_that_came_after_the_next_question_is_not_the_answer_to_the_scroll_before_it(self):
+        rows = [page(10, 'asked-lists'), swept(11), page(12, 'asked-scrolled', moved=True), swept(13), page(14, 'asked-scrolled', moved=True), snap(15, 1000, 'asked-scrolled', 16)]
+        found = walk_times.walk_times([snap(9, 100, 'mutation', 9.1), *rows])[18100]
+        self.assertEqual((found['unanswered'], found['read']), (1, 1))
+
     def test_the_recordings_of_a_pass_are_read_by_build_and_the_ticks_passed_over(self):
         with tempfile.TemporaryDirectory() as folder:
             batch = pathlib.Path(folder, '160.0.1', 'batches', 'pages-000'); batch.mkdir(parents=True)
@@ -62,6 +67,9 @@ class TheLists(unittest.TestCase):
     def test_a_difference_is_told_by_place_and_never_by_the_text(self):
         status, said = self.compared({'links': ['secret', 'two']}, {'links': ['secret', 'other']})
         self.assertEqual((status, said), (1, '160.0.1 18100: links 2 and 2 units, first differ at 1\n'))
+
+    def test_two_readings_of_no_page_are_not_called_the_same(self):
+        self.assertEqual(walk_times.compare({}, {}), (['no page was read on either side'], False))
 
     def test_a_page_with_no_asked_sweep_on_one_side_is_a_difference(self):
         self.assertEqual(self.compared({'links': []}, None), (1, '160.0.1 18100: no `asked` lists on b\n'))

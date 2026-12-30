@@ -8,6 +8,10 @@ Made with `middleware/agreement/walk_times.py times <pass folder>` over the reco
 
 A walk now holds its page: a tree is read only after a scroll of the walk. The row is 0 on every page and both builds, no scroll meets a read under way, and the reads from the first question are the scrolls read for, plus one where a second walk begins.
 
+## The reads that remain
+
+One more reading of the branch with `AE_PROFILE`, over 18112, 18519 and the pages `dev_loop.sh` adds to any `--only` reading: of 1802 reads asked for by a scroll, every one was a whole read. 1609 were whole because the page keeps changing (the probe is left out for a while after whole reads in a row), 91 for a change of layout, 89 as the first read after the probe was left out, 13 for another cause. None is a read for nobody. Whether a read after a scroll could be made from the last one instead was not tried: it is how the tree is made, not when, and it could change words.
+
 ## Why a sweep was not finished
 
 * **18113** (pass owner-17, Chromium 160): its call came 5.6 s after the page opened. The one sweeper process was still making 18112's load sweep and first answered 257.1 s after 18113 opened. The helper had given up 240 s after the call (`ANSWER_MS`), with the walk still queued; the test closed the page later, so the record said `the page was closed`. Now the runtime says every 10 s that it is at work on a call with no question out, and the 240 s count from the last word heard.

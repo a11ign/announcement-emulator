@@ -192,6 +192,17 @@ class TheHelperLeaves(unittest.TestCase):
         self.left(walk)
         self.assertEqual((walk.records, walk.calls), ([self.REASON], {}))
 
+    def test_another_calls_word_ends_no_call_that_has_no_walk_yet(self):
+        walk = AWalk(); walk.page.asked = None; walk.calls = {0: ('call', 0, 1000, 'http://h/a')}
+        self.left(walk, ident='second')
+        self.assertEqual((walk.records, list(walk.calls)), ([], [0]))
+
+    def test_the_word_reaches_the_walk_as_an_event_of_the_page(self):
+        from predictor.page_events import PageEvents
+        walk = AWalk(); walk.walk.requests = [mock.Mock()]
+        PageEvents.on_page_event(walk, {'e': 'asked-left', 'page': 0, 'id': 'call'})
+        self.assertEqual(walk.records, [self.REASON])
+
     def test_another_calls_word_ends_nothing(self):
         walk = AWalk()
         self.left(walk, ident='second')
