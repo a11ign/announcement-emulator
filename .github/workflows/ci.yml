@@ -73,6 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # test_why.py (A11-1137) makes a report with replay_report.mjs, which runs the package's TypeScript: the runner's own Node is not asked to
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
       - name: Build the full layout
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
       - name: The runtime suite, with NVDA's source
@@ -99,6 +102,16 @@ jobs:
           python3 -m unittest -v $(grep -l '^from paths import DOWNLOADS' test_*.py | sed 's/\.py$//') > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
+      # `explain --foresay` over a recorded page (A11-1137): its module is in a package, which the step above does not pick from
+      - name: explain --foresay, with NVDA's source
+        working-directory: middleware
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+        run: |
+          log="$(mktemp)"
+          (cd agreement && python3 -m unittest -v two_readers.test_explain_foresay) > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF "... skipped " "$log"; then echo "::error::an explain --foresay test skipped where NVDA's source is"; exit 1; fi
 
   # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and on local pages alone (the corpus project's Linux reading downloads the boxes' fonts from GitHub once, A11-971): `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
   # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`); `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the

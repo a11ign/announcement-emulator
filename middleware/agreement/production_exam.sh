@@ -12,6 +12,8 @@
 # build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
 # finished one's results are. A `build` that was stopped is refused by `read`.
 # `read` refuses a side and build that the home holds a score of (A11-926): it would remove the reading the score was made from.
+# `read frozen` refuses a frozen-pages-real.json that lists other addresses than $EXAM_RESULTS/frozen-pages.json (A11-1145; EXAM_RESULTS is results/$EXAM unless set, and `read live` takes its pages from it too). A wide set commits
+# no such file and is not checked. `production_exam.py cut-to-exam`, which the refusal prints, cuts the host's file to the exam's pages.
 # SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `atomaut budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,6 +22,7 @@ MW="$(cd "$HERE/.." && pwd)"
 . "$HERE/budget.sh"      # COPY_MIB, the memory each copy is held to (copy_limit.sh)
 export EXAM="${EXAM:-production-exam}"
 export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/$EXAM}"
+EXAM_RESULTS="${EXAM_RESULTS:-$MW/results/$EXAM}"
 # The corpus walk before #103 (it stopped once the focus came round): the commit it is read from, and the blob it must be.
 OLD_WALK_COMMIT=f4fac3538136c3c565ae6ea4008a11f0d6c4b48e
 OLD_WALK_BLOB=a72a47554294e648f474476df3fffeb31bb20255
@@ -134,7 +137,7 @@ pages_of_side() {
         python3 "$HERE/capture_viewport.py" pages "$HOME_DIR/frozen-pages-real.json" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null
         echo "$HOME_DIR/frozen-pages-read.json"
       else echo "$HOME_DIR/frozen-pages-real.json"; fi ;;
-    live) python3 "$HERE/frozen_pages.py" live-pages "$MW/results/$EXAM/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
+    live) python3 "$HERE/frozen_pages.py" live-pages "$EXAM_RESULTS/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
   esac
 }
 
@@ -191,6 +194,13 @@ repeat_contradicted() {
   python3 "$HERE/own_page.py" say "$5/repeated.json"
 }
 
+# A11-1145: the host's file lists what last passed the gate, and the exam's pages are chosen after it. A wide set commits no frozen-pages.json: every learning page is read there and the score is cut afterwards
+# (results/wide-set-1/reading.md)
+refuse_other_pages() {
+  case "$EXAM" in wide-set-*) return 0 ;; esac
+  python3 "$HERE/production_exam.py" refuse-other-pages "$HOME_DIR/frozen-pages-real.json" "$EXAM_RESULTS/frozen-pages.json" "$HOME_DIR/serve.json"
+}
+
 # the readings of every batch or shard, one after the other for batches of 25 pages (SHARDS 1) and side by side for shards
 read_batches() {
   side="$1"; name="$2"; workers="$3"; walk="${4:-}"
@@ -200,6 +210,7 @@ read_batches() {
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
   export ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA=1      # A11-1127: each page's lists are read both ways (scrolled_lists.py)
   python3 "$HERE/production_exam.py" refuse-scored "$HOME_DIR/score$walk" "$side" "$name"      # before anything is written or removed (A11-926)
+  [ "$side" != frozen ] || refuse_other_pages
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
