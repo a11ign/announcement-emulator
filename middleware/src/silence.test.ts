@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignHeard, judge, keysPressed, nearlySilentAnnotation, nearlySilentMessage, withNearlySilent, type Heard, type Judgement, type StepLike } from "./silence.ts";
+import { assignHeard, judge, keysPressed, namedPresses, heardElsewhere, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, type Heard, type Judgement, type StepLike } from "./silence.ts";
 import type { RuntimeRecord } from "./runtime.ts";
 import type { Output, Window } from "./format.ts";
 import { ANNOTATION } from "./label.ts";
@@ -140,4 +140,88 @@ test("the warning is the line directly under `test:`, the JSON has the counts, a
 test("the annotation is of the flags' type and says it is nearly silent", () => {
   const n = { cause: "untold", keysPressed: 162, keysHeard: 168, focusMovesHeard: 160, focusMovesPredicted: 2 } as const;
   assert.deepEqual(nearlySilentAnnotation(n), { type: ANNOTATION, description: `nearly-silent: ${nearlySilentMessage(n)}` });
+});
+
+// A11-1162: a named key the test pressed and no page told of is lost, however many others were heard.
+const step = (key: string, more: Partial<StepLike> = {}): StepLike => ({ title: `Press "${key}"`, params: { key }, ...more });
+const walk = [step("Control+Home"), ...presses(160)];
+const named = (byKey: Record<string, number>, t = 1200): Heard => ({ ...heard(0, 0, t), byKey });
+/** What one test with these steps and pages lost, its worker being this test alone. */
+const lost = (steps: StepLike[], pages: Heard[], over: Partial<Judgement> = {}) =>
+  unheardOf({ window, steps, records: [], heard: pages, workerRecords: reached, runtimeFailed: false, ...over }, heardElsewhere([{ window, steps }], pages));
+
+test("160 Tabs pressed and 159 heard is one lost Tab, and a Control+Home that was not heard is named", () => {
+  assert.deepEqual(lost(walk, [named({ "Control+Home": 1, Tab: 159 })]), { Tab: 1 });
+  assert.deepEqual(lost(walk, [named({ Tab: 159 })]), { "Control+Home": 1, Tab: 1 });
+  assert.deepEqual(lost(walk, [named({ "Control+Home": 1, Tab: 160 })]), {});
+});
+
+test("a press that failed is not counted, and neither is a character", () => {
+  assert.deepEqual(lost([step("Tab"), step("Tab", { error: { message: "timed out" } })], [named({ Tab: 1 })]), {});
+  assert.deepEqual(namedPresses([step("a"), step("Control+a"), step("Control++"), { title: 'Type "ab"' }]), {});
+});
+
+test("a key is named as the runtime names it, from the step's params or its title, inside any step", () => {
+  const meta = process.platform === "darwin" ? "Meta" : "Control";
+  assert.deepEqual(namedPresses([{ title: "a helper", steps: [step("Shift+Control+Home"), step("ControlOrMeta+End"), { title: 'Press "Shift+Tab"' }, { title: "keyboard.press(F5)" }] }]),
+    { "Control+Shift+Home": 1, [`${meta}+End`]: 1, "Shift+Tab": 1, F5: 1 });
+});
+
+test("a modifier the test held down is in the name that was heard, and loses nothing", () => {
+  assert.deepEqual(lost([step("Tab"), step("Tab")], [named({ Tab: 1, "Shift+Tab": 1, Shift: 1 })]), {});
+  assert.deepEqual(lost([step("Tab"), step("Tab"), step("Tab")], [named({ "Shift+Tab": 2 })]), { Tab: 1 });
+});
+
+// three tests of one worker, one after another
+const windows = [0, 1, 2].map((n) => ({ title: `t${n}`, start: 1000 + n * 100_000, end: 5000 + n * 100_000 }));
+const threeTests = windows.map((each) => ({ window: each, steps: presses(3) }));
+
+test("a page several tests share gives no false loss, and no test is blamed for the key another one lost", () => {
+  // the first test's window has the shared page, which the second pressed on too; the second has a page of its own, and the third really lost a Tab
+  const pages = [named({ Tab: 6 }, windows[0]!.start), named({ Tab: 0 }, windows[1]!.start), named({ Tab: 2 }, windows[2]!.start)];
+  assert.deepEqual([...heardElsewhere(threeTests, pages)], ["Tab"]);
+  assert.deepEqual(lost(presses(3), [pages[1]!], {}), { Tab: 3 });      // alone it would seem short of all three
+  assert.deepEqual(unheardOf({ window, steps: presses(3), records: [], heard: [pages[1]!], workerRecords: reached, runtimeFailed: false }, heardElsewhere(threeTests, pages)), {});
+});
+
+test("keys of a page that is in no test's window are heard elsewhere too, and another key is not", () => {
+  const steps = [step("Control+Home"), ...presses(3)];
+  const alone = [{ window: windows[0]!, steps }];
+  const pages = [named({ Tab: 2 }, windows[0]!.start), named({ Tab: 1 }, 90_000_000)];
+  assert.deepEqual([...heardElsewhere(alone, pages)], ["Tab"]);
+  assert.deepEqual(unheardOf({ window: windows[0]!, steps, records: [], heard: [pages[0]!], workerRecords: reached, runtimeFailed: false }, heardElsewhere(alone, pages)), { "Control+Home": 1 });
+});
+
+test("tests that each heard no more than they pressed share nothing", () => {
+  const pages = [named({ Tab: 3 }, windows[0]!.start), named({ Tab: 2 }, windows[1]!.start), named({ Tab: 3 }, windows[2]!.start)];
+  assert.deepEqual([...heardElsewhere(threeTests, pages)], []);
+  assert.deepEqual([...heardElsewhere(threeTests, [heard(0, 0)])], []);
+});
+
+test("a runtime with no byKey, one that failed and a test whose browser was not reached give no claim", () => {
+  assert.deepEqual(lost(walk, [heard(0, 0)]), {});
+  assert.deepEqual(lost(walk, [named({})], { runtimeFailed: true }), {});
+  assert.deepEqual(unheardOf({ window, steps: walk, records: [], heard: [], workerRecords: [], runtimeFailed: false }, new Set()), {});
+});
+
+test("each press that never came is a lost record of cause `unheard`", () => {
+  assert.deepEqual(unheardRecords({ Tab: 2 }, 900, "http://x/"), Array.from({ length: 2 }, () => ({ kind: "lost", t: 900, url: "http://x/", event: "keydown", cause: "unheard", key: "Tab" })));
+});
+
+test("of a key pressed with and without a modifier, the loss is the one that was not heard", () => {
+  assert.deepEqual(lost([step("Tab"), step("Tab"), step("Shift+Tab")], [named({ Tab: 2 })]), { "Shift+Tab": 1 });
+});
+
+test("a key none of whose presses was heard is claimed in full", () => {
+  assert.deepEqual(lost([step("Enter"), step("Enter")], [named({ Tab: 1 })]), { Enter: 2 });
+});
+
+test("the runtime reaching the browser in the first millisecond of a test is reaching a page of it", () => {
+  const atStart = [{ kind: "start", what: "devtools", t: window.start }];
+  assert.deepEqual(unheardOf({ window, steps: presses(2), records: [], heard: [], workerRecords: atStart, runtimeFailed: false }, new Set()), { Tab: 2 });
+});
+
+test("a key heard by a test that pressed none of it is heard elsewhere", () => {
+  const idle = [{ window: windows[0]!, steps: [step("Enter")] }];
+  assert.deepEqual([...heardElsewhere(idle, [named({ Enter: 1, Tab: 1 }, windows[0]!.start)])], ["Tab"]);
 });

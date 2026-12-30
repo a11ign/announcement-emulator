@@ -165,7 +165,7 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
-| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name |
+| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name. The cause `unheard` is a key your test pressed that the page never told Foresay of (below): it has `byKey`, the presses by name |
 | `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
 
@@ -179,9 +179,15 @@ It is one of two causes, and the sentence says which. `unheard`: the test presse
 
 A test is judged only when a page of the test reached the runtime (or the runtime attached to the browser while it ran), the runtime's bundle counts what it heard (a bundle built before this report has no such count, and nothing is said), and the runtime did not fail. A test that presses no keys, or that the runtime never reached (a Firefox or WebKit project, a browser the test launches itself), reads as it did. The warning is about Foresay and not about your page, so it is not counted in `flags`, and the saved readings show the same page whole when it is read again: run the test again before you read anything into it.
 
+### A key that was never heard
+
+A press can be lost before Foresay hears it, when its listener is not yet in the page as the test presses it. Where your test pressed a key more often than its pages told Foresay of it, the report has a `lostEvents` entry with the cause `unheard`, the text attachment a line for it, `run.json` the total as `unheardKeys` (beside `lostEvents`, which is the runtime's own count) and the closing line says `1 key pressed and not heard`. The test still passes.
+
+Only keys that type nothing are compared (`Tab`, `Enter`, `Escape`, `Home`, `End`, `PageUp`, `PageDown`, the arrows, `F1` to `F12`, with their modifiers), as your test's Playwright steps press them; a press that failed is not counted. Nothing is claimed where Foresay cannot tell which test lost the key: of a key that some test of the same worker heard more often than it pressed it (a page several tests share), no test of that worker is said to have lost one. A key pressed while the focus is in a frame that runs no script (an `iframe` sandboxed without `allow-scripts`) is never heard, and is said so.
+
 ### The run's summary
 
-`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `nearlySilentTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
+`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
 
 ### Flags
 

@@ -3,10 +3,10 @@ import { LAG_MS, type Output, type Window } from "./format.ts";
 import type { RuntimeRecord } from "./runtime.ts";
 
 /** What the runtime heard of one page (predictor/page_events.py `hear`): the keys and focus moves the page's script told it, with the time of the first event or tree the page gave. */
-export interface Heard { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }
+export interface Heard { page: number; t: number | null; url: string | null; keys: number; focusMoves: number; byKey?: Record<string, number> }
 
 /** The part of a Playwright step that this file reads: its title, what it was called with, and the steps inside it. */
-export interface StepLike { title?: string; category?: string; params?: unknown; steps?: readonly StepLike[] }
+export interface StepLike { title?: string; category?: string; params?: unknown; error?: unknown; steps?: readonly StepLike[] }
 
 export type SilenceCause = "unheard" | "untold";
 
@@ -35,6 +35,106 @@ export function keysPressed(steps: readonly StepLike[] | undefined): number {
     else count += keysPressed(step.steps);
   }
   return count;
+}
+
+/** The keys whose presses are compared by name: ones that type nothing, so a test presses them with `press`. A character can come from `type`, `fill` or a key code, and no loss of one is claimed. */
+const NAMED_KEYS = /^(?:Tab|Enter|Escape|Home|End|PageUp|PageDown|Arrow(?:Up|Down|Left|Right)|F(?:[1-9]|1[0-2]))$/;
+/** A step's key where Playwright gives no `params.key`. */
+const PRESS_KEY = /^(?:Press "(.+)"$|(?:keyboard|locator|page|frameLocator)\.press\(([^)]+)\))/;
+/** The modifiers in the order the runtime names them (predictor/lost_events.py `MODIFIERS`). */
+const MODIFIERS = ["Control", "Alt", "Meta", "Shift"];
+
+/** The runtime's name (`lost_key`) of a key as a test writes it (`Shift+Control+Home` is `Control+Shift+Home`), or null where it is not compared. */
+function namedPress(written: string): string | null {
+  const parts = written.split("+");
+  const key = parts.pop()!;
+  if (!NAMED_KEYS.test(key)) return null;
+  const held = new Set(parts.map((part) => part === "ControlOrMeta" ? (process.platform === "darwin" ? "Meta" : "Control") : part));
+  return [...MODIFIERS.filter((modifier) => held.has(modifier)), key].join("+");
+}
+
+/** The names of the named keys a test pressed, one for each press, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
+function pressedNames(steps: readonly StepLike[] | undefined): string[] {
+  return (steps ?? []).flatMap((step) => {
+    const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
+    if (!written) return pressedNames(step.steps);
+    const given = (step.params as { key?: unknown } | undefined)?.key;
+    const name = step.error ? null : namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
+    return name ? [name] : [];
+  });
+}
+
+/** How often a test pressed each named key. */
+export const namedPresses = (steps: readonly StepLike[] | undefined): Record<string, number> => added(pressedNames(steps).map((name) => ({ [name]: 1 })));
+
+/** A key's name without its modifiers. */
+const baseOf = (name: string) => name.slice(name.lastIndexOf("+") + 1);
+
+const added = (counts: readonly Readonly<Record<string, number>>[]): Record<string, number> => {
+  const sum: Record<string, number> = {};
+  for (const [name, n] of counts.flatMap((each) => Object.entries(each))) sum[name] = (sum[name] ?? 0) + n;
+  return sum;
+};
+
+/** The sum of each key's counts whatever modifiers it had. */
+const byBase = (counts: Readonly<Record<string, number>>) => added(Object.entries(counts).map(([name, n]) => ({ [baseOf(name)]: n })));
+
+/**
+ * The presses of each named key that were pressed and not heard. No more of a key than is short of it whatever its modifiers: a modifier the test held down (`keyboard.down`) is in the name that was heard and not in
+ * the one that was pressed.
+ */
+function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Record<string, number>>): Record<string, number> {
+  const heardOfBase = byBase(heard);
+  const left = Object.fromEntries(Object.entries(byBase(pressed)).map(([base, n]) => [base, n - (heardOfBase[base] ?? 0)]));
+  const short: Record<string, number> = {};
+  for (const [name, n] of Object.entries(pressed)) {
+    const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base]!);      // `left` has every base that was pressed
+    if (lost <= 0) continue;
+    short[name] = lost;
+    left[base]! -= lost;
+  }
+  return short;
+}
+
+/** `heard`, where every entry says its keys by name. A runtime of before gives no `byKey`, and no claim can be made of what it did not hear. */
+const namedIn = (heard: readonly Heard[]) => heard.every((h) => h.byKey) ? heard.map((h) => h.byKey!) : null;
+
+/**
+ * The keys (without their modifiers) of which a worker heard more somewhere than was pressed there: by a test beyond its own presses, or for no test at all (a page whose first time is in no window). Such a page is
+ * shared by tests, or its keys went to another test's window, so of that key no test can be said to be the one that lost it.
+ */
+export function heardElsewhere(tests: readonly { window: Window; steps: readonly StepLike[] | undefined }[], heard: readonly Heard[] | undefined): Set<string> {
+  const all = heard && namedIn(heard);
+  if (!all) return new Set();
+  const owned = assignHeard(heard, tests.map((t) => t.window));
+  const unowned = byBase(added(all));
+  const elsewhere = new Set<string>();
+  for (const { window, steps } of tests) {
+    const pressed = byBase(namedPresses(steps));
+    for (const [base, n] of Object.entries(byBase(added(namedIn(owned.get(window)!)!)))) {
+      unowned[base]! -= n;
+      if (n > (pressed[base] ?? 0)) elsewhere.add(base);
+    }
+  }
+  for (const [base, n] of Object.entries(unowned)) if (n > 0) elsewhere.add(base);
+  return elsewhere;
+}
+
+/** The named keys one test lost on their way to Foresay: what it pressed and its own pages did not tell, of the keys that were not heard elsewhere. */
+export function unheardOf({ window, steps, heard, workerRecords, runtimeFailed }: Judgement, elsewhere: ReadonlySet<string>): Record<string, number> {
+  const mine = heard && namedIn(heard);
+  if (runtimeFailed || !mine || !reachedAPage({ window, heard: heard!, workerRecords })) return {};
+  return Object.fromEntries(Object.entries(shortOf(namedPresses(steps), added(mine))).filter(([name]) => !elsewhere.has(baseOf(name))));
+}
+
+/** One `lost` record, as the runtime's own (predictor/lost_events.py), for each press that never came to Foresay. Dated `t`, the test's end, which is when it is known. */
+export const unheardRecords = (byKey: Readonly<Record<string, number>>, t: number, url: unknown): RuntimeRecord[] =>
+  Object.entries(byKey).flatMap(([key, n]) => Array.from({ length: n }, () => ({ kind: "lost", t, url, event: "keydown", cause: "unheard", key })));
+
+/** Whether the runtime reached a page during the test: without that, nothing is said of what was not heard. */
+function reachedAPage({ window, heard, workerRecords }: Pick<Judgement, "window" | "workerRecords"> & { heard: readonly Heard[] }): boolean {
+  // a record of another page that came within the lag is no sign that a page of this test reached the runtime
+  return heard.length > 0 || workerRecords.some((r) => r.kind === "start" && r.what === "devtools" && r.t >= window.start && r.t <= window.end + LAG_MS);
 }
 
 /** The entries of `heard` that each window owns, by the rule `assign` gives a page: the window that holds the page's first time, with the lag after it. An entry with no time belongs to none. */
@@ -71,8 +171,7 @@ export interface Judgement {
  */
 export function judge({ window, steps, records, heard, workerRecords, runtimeFailed }: Judgement): NearlySilent | null {
   if (runtimeFailed || heard === undefined) return null;
-  const startedInWindow = workerRecords.some((r) => r.kind === "start" && r.what === "devtools" && r.t >= window.start && r.t <= window.end + LAG_MS);
-  if (!startedInWindow && !heard.length) return null;      // a record of another page that came within the lag is no sign that a page of this test reached the runtime
+  if (!reachedAPage({ window, heard, workerRecords })) return null;
   const pressed = keysPressed(steps);
   const keysHeard = heard.reduce((sum, h) => sum + h.keys, 0);
   const focusMovesHeard = heard.reduce((sum, h) => sum + h.focusMoves, 0);

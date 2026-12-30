@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Page } from "@playwright/test";
-import { MAX_OPENS, openPage } from "../sample-suite/tests/corpus/open.ts";
+import { foresayListens, LISTENER_CAP_MS, MAX_OPENS, openPage } from "../sample-suite/tests/corpus/open.ts";
 import { sentElements } from "../sample-suite/tests/corpus/settle.ts";
 
 const CRASH = "page.goto: Page crashed";
@@ -129,4 +129,65 @@ test("a page is not at rest while a navigation of its main frame is under way, h
   });
 
   assert.equal(returned, true);
+});
+
+/** A context whose pages have Foresay's listener once `arrives` settles; `did` holds what was asked of them, in order. */
+function listened(arrives: () => Promise<void>, ...failures: string[]) {
+  const did: string[] = [];
+  const asked: (() => boolean)[] = [];
+  const newPage = async (): Promise<Page> => ({
+    ...atRest,
+    evaluate: async () => true,
+    context: () => ({ newPage }),
+    viewportSize: () => null,
+    goto: async () => { did.push("goto"); const failure = failures.shift(); if (failure) throw new Error(failure); },
+    close: async () => { did.push("close"); },
+    url: () => "about:blank",
+    waitForFunction: async (listens: () => boolean, _arg: unknown, { timeout }: { timeout: number }) => { did.push(`waits ${timeout}`); asked.push(listens); await arrives(); did.push("listened"); },
+  } as unknown as Page);
+  return { did, newPage, asked };
+}
+const WAITS = `waits ${LISTENER_CAP_MS}`;
+
+test("no address is opened before the page it is opened from has Foresay's listener (A11-1162)", async () => {
+  let arrive!: () => void;
+  const { did, newPage } = listened(() => new Promise((done) => { arrive = done; }));
+  const opening = openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 });
+  await new Promise((later) => setTimeout(later, 100));
+  assert.deepEqual(did, [WAITS]);
+  arrive();
+  await warnings(async () => { await opening; });
+  assert.deepEqual(did, [WAITS, "listened", "goto"]);
+});
+
+test("where the listener does not come, that is said with the address, and the page is opened", async () => {
+  const { did, newPage } = listened(async () => { throw new Error("page.waitForFunction: Timeout 7ms exceeded"); });
+  const said = await warnings(async () => { await openPage(await newPage(), "/a", { waitForListener: true, listenerCapMs: 7, restMs: 0 }); });
+  assert.deepEqual(did, ["waits 7", "goto"]);
+  assert.match(said[0] ?? "", /listener was not there before \/a was opened \(7 ms at most\)/);
+});
+
+test("the new page after a crash is waited for too", async () => {
+  const { did, newPage } = listened(async () => {}, CRASH);
+  await warnings(async () => { await openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 }); });
+  assert.deepEqual(did, [WAITS, "listened", "goto", "close", WAITS, "listened", "goto"]);
+});
+
+test("a run with no Foresay waits for no listener", async () => {
+  const { did, newPage } = listened(async () => {});
+  await warnings(async () => { await openPage(await newPage(), "/a", { restMs: 0 }); });
+  assert.deepEqual(did, ["goto"]);
+});
+
+test("only an agreement run with Foresay's reporter has a listener to wait for", () => {
+  const agreement = { ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1" }, reporter = { ANNOUNCEMENT_EMULATOR_RUN: "{}" };
+  assert.equal(foresayListens({ ...agreement, ...reporter }), true);
+  for (const env of [agreement, reporter, {}]) assert.equal(foresayListens(env), false);
+});
+
+test("what is waited for in the page is the mark Foresay's listener sets", async () => {
+  const { newPage, asked } = listened(async () => {});
+  await warnings(async () => { await openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 }); });
+  const inPage = (window: object) => { Object.assign(globalThis, { window }); try { return asked[0]!(); } finally { delete (globalThis as { window?: object }).window; } };
+  assert.deepEqual([inPage({ __aeKeys: true }), inPage({})], [true, false]);
 });

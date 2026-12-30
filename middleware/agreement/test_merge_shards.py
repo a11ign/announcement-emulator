@@ -136,6 +136,18 @@ class Refusals(unittest.TestCase):
 
 
 class Totals(unittest.TestCase):
+    def test_the_keys_no_shard_heard_are_added_up_and_counted_in_the_events_lost(self):
+        """A11-1162: `unheardKeys` is the reporter's own count, beside the runtime's `lostEvents`; round2_records' total is both, as its causes are."""
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        shards = os.path.join(d.name, 'in'); out = os.path.join(d.name, 'merged')
+        for n, (address, unheard) in enumerate((('https://a.example/', 0), ('https://b.example/', 5)), 1):
+            lay(shards, f'shard-{n}', report(address), {**run(n), 'unheardKeys': unheard, 'nearlySilentTests': n, 'browserNotReachedTests': 1}, times('2026-12-15T20:00:00Z', '2026-12-15T20:20:00Z'))
+        merged = ms.merge(shards)
+        _, rn, _ = merged[(BUILD, 'devtools-1')]
+        self.assertEqual((rn['unheardKeys'], rn['nearlySilentTests'], rn['browserNotReachedTests']), (5, 3, 2))
+        ms.write(merged, out)
+        self.assertEqual(rr.run_entry(os.path.join(out, 'held-out', BUILD, 'devtools-1'), 'linux')['lostEvents']['total'], rn['lostEvents'] + 5)
+
     def test_a_total_no_shard_wrote_is_not_written_as_zero(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
         old = run(1); del old['lostEvents']

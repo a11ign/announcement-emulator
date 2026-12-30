@@ -5,20 +5,26 @@ from .trees import without_fragment, trees_since
 from .modals import ModalReport, NO_MODAL_REPORT
 from .keys import MODIFIER_KEYS, tree_has_come, note_typed, is_typing, passed_focus_moves
 from .matching import held_before
+from .lost_events import lost_key
 from .page import SETTLE_MS, LATE_FOCUS_MS, KEPT_TREES, NEXT_MOVE, SCROLLING
 
 
 class PageEvents:
     """A part of `Predictor`: a page's events, from their arrival until trees answer them."""
-    def hear(self, page, t, url, kind=None):
+    def hear(self, page, t, url, event=None):
         """What each page has given the predictor, counted as it arrives and kept outside `self.pages` (`restart` drops those): the `keydown` and `focusin` events of a page, with the time of the first event or tree it gave (A11-807).
-        A page whose script is deaf gives trees and no events, which no count of what was told can show, since nothing was told: the middleware sets these against the keys the test pressed (`silence.ts`)."""
+        A page whose script is deaf gives trees and no events, which no count of what was told can show, since nothing was told: the middleware sets these against the keys the test pressed (`silence.ts`), in all and by each
+        key's name (`byKey`, the names of `lost_key`), which shows one press of many that never came (A11-1162)."""
         if not isinstance(page, int) or isinstance(page, bool): return      # a recording of before names no page
-        entry = self.heard.setdefault(page, {'page': page, 't': None, 'url': None, 'keys': 0, 'focusMoves': 0})
+        entry = self.heard.setdefault(page, {'page': page, 't': None, 'url': None, 'keys': 0, 'focusMoves': 0, 'byKey': {}})
         if is_time(t) and (entry['t'] is None or t < entry['t']): entry['t'] = t
         if url and (entry['url'] is None or entry['t'] == t): entry['url'] = url      # the address of the earliest time, and never an empty one over a good one
-        if kind == 'keydown': entry['keys'] += 1
-        elif kind == 'focusin': entry['focusMoves'] += 1
+        kind = (event or {}).get('e')
+        if kind == 'focusin': entry['focusMoves'] += 1
+        elif kind == 'keydown':
+            entry['keys'] += 1
+            name = lost_key(event)
+            entry['byKey'][name] = entry['byKey'].get(name, 0) + 1
 
     def drop_trees(self, page, now_ms):
         """Keep of the page's trees those a focus move may still be answered from: one that waits, or one that has not been told yet."""
@@ -37,7 +43,7 @@ class PageEvents:
         if event.get('e') in ('asked-lists', 'asked-scrolled', 'asked-left'): return self.on_asked(event, arrived)
         if event.get('e') == 'reading': return self.note_reading(event)
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
-        self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))
+        self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event)
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
         if event.get('e') == 'alert': return self.note_alert(event)

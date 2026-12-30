@@ -139,8 +139,15 @@ class LostPart(unittest.TestCase):
         two = keys_lost(Tab=2); two['lostEvents'] += keys_lost(Shift_Tab=3)['lostEvents']
         self.assertEqual(own_page.lost_part(two), ['5 Tab presses were not heard'])
 
+    def test_a_press_foresay_never_heard_is_read_again_for_a_tab_and_for_control_home(self):
+        """A11-1162: `unheard` is the reporter's own cause, for a press the page never told of."""
+        for by_key, reasons in (({'Tab': 1}, ['1 Tab press was not heard']), ({'Control_Home': 1}, ['Control+Home was not heard']),
+                                ({'Control_Home': 1, 'Tab': 1}, ['1 Tab press was not heard', 'Control+Home was not heard']), ({'Escape': 1}, [])):
+            unheard = keys_lost(**by_key); unheard['lostEvents'][0]['cause'] = 'unheard'
+            self.assertEqual(own_page.lost_part(unheard), reasons, by_key)
+
     def test_the_other_keys_of_the_walk_are_no_loss_however_many(self):
-        self.assertEqual(own_page.lost_part(keys_lost(Escape=3, Control=1, **{'Control_Home': 1}, character=12)), [])
+        self.assertEqual(own_page.lost_part(keys_lost(Escape=3, Control=1, character=12)), [])
 
     def test_a_report_that_does_not_name_its_keys_is_judged_by_more_than_11_of_them(self):
         self.assertEqual(own_page.lost_part(unnamed_keys(11)), [])
@@ -223,9 +230,10 @@ class TheRepeatedReading(unittest.TestCase):
     def test_the_second_test_takes_the_place_of_the_first_whether_it_is_valid_or_not(self):
         for second, valid in ((GOOD, True), ({**BAD, 'sweeps': [{**BAD['sweeps'][0], 'nearlyEmpty': {'treeNodes': 9}}]}, False)):
             first, again = report(spec(ONE, BAD), spec(TWO, GOOD)), report(spec(ONE, second))
-            joined, run = dl.merge_runs([first, again], [{'tests': 2, 'lostEvents': 1, 'workers': [1]}, {'tests': 1, 'lostEvents': 2, 'workers': [2]}])
+            joined, run = dl.merge_runs([first, again], [{'tests': 2, 'lostEvents': 1, 'unheardKeys': 0, 'nearlySilentTests': 1, 'browserNotReachedTests': 0, 'workers': [1]}, {'tests': 1, 'lostEvents': 2, 'unheardKeys': 3, 'nearlySilentTests': 1, 'browserNotReachedTests': 2, 'workers': [2]}])
+            self.assertEqual((run['nearlySilentTests'], run['browserNotReachedTests']), (2, 2))
             self.assertEqual([(a, own_page.prediction_in(s)) for a, s in own_page.specs(joined)], [(TWO, GOOD), (ONE, second)])
-            self.assertEqual((run['tests'], run['lostEvents'], run['workers']), (3, 3, [1, 2]))
+            self.assertEqual((run['tests'], run['lostEvents'], run['unheardKeys'], run['workers']), (3, 3, 3, [1, 2]))
             self.assertEqual(own_page.repeats(first, again), [{'address': ONE, 'reasons': own_page.contradicts(BAD), 'valid': valid}])
 
     def test_a_page_the_second_reading_left_nothing_of_keeps_its_first_and_is_not_valid(self):

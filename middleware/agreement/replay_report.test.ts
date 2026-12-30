@@ -95,3 +95,12 @@ test("the run summary takes the predictor's totals from the replay and keeps wha
   assert.equal(summary.workers[0]!.treeReads, 77);
   assert.deepEqual([summary.lostEvents, summary.flags, summary.wallMs, summary.tests], [3, 1, 9000, 4]);
 });
+
+test("a replay keeps the keys the live report said were never heard, which no record of the runtime holds (A11-1162)", () => {
+  const unheard: RuntimeRecord = { kind: "lost", t: windowOf(0, 0).end, url: "http://capture-host/0", event: "keydown", cause: "unheard", key: "Tab" };
+  const withLoss = structuredClone(live), w = windowOf(0, 0);
+  const output = describe(w, [...assign(records(0, says[0]!), [w]).byWindow.get(w)!, unheard], null, {});
+  const result = withLoss.suites[0]!.specs[0]!.tests[0]!.results[0]!;
+  result.attachments = [OTHER, ...attachments(output).map((a) => ({ name: a.name, contentType: a.contentType, body: a.body.toString("base64") }))];
+  assert.deepEqual(made(withLoss, recordsOfRun).report, withLoss);
+});

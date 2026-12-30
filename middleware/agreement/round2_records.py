@@ -275,7 +275,7 @@ def run_entry(folder, where):
     pages, causes_lost = lost_by_page(report)
     return {**times, 'playwright': report['config']['version'], 'where': where, 'tests': run.get('tests'), 'wallMs': run.get('wallMs'),
             'workers': [{k: w['startup'].get(k) for k in ('chromium', 'treeSource', 'agreement')} for w in run['workers']],
-            'lostEvents': {'total': run.get('lostEvents'), 'byCause': causes_lost, 'pages': pages},
+            'lostEvents': {'total': None if run.get('lostEvents') is None else run['lostEvents'] + run.get('unheardKeys', 0), 'byCause': causes_lost, 'pages': pages},
             'sweeps': sweeps_by_page(predictions, run['workers']), 'stops': {address: len(measure.passive_channels(p)[0]['stops']) for address, p in predictions.items()},
             'unfinished': scoring.unfinished(report)}
 
