@@ -11,6 +11,7 @@ from box_tree import inputs, record as records, sort
 
 LIST_CHANNELS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 STOPS, FIELD = 'stops', 'field'
+NOISE = ('IAccessible2::attribute_class', 'IAccessible2::attribute_id', 'IAccessible2::attribute_text-align', 'IAccessibleAction_showContextMenu')      # read by no rule of NVDA's speech
 
 
 def inside_checkout(folder):
@@ -117,6 +118,7 @@ def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_b
     return {'channel': channel, 'i': i, 'pass': pass_words, 'box': box_words, 'swap': swap_words, 'ours': our_words, 'step': step.index if step else None,
             'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, listed),
             'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel),
+            'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:80], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in about if d.name not in NOISE],
             'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
 
 
