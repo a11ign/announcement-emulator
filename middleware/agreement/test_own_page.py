@@ -207,7 +207,9 @@ class LostPart(unittest.TestCase):
         repeated = own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, lost)))
         self.assertEqual([r['valid'] for r in repeated], [False])
         self.assertEqual(own_page.said(repeated), ['Readings repeated: 1 (18654)', 'Not read, by name: 18654', '  18654: 2 Tab presses were not heard'])
-        self.assertEqual([r['valid'] for r in own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, prediction())))], [True])
+        recovered = own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, prediction())))
+        self.assertEqual([r['valid'] for r in recovered], [True])
+        self.assertEqual(own_page.said(recovered), ['Readings repeated: 1 (18654)'])
 
 
 class TheRepeatedReading(unittest.TestCase):
