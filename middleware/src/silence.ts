@@ -88,7 +88,7 @@ function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Reco
   for (const [base, n] of Object.entries(byBase(heard))) left[base] = (left[base] ?? 0) - n;
   const short: Record<string, number> = {};
   for (const [name, n] of Object.entries(pressed)) {
-    const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base] ?? 0);
+    const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base]!);      // `left` has every base that was pressed
     if (lost <= 0) continue;
     short[name] = lost;
     left[base]! -= lost;

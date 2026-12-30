@@ -207,3 +207,16 @@ test("a runtime with no byKey, one that failed and a test whose browser was not 
 test("each press that never came is a lost record of cause `unheard`", () => {
   assert.deepEqual(unheardRecords({ Tab: 2 }, 900, "http://x/"), Array.from({ length: 2 }, () => ({ kind: "lost", t: 900, url: "http://x/", event: "keydown", cause: "unheard", key: "Tab" })));
 });
+
+test("of a key pressed with and without a modifier, the loss is the one that was not heard", () => {
+  assert.deepEqual(lost([step("Tab"), step("Tab"), step("Shift+Tab")], [named({ Tab: 2 })]), { "Shift+Tab": 1 });
+});
+
+test("a key none of whose presses was heard is claimed in full", () => {
+  assert.deepEqual(lost([step("Enter"), step("Enter")], [named({ Tab: 1 })]), { Enter: 2 });
+});
+
+test("the runtime reaching the browser in the first millisecond of a test is reaching a page of it", () => {
+  const atStart = [{ kind: "start", what: "devtools", t: window.start }];
+  assert.deepEqual(unheardOf({ window, steps: presses(2), records: [], heard: [], workerRecords: atStart, runtimeFailed: false }, new Set()), { Tab: 2 });
+});

@@ -134,6 +134,7 @@ test("a page is not at rest while a navigation of its main frame is under way, h
 /** A context whose pages have Foresay's listener once `arrives` settles; `did` holds what was asked of them, in order. */
 function listened(arrives: () => Promise<void>, ...failures: string[]) {
   const did: string[] = [];
+  const asked: (() => boolean)[] = [];
   const newPage = async (): Promise<Page> => ({
     ...atRest,
     evaluate: async () => true,
@@ -142,9 +143,9 @@ function listened(arrives: () => Promise<void>, ...failures: string[]) {
     goto: async () => { did.push("goto"); const failure = failures.shift(); if (failure) throw new Error(failure); },
     close: async () => { did.push("close"); },
     url: () => "about:blank",
-    waitForFunction: async (_listens: unknown, _arg: unknown, { timeout }: { timeout: number }) => { did.push(`waits ${timeout}`); await arrives(); did.push("listened"); },
+    waitForFunction: async (listens: () => boolean, _arg: unknown, { timeout }: { timeout: number }) => { did.push(`waits ${timeout}`); asked.push(listens); await arrives(); did.push("listened"); },
   } as unknown as Page);
-  return { did, newPage };
+  return { did, newPage, asked };
 }
 const WAITS = `waits ${LISTENER_CAP_MS}`;
 
@@ -182,4 +183,11 @@ test("only an agreement run with Foresay's reporter has a listener to wait for",
   const agreement = { ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1" }, reporter = { ANNOUNCEMENT_EMULATOR_RUN: "{}" };
   assert.equal(foresayListens({ ...agreement, ...reporter }), true);
   for (const env of [agreement, reporter, {}]) assert.equal(foresayListens(env), false);
+});
+
+test("what is waited for in the page is the mark Foresay's listener sets", async () => {
+  const { newPage, asked } = listened(async () => {});
+  await warnings(async () => { await openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 }); });
+  const inPage = (window: object) => { Object.assign(globalThis, { window }); try { return asked[0]!(); } finally { delete (globalThis as { window?: object }).window; } };
+  assert.deepEqual([inPage({ __aeKeys: true }), inPage({})], [true, false]);
 });

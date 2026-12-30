@@ -216,3 +216,15 @@ test("two tests that share a page claim nothing of each other (A11-1162)", async
   assert.equal(run.unheardKeys, 0);      // the second test's window holds no page and no start of the runtime: nothing is said of it
   assert.deepEqual(jsons.map((j) => j.lostEvents), [[], []]);
 });
+
+test("a key one test heard beyond its own presses is claimed for no test of the worker (A11-1162)", async () => {
+  const pages: NonNullable<Worker["heard"]> = [{ page: 1, t: 0, url: "http://x/", keys: 6, focusMoves: 0, byKey: { Tab: 6 } }, { page: 2, t: 100000, url: "http://y/", keys: 0, focusMoves: 0, byKey: {} }];
+  const { run, jsons } = await endOfRun([{ lost: 0, tests: 2, pressed: 3, heard: pages }]);
+  assert.equal(run.unheardKeys, 0);
+  assert.deepEqual(jsons.map((j) => j.lostEvents), [[], []]);
+});
+
+test("a test that reached the runtime with no page heard has its lost keys at no address (A11-1162)", async () => {
+  const { jsons } = await endOfRun([{ lost: 0, pressed: 2, heard: [] }]);
+  assert.deepEqual(jsons[0].lostEvents, [{ cause: "unheard", count: 2, byKind: { keydown: 2 }, atMs: 1, url: null, byKey: { Tab: 2 } }]);
+});
