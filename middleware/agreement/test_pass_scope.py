@@ -414,6 +414,7 @@ class Exam(Scoped):
         write_json(os.path.join(self.reading, 'report.json'), {})
         self.stand_in('python3', f'''case "$1" in */pass_scope.py|-c) exec "{sys.executable}" "$@" ;; esac
 case "$*" in
+  *"production_exam.py leave-out "*) exec "{sys.executable}" "$@" ;;
   *"production_exam.py sides "*) mkdir -p "$5/frozen/round" ;;
   *measure.py*) while [ "$1" != --out ]; do shift; done; mkdir -p "$2"; echo "all channels" > "$2/agreement.txt" ;;
   *"production_exam.py keep "*) {keep} ;;
@@ -431,6 +432,15 @@ esac
         out, done = self.score()
         self.assertEqual(done.wait(60), 0, self.output())
         self.assertEqual({n: read(os.path.join(out, n)).strip() for n in os.listdir(out)}, {'bars.txt': 'new', 'pages.md': 'new', 'by-hand.md': 'mine'})
+        self.assert_nothing_is_left()
+
+    def test_a_score_takes_no_file_with_an_address_out_of_the_host_and_keeps_no_older_one(self):
+        self.stand_in_scoring(self.leave + 'echo new > "$4/bars.txt"; echo "your address is 192.0.2.1" > "$4/misses.json"')
+        write(os.path.join(self.home, 'out', 'misses.json'), 'an earlier score')
+        out, done = self.score()
+        self.assertEqual(done.wait(60), 0, self.output())
+        self.assertEqual({n: read(os.path.join(out, n)).strip() for n in os.listdir(out)}, {'bars.txt': 'new', 'by-hand.md': 'mine'})
+        self.assertIn('left out of the results: misses.json', self.output())
         self.assert_nothing_is_left()
 
     def test_a_score_that_is_killed_leaves_the_results_as_they_were(self):

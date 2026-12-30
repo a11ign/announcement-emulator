@@ -15,7 +15,8 @@ the same records.
 A record captured again that may not be committed (A11-961) stays on the host. `host-records.json` beside the archive names it, its SHA-256 and its folder under HOST_ROOT, and `records_in` puts the host's bytes in the
 place of the archive's. Where the file is missing or is another one the run ends: the old record is never used in its place without saying so.
 
-A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
+A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public. `pack` refuses unless its caller keeps the archive on the host
+(`host_only`, which the command line has no way to ask for): that caller then asks `held_back` of whatever leaves the host."""
 import argparse, collections, gzip, hashlib, io, json, os, re, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,10 +66,26 @@ def keys_of(value):
         for v in value: yield from keys_of(v)
 
 
+def forbidden_in(text):
+    """(what it is, the text) of each thing in `text` that may not be committed."""
+    return [(what, match.group(0)) for what, pattern in FORBIDDEN if (match := pattern.search(text))]
+
+
+def secret_keys(text): return sorted({k for k in keys_of(json.loads(text)) if SECRET_KEY.search(k)})
+
+
 def refusals(name, text):
     """Why a record may not be committed, one line each."""
-    found = [f'{name}: holds {what} ({pattern.search(text).group(0)!r})' for what, pattern in FORBIDDEN if pattern.search(text)]
-    return found + [f'{name}: holds a key named {key!r}' for key in sorted({k for k in keys_of(json.loads(text)) if SECRET_KEY.search(k)})]
+    return [f'{name}: holds {what} ({said!r})' for what, said in forbidden_in(text)] + [f'{name}: holds a key named {key!r}' for key in secret_keys(text)]
+
+
+def held_back(path):
+    """Why a file may not leave the host, one line each, none of them quoting it: a packed record is judged as `pack` judges it, any other file on its text."""
+    if not path.endswith('.tar.gz'):
+        with open(path, encoding='utf-8', errors='replace') as f: return [f'holds {what}' for what, _ in forbidden_in(f.read())]
+    with tarfile.open(path, 'r:gz') as t:
+        texts = [(member.name, t.extractfile(member).read().decode('utf-8')) for member in t.getmembers() if member.isfile()]
+    return [f'{name}: holds {what}' for name, text in texts for what in [w for w, _ in forbidden_in(text)] + ['a key named like a secret'] * bool(secret_keys(text))]
 
 
 def read_records(records_dir, addresses):
@@ -101,10 +118,11 @@ def jobs_of(records_dir, packed):
     return sorted(wrote, key=lambda job: (job['submittedAt'], job['job']))
 
 
-def pack(records_dir, round_dir):
+def pack(records_dir, round_dir, host_only=False):
+    """`host_only` is for an archive that stays on the host: nothing in it is refused."""
     records = read_records(records_dir, pages_of(round_dir))
     if not records: sys.exit(f'round2_records.py: no record of any page of {PAGES} is in {records_dir}')
-    refused = [line for name in sorted(records) for line in refusals(name, records[name].decode('utf-8'))]
+    refused = [] if host_only else [line for name in sorted(records) for line in refusals(name, records[name].decode('utf-8'))]
     if refused: sys.exit('round2_records.py: nothing is packed:\n  ' + '\n  '.join(refused))
     jobs = jobs_of(records_dir, records)
     if not jobs: sys.exit(f'round2_records.py: no job in {records_dir}/{PENDING} wrote these records')

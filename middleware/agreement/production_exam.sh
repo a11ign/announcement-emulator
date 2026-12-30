@@ -7,7 +7,7 @@
 #     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir> [old-walk]       the frozen Linux readings, and the live and macOS ones that are there
 #
 # Then `frozen_pages.sh serve-start --own <address> 18300` (A11-722: --own, since the shared server runs as a service), and `serve-stop --own` when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
-# speech are never committed (ADR 0047). The reading is read alone: it takes both of the slots dev_loop.sh's readings take, and waits LOCK_WAIT_SECONDS (1200) for it.
+# speech are never committed (ADR 0047). `score` packs its records as they are, and moves no file that round2_records.py refuses into <out dir> (A11-1144). The reading is read alone: it takes both of the slots dev_loop.sh's readings take, and waits LOCK_WAIT_SECONDS (1200) for it.
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
 # build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
 # finished one's results are. A `build` that was stopped is refused by `read`.
@@ -337,9 +337,12 @@ score() {
   keep_repeated "$sides" "$READINGS" "$results"
   # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
   [ -z "$walk" ] || rm -f "${results:?}/fleet-records.tar.gz" "${results:?}/fleet-records.sha256" "${results:?}/fleet-job.json"
+  # A11-1144: the rounds were packed as they are, so what may not be committed stays here; an older file of its name leaves <out dir> too
+  left="$(python3 "$HERE/production_exam.py" leave-out "$results")"
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
   for folder in "$results" "$out"; do python3 "$HERE/frozen_pages.py" refuse-address "$folder" "$host"; done      # what is moved in, and what is there already
-  python3 "$HERE/pass_scope.py" promote "$results" "$out" --last bars.txt
+  # shellcheck disable=SC2086      # one name a line, and no name has a space
+  python3 "$HERE/pass_scope.py" promote "$results" "$out" --last bars.txt ${left:+--replace $left}
   stamp "scored: $sides"
   # A11-1062: the score is whole, so the monitoring is told its totals, where this pass reports. An old walk's score is not the tree's
   [ -n "$walk" ] || [ -z "${FORESAY_EVENTS:-}" ] || python3 "$HERE/dev_loop.py" exam-figure "$SCORE" "$EXAM" || echo "production_exam.sh: the score was not reported" >&2

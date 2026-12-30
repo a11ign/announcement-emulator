@@ -9,6 +9,7 @@
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
+    python3 production_exam.py leave-out  <results dir>                                                      moves what may not be committed into left-out/ beside it, and names each (A11-1144)
     python3 production_exam.py exam-pages <frozen.json>    <records dir> <out dir>                          the exam's pages: the lost pages out, a reserve in each one's place (A11-798)
     python3 production_exam.py unquoted   <file.json> <server's address> <out.json>                          a file as it is committed: no page title, no quoted reason, no server address (A11-1031)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
@@ -343,7 +344,7 @@ def move_jobs(sample, source, out):
 def make_round(score, side, pages, source):
     round_dir, unpacked = frozen_pages.round_dirs(score, side)
     write_json(os.path.join(round_dir, records.PAGES), pages)
-    records.pack(source, round_dir)
+    records.pack(source, round_dir, host_only=True)      # a score's rounds stay on the host: `leave-out` judges what goes on from there
     records.unpack(round_dir, unpacked)
 
 
@@ -438,6 +439,34 @@ def keep(score, out):
     sample = load(os.path.join(frozen_round, records.PAGES))['sample']
     builds = sorted(os.listdir(os.path.join(frozen_round, 'held-out')), reverse=True)
     with open(os.path.join(out, 'pages.md'), 'w', encoding='utf-8') as f: f.write(page_table(score, sample, builds))
+
+
+# ---- what leaves the host
+
+LEFT_OUT = 'left-out'
+
+
+def leave_out(results):
+    """Moves every file under `results` that may not be committed into `left-out` beside it: {its name under `results`: why, one line each}."""
+    aside = os.path.join(os.path.dirname(os.path.abspath(results)), LEFT_OUT)
+    found = {}
+    for folder, _, files in os.walk(results):
+        for file in files:
+            path = os.path.join(folder, file)
+            why = records.held_back(path)
+            if not why: continue
+            name = os.path.relpath(path, results)
+            os.makedirs(os.path.dirname(os.path.join(aside, name)), exist_ok=True)
+            os.replace(path, os.path.join(aside, name))
+            found[name] = why
+    return found
+
+
+def leave_out_command(a):
+    for name, why in sorted(leave_out(a.results).items()):
+        print(name)
+        kept = os.path.join(os.path.dirname(os.path.abspath(a.results)), LEFT_OUT, name)
+        for line in why: print(f'production_exam.py: left out of the results: {name}: {line}. The whole file is kept at {kept}', file=sys.stderr)
 
 
 # ---- the verdict
@@ -581,6 +610,7 @@ COMMANDS = {
     'sides': (lambda a: make_sides(a.pages, a.records, a.score, a.sides), ('pages', 'records', 'score', 'sides')),
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
+    'leave-out': (leave_out_command, ('results',)),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
     'unquoted': (lambda a: write_json(a.out, unquoted(load(a.file), a.server)), ('file', 'server', 'out')),
