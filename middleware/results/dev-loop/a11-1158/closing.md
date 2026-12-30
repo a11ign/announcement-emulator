@@ -22,10 +22,15 @@ Both passes of each page agree. The words are in `middleware/runtime/fixtures/a1
 
 ## Generated pages against the boxes
 
-Every entry of the links, graphics and form field lists is Foresay's, but:
+Every entry of the links, graphics and form field lists is Foresay's, but one thing:
 
 - The boxes' links sweep on `still` and `late` stopped at its budget one link short.
-- `told`, case `e2x0` (two entries): the boxes render an `<img>` given an `aria-description` again and name it from its `src`. Chromium's source sends a UI Automation event alone for a description, and no line was found that says what else is sent. Left.
+
+## A changed description
+
+The first version of this change left one case: the boxes render an `<img>` given an `aria-description` again, and Foresay did not. The boxes also say the new description of all six elements `told` gives one, which Foresay dropped (A11-1055 held that a description raises no event NVDA hears). Chromium's own expected events settle it: a changed `aria-description` reaches Windows as `EVENT_OBJECT_DESCRIPTIONCHANGE`, raised for the UI Automation event `manager_win.cc` sends. `description` is now one of `read_again.RAISES_AN_EVENT`.
+
+`compare_replays.py` over `owner-17`, without this and with it: the 20 pages A11-1055 named, 18180 among them, and 18604 say the same on both builds.
 
 ## The seven units and the kept pages
 

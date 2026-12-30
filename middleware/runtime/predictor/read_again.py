@@ -10,8 +10,10 @@ NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'lay
 SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
 # What a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422), and what it changes in for none: `browser_accessibility_manager_win.cc` `FireGeneratedEvent`, 159.0.8154.6 and
 # 160.0.8195.19, over `ax_event_generator.cc` (A11-1055). Silent there is a change that raises a UI Automation event alone, which NVDA's buffer does not hear, or nothing. `aria-busy` raises a state change.
-RAISES_AN_EVENT = ('role', 'name', 'value', 'checked', 'selected', 'restriction', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'liveBusy')      # `role`: NVDA does not hear `IA2_EVENT_ROLE_CHANGED`, but an old role kept breaks 18503 and 18689 (A11-920)
-KEPT_WORDS = ('description', 'descriptionFrom', 'placeholder', 'invalidState', 'hierarchicalLevel', 'roleDescription', 'autoComplete')      # the silent ones NVDA speaks from its buffer; `liveStatus`, `liveAtomic` and `liveRelevant` are silent too, and no list says them
+# A description is not silent: Chromium raises a UI Automation event alone for it, and Windows gives NVDA `EVENT_OBJECT_DESCRIPTIONCHANGE` for that one (Chromium's expected events,
+# `content/test/data/accessibility/event/description-change-no-relation-expected-win.txt`; A11-1158).
+RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'liveBusy')      # `role`: NVDA does not hear `IA2_EVENT_ROLE_CHANGED`, but an old role kept breaks 18503 and 18689 (A11-920)
+KEPT_WORDS = ('placeholder', 'invalidState', 'hierarchicalLevel', 'roleDescription', 'autoComplete')      # the silent ones NVDA speaks from its buffer; `liveStatus`, `liveAtomic` and `liveRelevant` are silent too, and no list says them
 BUFFERED = 'buffered'      # on a node whose words in NVDA's buffer are not the browser's: {property: the buffer's value, None where it has none}
 BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)

@@ -31,11 +31,12 @@ def reads(name):
 
 
 def last_tree(raws):
-    """The tree of the last of a visit's reads, marked as the predictor marks each after the one before."""
+    """The tree of the last of a visit's reads, with what NVDA's buffer holds of it as the predictor works it out for each after the one before (snapshots.py)."""
     converter, before = axtree.Converter(), None
     for raw in raws:
         snap = dict(converter.convert(raw), t=0, sel=None, page=1)
-        read_again.keep_rendered_alone(before, snap)
+        if before is None: read_again.keep_rendered_alone(None, snap)
+        else: read_again.keep_read_words(before, snap)
         before = snap
     return before
 
@@ -84,6 +85,9 @@ class TheMark(unittest.TestCase):
 
     def test_an_element_that_is_told_something_is_marked_itself(self):
         self.assertEqual(marked(linked(node(4, 'image')), linked(node(4, 'image', liveBusy=True))), {4})
+
+    def test_an_image_given_a_description_is_marked(self):
+        self.assertEqual(marked(linked(node(4, 'image')), linked(node(4, 'image', description='d'))), {4})
 
     def test_a_node_with_no_graphic_in_it_is_not_marked(self):
         self.assertEqual(marked(linked(node(4, 'staticText', name='a')), linked(node(4, 'staticText', name='b'))), set())
@@ -193,9 +197,6 @@ print(json.dumps(said))"""
 # `soon` restyles before the boxes' NVDA+F5 rebuilds their buffer (make_pages.py), so their words for it are of another state; after that key it is as `late` is
 BOXES = {'soon': 'late'}
 CUT = {'still': 1, 'late': 1}      # links the boxes' sweep stopped short of at its budget (both passes say `links` is incomplete)
-# The one case Foresay misses, as it says it. An `<img>` given an `aria-description` is rendered again on the boxes, and so named from its `src`; Chromium's source sends a UI Automation event alone for a description
-# (A11-1055, `read_again.RAISES_AN_EVENT`), and no line was found that says what else the boxes' browser sends (rules.md `rendered-alone`).
-MISSED = {'words e 2x 0, c, link': 'words e 2x 0, , link', 'c, Unlabelled graphic, told e 2x 0, link': 'Unlabelled graphic, told e 2x 0, link'}
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -211,7 +212,7 @@ class NvdaSaysWhatTheBoxesSaid(unittest.TestCase):
         """Every list of `name` holds what the boxes said of `page`. The links are compared as a count of each: the boxes' list is entered from where their sweep began."""
         for kind in LISTS:
             with self.subTest(page=name, kind=kind):
-                box = [MISSED.get(words, words) for words in self.nvda[page].get(kind, [])]
+                box = self.nvda[page].get(kind, [])
                 said = self.said[name].get(kind, [])
                 if kind != 'links': self.assertEqual(said, box); continue
                 self.assertEqual(collections.Counter(box) - collections.Counter(said), collections.Counter())
