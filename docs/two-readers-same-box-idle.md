@@ -177,11 +177,13 @@ guidepup's sweep lacks the email field that ours lists.
 * **What goes with it:** the speed of guidepup's backward sweep. The 4 captures without the field took 16.8 to 17.1 s for it, the 12 with it 14.8 to 15.3 s. A paced capture holds its keys evenly over the sweep, so it need not reach this field at guidepup's moment.
 * **What would settle it:** a guidepup capture that records what the page shows while the `formFields` sweep reads it, ages 119 to 139 s. A page timeline keeps about the first 131 s here.
 
-## Where the run departed from the ticket's wording
+### Where this run departed from its plan
+
+From its plan: 18153 has no paced capture (above); this note's "time alone is ruled out" for 18170 was not followed (it did not hold); paced pages got two paced captures, a third only where it could change the answer, and no fresh unpaced or guidepup captures beside the timeline pairs; each box's first capture was its smoke test; no paced key of the 28 units was late; the one pace that did not hold was 18166's smoke capture's (10.2 s late), and it withheld no answer. It was inside its ticket's 4 hours: the first deploy was at 08:00Z, both boxes read production again at 09:26Z and the pull request opened at 09:33Z.
+
+## Where the run of A11-1132 departed from its ticket's wording
 
 * **18 batches, not 5,** by the ticket's Decision of 2026-12-29 (all development pages). The batches are not `design`'s own: the differing pages were put first, and the job files written with `design.job_files`, with this ticket's key as the label.
 * **The run took 5 h 32 min,** over the 5 hours of that Decision; every page was read.
 * **The second tries ran on a11y-worker-11 and 16**, not each on its own box (above).
 * **The later jobs** (one retake, three of second tries) are outside the idle figure.
-
-For A11-1156, from its plan: 18153 has no paced capture (above); this note's "time alone is ruled out" for 18170 was not followed (it did not hold); paced pages got two paced captures, a third only where it could change the answer, and no fresh unpaced or guidepup captures beside the timeline pairs; each box's first capture was its smoke test; no paced key of the 28 units was late, the one paced answer withheld being the smoke capture's, 10.2 s late.
