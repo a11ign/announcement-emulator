@@ -7,7 +7,7 @@ import os, re, subprocess, sys, time, unittest
 from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 
-GROUP = 20
+GROUP = 6
 RAN = re.compile(r'^Ran (\d+) tests? in ', re.M)
 
 

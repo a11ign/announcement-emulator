@@ -62,7 +62,8 @@ jobs:
       - run: python3 -m unittest discover -s q3/gate -t q3/gate -p 'test_*.py' -v
       - run: python3 -m unittest discover -s q3/remeasure -t q3/remeasure -p 'test_*.py' -v
       - run: python3 -m unittest discover -s q3/replay -t q3/replay -p 'test_*.py' -v
-      - run: python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*.py' -v
+      # side by side, as this suite is the job's longest step by far; it fails when a group fails or a test did not run
+      - run: python3 middleware/agreement/side_by_side.py
       - run: python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_*.py' -v
 
