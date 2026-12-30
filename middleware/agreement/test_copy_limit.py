@@ -42,6 +42,40 @@ open('test-results/announcement-emulator/run.json', 'w').write('{{}}')
 '''
 
 
+class AQueuesCopy(unittest.TestCase):
+    """A11-1150: a run for a queue's copy says which copy it was and the pages a kill was blamed on, and leaves it to page_queue.py to say that a reading is lost."""
+    def refused_run(self, **env):
+        """A run in which a process was killed with no page open: refused. (the log's lines, the events)."""
+        events = []
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(copy_limit, 'attempt', lambda *a: (0, {'kills': 1, 'peakMb': 5}, [])), \
+                mock.patch.object(copy_limit, 'report', lambda event, **fields: events.append((event, fields))), mock.patch.object(copy_limit, 'say', lambda text: None):
+            log, here = os.path.join(d, 'copies.log'), os.getcwd()
+            os.chdir(d)
+            try: copy_limit.run(1, 100, ['true'], {'COPY_LIMIT_LOG': log, **env})
+            finally: os.chdir(here)
+            with open(log) as f: return [json.loads(line) for line in f], events
+
+    def test_its_line_names_the_copy_and_the_monitoring_is_not_told_the_reading_is_lost(self):
+        lines, events = self.refused_run(FORESAY_COPY='3')
+        self.assertEqual((lines[0]['copy'], lines[0]['blamed']), ('3', []))
+        self.assertNotIn('discarded', [event for event, _ in events])
+        self.assertEqual([fields['kept'] for event, fields in events if event == 'copy-end'], [False])
+
+    def test_a_run_of_no_queue_is_told_of_and_logged_as_before(self):
+        lines, events = self.refused_run()
+        self.assertNotIn('copy', lines[0])
+        self.assertIn(('discarded', {'reason': 'memory-limit'}), events)
+        self.assertEqual([fields['kept'] for event, fields in events if event == 'copy-end'], [True])
+
+    def test_the_pages_a_kill_was_blamed_on_are_named_apart_from_those_whose_tab_ended(self):
+        runs = iter([(0, {'kills': 1, 'peakMb': 5}, [{'address': 'a', 'from': 0}]), (0, {'kills': 1, 'peakMb': 5}, [{'address': 'b', 'from': 0, 'to': 1, 'over': True}])])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(copy_limit, 'attempt', lambda *a: next(runs)), mock.patch.object(copy_limit, 'say', lambda text: None):
+            log = os.path.join(d, 'copies.log')
+            copy_limit.run(1, 100, ['true'], {'COPY_LIMIT_LOG': log, 'FORESAY_COPY': '2'})
+            with open(log) as f: line = json.loads(f.read())
+        self.assertEqual((line['blamed'], line['overLimit']), (['a'], ['a', 'b']))
+
+
 class Forget(unittest.TestCase):
     def forgotten(self, name, earlier, made):
         """What is left of the recordings `earlier` had and an attempt `made`, once the attempt is forgotten."""

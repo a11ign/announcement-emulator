@@ -156,6 +156,8 @@ class Sender:
 
     def on_discarded(self, held, event): self.discard(held, event['reason'], event['t'])
 
+    def on_idle(self, held, event): self.scores.append(('foresay_idle_copy_minutes', {'chromium': str(event['chromium'])}, float(event['minutes']), int(event['t'] * 1000)))
+
     def on_figure(self, held, event):
         for row in event['rows']:
             labels = {'chromium': str(row['chromium']), 'set': str(row['set']), 'source': str(event['source'])}

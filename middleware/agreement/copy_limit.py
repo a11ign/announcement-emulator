@@ -117,6 +117,11 @@ def forget(env, before):
         for path in {*glob.glob(env['AE_RECORD'].replace('%p', '*')), *(numbered_recordings(env) - before)}: os.remove(path)
 
 
+def discarded(env, reason):
+    """Tells the monitoring that a reading is lost, unless the run is of a queue's copy: its page is read again, and page_queue.py says where the reading is lost."""
+    if not env.get('FORESAY_COPY'): report('discarded', reason=reason)
+
+
 def refuse(why):
     say(f'the reading is refused: {why}')
     for path in RESULTS:
@@ -124,9 +129,11 @@ def refuse(why):
     return 1
 
 
-def log(env, kills, peak, limit_mb, over):
+def log(env, kills, peak, limit_mb, over, blamed):
+    """`blamed` are the pages a kill no test accounted for was laid on. A run of a queue's copy ($FORESAY_COPY, A11-1150) says which copy it was of, so that page_queue.py counts them over the copy's runs."""
+    copy = {'copy': env['FORESAY_COPY'], 'blamed': blamed} if env.get('FORESAY_COPY') else {}
     if env.get('COPY_LIMIT_LOG'):
-        with open(env['COPY_LIMIT_LOG'], 'a', encoding='utf-8') as f: f.write(json.dumps({'kills': kills, 'peakMb': peak, 'limitMb': limit_mb, 'overLimit': over}) + '\n')
+        with open(env['COPY_LIMIT_LOG'], 'a', encoding='utf-8') as f: f.write(json.dumps({'kills': kills, 'peakMb': peak, 'limitMb': limit_mb, 'overLimit': over, **copy}) + '\n')
 
 
 def chromium_of(env):
@@ -155,7 +162,7 @@ def run(workers, each_mib, command, env):
             report('copy-end', run=run_id, kept=True, peakMb=None, killed=False)
             say('the copy did not start, or its own supervisor was killed')
             if status: return status
-            report('discarded', reason='runtime-failed')
+            discarded(env, 'runtime-failed')
             return refuse('nothing says what the copy held')
         total += seen['kills']; peak = max(peak, seen['peakMb'] or 0)
         killed, open_then = unaccounted(seen['kills'], notes)
@@ -164,7 +171,7 @@ def run(workers, each_mib, command, env):
         if not killed:
             report('copy-end', kept=True, **ended)
             over_now = sorted({*over, *(note['address'] for note in notes if note.get('over'))})
-            log(env, total, peak, each_mib * workers, over_now)
+            log(env, total, peak, each_mib * workers, over_now, over)
             return status
         forget(env, before)
         if workers > 1 and len(suspects) != 1:
@@ -174,9 +181,9 @@ def run(workers, each_mib, command, env):
             continue
         over += suspects
         if not suspects or len(over) >= REFUSE_AT:
-            log(env, total, peak, each_mib * workers, over)
-            report('copy-end', kept=True, **ended)
-            report('discarded', reason='memory-limit')
+            log(env, total, peak, each_mib * workers, over, over)
+            report('copy-end', kept=not env.get('FORESAY_COPY'), **ended)      # a queue reads its page again: what this run read is not counted
+            discarded(env, 'memory-limit')
             return refuse(f'processes were killed at the memory limit on {", ".join(over)}' if suspects else 'a process was killed at the memory limit and no page that was open can be named for it')
         report('copy-end', kept=False, **ended)
         say(f'a process was killed at the memory limit while {", ".join(suspects)} was open: read again without it')

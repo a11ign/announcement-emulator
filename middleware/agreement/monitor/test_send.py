@@ -86,7 +86,9 @@ class Figures(Reading):
         self.done(peak=1500)
         rows, valid = dev_loop.figure_rows(FIGURE)
         self.event('figure', 9.0, source='pass', rows=rows, valid=valid)
+        self.event('idle', 9.5, chromium=CHROMIUM, minutes=148.3)
         sender.round()
+        self.assertEqual(self.latest('foresay_idle_copy_minutes', chromium=CHROMIUM), 148.3)
         self.assertEqual(self.latest('foresay_copies_running', chromium=CHROMIUM), 0)
         self.assertEqual(self.latest('foresay_pages_total', result='read', chromium=CHROMIUM), 1)
         self.assertEqual(self.latest('foresay_pages_total', result='failed', chromium=CHROMIUM), 1)
@@ -98,6 +100,13 @@ class Figures(Reading):
         self.assertEqual(self.latest('foresay_figure_valid', chromium=CHROMIUM), 1)
         self.assertEqual([at for name, _, _, at in self.store.samples if name == 'foresay_misses'][0], int((T + 9) * 1000), 'stamped with the time the pass was scored')
         self.assertEqual({name for name, *_ in self.store.samples}, set(gate.FIGURES), 'every figure is one of a known reading')
+
+    def test_an_idle_figure_with_a_build_the_gate_does_not_allow_is_dropped_and_counted(self):
+        self.started(); self.copy()
+        self.event('idle', 9.0, chromium='http://10.0.0.1/', minutes=1.0)
+        sender = self.sender(); sender.round(); sender.round()
+        self.assertEqual([name for name, *_ in self.store.samples if name == 'foresay_idle_copy_minutes'], [])
+        self.assertEqual(self.latest('foresay_lost_total', what='figure', reason='word-refused'), 1)
 
     def test_a_lost_page_makes_the_figure_of_its_build_not_valid(self):
         self.assertEqual(dev_loop.figure_rows({**FIGURE, 'lostPages': [{'build': CHROMIUM}]})[1], {CHROMIUM: False})
