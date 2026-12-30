@@ -18,7 +18,8 @@
   const main = document.getElementById('main');
   main.insertAdjacentHTML('beforeend', '<input role="combobox" aria-label="Search" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden><li role="option">One</li></ul> <a href="#main">Onward</a>');
   const box = main.querySelector('input'), found = document.getElementById('found');
-  const arm = CASES[new URLSearchParams(location.search).get('case')];
+  // a map of the table's own names: the address cannot name what an object inherits
+  const arm = new Map(Object.entries(CASES)).get(new URLSearchParams(location.search).get('case'));
   if (arm) arm(box, (open) => { box.setAttribute('aria-expanded', String(open)); found.hidden = !open; });
   // as much as a real page holds after the control, so that a tree takes as long to read as there (130 to 400 ms)
   document.body.insertAdjacentHTML('beforeend', '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) + '</aside>');

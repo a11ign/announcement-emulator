@@ -196,6 +196,37 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
 """
 
 
+LOAD = r"""
+const {chromium} = require('@playwright/test');
+const {readFileSync} = require('node:fs');
+const [file, names] = process.argv.slice(1);
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
+  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const got = [];      // a list: `__proto__` as a key of an object would not be a key
+  for (const name of JSON.parse(names)) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
+    await page.goto(`https://pages.test/?case=${name}`);
+    got.push({name, errors, lines: await page.locator('aside p').count()});
+    await page.close();
+  }
+  await browser.close();
+  console.log(JSON.stringify(got));
+})();
+"""
+
+
+@unittest.skipUnless(NODE, 'needs node')
+class ThePageItself(unittest.TestCase):
+    def test_a_name_that_is_no_case_arms_nothing_and_the_page_is_whole(self):
+        names = ['__proto__', 'toString', 'none']
+        self.assertEqual(driven(LOAD, str(PAGE), json.dumps(names)), [{'name': name, 'errors': [], 'lines': 1500} for name in names])
+
+
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
 class OpenWhileFocused(unittest.TestCase):
     """The words of the Tab stop on the combo box of each case are the fleet's."""
