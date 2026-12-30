@@ -180,7 +180,7 @@ class TheSorting(unittest.TestCase):
         self.assertEqual(sort.sort_unit('B', 'B', 'B', 'ours', [], another_tree=True), (sort.MOVED_ON, None))
 
     def test_a_part_that_says_nothing_inside_a_sequence_is_kept(self):
-        self.assertEqual(record.joined(['ici, , link, ', 'more']), 'ici, , link, more')
+        self.assertEqual(record.joined(['go, , link, ', 'more']), 'go, , link, more')
 
     def test_a_row_must_have_a_class_a_name_and_no_words(self):
         row = {'port': 1, 'channel': 'links', 'i': 0, 'class': sort.WRONG_RULE, 'named': 'fill'}

@@ -14,7 +14,7 @@ class NotRecorded(ValueError):
 
 def joined(phrases):
     """Words as both sides are compared: each sequence as q3/sweep.py `phrase_of` logs it, without a separator at its end, a sequence that says nothing left out. A part that says nothing INSIDE a sequence
-    stays: the measure tells "ici, , link" from "ici, link"."""
+    stays: the measure tells "go, , link" from "go, link"."""
     return ', '.join(said for said in (sweep.phrase_of([[phrase]]).rstrip(' ,') for phrase in phrases) if said)
 
 
