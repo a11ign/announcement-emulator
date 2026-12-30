@@ -16,6 +16,10 @@ ROWS = [page(10, 'asked-lists'), swept(12), snap(12.5, 2000, 'mutation', 14.5), 
 
 
 class TheTimes(unittest.TestCase):
+    def test_the_read_a_scroll_asked_for_is_not_one_under_way_though_its_time_is_rounded_down(self):
+        rows = [snap(9, 100, 'mutation', 9.1), page(10, 'asked-lists'), swept(11), page(12.0004, 'asked-scrolled', moved=True), snap(12.0, 1000, 'asked-scrolled', 13)]
+        self.assertEqual(walk_times.walk_times(rows)[18100]['met'], 0)
+
     def test_each_part_of_a_walk_is_counted_where_it_belongs(self):
         found = walk_times.walk_times(ROWS)[18100]
         self.assertEqual({key: found[key] for key, _ in walk_times.PARTS},

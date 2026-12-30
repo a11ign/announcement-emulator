@@ -72,8 +72,8 @@ def parts_of_call(call, reads):
             if next_question is not None: found['sweeperAfterStill'] += next_question - scrolled
             continue
         found['moved'] += 1; found['movedScroll'] += scrolled - question
-        found['met'] += any(start < scrolled < end for start, end, _, _ in reads)
-        answer = next((read for read in reads if read[0] >= scrolled - 0.001 and 'asked-scrolled' in read[3]), None)      # a tree's time is in whole milliseconds
+        found['met'] += any(start < scrolled - 0.001 < end for start, end, _, _ in reads)      # a tree's time is in whole milliseconds: the answering read is not one under way
+        answer = next((read for read in reads if read[0] >= scrolled - 0.001 and 'asked-scrolled' in read[3]), None)
         if answer is None or next_question is not None and answer[0] > next_question:
             found['unanswered'] += 1; continue
         start, end, taken, _ = answer

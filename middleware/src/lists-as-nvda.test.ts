@@ -123,6 +123,25 @@ test("a call whose document has gone says nothing from the new one (A11-1155)", 
   assert.deepEqual(events(said), ["asked-lists"]);
 });
 
+test("what the runtime says in the page is what the waiting call hears (A11-1155)", async () => {
+  const source = readFileSync(new URL("../runtime/asked_page.py", import.meta.url), "utf8");
+  const said = (name: string, message: object) => new RegExp(`^${name} = '(.*)'$`, "m").exec(source)![1].replace("%s", JSON.stringify(message));
+  for (const [name, message] of [["TELL_AT_WORK", { id: "a", atWork: 1 }], ["TELL", { id: "a", n: 1, uid: 7 }]] as const) {
+    const { page, asked } = answeringPage([], 0);
+    let waiting: ((arg: unknown) => Promise<unknown>) | undefined;
+    const evaluate = page.evaluate.bind(page) as (script: unknown, arg?: unknown) => Promise<unknown>;
+    (page as { evaluate: unknown }).evaluate = async (script: unknown, arg?: unknown) => {
+      if (typeof script === "function" && script.name.startsWith("next")) waiting = script as typeof waiting;
+      return evaluate(script, arg);
+    };
+    await ran(page);
+    const window = {};
+    let heard: Promise<unknown> | undefined;
+    inDocument(() => { heard = waiting!({ ...(asked[0] as object), id: "a" }); new Function("window", said(name, message))(window); }, undefined, window);
+    assert.deepEqual(await heard, message);
+  }
+});
+
 test("each scroll says whether the page had stopped at the limit (A11-1155)", async () => {
   for (const still of [true, false]) {
     const { page, said } = answeringPage([{ n: 1, uid: 7 }, { done: true }], 0, still);
