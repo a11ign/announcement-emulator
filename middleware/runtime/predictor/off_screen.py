@@ -322,19 +322,20 @@ def shared_area(box, other):
 SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the page before the browser has scrolled to the element: round 3's healthcare.gov trees began 11 to 17 ms after a focus and still had the node off the screen that the next, 76 ms after, has on it
 
 
-def off_screen_at_stop(trees, node, event):
+def off_screen_at_stop(trees, node, event, window=None):
     """Whether NVDA says `off screen` of the stop `node`, moved to by `event`: the one question the predictor asks of this rule about a stop. The reading the page took for NVDA+Tab answers
     (`event['reading']`), and where there is none, one tree (`off_in_tree`). A node NVDA's Tab focused and the browser did not is read by the page only where no scroll can bring it in (`tabs.seen_as_next`: it, or the outermost
-    box that scrolls it, stands outside the window). Any other (`unreached`) is on the screen: NVDA's focus of it (`browseMode.py:2121`) scrolls to it and draws its focus style, and no tree of the test's browser shows either."""
-    return answer_at_stop(trees, node, event)[0]
+    box that scrolls it, stands outside the window). Any other (`unreached`) is on the screen: NVDA's focus of it (`browseMode.py:2121`) scrolls to it and draws its focus style, and no tree of the test's browser shows either.
+    `window`: the reading of the page's stop before, which a frame's document is judged by (`frame_document_off`)."""
+    return answer_at_stop(trees, node, event, window)[0]
 
 
-def answer_at_stop(trees, node, event):
+def answer_at_stop(trees, node, event, window=None):
     """(`off_screen_at_stop`, what answered it: `reading`, `tree`, or `none` where neither was asked or there was no tree)."""
     if event.get('unreached'): return False, 'none'
     answer = off_in_reading(trees, node, event)
     if answer is not None: return answer, 'reading'
-    return off_in_tree(trees, node, event), 'tree' if tree_after(trees, event['t']) else 'none'
+    return off_in_tree(trees, node, event, window), 'tree' if tree_after(trees, event['t']) else 'none'
 
 
 def off_in_reading(trees, node, event):
@@ -357,26 +358,35 @@ def off_in_reading(trees, node, event):
     return is_off(frame) or box_off_screen(Dom.of_reading(elements), 0, snap['viewport'])
 
 
-def off_in_tree(trees, node, event):
+def off_in_tree(trees, node, event, window=None):
     """The walk's answer in one tree (`tree_after`), which is all there is to say of a move with no reading. A tree's `offscreen` is `box_off_screen` of its boxes (axtree.py). A frame's document is judged apart (`frame_document_off`)."""
     snap = tree_after(trees, event['t'])
     if snap is None: return False
     now = node_of(snap, node['uid']) or node
-    if now.get('role') == 'rootWebArea' and frame_holding(snap, node['uid']) is not None: return frame_document_off(trees, node, event)
+    if now.get('role') == 'rootWebArea' and frame_holding(snap, node['uid']) is not None: return frame_document_off(trees, node, event, window)
     return is_off(now)
 
 
-def frame_document_off(trees, node, event):
+def frame_document_off(trees, node, event, window=None):
     """Whether a frame's document that takes the focus is off the screen. The browser scrolls to nothing as it gives a frame the focus (`FocusController::AdvanceFocusInDocumentOrder`, focus_controller.cc:2269-2299, 160: it
     clears the focused element and focuses the frame, with no `Element::Focus`), so the tree in force at the key shows the window NVDA asks in, and a later one can show what the next key scrolled to.
     So the document is off where a frame element above it is off (`browser_accessibility.cc:869-903/871-905`), and where the outermost one, whose box is the page's, is outside the window on any side: nothing is about to scroll to it.
-    The document's own state is not asked: its walk takes the frame's scroll off the document's own box, which Chromium does not."""
+    The document's own state is not asked: its walk takes the frame's scroll off the document's own box, which Chromium does not.
+    That tree can be older than the scroll to the stop before. The reading of that stop (`window`) says where the page came to rest, so where it is the newer of the two the frame is judged by its window. What the tree
+    calls off for standing outside its own window is then asked again, and what it calls off inside it (cut off by a box) stays off. No scroll moves a `pinned` frame, so the tree answers for it."""
     snap = trees_around(trees, event['t'], SCROLL_SETTLED_MS)[0]
     if snap is None or node_of(snap, node['uid']) is None: snap = tree_after(trees, event['t'])
     uid, offscreen, outermost = node['uid'], False, None
     while (frame := frame_holding(snap, uid)) is not None:
         offscreen, uid, outermost = offscreen or is_off(frame), frame['uid'], frame
-    return offscreen or outside_window(outermost, snap.get('viewport'))
+    if window is None or window['t'] <= snap['t'] or outermost.get('pinned') or not outermost.get('location'): return offscreen or outside_window(outermost, snap.get('viewport'))
+    return offscreen and not outside_window(outermost, snap.get('viewport')) or outside_window(outermost, window['viewport'])
+
+
+def window_read(event):
+    """The reading of the stop `event`, where it says where the page's own window stands: one made in a frame of another site says the frame's."""
+    reading = (event or {}).get('reading')
+    return reading if reading and reading.get('viewport') and reading.get('frame') != 'other' else None
 
 
 def outside_window(node, viewport):

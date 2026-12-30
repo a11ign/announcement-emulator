@@ -406,6 +406,7 @@ class Converter(TreeSets):
         focusable = bool(state.get('focusable'))
         if dom.is_offscreen(backend, viewport, focusable): state['offscreen'] = True
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
+        if role == 'iframe' and dom.is_pinned(backend): out['pinned'] = True      # no scroll of the page moves it (predictor/off_screen.py `frame_document_off`)
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `out_of_view`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
