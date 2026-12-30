@@ -1,5 +1,6 @@
 """The predictor (predictor.py): what NVDA's buffer keeps or reads again."""
 from .trees import scrolled_to, by_uid, index_children
+from node_facts import GRAPHIC_ROLES, REMADE, RENDERED_ALONE
 
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
@@ -68,10 +69,54 @@ def keep_read_words(before, snap):
     """Have each node of `snap`, the tree read after `before` of the same document, hold beside its own words those NVDA's buffer still has, where no event told it of the change (`KEPT_WORDS`; A11-1055). The buffer reads
     a node's properties when it renders the node (`gecko_ia2.cpp` `fillVBuf`), so a list says each as it was then, until something has NVDA render the node again (`rendered_again`). A focus reads the object, and says it
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
+    keep_rendered_alone(before, snap)
     if not before['nodes'][0].get('docLoaded', True): return
     old = by_identity(before)
     stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
     keep_unless_rendered_again(before, snap, {place: {BUFFERED: words} for place, words in stale.items()})
+
+
+def keep_rendered_alone(before, snap):
+    """Mark each node of `snap` that NVDA's buffer holds as rendered alone (`RENDERED_ALONE`, rules.md `rendered-alone`). `before` is the tree read before it of the same document; None, or one read while the
+    document was loading, where `snap` is the first of the loaded page.
+    NVDA renders a node an event names on its own (`gecko_ia2.cpp` `renderThread_winEventProcHook`, `VBufBackend_t::update`, `render` with `fillVBuf`'s defaults), so what its ancestors told it, to leave out
+    the unlabelled graphics (1043-1046), is not told: an image with no name under it has a space (1310-1326). It stays so until something above it is rendered again.
+    With no buffer before it, the tree says it by what the page noted at the load (`REMADE`). Only a node that holds a graphic with no name is marked: nothing else is rendered differently."""
+    if not snap['nodes'] or not snap['nodes'][0].get('docLoaded', True): return
+    if before is None or not before['nodes'] or not before['nodes'][0].get('docLoaded', True): alone = {identity(node) for node in snap['nodes'] if node.get(REMADE)}
+    else: alone = rendered_alone(before, snap)
+    holding = holding_unnamed_graphics(snap) if alone else set()
+    nodes = [with_mark(node, identity(node) in alone & holding) for node in snap['nodes']]
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): snap['nodes'] = nodes
+
+
+def holding_unnamed_graphics(snap):
+    """By `identity`, the nodes that are a graphic with no name or have one below them."""
+    found = set()
+    for node, kids in reversed(list(platform_children(snap))):      # a node before the one that holds it
+        if (node['role'] in GRAPHIC_ROLES and not node.get('name')) or any(identity(kid) in found for kid in kids): found.add(identity(node))
+    return found
+
+
+def with_mark(node, alone):
+    if alone == bool(node.get(RENDERED_ALONE)): return node
+    return {**node, RENDERED_ALONE: True} if alone else {key: value for key, value in node.items() if key != RENDERED_ALONE}
+
+
+def rendered_alone(before, snap):
+    """By `identity`, the nodes of `snap` that NVDA rendered alone, now or before: those an event names with nothing above them rendered again, and those of `before` so marked that nothing has rendered since."""
+    old, now, places = by_identity(before), by_identity(snap), platform_places(snap)
+    fresh = rendered_again(before, snap)
+    named = with_invalid_parents(changed_nodes(before, snap), old, now, places)
+    roots, under = set(), set()      # `under`: the nodes between a render's root and what was named in it, which are rendered again with it (`markNodeAsNonreusableIfInAncestor`, backend.cpp)
+    for which in named & fresh:
+        chain = [which]
+        while chain[-1] in places: chain.append(places[chain[-1]][0])
+        top = max((at for at, node in enumerate(chain) if node in fresh), default=0)
+        under.update(chain[:top])
+        if top == 0: roots.add(which)
+    carried = {which for which, node in old.items() if node.get(RENDERED_ALONE) and which in now} - fresh - under
+    return carried | roots
 
 
 def unread_words(was, node):
@@ -142,8 +187,9 @@ def is_click(node): return node.get('defaultActionVerb') == 'click'      # the o
 
 
 def identity(node):
-    """What makes a node of two trees one object to NVDA. A frame's nodes are numbered anew at each read (frame_listening.py `_read_frame`), so a `uid` alone can pass to another element."""
-    return node['uid'], node.get('backendId')
+    """What makes a node of two trees one object to NVDA. A frame's nodes are numbered anew at each read (frame_listening.py `_read_frame`), so a `uid` alone can pass to another element. A node with no element is
+    told from the one that replaced it by Chromium's id (`axId`): its `uid` is its place."""
+    return node['uid'], node.get('backendId') or node.get('axId')
 
 
 def by_identity(snap): return {identity(node): node for node in snap['nodes']}

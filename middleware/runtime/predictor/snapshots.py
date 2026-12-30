@@ -1,6 +1,6 @@
 """The predictor (predictor.py): a tree that was read."""
 from .trees import scrolled_to, focus_node, index_children, without_fragment, address_of
-from .read_again import share_nodes, keep_read_actions, keep_read_words, with_expansion_as_before, no_key_read_yet
+from .read_again import share_nodes, keep_read_actions, keep_read_words, keep_rendered_alone, with_expansion_as_before, no_key_read_yet
 from .quiet import scrolled_on, left_by_a_scroll
 from .keys import read_for_a_key
 from .names import named_while_focused
@@ -22,7 +22,9 @@ class Snapshots:
             if known.root_uid == snap['nodes'][0]['uid']:      # another document is another buffer
                 keep_read_actions(known.last, snap)
                 keep_read_words(known.last, snap)
+            else: keep_rendered_alone(None, snap)
             share_nodes(known.last, snap)
+        else: keep_rendered_alone(None, snap)
         index_children(snap)
         t = snap['t']
         self.note_page_time(t)

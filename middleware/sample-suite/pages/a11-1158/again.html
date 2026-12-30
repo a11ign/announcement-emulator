@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Alone again</title>
+<style>
+.before-inline-image::before { content: url("pics/a.png");  }
+.before-inline-beside::before { content: "beside " url("pics/a.png");  }
+.before-inline-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.before-inline-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.before-inline-empty::before { content: url("pics/a.png") / "";  }
+.before-inline-worded::before { content: url("pics/a.png") / "spoken";  }
+.before-inlineblock-image::before { content: url("pics/a.png"); display: inline-block; }
+.before-inlineblock-beside::before { content: "beside " url("pics/a.png"); display: inline-block; }
+.before-inlineblock-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.before-inlineblock-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.before-inlineblock-empty::before { content: url("pics/a.png") / ""; display: inline-block; }
+.before-inlineblock-worded::before { content: url("pics/a.png") / "spoken"; display: inline-block; }
+.before-block-image::before { content: url("pics/a.png"); display: block; }
+.before-block-beside::before { content: "beside " url("pics/a.png"); display: block; }
+.before-block-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.before-block-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.before-block-empty::before { content: url("pics/a.png") / ""; display: block; }
+.before-block-worded::before { content: url("pics/a.png") / "spoken"; display: block; }
+.before-flex-image::before { content: url("pics/a.png"); display: flex; }
+.before-flex-beside::before { content: "beside " url("pics/a.png"); display: flex; }
+.before-flex-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.before-flex-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.before-flex-empty::before { content: url("pics/a.png") / ""; display: flex; }
+.before-flex-worded::before { content: url("pics/a.png") / "spoken"; display: flex; }
+.before-absolute-image::before { content: url("pics/a.png"); position: absolute; }
+.before-absolute-beside::before { content: "beside " url("pics/a.png"); position: absolute; }
+.before-absolute-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.before-absolute-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.before-absolute-empty::before { content: url("pics/a.png") / ""; position: absolute; }
+.before-absolute-worded::before { content: url("pics/a.png") / "spoken"; position: absolute; }
+.after-inline-image::after { content: url("pics/a.png");  }
+.after-inline-beside::after { content: "beside " url("pics/a.png");  }
+.after-inline-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.after-inline-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.after-inline-empty::after { content: url("pics/a.png") / "";  }
+.after-inline-worded::after { content: url("pics/a.png") / "spoken";  }
+.after-inlineblock-image::after { content: url("pics/a.png"); display: inline-block; }
+.after-inlineblock-beside::after { content: "beside " url("pics/a.png"); display: inline-block; }
+.after-inlineblock-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.after-inlineblock-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.after-inlineblock-empty::after { content: url("pics/a.png") / ""; display: inline-block; }
+.after-inlineblock-worded::after { content: url("pics/a.png") / "spoken"; display: inline-block; }
+.after-block-image::after { content: url("pics/a.png"); display: block; }
+.after-block-beside::after { content: "beside " url("pics/a.png"); display: block; }
+.after-block-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.after-block-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.after-block-empty::after { content: url("pics/a.png") / ""; display: block; }
+.after-block-worded::after { content: url("pics/a.png") / "spoken"; display: block; }
+.after-flex-image::after { content: url("pics/a.png"); display: flex; }
+.after-flex-beside::after { content: "beside " url("pics/a.png"); display: flex; }
+.after-flex-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.after-flex-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.after-flex-empty::after { content: url("pics/a.png") / ""; display: flex; }
+.after-flex-worded::after { content: url("pics/a.png") / "spoken"; display: flex; }
+.after-absolute-image::after { content: url("pics/a.png"); position: absolute; }
+.after-absolute-beside::after { content: "beside " url("pics/a.png"); position: absolute; }
+.after-absolute-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.after-absolute-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.after-absolute-empty::after { content: url("pics/a.png") / ""; position: absolute; }
+.after-absolute-worded::after { content: url("pics/a.png") / "spoken"; position: absolute; }
+body.restyled [class$="-image"]::before, body.restyled [class$="-image"]::after, body.restyled [class$="-beside"]::before, body.restyled [class$="-beside"]::after, body.restyled [class$="-backed"]::before, body.restyled [class$="-backed"]::after, body.restyled [class$="-background"]::before, body.restyled [class$="-background"]::after, body.restyled [class$="-empty"]::before, body.restyled [class$="-empty"]::after, body.restyled [class$="-worded"]::before, body.restyled [class$="-worded"]::after { color: #c00; }
+a, button, div { position: relative; }
+</style></head>
+<body><main>
+<p>case m0x0</p>
+<div><a href="/to/m0x0">words m0x0 <span class="before-inline-image"></span></a></div>
+<p>case m0x1</p>
+<div><a href="/to/m0x1" aria-label="name m0x1"><span class="before-inline-image"></span></a></div>
+<p>case m0x2</p>
+<div><a href="/to/m0x2" title="title m0x2"><span class="before-inline-image"></span></a></div>
+<p>case m0x3</p>
+<div><a href="/to/m0x3"><span class="before-inline-image"></span></a></div>
+<p>case m0x4</p>
+<div><button type="button">words m0x4 <span class="before-inline-image"></span></button></div>
+<p>case m0x5</p>
+<div><div>words m0x5 <span class="before-inline-image"></span></div></div>
+<p>case m1x0</p>
+<div><a href="/to/m1x0">words m1x0 <span class="before-inlineblock-image"></span></a></div>
+<p>case m1x1</p>
+<div><a href="/to/m1x1" aria-label="name m1x1"><span class="before-inlineblock-image"></span></a></div>
+<p>case m1x2</p>
+<div><a href="/to/m1x2" title="title m1x2"><span class="before-inlineblock-image"></span></a></div>
+<p>case m1x3</p>
+<div><a href="/to/m1x3"><span class="before-inlineblock-image"></span></a></div>
+<p>case m1x4</p>
+<div><button type="button">words m1x4 <span class="before-inlineblock-image"></span></button></div>
+<p>case m1x5</p>
+<div><div>words m1x5 <span class="before-inlineblock-image"></span></div></div>
+<p>case m2x0</p>
+<div><a href="/to/m2x0">words m2x0 <span class="before-block-image"></span></a></div>
+<p>case m2x1</p>
+<div><a href="/to/m2x1" aria-label="name m2x1"><span class="before-block-image"></span></a></div>
+<p>case m2x2</p>
+<div><a href="/to/m2x2" title="title m2x2"><span class="before-block-image"></span></a></div>
+<p>case m2x3</p>
+<div><a href="/to/m2x3"><span class="before-block-image"></span></a></div>
+<p>case m2x4</p>
+<div><button type="button">words m2x4 <span class="before-block-image"></span></button></div>
+<p>case m2x5</p>
+<div><div>words m2x5 <span class="before-block-image"></span></div></div>
+<p>case m3x0</p>
+<div><a href="/to/m3x0">words m3x0 <span class="before-flex-image"></span></a></div>
+<p>case m3x1</p>
+<div><a href="/to/m3x1" aria-label="name m3x1"><span class="before-flex-image"></span></a></div>
+<p>case m3x2</p>
+<div><a href="/to/m3x2" title="title m3x2"><span class="before-flex-image"></span></a></div>
+<p>case m3x3</p>
+<div><a href="/to/m3x3"><span class="before-flex-image"></span></a></div>
+<p>case m3x4</p>
+<div><button type="button">words m3x4 <span class="before-flex-image"></span></button></div>
+<p>case m3x5</p>
+<div><div>words m3x5 <span class="before-flex-image"></span></div></div>
+<p>case m4x0</p>
+<div><a href="/to/m4x0">words m4x0 <span class="before-absolute-image"></span></a></div>
+<p>case m4x1</p>
+<div><a href="/to/m4x1" aria-label="name m4x1"><span class="before-absolute-image"></span></a></div>
+<p>case m4x2</p>
+<div><a href="/to/m4x2" title="title m4x2"><span class="before-absolute-image"></span></a></div>
+<p>case m4x3</p>
+<div><a href="/to/m4x3"><span class="before-absolute-image"></span></a></div>
+<p>case m4x4</p>
+<div><button type="button">words m4x4 <span class="before-absolute-image"></span></button></div>
+<p>case m4x5</p>
+<div><div>words m4x5 <span class="before-absolute-image"></span></div></div>
+<p>case m5x0</p>
+<div><a href="/to/m5x0">words m5x0 <span class="after-inline-image"></span></a></div>
+<p>case m5x1</p>
+<div><a href="/to/m5x1" aria-label="name m5x1"><span class="after-inline-image"></span></a></div>
+<p>case m5x2</p>
+<div><a href="/to/m5x2" title="title m5x2"><span class="after-inline-image"></span></a></div>
+<p>case m5x3</p>
+<div><a href="/to/m5x3"><span class="after-inline-image"></span></a></div>
+<p>case m5x4</p>
+<div><button type="button">words m5x4 <span class="after-inline-image"></span></button></div>
+<p>case m5x5</p>
+<div><div>words m5x5 <span class="after-inline-image"></span></div></div>
+<p>case m6x0</p>
+<div><a href="/to/m6x0">words m6x0 <span class="after-inlineblock-image"></span></a></div>
+<p>case m6x1</p>
+<div><a href="/to/m6x1" aria-label="name m6x1"><span class="after-inlineblock-image"></span></a></div>
+<p>case m6x2</p>
+<div><a href="/to/m6x2" title="title m6x2"><span class="after-inlineblock-image"></span></a></div>
+<p>case m6x3</p>
+<div><a href="/to/m6x3"><span class="after-inlineblock-image"></span></a></div>
+<p>case m6x4</p>
+<div><button type="button">words m6x4 <span class="after-inlineblock-image"></span></button></div>
+<p>case m6x5</p>
+<div><div>words m6x5 <span class="after-inlineblock-image"></span></div></div>
+<p>case m7x0</p>
+<div><a href="/to/m7x0">words m7x0 <span class="after-block-image"></span></a></div>
+<p>case m7x1</p>
+<div><a href="/to/m7x1" aria-label="name m7x1"><span class="after-block-image"></span></a></div>
+<p>case m7x2</p>
+<div><a href="/to/m7x2" title="title m7x2"><span class="after-block-image"></span></a></div>
+<p>case m7x3</p>
+<div><a href="/to/m7x3"><span class="after-block-image"></span></a></div>
+<p>case m7x4</p>
+<div><button type="button">words m7x4 <span class="after-block-image"></span></button></div>
+<p>case m7x5</p>
+<div><div>words m7x5 <span class="after-block-image"></span></div></div>
+<p>case m8x0</p>
+<div><a href="/to/m8x0">words m8x0 <span class="after-flex-image"></span></a></div>
+<p>case m8x1</p>
+<div><a href="/to/m8x1" aria-label="name m8x1"><span class="after-flex-image"></span></a></div>
+<p>case m8x2</p>
+<div><a href="/to/m8x2" title="title m8x2"><span class="after-flex-image"></span></a></div>
+<p>case m8x3</p>
+<div><a href="/to/m8x3"><span class="after-flex-image"></span></a></div>
+<p>case m8x4</p>
+<div><button type="button">words m8x4 <span class="after-flex-image"></span></button></div>
+<p>case m8x5</p>
+<div><div>words m8x5 <span class="after-flex-image"></span></div></div>
+<p>case m9x0</p>
+<div><a href="/to/m9x0">words m9x0 <span class="after-absolute-image"></span></a></div>
+<p>case m9x1</p>
+<div><a href="/to/m9x1" aria-label="name m9x1"><span class="after-absolute-image"></span></a></div>
+<p>case m9x2</p>
+<div><a href="/to/m9x2" title="title m9x2"><span class="after-absolute-image"></span></a></div>
+<p>case m9x3</p>
+<div><a href="/to/m9x3"><span class="after-absolute-image"></span></a></div>
+<p>case m9x4</p>
+<div><button type="button">words m9x4 <span class="after-absolute-image"></span></button></div>
+<p>case m9x5</p>
+<div><div>words m9x5 <span class="after-absolute-image"></span></div></div>
+<p>case c0x0</p>
+<div><a href="/to/c0x0">words c0x0 <span class="after-inline-beside"></span></a></div>
+<p>case c0x1</p>
+<div><div>words c0x1 <span class="after-inline-beside"></span></div></div>
+<p>case c1x0</p>
+<div><a href="/to/c1x0">words c1x0 <span class="after-block-beside"></span></a></div>
+<p>case c1x1</p>
+<div><div>words c1x1 <span class="after-block-beside"></span></div></div>
+<p>case c2x0</p>
+<div><a href="/to/c2x0">words c2x0 <span class="after-inline-backed"></span></a></div>
+<p>case c2x1</p>
+<div><div>words c2x1 <span class="after-inline-backed"></span></div></div>
+<p>case c3x0</p>
+<div><a href="/to/c3x0">words c3x0 <span class="after-block-backed"></span></a></div>
+<p>case c3x1</p>
+<div><div>words c3x1 <span class="after-block-backed"></span></div></div>
+<p>case c4x0</p>
+<div><a href="/to/c4x0">words c4x0 <span class="after-inline-background"></span></a></div>
+<p>case c4x1</p>
+<div><div>words c4x1 <span class="after-inline-background"></span></div></div>
+<p>case c5x0</p>
+<div><a href="/to/c5x0">words c5x0 <span class="after-block-background"></span></a></div>
+<p>case c5x1</p>
+<div><div>words c5x1 <span class="after-block-background"></span></div></div>
+<p>case c6x0</p>
+<div><a href="/to/c6x0">words c6x0 <span class="after-inline-empty"></span></a></div>
+<p>case c6x1</p>
+<div><div>words c6x1 <span class="after-inline-empty"></span></div></div>
+<p>case c7x0</p>
+<div><a href="/to/c7x0">words c7x0 <span class="after-block-empty"></span></a></div>
+<p>case c7x1</p>
+<div><div>words c7x1 <span class="after-block-empty"></span></div></div>
+<p>case c8x0</p>
+<div><a href="/to/c8x0">words c8x0 <span class="after-inline-worded"></span></a></div>
+<p>case c8x1</p>
+<div><div>words c8x1 <span class="after-inline-worded"></span></div></div>
+<p>case c9x0</p>
+<div><a href="/to/c9x0">words c9x0 <span class="after-block-worded"></span></a></div>
+<p>case c9x1</p>
+<div><div>words c9x1 <span class="after-block-worded"></span></div></div>
+<p>case o0x0</p>
+<div><a href="/to/o0x0" class="after-inline-image">words o0x0 </a></div>
+<p>case o0x1</p>
+<div><a href="/to/o0x1" class="after-inline-image" title="title o0x1"></a></div>
+<p>case o0x2</p>
+<div><a href="/to/o0x2" class="after-inline-image"></a></div>
+<p>case o1x0</p>
+<div><a href="/to/o1x0" class="after-inlineblock-image">words o1x0 </a></div>
+<p>case o1x1</p>
+<div><a href="/to/o1x1" class="after-inlineblock-image" title="title o1x1"></a></div>
+<p>case o1x2</p>
+<div><a href="/to/o1x2" class="after-inlineblock-image"></a></div>
+<p>case o2x0</p>
+<div><a href="/to/o2x0" class="after-block-image">words o2x0 </a></div>
+<p>case o2x1</p>
+<div><a href="/to/o2x1" class="after-block-image" title="title o2x1"></a></div>
+<p>case o2x2</p>
+<div><a href="/to/o2x2" class="after-block-image"></a></div>
+<p>case o3x0</p>
+<div><a href="/to/o3x0" class="after-flex-image">words o3x0 </a></div>
+<p>case o3x1</p>
+<div><a href="/to/o3x1" class="after-flex-image" title="title o3x1"></a></div>
+<p>case o3x2</p>
+<div><a href="/to/o3x2" class="after-flex-image"></a></div>
+<p>case o4x0</p>
+<div><a href="/to/o4x0" class="after-absolute-image">words o4x0 </a></div>
+<p>case o4x1</p>
+<div><a href="/to/o4x1" class="after-absolute-image" title="title o4x1"></a></div>
+<p>case o4x2</p>
+<div><a href="/to/o4x2" class="after-absolute-image"></a></div>
+</main>
+<script>
+const STEPS = [
+  [1500, () => { document.body.classList.add('restyled'); }],
+  [3000, () => { for (const box of document.querySelectorAll('main > div > *')) box.append(' more'); }]
+];
+addEventListener("load", () => { if (location.hash !== "#hold") for (const [after, step] of STEPS) setTimeout(step, after); });
+</script>
+</body></html>

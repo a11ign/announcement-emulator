@@ -30,6 +30,29 @@ LISTENER = r"""(() => {
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
   const onScroll = () => { last.scroll = Date.now(); };
+  // Chromium makes the image of a `::before` or `::after` anew when the pseudo-element is restyled, and NVDA then renders what holds it alone (rules.md `rendered-alone`). NVDA builds its buffer at the load, and the
+  // runtime's first tree of the loaded page may come after a restyle that no comparison of two trees shows: so what each generated pseudo-element is at the load is noted, in the open shadow trees and the frames of this
+  // origin too, and `__aeRemade` answers which have their image anew since: [element, 'before' or 'after', ...].
+  const DRAWS_IMAGE = /(^|[\s(])(url|image-set|-webkit-image-set|cross-fade|-webkit-cross-fade|[a-z-]*gradient)\(/;
+  const generated = (el, kind) => { const style = el.ownerDocument.defaultView.getComputedStyle(el, '::' + kind); return ['none', 'normal'].includes(style.content) || style.display === 'none' ? null : style; };
+  const imageStyle = style => DRAWS_IMAGE.test(style.content.replace(/"(\\.|[^"\\])*"/g, '""')) ? [...style].map(name => style.getPropertyValue(name)).join(';') : '';
+  const elementsOf = (root, out) => {
+    for (const el of root.querySelectorAll('*')) {
+      out.push(el);
+      if (el.shadowRoot) elementsOf(el.shadowRoot, out);
+      try { if (el.contentDocument) elementsOf(el.contentDocument, out); } catch (x) {}      // a frame of another origin is read as a page of its own
+    }
+    return out;
+  };
+  let atLoad = [];
+  const noteGenerated = () => {
+    atLoad = [];
+    for (const el of elementsOf(document, [])) for (const kind of ['before', 'after']) { const style = generated(el, kind); if (style) atLoad.push([el, kind, imageStyle(style)]); }
+  };
+  window.__aeRemade = () => atLoad.flatMap(([el, kind, was]) => {
+    const style = el.isConnected && generated(el, kind), now = style ? imageStyle(style) : '';
+    return now && now !== was ? [el, kind] : [];
+  });
   // Where the test asked to follow NVDA's focus (`followNvdaFocus`), a plain Tab is held here, inside its own keydown: the page is paused, the runtime says which element NVDA's override goes to (tab_hold.py), and it
   // is focused before the key's handling ends, so the focus events have been heard by then and no time is waited. The runtime knows its pause by this function's name. With no runtime to pause it, it says nothing.
   const follows = window.__aeFollowsNvda === true;
@@ -765,6 +788,7 @@ LISTENER = r"""(() => {
     if (window !== window.top) listenOn('focus', onFrameFocus, true);
     listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
     listenOn('load', observe);
+    if (window === window.top) listenOn('load', noteGenerated, true);      // at the target, in the capture phase: ahead of a page's own `onload`, which may restyle
     listenOn(ALIVE, onAlive);
     document.addEventListener('load', onFrameLoad, true);      // on the document: the `load` of an element does not reach the window
   };

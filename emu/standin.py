@@ -777,6 +777,7 @@ class Builder:
         if (self.doc_handle, ID) in self.buf.by_id: return None            # loop guard
         node = self.add_control(parent, previous, pn)
         previous = None
+        if pn.raw.get('renderedAlone'): ign = False      # NVDA last rendered from here (read_again.py `keep_rendered_alone`), with `fillVBuf`'s default: nothing above told it to leave out an unlabelled graphic (gecko_ia2.h:33)
         a = node.attrs
         for k, v in pn.ia2_attrs().items(): a[f'IAccessible2::attribute_{k}'] = v
         role = pn.ia2_role()

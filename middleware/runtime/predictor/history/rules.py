@@ -7,7 +7,7 @@ CHANGES = {
     'predictor.as_at_focus': {'focused_on': {'state.offscreen': 'off-screen', '*': None}, 'with_number_selected': {'*': None}, 'with_tab_selected': {'*': None},
                               'with_node_told': {'*': 'name'}, 'not_yet_shut': {'*': 'stop-states'}, 'set_as_at_focus': {'*': None}},
     'predictor.names': {'redrawn': {'*': 'name'}},
-    'predictor.read_again': {'keep_read_actions': {'*': 'clickable'}, 'keep_read_words': {'*': 'name'}, 'with_expansion_as_before': {'*': 'stop-states'}, 'as_buffered': {'*': 'name'}},
+    'predictor.read_again': {'keep_read_actions': {'*': 'clickable'}, 'keep_read_words': {'*': 'name'}, 'keep_rendered_alone': {'*': 'rendered-alone'}, 'with_expansion_as_before': {'*': 'stop-states'}, 'as_buffered': {'*': 'name'}},
 }
 CALCULATED = {      # what standin.PN works out of the node for NVDA, by the name it has in a row
     'msaaState': ('msaa_state', 'stop-states'),
