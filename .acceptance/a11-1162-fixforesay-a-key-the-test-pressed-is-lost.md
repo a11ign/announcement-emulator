@@ -4,6 +4,23 @@ The corpus walk opens no page before Foresay listens, so its key guard cannot ke
 
 `test_a11_1162_first_page.py` needs a Chromium and the pinned NVDA (`EMU_DOWNLOADS`), and skips without them.
 
+## Exceptions
+
+Done-when 2, as the ticket's Decision words it, is met where Foresay can know that a key was lost: a named key (Tab, Enter, Escape, Home, End, PageUp, PageDown, the arrows, F1 to F12, with modifiers) pressed with `press`, that no test of the same worker heard more often than it pressed it.
+
+**Not claimed:**
+
+* typed characters (`type`, `fill`);
+* a press that failed;
+* a key of a page that several tests share;
+* the same rule also holds back a key heard from a page that falls in no test's window.
+
+Nothing is said either where nothing was said of silence before: a browser Foresay never reached, a runtime that failed, or a runtime bundle of before with no `byKey`.
+
+The measure reads a page again for a lost Tab, Shift+Tab or Control+Home only.
+
+The five readings of 18164 could not prove the fix by themselves: the base lost a press in about 1 walk in 70 to 100. The test on the generated page (`middleware/runtime/test_a11_1162_first_page.py`) does: without the wait it loses both presses every time.
+
 Acceptance:
 
 ```bash
