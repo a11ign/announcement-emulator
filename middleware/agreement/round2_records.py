@@ -79,13 +79,16 @@ def refusals(name, text):
     return [f'{name}: holds {what} ({said!r})' for what, said in forbidden_in(text)] + [f'{name}: holds a key named {key!r}' for key in secret_keys(text)]
 
 
+def kinds_in_record(text): return [what for what, _ in forbidden_in(text)] + (['a key named like a secret'] if secret_keys(text) else [])
+
+
 def held_back(path):
     """Why a file may not leave the host, one line each, none of them quoting it: a packed record is judged as `pack` judges it, any other file on its text."""
     if not path.endswith('.tar.gz'):
         with open(path, encoding='utf-8', errors='replace') as f: return [f'holds {what}' for what, _ in forbidden_in(f.read())]
     with tarfile.open(path, 'r:gz') as t:
         texts = [(member.name, t.extractfile(member).read().decode('utf-8')) for member in t.getmembers() if member.isfile()]
-    return [f'{name}: holds {what}' for name, text in texts for what in [w for w, _ in forbidden_in(text)] + ['a key named like a secret'] * bool(secret_keys(text))]
+    return [f'{name}: holds {what}' for name, text in texts for what in kinds_in_record(text)]
 
 
 def read_records(records_dir, addresses):

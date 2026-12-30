@@ -414,7 +414,7 @@ class Exam(Scoped):
         write_json(os.path.join(self.reading, 'report.json'), {})
         self.stand_in('python3', f'''case "$1" in */pass_scope.py|-c) exec "{sys.executable}" "$@" ;; esac
 case "$*" in
-  *"production_exam.py leave-out "*) exec "{sys.executable}" "$@" ;;
+  *"production_exam.py leave-out "*|*"frozen_pages.py refuse-address "*) exec "{sys.executable}" "$@" ;;
   *"production_exam.py sides "*) mkdir -p "$5/frozen/round" ;;
   *measure.py*) while [ "$1" != --out ]; do shift; done; mkdir -p "$2"; echo "all channels" > "$2/agreement.txt" ;;
   *"production_exam.py keep "*) {keep} ;;
@@ -442,6 +442,13 @@ esac
         self.assertEqual({n: read(os.path.join(out, n)).strip() for n in os.listdir(out)}, {'bars.txt': 'new', 'by-hand.md': 'mine'})
         self.assertIn('left out of the results: misses.json', self.output())
         self.assert_nothing_is_left()
+
+    def test_a_score_whose_results_hold_the_servers_own_address_stops_and_moves_nothing_in(self):
+        self.stand_in_scoring(self.leave + 'echo new > "$4/bars.txt"; echo "served from 10.1.2.3" > "$4/misses.json"')
+        out, done = self.score()
+        self.assertEqual(done.wait(60), 1, self.output())
+        self.assertIn("these hold the server's address", self.output())
+        self.assertEqual({n: read(os.path.join(out, n)) for n in os.listdir(out)}, {'bars.txt': 'an earlier score', 'by-hand.md': 'mine'})
 
     def test_a_score_that_is_killed_leaves_the_results_as_they_were(self):
         for sig, status in ENDINGS[:2]:

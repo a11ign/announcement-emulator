@@ -443,12 +443,12 @@ def keep(score, out):
 
 # ---- what leaves the host
 
-LEFT_OUT = 'left-out'
+def left_out_of(results): return os.path.join(os.path.dirname(os.path.abspath(results)), 'left-out')
 
 
 def leave_out(results):
     """Moves every file under `results` that may not be committed into `left-out` beside it: {its name under `results`: why, one line each}."""
-    aside = os.path.join(os.path.dirname(os.path.abspath(results)), LEFT_OUT)
+    aside = left_out_of(results)
     found = {}
     for folder, _, files in os.walk(results):
         for file in files:
@@ -465,8 +465,8 @@ def leave_out(results):
 def leave_out_command(a):
     for name, why in sorted(leave_out(a.results).items()):
         print(name)
-        kept = os.path.join(os.path.dirname(os.path.abspath(a.results)), LEFT_OUT, name)
-        for line in why: print(f'production_exam.py: left out of the results: {name}: {line}. The whole file is kept at {kept}', file=sys.stderr)
+        kept = os.path.join(left_out_of(a.results), name)
+        for line in why: print(f'production_exam.py: left out of the results: {name}: {line}. The whole file is at {kept} until the next score', file=sys.stderr)
 
 
 # ---- the verdict

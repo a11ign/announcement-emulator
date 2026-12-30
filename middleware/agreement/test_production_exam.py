@@ -497,7 +497,7 @@ class LeaveOut(unittest.TestCase):
         for name in names:
             self.assertFalse(os.path.exists(os.path.join(self.results, name)), name)
             self.assertTrue(os.path.exists(os.path.join(self.aside, name)), name)
-            self.assertIn(os.path.join(self.aside, name), said)
+            self.assertIn(os.path.join(self.aside, name) + ' until the next score', said)
         for part in ('a.f1.json: holds an IPv4 address', 'b.f1.json: holds a key named like a secret', "causes.txt: holds a Windows user's folder", 'misses.json: holds an IPv4 address'):
             self.assertIn(part, said)
         for quoted in ('192.0.2.1', 'someone', 'hunter2', 'githubToken'): self.assertNotIn(quoted, said)

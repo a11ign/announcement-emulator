@@ -337,9 +337,11 @@ score() {
   keep_repeated "$sides" "$READINGS" "$results"
   # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
   [ -z "$walk" ] || rm -f "${results:?}/fleet-records.tar.gz" "${results:?}/fleet-records.sha256" "${results:?}/fleet-job.json"
+  host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
+  # the server's own address is a fault of the renaming, not of a page: it stops the score before `leave-out` could take the file away
+  python3 "$HERE/frozen_pages.py" refuse-address "$results" "$host"
   # A11-1144: the rounds were packed as they are, so what may not be committed stays here; an older file of its name leaves <out dir> too
   left="$(python3 "$HERE/production_exam.py" leave-out "$results")"
-  host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
   for folder in "$results" "$out"; do python3 "$HERE/frozen_pages.py" refuse-address "$folder" "$host"; done      # what is moved in, and what is there already
   # shellcheck disable=SC2086      # one name a line, and no name has a space
   python3 "$HERE/pass_scope.py" promote "$results" "$out" --last bars.txt ${left:+--replace $left}
