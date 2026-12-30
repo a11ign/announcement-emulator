@@ -361,6 +361,8 @@ class Exam(Scoped):
         os.makedirs(os.path.join(self.exam, 'projects', '160', 'node_modules', '@playwright'))
         write_json(os.path.join(self.exam, 'frozen-pages-real.json'), {'sample': [{'url': f'http://10.1.2.3:{18100 + n}/', 'address': f'http://10.1.2.3:{18100 + n}/'} for n in range(6)]})
         write_json(os.path.join(self.exam, 'serve.json'), {'bind': '10.1.2.3'})
+        self.results = os.path.join(self.home, 'results')
+        write_json(os.path.join(self.results, 'frozen-pages.json'), {'sample': [{'address': f'http://capture-host:{18100 + n}/'} for n in range(6)]})
         write(os.path.join(self.home, 'meminfo'), f'MemTotal: {64 * GIB_KB} kB\nMemAvailable: {20 * GIB_KB} kB\n')
         self.reading = os.path.join(self.exam, 'readings', 'frozen', '160')
         self.stand_in('npx', self.leave + f'touch "{self.home}/ready"\nsleep 300\n')
@@ -372,7 +374,7 @@ class Exam(Scoped):
         self.stand_in('npx', self.leave + f'mkdir -p test-results/announcement-emulator\n"{sys.executable}" "{self.home}/reporter.py"; cp "{self.home}/run.json" test-results/announcement-emulator/\n')
 
     def script(self, *args, **env):
-        base = {'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM': 'production-exam-3', 'DEV_LOOP_BUILDS': '160=1', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'SHARDS': '1',
+        base = {'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': self.results, 'DEV_LOOP_BUILDS': '160=1', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'SHARDS': '1',
                 'PATH': f'{self.bin}:{os.environ["PATH"]}', 'PASS_SCOPE_MAIN': ''}
         return self.start(['sh', EXAM, *args], {**base, **env})
 
