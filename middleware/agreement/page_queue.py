@@ -16,13 +16,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import copy_limit                                    # noqa: E402
 import page_times                                    # noqa: E402
-from dev_loop import broken_runtimes                 # noqa: E402
+from dev_loop import broken_runtimes, load           # noqa: E402
 
 DEATHS = 2      # the second is not read again
-
-
-def load(path):
-    with open(path, encoding='utf-8') as f: return json.load(f)
 
 
 def save(path, value):

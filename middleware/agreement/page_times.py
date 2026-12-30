@@ -143,10 +143,15 @@ def covered(intervals):
     return total
 
 
+def last_result(spec):
+    """The result of a test's last run, or None where it has none."""
+    results = spec['tests'][-1].get('results') if spec.get('tests') else None
+    return results[-1] if results else None
+
+
 def parts(spec):
     """Where the seconds of a page's test went. The two list sweeps can overlap, so each has its own time and `rest` is what neither covers, after the first of them began."""
-    result = spec['tests'][-1]['results'][-1]
-    whole = result['duration'] / 1000
+    whole = last_result(spec)['duration'] / 1000
     sweeps = (prediction_in(spec) or {}).get('sweeps', [])
     of = {trigger: [(s['atMs'] / 1000, (s['atMs'] + s['runtimeMs']) / 1000) for s in sweeps if s['trigger'] == trigger] for trigger in ('load', 'asked')}
     every = of['load'] + of['asked']
@@ -156,7 +161,7 @@ def parts(spec):
 
 def slowest(report, build):
     """The lines that name the three slowest pages of a report, by port."""
-    found = [(parts(spec), port(address)) for address, spec in specs(report) if spec.get('tests') and spec['tests'][-1].get('results')]
+    found = [(parts(spec), port(address)) for address, spec in specs(report) if last_result(spec)]
     found.sort(key=lambda row: -row[0]['whole'])
     return [f'slowest in {build}:'] + [f"  {name}: {p['whole']:.0f} s: {p['before']:.0f} s before the lists, {p['load']:.0f} s the load's lists, {p['asked']:.0f} s the second reading of the lists, "
                                        f"{p['rest']:.0f} s the rest (Tab walk, Escape, typing)" for p, name in found[:SLOWEST]]
@@ -198,7 +203,7 @@ def reading_of(readings):
     for build in sorted(os.listdir(readings)):
         folder = os.path.join(readings, build)
         if not os.path.isfile(os.path.join(folder, 'report.json')): continue
-        found[build] = {address: spec['tests'][-1]['results'][-1]['duration'] / 1000 for address, spec in specs(load_json(os.path.join(folder, 'report.json'))) if spec.get('tests') and spec['tests'][-1].get('results')}
+        found[build] = {address: last_result(spec)['duration'] / 1000 for address, spec in specs(load_json(os.path.join(folder, 'report.json'))) if last_result(spec)}
         stamps = load_json(os.path.join(folder, 'times.json'))
         began, ended = (time.mktime(time.strptime(stamps[name], '%Y-%m-%dT%H:%M:%SZ')) for name in ('startedAt', 'finishedAt'))
         took += ended - began
