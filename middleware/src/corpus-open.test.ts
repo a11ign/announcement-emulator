@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Page } from "@playwright/test";
-import { LISTENER_CAP_MS, MAX_OPENS, openPage } from "../sample-suite/tests/corpus/open.ts";
+import { foresayListens, LISTENER_CAP_MS, MAX_OPENS, openPage } from "../sample-suite/tests/corpus/open.ts";
 import { sentElements } from "../sample-suite/tests/corpus/settle.ts";
 
 const CRASH = "page.goto: Page crashed";
@@ -176,4 +176,10 @@ test("a run with no Foresay waits for no listener", async () => {
   const { did, newPage } = listened(async () => {});
   await warnings(async () => { await openPage(await newPage(), "/a", { restMs: 0 }); });
   assert.deepEqual(did, ["goto"]);
+});
+
+test("only an agreement run with Foresay's reporter has a listener to wait for", () => {
+  const agreement = { ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1" }, reporter = { ANNOUNCEMENT_EMULATOR_RUN: "{}" };
+  assert.equal(foresayListens({ ...agreement, ...reporter }), true);
+  for (const env of [agreement, reporter, {}]) assert.equal(foresayListens(env), false);
 });

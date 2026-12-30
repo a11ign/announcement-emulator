@@ -53,19 +53,19 @@ function namedPress(written: string): string | null {
   return [...MODIFIERS.filter((modifier) => held.has(modifier)), key].join("+");
 }
 
-/** How often a test pressed each named key, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
-export function namedPresses(steps: readonly StepLike[] | undefined, counts: Record<string, number> = {}): Record<string, number> {
-  for (const step of steps ?? []) {
-    const given = (step.params as { key?: unknown } | undefined)?.key;
+/** The names of the named keys a test pressed, one for each press, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
+function pressedNames(steps: readonly StepLike[] | undefined): string[] {
+  return (steps ?? []).flatMap((step) => {
     const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
-    if (!written) namedPresses(step.steps, counts);
-    else if (!step.error) {
-      const name = namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
-      if (name) counts[name] = (counts[name] ?? 0) + 1;
-    }
-  }
-  return counts;
+    if (!written) return pressedNames(step.steps);
+    const given = (step.params as { key?: unknown } | undefined)?.key;
+    const name = step.error ? null : namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
+    return name ? [name] : [];
+  });
 }
+
+/** How often a test pressed each named key. */
+export const namedPresses = (steps: readonly StepLike[] | undefined): Record<string, number> => added(pressedNames(steps).map((name) => ({ [name]: 1 })));
 
 /** A key's name without its modifiers. */
 const baseOf = (name: string) => name.slice(name.lastIndexOf("+") + 1);
@@ -99,24 +99,32 @@ function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Reco
 /** `heard`, where every entry says its keys by name. A runtime of before gives no `byKey`, and no claim can be made of what it did not hear. */
 const namedIn = (heard: readonly Heard[]) => heard.every((h) => h.byKey) ? heard.map((h) => h.byKey!) : null;
 
-/** The named keys one test lost, out of `budget`, what its whole worker is short of them: a page several tests share is the first one's, so the others' presses are not lost for being heard there. */
-export function unheardOf({ window, steps, heard, workerRecords, runtimeFailed }: Judgement, budget: Record<string, number>): Record<string, number> {
-  const mine = heard && namedIn(heard);
-  if (runtimeFailed || !mine || !reachedAPage({ window, heard: heard!, workerRecords })) return {};
-  const lost: Record<string, number> = {};
-  for (const [name, n] of Object.entries(shortOf(namedPresses(steps), added(mine)))) {
-    const claimed = Math.min(n, budget[name] ?? 0);
-    if (!claimed) continue;
-    lost[name] = claimed;
-    budget[name]! -= claimed;
+/**
+ * The keys (without their modifiers) of which a worker heard more somewhere than was pressed there: by a test beyond its own presses, or for no test at all (a page whose first time is in no window). Such a page is
+ * shared by tests, or its keys went to another test's window, so of that key no test can be said to be the one that lost it.
+ */
+export function heardElsewhere(tests: readonly { window: Window; steps: readonly StepLike[] | undefined }[], heard: readonly Heard[] | undefined): Set<string> {
+  const all = heard && namedIn(heard);
+  if (!all) return new Set();
+  const owned = assignHeard(heard, tests.map((t) => t.window));
+  const unowned = byBase(added(all));
+  const elsewhere = new Set<string>();
+  for (const { window, steps } of tests) {
+    const pressed = byBase(namedPresses(steps));
+    for (const [base, n] of Object.entries(byBase(added(namedIn(owned.get(window)!)!)))) {
+      unowned[base]! -= n;
+      if (n > (pressed[base] ?? 0)) elsewhere.add(base);
+    }
   }
-  return lost;
+  for (const [base, n] of Object.entries(unowned)) if (n > 0) elsewhere.add(base);
+  return elsewhere;
 }
 
-/** What a worker as a whole is short of each named key: every press of its tests against everything its runtime heard. */
-export function workerShort(tests: readonly (readonly StepLike[] | undefined)[], heard: readonly Heard[] | undefined): Record<string, number> {
-  const named = heard && namedIn(heard);
-  return named ? shortOf(added(tests.map((steps) => namedPresses(steps))), added(named)) : {};
+/** The named keys one test lost on their way to Foresay: what it pressed and its own pages did not tell, of the keys that were not heard elsewhere. */
+export function unheardOf({ window, steps, heard, workerRecords, runtimeFailed }: Judgement, elsewhere: ReadonlySet<string>): Record<string, number> {
+  const mine = heard && namedIn(heard);
+  if (runtimeFailed || !mine || !reachedAPage({ window, heard: heard!, workerRecords })) return {};
+  return Object.fromEntries(Object.entries(shortOf(namedPresses(steps), added(mine))).filter(([name]) => !elsewhere.has(baseOf(name))));
 }
 
 /** One `lost` record, as the runtime's own (predictor/lost_events.py), for each press that never came to Foresay. Dated `t`, the test's end, which is when it is known. */

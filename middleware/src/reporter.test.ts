@@ -210,7 +210,7 @@ test("a run whose presses were all heard says nothing of unheard keys", async ()
   assert.doesNotMatch(said, /not heard/);
 });
 
-test("two tests of one worker claim no more than the worker is short of a key (A11-1162)", async () => {
+test("two tests that share a page claim nothing of each other (A11-1162)", async () => {
   const shared = [{ page: 1, t: 0, url: "http://x/", keys: 5, focusMoves: 0, byKey: { Tab: 5 } }];
   const { run, jsons } = await endOfRun([{ lost: 0, tests: 2, pressed: 3, heard: shared }]);
   assert.equal(run.unheardKeys, 0);      // the second test's window holds no page and no start of the runtime: nothing is said of it

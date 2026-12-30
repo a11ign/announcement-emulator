@@ -9,7 +9,7 @@ import { treeSettingNote } from "./launch.ts";
 import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
 import { publishRun } from "./run.ts";
 import { Runtime, type DrainStats, type RuntimeRecord } from "./runtime.ts";
-import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning, workerShort, type Judgement, type NearlySilent } from "./silence.ts";
+import { assignHeard, heardElsewhere, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning, type Judgement, type NearlySilent } from "./silence.ts";
 import { agreementFor, loadSupported, withListError, type Agreement, type SupportedVersions } from "./supported.ts";
 
 export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
@@ -73,15 +73,15 @@ export default class AnnouncementsReporter implements Reporter {
       unassigned += owned.unassigned;
       const missed = runtime.failure ? new Set<TestResult>() : notReached(mine, runtime.records);
       const heard = stats[worker]?.heard === undefined ? undefined : assignHeard(stats[worker]!.heard!, mine.map((s) => s.window));
-      const short = workerShort(mine.map((s) => s.result.steps), stats[worker]?.heard);
+      const elsewhere = heardElsewhere(mine.map((s) => ({ window: s.window, steps: s.result.steps })), stats[worker]?.heard);
       for (const { test, result, window } of mine) {
         const records = owned.byWindow.get(window) ?? [];
         const reached = !missed.has(result);      // a browser that was not reached was not heard at all, which is said in place of how much was
         const judged = { window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure };
-        const unheard = neverHeard(judged, reached, short);
+        const unheard = neverHeard(judged, reached, elsewhere);
         const described = describe(window, [...records, ...unheard], emulator, { agreement, ...(runtime.failure ? { runtimeFailure: runtime.failure } : {}) });
         const nearly = reached ? judge(judged) : null;
-        attach({ test, result }, finished(described, window, { reached, nearly }), { reached, nearly });
+        attach({ test, result }, withGap(described, window, { reached, nearly }), { reached, nearly });
         unheardKeys += unheard.length;
         if (!reached) unreached.push(window.title);
         flagged += described.flags.length;
@@ -128,14 +128,14 @@ export default class AnnouncementsReporter implements Reporter {
 interface Gap { reached: boolean; nearly: NearlySilent | null }
 
 /** A test's output, with the warning of its gap where it has one. */
-function finished(described: Output, window: Window, { reached, nearly }: Gap): Output {
+function withGap(described: Output, window: Window, { reached, nearly }: Gap): Output {
   if (!reached) return withWarning(described, window, browserNotReachedMessage, { browserNotReached: true });
   return nearly ? withNearlySilent(described, window, nearly) : described;
 }
 
 /** The records of the presses a test lost on their way to Foresay. Of a browser that was not reached there is none to claim: it was not heard at all. */
-function neverHeard(judged: Judgement, reached: boolean, short: Record<string, number>): RuntimeRecord[] {
-  return reached ? unheardRecords(unheardOf(judged, short), judged.window.end, judged.heard?.[0]?.url ?? null) : [];
+function neverHeard(judged: Judgement, reached: boolean, elsewhere: ReadonlySet<string>): RuntimeRecord[] {
+  return reached ? unheardRecords(unheardOf(judged, elsewhere), judged.window.end, judged.heard?.[0]?.url ?? null) : [];
 }
 
 /** Puts a test's output on it: its attachments, and the annotations of its flags and of its gap. */

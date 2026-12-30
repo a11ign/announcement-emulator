@@ -206,7 +206,7 @@ A script of your own that opens saved pages in a browser runs through it too: `m
 
 ## A reading that lost part of its page (A11-1153)
 
-A **lost reading** is one that Foresay's own signals say did not read part of its page (`own_page.py` `lost_part`): a Tab or Shift+Tab press that the runtime did not hear (`byKey` of a report's `lostEvents`); a page that closed, crashed or got another document between the end of its load and the walk's last Tab (`test-left.json`); or a second reading of the lists that ended with the page closed. A report made before lost keys were named is judged by more than 11 lost key presses. No unit is looked at, so a miss never causes another reading.
+A **lost reading** is one that Foresay's own signals say did not read part of its page (`own_page.py` `lost_part`): a Tab, Shift+Tab or Control+Home press that the runtime did not hear (`byKey` of a report's `lostEvents`, the cause `unheard` among them: a press that never came to it, A11-1162); a page that closed, crashed or got another document between the end of its load and the walk's last Tab (`test-left.json`); or a second reading of the lists that ended with the page closed. A report made before lost keys were named is judged by more than 11 lost key presses. No unit is looked at, so a miss never causes another reading.
 
 A **retake** is the one repeat of it, the same one a page whose lists contradict it gets (A11-1064): alone, in a clean browser and runtime. Lost twice, the page is `not read, it lost part of its page`: no unit of it is agreed or missed, it counts against coverage, and the summary names it with why. A page over its memory limit is not retaken for having closed.
 
