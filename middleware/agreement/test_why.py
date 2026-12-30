@@ -104,6 +104,17 @@ class WhichRows(unittest.TestCase):
         runtime = [row(1, 'focus', ['One', 'link'], 3, t=200), row(2, 'focus', ['One', 'link'], 4, t=200)]
         self.assertEqual([r['n'] for r in why.answer(unit(1, 1, 'One, link'), [], page(records, prediction, runtime=runtime))['rows']], [2])
 
+    def test_an_action_at_the_same_time_that_said_other_words_is_not_the_move(self):
+        runtime = [row(1, 'focus', ['Unheard'], 1, t=300), row(2, 'focus', ['Two', 'link'], 2, t=300)]
+        self.assertEqual([r['n'] for r in why.answer(unit(1, 1, 'Two, link'), [], tabbed(runtime=runtime))['rows']], [2])
+
+    def test_the_field_is_compared_by_nvda_tab_as_a_stop_is(self):
+        records = [record('focus', 200, 'Name, edit')]
+        prediction = {'predictedSpeech': [speech('focus', 'Name, edit', 0, 2, repeatFocus='edit, Name')], 'fieldReached': 'clicked'}
+        runtime = [row(1, 'repeatFocus', ['edit', 'Name'], 1, t=200), row(2, 'focus', ['Name', 'edit'], 1, t=200)]
+        found = why.answer(unit(0, 0, 'edit, Name', channel='field'), [], page(records, prediction, runtime=runtime))
+        self.assertEqual([r['n'] for r in found['rows']], [2, 1])
+
     def test_a_typed_character_and_the_field_s_click_are_their_own_moves(self):
         records = [record('focus', 200, 'Name, edit'), record('typed', 300, 'a')]
         prediction = {'predictedSpeech': [speech('focus', 'Name, edit', 0, 2), speech('typed', 'a', 1, 3)], 'fieldReached': 'clicked'}
@@ -182,6 +193,15 @@ class AUnitThatWasNotSaid(unittest.TestCase):
     def test_what_was_dropped_between_its_neighbours_is_given_and_nothing_else(self):
         units = [unit(0, 0, 'One, link', verdict='agree'), unit(1, None, None), unit(2, 1, 'Two, link', verdict='agree')]
         self.assertEqual(self.dropped(*units), ([3], [why.NOT_SAID]))
+
+    def test_what_a_neighbour_s_own_action_dropped_is_not_between_them(self):
+        runtime = [row(1, 'focus', ['One'], 1, t=200), row(2, 'focus', [], 1, sequence=2, outcome='dropped', t=200), row(3, 'focus', ['link'], 1, sequence=3, t=200),
+                   row(4, 'focus', [], outcome='dropped'), row(5, 'focus', ['Two', 'link'], 3, t=300)]
+        records = [record('focus', 200, 'One', 'link'), record('focus', 300, 'Two, link')]
+        prediction = {'predictedSpeech': [speech('focus', 'One | link', 0, 2), speech('focus', 'Two, link', 1, 3)]}
+        units = [unit(0, 0, 'One | link'), unit(1, None, None), unit(2, 1, 'Two, link')]
+        found = why.answer(units[1], units, page(records, prediction, runtime=runtime))
+        self.assertEqual([r['n'] for r in found['rows']], [4])
 
     def test_with_one_neighbour_what_is_beyond_it(self):
         self.assertEqual(self.dropped(unit(0, 0, 'One, link'), unit(1, None, None))[0], [3, 6])
