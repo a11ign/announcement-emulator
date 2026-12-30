@@ -27,6 +27,18 @@ this working tree and the pass's bundle, and prints the rows that stand against 
 
 It prints page text to the terminal and keeps no file.
 
+## The history at a unit the two readers differ on
+
+```sh
+python3 -m two_readers.explain <page port> <channel> <number> --foresay <out dir> --show      # from middleware/agreement
+```
+
+`--foresay` (off by default) adds, under each unit, what Foresay says at its place and the history of it, by the functions of `why.py`; <out dir> is the same as `why.py`'s. The page is replayed once, which takes minutes.
+The newest build of the pass that has the page is taken. Foresay's list is placed against the unit's list as the measure places it against the fleet's, so the unit's number is the one `explain` gives, not the pass's.
+
+* A channel Foresay has no list for (`transcript`, `focusContext`, the other probes) is printed as `missing`, and so is a page the pass does not hold or cannot replay, with why.
+* Without `--show` the terminal gets the functions, lines and outcomes and no page words; the files under the records folder hold the whole.
+
 ## Files
 
 One file for each process: `runtime-<pid>.jsonl` and `sweeper-<pid>.jsonl`, with `-<k>` after the number where a file of that name is already there. A line is a row, or `{"update": <n>, "outcome": …}`, which replaces the outcome of row `n` (a cancel is heard after the row was written).

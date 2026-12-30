@@ -35,15 +35,23 @@ class Refused(Exception):
 
 # ---- the unit
 
-def unit_of(out_dir, port, channel, i, build=None):
-    """(the unit's row, the rows of its channel on its page in its round and build): of the Linux reading; the newest build that missed it, else the newest that has it."""
+def page_rows(out_dir, port):
+    """The table's rows of the page on `port`, of the Linux reading."""
     path = os.path.join(out_dir, 'units', 'units.jsonl')
     try:
-        with open(path, encoding='utf-8') as f: rows = [row for row in map(json.loads, f) if row['reading'] == 'devtools-linux' and row['port'] == port and row['channel'] == channel]
+        with open(path, encoding='utf-8') as f: return [row for row in map(json.loads, f) if row['reading'] == 'devtools-linux' and row['port'] == port]
     except (OSError, ValueError, KeyError) as e: raise Refused(f'the table of units cannot be read ({path}): {e!r}') from None
+
+
+def version(row): return [int(n) for n in row['build'].split('.')]
+
+
+def unit_of(out_dir, port, channel, i, build=None):
+    """(the unit's row, the rows of its channel on its page in its round and build): of the Linux reading; the newest build that missed it, else the newest that has it."""
+    rows = [row for row in page_rows(out_dir, port) if row['channel'] == channel]
     found = [row for row in rows if row['i'] == i and build in (None, row['build'])]
     if not found: raise Refused(f"the table holds no unit {port} {channel} {i}" + (f' on build {build}' if build else ''))
-    unit = max(found, key=lambda row: (row['verdict'] == 'miss', [int(n) for n in row['build'].split('.')]))
+    unit = max(found, key=lambda row: (row['verdict'] == 'miss', version(row)))
     return unit, [row for row in rows if (row['build'], row['round']) == (unit['build'], unit['round'])]
 
 
@@ -273,7 +281,7 @@ def element_text(element):
 
 def value_text(value):
     out = f"      {value['property']} = {quoted(value['value'])}  from {value['from']}"
-    if value.get('by'): out += f" ({value['by']}, rule {value['rule'] or 'none'}; arrived {quoted(value['arrived'])})"
+    if value.get('by'): out += f" ({value['by']}, rule {value['rule'] or 'none'}" + (f"; arrived {quoted(value['arrived'])}" if 'arrived' in value else '') + ')'      # a calculated value arrived as nothing
     if value.get('age') is not None: out += f", age {value['age']} ms"
     if value.get('sinceAge') is not None: out += f", since {value['sinceAge']} ms ago"
     if value.get('before') is not None: out += f", before {quoted(value['before'])}"
