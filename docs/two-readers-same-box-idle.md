@@ -19,7 +19,7 @@ The 19 unread samples cannot turn the pass: with all 11 boxes idle in each of th
 
 The samples, with the jobs waiting and the idle boxes' names, are in [`samples.csv`](../middleware/results/two-readers-same-box-idle/samples.csv).
 
-**Where the idle boxes are.** Of the figure's sum of 34, 9 is nine samples with one box idle each, between 00:40Z and 05:10Z. The other 25 is from 05:11Z to 05:22Z, the last 12 minutes, when this run's last jobs were starting and ending: up to five finished boxes stood idle while one to three jobs waited. The samples hold the number of waiting jobs, not which ones. The only other ticket's job submitted in the window was `A11-1142`'s (6 captures, 02:31:19Z).
+**Where the idle boxes are.** Of the figure's sum of 34, 9 is nine samples with one box idle each, between 00:40Z and 05:10Z. The other 25 is from 05:11Z to 05:22Z, the last 12 minutes, when this run's last jobs were starting and ending: up to five finished boxes stood idle while one or two jobs waited. The samples hold the number of waiting jobs, not which ones. The only other ticket's job submitted in the window was `A11-1142`'s (6 captures, 02:31:19Z).
 
 **After the comparison.** The sampler stayed on until 06:56Z, through the retake and second tries below. Over all 394 samples read from the first submit to 06:56Z the mean is **1.40**. That period is not part of the figure: it holds one-capture-at-a-time tries on two boxes, while the other nine had been given back or were being given back.
 
@@ -31,7 +31,7 @@ The samples, with the jobs waiting and the idle boxes' names, are in [`samples.c
 | Order | the pages that differed in A11-1050 or were read again by A11-1126 are batches 1 to 3 |
 | Jobs | 36 (18 batches), all submitted by 23:59:32Z; batch 1's first job ended at 00:12:54Z |
 | Boxes | a11y-worker-6 to 16; no job was queued or running and no box leased at the first submit |
-| Same box | all 383 pairs of page and pass ran on one box for both readers |
+| Same box | in the 36 jobs, all 383 pairs of page and pass ran on one box for both readers (not so for the second tries, below) |
 | Worker | 0.39.12, worker code `3cc7b290720478ee`, core `ead6acdcc4c1` |
 | Add-on | run 52580393905, put on with `fleet:own-nvda` |
 | NVDA, Edge | 2026.3.2, 156.0.4314.42 |
@@ -77,7 +77,13 @@ guidepup lost 1 capture, ours none. It was taken again on its box (`fj-20261230T
 
 ## Refused captures and second tries
 
-28 captures did not count (26 guidepup and 1 of each reader for the failed renderer loads; 23 of guidepup's read Edge's toolbar notice). Each had one second try, by A11-1050's rule, on a11y-worker-11 and 16 rather than on its own box: `fj-20261230T052435Z-37bcb4`, `fj-20261230T052458Z-05fd95`, `fj-20261230T052517Z-3e41b9`. All 28 count.
+28 captures did not count, 27 of guidepup's and 1 of ours:
+
+* 23 of guidepup's read Edge's toolbar notice;
+* 3 of guidepup's had another title than the page's record (18164 twice, 18180 once);
+* 1 of each reader was the failed renderer load of 18527.
+
+Each had one second try, by A11-1050's rule, but on a11y-worker-11 and 16, the two boxes still on the trial: `fj-20261230T052435Z-37bcb4`, `fj-20261230T052458Z-05fd95`, `fj-20261230T052517Z-3e41b9`. All 28 count. Four of them ran on their first capture's box; for the pages and passes of the others, the two readers' captures that are compared are **not from one box**.
 
 ## What separates the readers
 
@@ -107,7 +113,7 @@ Each unit's answer is in [`units.csv`](../middleware/results/two-readers-same-bo
 | **Our reader is wrong** | **0** | | |
 | **Not explained** | **28** | 18132, 18153, 18166, 18170, 18657, 18685 | below; A11-1050 counts these beside "ours is wrong" |
 | The page's time | 23 | 18176 (19), 18170 `stops` (2), 18708 (2) | A11-1126's captures of ours held to guidepup's moments (release 0.39.10, not this run's) have guidepup's words |
-| guidepup's: a count read part way | 6 | 18111 `transcript` 63, 18632 (4), 18708 `transcript` 158 | the page's script and data (A11-1050); guidepup's figure differs between captures, ours is the final one |
+| guidepup's: a count read part way | 6 | 18111 `transcript` 63, 18632 (4), 18708 `transcript` 158 | the page's script and data (A11-1050); guidepup's figure is a part-way one, differing between captures or runs, ours is the final one |
 | guidepup's: its bare Control | 5 | 18606 (2), 18654 (3) | A11-1135; its two `focusContext` units are an inference there |
 | guidepup's: words the page says by itself | 3 | 18107 (2), 18164 (1) | the ticket's Decision for 18107; 18164's Escape is the same kind (A11-1122) |
 | Accepted (A11-1135) | 3 | 18634 `links` 54, 18511 `transcript` 32 and 458 | A11-1135. For 18511 it named the clock and the slider's stop; these are the same slider's line, an inference |
@@ -130,14 +136,14 @@ The `explain` output is on the agents host under `~/.local/share/a11ign/fleet-re
 ### 18153 `transcript` 11 to 16 and 89 to 94
 
 * **`explain` output:** `18153/all.txt`
-* **What it shows:** a slide carousel. Which slide is read follows the page's age at the start of reading in 28 of 28 kept captures (the reader alone: 25 of 28); ours reads at about 31 s, guidepup at about 42 s.
+* **What it shows:** a slide carousel. guidepup's reading starts when the page is about 7 s old, ours when it is about 17 s old. Age fits more kept captures than the reader alone does, by two or three: for units 11 to 13 the age at the start of reading, 28 of 28 against 25; for 89 to 94 the age at the unit's key, 12 or 13 of 12 or 13 against 10 or 11.
 * **Ruled out, and by what:** the reader alone, only in part, by those three captures.
 * **The next thing to check:** one paced capture. guidepup's slide means the page's time; ours means the reader.
 
 ### 18166 `stops` 148 to 150, `escape` 1 to 4
 
 * **`explain` output:** `18166/all.txt`
-* **What it shows:** guidepup's Tab walk and Escape meet an email field and its button, ours a close button. The walk ends at about 130 s under guidepup and 84 s under ours, and age fits 32 or 33 of 33 (the reader alone: 31 or 32).
+* **What it shows:** guidepup's Tab walk and Escape meet an email field and its button, ours a close button. The walk ends at about 130 s under guidepup and 84 s under ours. For `stops`, age fits 32 or 33 of 33 (the reader alone: 31 or 32); for `escape`, 26 of 31 (25).
 * **Ruled out, and by what:** nothing for certain.
 * **The next thing to check:** one paced capture, as above.
 
@@ -166,4 +172,5 @@ The `explain` output is on the agents host under `~/.local/share/a11ign/fleet-re
 
 * **18 batches, not 5,** by the ticket's Decision of 2026-12-29 (all development pages). The batches are not `design`'s own: the differing pages were put first, and the job files written with `design.job_files`, with this ticket's key as the label.
 * **The run took 5 h 32 min,** over the 5 hours of that Decision; every page was read.
+* **The second tries ran on a11y-worker-11 and 16**, not each on its own box (above).
 * **The later jobs** (one retake, three of second tries) are outside the idle figure.
