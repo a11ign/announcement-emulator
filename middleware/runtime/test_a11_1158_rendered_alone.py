@@ -4,6 +4,7 @@
 The pages of `sample-suite/pages/a11-1158/` cross what drew the image, the pseudo-element's `display`, what holds it and what happens after the load. `fixtures/a11-1158/nvda.json` is what the fleet's NVDA 2026.3.2 said
 of them (fj-20261230T085401Z-19cc29 for `still`, fj-20261230T091651Z-32f89e for `late`, `again` and `told`; two passes alike), and `<page>.json.gz` and `<page>-first.json.gz` are DevTools reads of each in Chromium 160 (`read.py`)."""
 import collections, copy, functools, glob, gzip, importlib.util, json, os, shutil, subprocess, tempfile, threading, types, unittest
+from unittest import mock
 
 import axtree
 import incremental
@@ -139,6 +140,16 @@ class ThePredictor(StandInNvda):
 
 class AnIncrementalRead(unittest.TestCase):
     """A restyled pseudo-element that holds an image is read again, so that the id of an image made anew is not kept (`incremental.Reader.drawn_anew`)."""
+
+    def test_a_read_asks_for_the_restyled_pseudo_element_that_holds_an_image(self):
+        ax = {'p1': {'childIds': ['-1']}, '-1': {'role': {'value': 'image'}}}
+        held = types.SimpleNamespace(ax=ax, node_of={1: 'p1'}, dom=types.SimpleNamespace(get={1: {'pseudo': 'after'}}.get), probe={'forms': [], 'active': -1}, controls=[])
+        reader, asked = incremental.Reader(), []
+        reader.page = held
+        stubs = {'restyle': lambda page, probe: {1}, 'rewrite': lambda page, probe: [], 'nodes_to_read': lambda probe, changed, softened: [7],
+                 'read_nodes': lambda call_many, targets, below: asked.extend(targets), 'convert_again': lambda reshaped, restyled, state: None}
+        with mock.patch.multiple(reader, **stubs): reader.update(None, {'forms': [], 'active': -1}, None)
+        self.assertEqual(asked, [1, 7])
 
     def test_the_pages_note_is_no_difference_from_a_read_from_scratch(self):
         held = {'nodes': [{'ix': 0, 'role': 'image', REMADE: True}]}
