@@ -6,6 +6,8 @@ from tidy_test_home import A11ignHome, OLD, age, git, tree, write
 import tidy_exams
 import tidy_keeps
 
+RUNS_ALONE = "the tidy looks at every process of the computer, another test's too"      # side_by_side.py
+
 APPLY = ('--apply', '--area', 'exams')
 A, B = '160.0.8195.19', '159.0.8154.6'
 STAYS = ('hars/a.har', 'hars/recording-1.jsonl', 'snapshots/s/index.html', 'index-before-a11-1/i', 'records/r.json', 'records/recording-1.jsonl', 'job-kept/j.json', 'gate-job/g', 'serve.json', 'check.json',

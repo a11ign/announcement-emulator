@@ -5,6 +5,8 @@ from unittest import mock
 from tidy_test_home import A11ignHome, OLD, age, git, merged, opened, tree, write
 import tidy_tickets
 
+RUNS_ALONE = "the tidy looks at every process of the computer, another test's too"      # side_by_side.py
+
 APPLY = ('--apply', '--area', 'tickets')
 
 
