@@ -10,6 +10,7 @@ from itertools import groupby
 
 GROUP = 6
 RAN = re.compile(r'^Ran (\d+) tests? in ', re.M)
+SKIPPED_WHOLE = re.compile(r'^setUp(?:Class|Module) \((\S+)\) \.\.\. skipped ', re.M)      # unittest leaves the tests of these out of the number it says it ran
 
 
 def tests_of(suite):
@@ -46,12 +47,17 @@ def groups(ids, size=GROUP):
 def runs_alone(group): return hasattr(sys.modules.get(module_of(group[0])), 'RUNS_ALONE')
 
 
+def answered(group, log):
+    """How many tests of `group` its log answers for: the ones unittest ran, and the ones of a class or module that says it skips itself."""
+    ran, whole = RAN.findall(log), tuple(f'{name}.' for name in SKIPPED_WHOLE.findall(log))
+    return (int(ran[-1]) if ran else 0) + sum(name.startswith(whole) for name in group)
+
+
 def run(group, start):
-    """(whether the group passed, how many tests it ran, its log, its seconds)."""
+    """(whether the group passed, how many tests it ran or skipped, its log, its seconds)."""
     began = time.monotonic()
     done = subprocess.run([sys.executable, '-m', 'unittest', '-v', *group], cwd=start, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-    ran = RAN.findall(done.stdout)
-    return done.returncode == 0, int(ran[-1]) if ran else 0, done.stdout, time.monotonic() - began
+    return done.returncode == 0, answered(group, done.stdout), done.stdout, time.monotonic() - began
 
 
 def results(made, start):

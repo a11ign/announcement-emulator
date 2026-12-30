@@ -51,7 +51,7 @@ class Alone(unittest.TestCase):
 class ARun(unittest.TestCase):
     def told(self, second):
         with tempfile.TemporaryDirectory() as start:
-            with open(os.path.join(start, 'test_made_here.py'), 'w') as f: f.write(MODULE.format(second))
+            with open(os.path.join(start, 'test_made_here.py'), 'w') as f: f.write(MODULE.replace('{}', second))
             done = subprocess.run([sys.executable, side_by_side.__file__, os.path.realpath(start)], capture_output=True, text=True)
             return done.returncode, done.stdout + done.stderr
 
@@ -69,6 +69,20 @@ class ARun(unittest.TestCase):
         code, said = self.told('os._exit(0)')
         self.assertEqual(code, 1)
         self.assertIn('0 of 2 tests ran', said)
+
+    def test_a_class_that_skips_itself_is_not_lost(self):
+        code, said = self.told("""pass
+    @classmethod
+    def setUpClass(cls): raise unittest.SkipTest('not here')
+class B(unittest.TestCase):
+    def test_three(self): pass""")
+        self.assertEqual(code, 0, said)
+        self.assertIn('3 of 3 tests ran', said)
+
+    def test_a_module_that_skips_itself_is_not_lost(self):
+        code, said = self.told("pass\ndef setUpModule(): raise unittest.SkipTest('not here')")
+        self.assertEqual(code, 0, said)
+        self.assertIn('2 of 2 tests ran', said)
 
     def test_a_module_that_cannot_be_loaded_fails_it(self):
         with tempfile.TemporaryDirectory() as start:
