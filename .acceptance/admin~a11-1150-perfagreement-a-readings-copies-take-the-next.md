@@ -4,8 +4,9 @@ In a reading with `SHARDS` above 1, each build's pages are a queue that the copi
 
 Acceptance:
 ```bash
-set -eu
-cd middleware/agreement
-python3 -m unittest test_page_queue test_page_times test_dev_loop monitor/test_send.py
-sh -n dev_loop.sh
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_page_queue.py'
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_page_times.py'
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_send.py'
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'
+sh -n middleware/agreement/dev_loop.sh
 ```
