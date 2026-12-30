@@ -11,6 +11,22 @@ AE_HISTORY=~/history <any run of the middleware>                                
 **The history holds page text, typed characters and addresses.** A folder that does not exist is made with mode 0700 (one that does keeps its mode), each file with 0600, a relative path is under where the run started, and a folder inside a git checkout is refused (ADR 0047): the run says so on stderr and goes on without
 a history. Nothing of it goes to a record, a report or Grafana. A write that fails, or a failure of the watching of NVDA's functions, ends the history and not the run.
 
+## The history of a missed unit
+
+```sh
+python3 middleware/agreement/why.py <out dir> <port> <channel> <i> [--build <build>] [--json]
+```
+
+It takes a unit of a pass's table (`units/README.md`), as `miss-groups.md` names it and writes the command under each. It replays that one page from the pass's recording (`dev_loop.sh --record`) with the history on, by
+this working tree and the pass's bundle, and prints the rows that stand against the unit. Without `--build`, the newest build that missed it. It waits while a full pass or an exam is being read.
+
+* Where the words replayed are not those in the table, it says that this tree answers differently from the pass, and prints no row for them.
+* A unit Foresay did not say has no phrase: it prints the rows dropped or lost between its neighbours' rows, or that there are none. It names no cause.
+* No row says which walk of a sweep made a list (a walk is made again without some elements, or under the fleet's step plan). The walk of the sweep's own tree is taken, and where presses of several elements said the
+  words, each element's first is printed and that is said.
+
+It prints page text to the terminal and keeps no file.
+
 ## Files
 
 One file for each process: `runtime-<pid>.jsonl` and `sweeper-<pid>.jsonl`, with `-<k>` after the number where a file of that name is already there. A line is a row, or `{"update": <n>, "outcome": …}`, which replaces the outcome of row `n` (a cancel is heard after the row was written).

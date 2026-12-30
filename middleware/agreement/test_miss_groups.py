@@ -36,6 +36,34 @@ def one(rows, **kw):
     return group
 
 
+class TheHistorysCommand(unittest.TestCase):
+    """A11-1137."""
+
+    def built(self, rows, name='now'):
+        with tempfile.TemporaryDirectory() as d:
+            out = pass_at(d, rows, name)
+            mg.build(out, repository=d)
+            return out, read(out, 'miss-groups.md')
+
+    def test_it_stands_under_each_unit_of_a_group_and_of_the_one_build_list(self):
+        out, text = self.built([*both(0, 'clickable, Made up, link', 'Made up, link'), *both(1, 'clickable, Other, link', 'Other, link'), row(7, 'Made up, link, visited', 'Made up, link', channel='links')])
+        for channel, i in (('stops', 0), ('stops', 1), ('links', 7)):
+            self.assertIn(f'  - in the pass before: not known\n  - history: `python3 middleware/agreement/why.py {out} 18001 {channel} {i}`', text)
+        self.assertEqual(text.count('  - history: '), 3)
+
+    def test_it_runs_as_written_from_a_folder_with_a_space(self):
+        out, text = self.built(both(0, 'clickable, Made up, link', 'Made up, link'), name='a pass')
+        self.assertIn(f"why.py '{out}' 18001 stops 0`", text)
+
+    def test_a_page_with_no_port_of_the_saved_set_has_none(self):
+        _, text = self.built([{**r, 'port': None} for r in both(0, 'clickable, Made up, link', 'Made up, link')])
+        self.assertNotIn('why.py', text)
+
+    def test_the_summary_at_the_head_holds_no_command(self):
+        _, text = self.built(both(0, 'clickable, Made up, link', 'Made up, link'))
+        self.assertNotIn('why.py', text.split('# fix(middleware)')[0])
+
+
 class Direction(unittest.TestCase):
     """The two columns: swapping them turns these red."""
 

@@ -4,9 +4,9 @@
     python3 miss_groups.py previous          the out dir of the last full pass on this host, or nothing
 
 `build` reads <out dir>/units/units.jsonl (the Linux reading's rows alone) and writes <out dir>/miss-groups.md and miss-groups.json. It takes the units missed on every Chromium build of the table (at least two) and
-lists those missed on fewer apart. A group is one row of `RULES`, the first that holds, and a direction: which side says it. It is a grouping by SYMPTOM and names no cause. `--tickets` is a JSON list of
+lists those missed on fewer apart. Under each unit of a saved page stands the command that prints its history (why.py, A11-1137), and not the history: that takes a replay of the page. A group is one row of `RULES`, the first that holds, and a direction: which side says it. It is a grouping by SYMPTOM and names no cause. `--tickets` is a JSON list of
 {"key", "title", "text"} of the open tickets: no tracker is asked. The files quote third parties' pages, so they stay on the host (ADR 0047): only the summary at the head of miss-groups.md quotes none."""
-import argparse, collections, json, os, re, subprocess, sys, typing
+import argparse, collections, json, os, re, shlex, subprocess, sys, typing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -218,11 +218,16 @@ def read_before(out_dir, before_dir):
     return read_table(before_dir)
 
 
-def unit_entry(key, rows, builds, before):
+def history_command(out_dir, port, channel, i):
+    """The command that says why Foresay said what it did of a unit (why.py, A11-1137), from the repository's root; None for a page with no port of the saved set, which it does not take."""
+    return f'python3 middleware/agreement/why.py {shlex.quote(os.path.abspath(out_dir))} {port} {channel} {i}' if port else None
+
+
+def unit_entry(key, rows, builds, before, out_dir):
     row = newest(rows, builds)
     said = {build: rows[build]['foresay_text'] for build in builds if build in rows}
     return {'round': key[0], 'address': key[1], 'port': row['port'], 'channel': key[2], 'i': key[3], 'boxes': row['fleet_text_1'], 'foresay': row['foresay_text'],
-            'foresay_by_build': said if len(set(said.values())) > 1 else {}, 'before': state_before(key, row, before)}
+            'foresay_by_build': said if len(set(said.values())) > 1 else {}, 'before': state_before(key, row, before), 'history': history_command(out_dir, row['port'], key[2], key[3])}
 
 
 def place(unit): return f"{unit['port'] or unit['address']} {unit['channel']} {unit['i']}"
@@ -313,7 +318,8 @@ def quoted(text): return 'nothing' if text is None else json.dumps(text, ensure_
 
 def unit_lines(unit):
     said = [f"  - Foresay on {build}: {quoted(text)}" for build, text in unit['foresay_by_build'].items()] or [f"  - Foresay: {quoted(unit['foresay'])}"]
-    return [f"- {place(unit)} ({unit['address']})", f"  - boxes: {quoted(unit['boxes'])}", *said, f"  - in the pass before: {unit['before']}"]
+    command = [f"  - history: `{unit['history']}`"] if unit['history'] else []
+    return [f"- {place(unit)} ({unit['address']})", f"  - boxes: {quoted(unit['boxes'])}", *said, f"  - in the pass before: {unit['before']}", *command]
 
 
 def fix_lines(fixes):
@@ -385,7 +391,7 @@ def text_of(found, listed):
 
 # ---- a pass
 
-def groups_of(units, builds, before):
+def groups_of(units, builds, before, out_dir):
     """The groups of the units missed on every build: {(rule, direction): group}."""
     groups = {}
     for key, rows in units.items():
@@ -393,16 +399,16 @@ def groups_of(units, builds, before):
         rule, boxes, foresay = ruled(of_row(newest(rows, builds)))
         side = direction(boxes, foresay)
         group = groups.setdefault((rule, side), {'id': f'{side}/{rule.slug}', 'rule': rule.slug, 'sentence': sentence(rule, boxes=boxes, foresay=foresay), 'units': []})
-        group['units'].append(unit_entry(key, rows, builds, before))
+        group['units'].append(unit_entry(key, rows, builds, before, out_dir))
     return groups
 
 
-def one_build_of(units, builds, before):
+def one_build_of(units, builds, before, out_dir):
     found = []
     for key, rows in units.items():
         of = [build for build in builds if build in rows and rows[build]['verdict'] == 'miss']
         if not of or missed_on_all(rows, builds): continue
-        unit = unit_entry(key, {build: rows[build] for build in of}, builds, before)      # the texts of a build that missed
+        unit = unit_entry(key, {build: rows[build] for build in of}, builds, before, out_dir)      # the texts of a build that missed
         others = {build: rows[build]['verdict'] if build in rows else 'no row' for build in builds if build not in of}
         found.append({**unit, 'missed_on': of, 'others': others})
     return sorted(found, key=order_of)
@@ -425,7 +431,7 @@ def found_in(out_dir, before_dir=None, tickets=(), repository=REPOSITORY):
         before = None
     told = only_pages.load_if_there(os.path.join(out_dir, 'pass.json'))
     groups = []
-    for (rule, _), group in groups_of(units, builds, before).items():
+    for (rule, _), group in groups_of(units, builds, before, out_dir).items():
         group['units'].sort(key=order_of)
         group['fixes'] = earlier_fixes(rule.fixes, repository)
         group['covered'] = covering(group['id'], group['units'], tickets)
@@ -434,7 +440,7 @@ def found_in(out_dir, before_dir=None, tickets=(), repository=REPOSITORY):
     check_each_once(groups, units, builds)
     groups.sort(key=lambda g: (g['rule'] == NOT_GROUPED, -len(g['units']), g['id']))
     for group in groups: group['body'] = body(group, os.path.abspath(table_of(out_dir)))
-    one = one_build_of(units, builds, before)
+    one = one_build_of(units, builds, before, out_dir)
     return {'version': 1, 'pass': told.get('pass') or os.path.basename(os.path.abspath(out_dir)), 'commit': told.get('commit'), 'builds': builds,
             'counts': {'both': sum(len(g['units']) for g in groups), 'one': len(one)}, 'before': os.path.abspath(before_dir) if before else None, 'groups': groups, 'one_build': one}
 
