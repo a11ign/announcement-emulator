@@ -69,10 +69,16 @@ def fleet_list(units, channel):
 
 
 def held_at(channel, i, oracle, listed):
-    """Whether unit `i` of `oracle` is matched in `listed`, as the measure matches the channel; None where there is no list."""
+    """Whether unit `i` of `oracle` is matched in `listed`; None where there is no list."""
+    missing = list_holds(channel, oracle, listed)
+    return None if missing is None or i >= len(oracle) else i not in missing
+
+
+def list_holds(channel, oracle, listed):
+    """The numbers of the pass's units that are not matched in `listed`; None where there is no list."""
     if listed is None: return None
     rows = measure.compare(channel, [records.joined([x]) for x in oracle], [records.joined([x]) for x in listed])
-    return next((row['ok'] for row in rows if row['i'] == i), None)
+    return [row['i'] for row in rows if not row['ok'] and row['i'] < len(oracle)]
 
 
 def place_of(oracle, listed, i):
@@ -141,29 +147,34 @@ def page(args, port):
             compared_with[number] = inputs.compare(ours, boxes[number])
         return compared_with[number]
 
-    last = max(record.buffers)
+    page_buffer = max(record.buffers, key=lambda n: len(record.buffers[n]))     # the last may be of another page, after a probe pressed a link
 
     def compare_at(step, *words):
         """The differences at the element a step said, on the buffer of that step."""
         state = (step.now or step.before or {}) if step else {}
-        number = state.get('buffer') if state.get('buffer') in record.buffers else last
+        number = state.get('buffer') if state.get('buffer') in record.buffers else page_buffer
         found = differences_on(number)
         at = None if state.get('offset') is None else markup.code_point_offset(boxes[number].all_text(), state['offset'])
         return inputs.about(found, *words, at=at)
 
-    differences = differences_on(last)
+    differences = differences_on(page_buffer)
     other_builds = {}
     for unit in all_units(args.units, port):
         if unit['build'] != args.build: other_builds.setdefault((unit['channel'], unit['i']), []).append(unit['foresay_text'])
     channels = measure.fleet_channels(body) or {}
     rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds) for u in missed(units)]
+    # Every unit, missed or not: on a page with no misses, what the swap's lists add to the box's.
+    whole = {}
+    for channel in records.WALK_KEYS:
+        oracle = fleet_list(units, channel)
+        whole[channel] = {'units': len(oracle), 'boxList': list_holds(channel, oracle, channels.get(channel)), 'swapList': list_holds(channel, oracle, lists.get(channel))}
     keys = [{'step': p.key.index, 'key': p.key.key, 'box': p.key.words, 'swap': p.swap, 'skipped': p.skipped} for p in pressed if p.key.phrases]
     compared = [k for k in keys if k['swap'] is not None]
     return {'port': port, 'units': rows, 'keys': keys, 'errors': errors,
             'summary': {'keys': len(keys), 'compared': len(compared), 'same': sum(k['swap'] == k['box'] for k in compared), 'skipped': len(keys) - len(compared),
-                        'elements': len(inputs.elements(boxes[last])), 'differences': inputs.counts(differences), 'costs': record.costs,
+                        'elements': len(inputs.elements(boxes[page_buffer])), 'differences': inputs.counts(differences), 'costs': record.costs,
                         'edge': ((manifest.get('pins') or {}).get('pins') or {}).get('fleetVersions', {}).get('edge', {}).get('version'),
-                        'capturedAt': record.captured_at, 'swapSeconds': round(time.time() - started, 1)},
+                        'capturedAt': record.captured_at, 'swapSeconds': round(time.time() - started, 1), 'whole': whole},
             'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:200], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in differences]}
 
 
