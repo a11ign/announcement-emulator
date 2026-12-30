@@ -104,14 +104,17 @@ class TheEndOfTheTurn(unittest.TestCase):
     def test_nothing_up_to_the_focus_ends_it(self):
         self.assertIsNone(self.ended(key(NOTED_AT - 20), event(NOTED_AT - 500), event(), key(NOTED_AT)))
 
+    def test_what_is_neither_a_key_nor_a_focus_move_does_not(self):
+        self.assertIsNone(self.ended({'e': 'live', 'page': 3, 't': KEY_AT}))
+
     def test_another_page_s_keys_and_moves_do_not(self):
         self.assertIsNone(self.ended(key(KEY_AT, page=4), event(KEY_AT, page=4)))
 
 
 class ThroughThePredictor(unittest.TestCase):
     """`move_focus` itself: what the focus announcement and NVDA+Tab read of a tree begun after the next Tab."""
-    def moved(self, heard, report_focus=True):
-        late = tree(KEY_AT + 100, focus=3)
+    def moved(self, heard, report_focus=True, held='collapsed'):
+        late = tree(KEY_AT + 100, state={held: True})      # the focus still on the control: only the time of the key tells the tree from the turn
         page = predictor_page.Page(3); page.trees = [late]; page.last = late; page.focus_uid = None
         move = event(backendNodeId=FIELD, control={'expanded': False})
         move['reading'] = note(t=NOTED_AT + 50, expanded=True)
@@ -133,7 +136,8 @@ class ThroughThePredictor(unittest.TestCase):
         return said
 
     def test_the_announcement_takes_the_note_of_the_focus_and_nvda_s_tab_the_reading_s(self):
-        self.assertEqual(self.moved([key(KEY_AT)]), ['collapsed', 'expanded'])
+        for held in ('collapsed', 'expanded'):      # whichever the tree says, so that each of the two shows it was not the tree that told it
+            self.assertEqual(self.moved([key(KEY_AT)], held=held), ['collapsed', 'expanded'], held)
 
     def test_a_user_s_run_reads_the_note_of_the_focus(self):
         late = [event(), key(KEY_AT)]
