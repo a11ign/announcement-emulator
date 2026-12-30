@@ -2,7 +2,7 @@
 
 NVDA reads a control's properties live, for the focus announcement within one pump of the focus event and for NVDA+Tab when that is pressed, and empties its cache after each pump (`source/core.py`
 `CorePump.Notify`, `invalidateCaches`). A tree takes 130 to 400 ms to read, so it can show the control after the test typed into it. The page notes the element's own properties at both moments (page_script.py
-`controlNote`): `control` on the `focusin` and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110): a tree stands against the note only where it was begun after it and shows the control while it still
+`controlNote`): `control` on the `focusin`, on `at-focus` (the note at NVDA's moment for the focus announcement, which the announcement takes where it has come: A11-1157) and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110): a tree stands against the note only where it was begun after it and shows the control while it still
 had its turn (`shows_the_turn`, A11-1142)."""
 import math
 from node_facts import CHECKABLE, RANGE_ROLES
@@ -20,15 +20,16 @@ def shows_the_turn(snap, node, typed_at, turn_end):
     return focused is None or any(held['uid'] == focused['uid'] for held in (node, *descendants(snap, node)))
 
 
-def as_noted(snap, node, report, backend, typed_at, other=None, turn_end=None):
-    """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin` or the `reading`), or `snap` and `node` as they are. A tree stands only where its read began after the note
+def as_noted(snap, node, report, backend, typed_at, other=None, turn_end=None, earlier=None):
+    """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin`, `at-focus` or the `reading`), or `snap` and `node` as they are. A tree stands only where its read began after the note
     and it shows the element while it still had its turn (`shows_the_turn`): NVDA reads the element live when it is asked, and the fleet asks before the test goes on. A property the note does not hold is left to
     the tree, and so is a node that is not of that very DOM element.
-    `other` is the report of the other moment: the node's name and description are changed only where they are what the page held then (`as_worded`)."""
+    `other` is the report of the other moment, and `earlier` that of one before both (the `focusin`'s own, where `at-focus` stands for the focus): the node's name and description are changed only where they are what the
+    page held at one of those (`as_worded`), as a tree may have been read at any of them."""
     note = (report or {}).get('control')
     if not note or backend is None or node.get('backendId') != backend: return snap, node
     if snap['t'] > report['t'] and shows_the_turn(snap, node, typed_at, turn_end): return snap, node
-    told = as_worded(with_properties(node, note), note, (other or {}).get('control') or {})
+    told = as_worded(with_properties(node, note), note, *((each or {}).get('control') or {} for each in (other, earlier)))
     value = note.get('value')
     if value is not None and not holds(snap, node, value): return with_value(snap, node, told, value, note.get('sel') or (0, 0))
     # a tree from before the focus can hold the same value without the selection the focus put back (A11-1113)
@@ -89,12 +90,17 @@ def other_words(held, noted, other):
     return now[0]
 
 
-def as_worded(told, note, other):
-    """`told` with the name and the description it had at the note's moment, where it has those of the `other` one (`other_words`)."""
-    name = other_words(told.get('name'), note.get('names') or {}, other.get('names') or {}) if told.get('name') else None
+def first_words(held, noted, others):
+    """The words of `noted` that stand for `held` by the first of `others` that has it (`other_words`), or None."""
+    return next((words for words in (other_words(held, noted, other) for other in others) if words is not None), None)
+
+
+def as_worded(told, note, *others):
+    """`told` with the name and the description it had at the note's moment, where it has those of another one (`first_words`)."""
+    name = first_words(told.get('name'), note.get('names') or {}, [other.get('names') or {} for other in others]) if told.get('name') else None
     if name is not None: told = dict(told, name=name)
-    if told.get('descriptionFrom') != 'relatedElement' or 'description' not in note or 'description' not in other: return told
-    description = other_words(told.get('description'), {'': note['description']}, {'': other['description']})
+    if told.get('descriptionFrom') != 'relatedElement' or 'description' not in note: return told
+    description = first_words(told.get('description'), {'': note['description']}, [{'': other['description']} for other in others if 'description' in other])
     if description is None: return told
     return dict(told, description=description) if description else {k: v for k, v in told.items() if k not in ('description', 'descriptionFrom')}
 

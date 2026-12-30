@@ -42,6 +42,7 @@ class PageEvents:
             return self.closed.add(event.get('page'))
         if event.get('e') in ('asked-lists', 'asked-scrolled', 'asked-left'): return self.on_asked(event, arrived)
         if event.get('e') == 'reading': return self.note_reading(event)
+        if event.get('e') == 'at-focus': return self.note_at_focus(event)      # never one of `self.events`: an event of an unknown kind there is answered as a key
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event)
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
@@ -63,11 +64,20 @@ class PageEvents:
         agreement mode alone: a user's run tells a move as it did, whatever the page reads (`awaits_reading`)."""
         if not self.report_focus: return
         note_typed(self.typed, event)      # before the stop is told below (`typedNext`)
-        for waiting in self.events:
-            if waiting['e'] == 'focusin' and waiting.get('page') == event.get('page') and waiting.get('stop') == event.get('stop'):
-                waiting['reading'] = event
-                self.events_until(waiting['t'], early=True)
-                return
+        waiting = self.waiting_focus(event)
+        if waiting is None: return
+        waiting['reading'] = event
+        self.events_until(waiting['t'], early=True)
+
+    def note_at_focus(self, event):
+        """The control's note at NVDA's moment for the focus announcement (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits. A move already told was told from the `focusin`'s own note; no move
+        waits for this one."""
+        waiting = self.waiting_focus(event)
+        if waiting is not None: waiting['atFocus'] = event
+
+    def waiting_focus(self, event):
+        """The `focusin` still to be answered that `event` is of, by its page and stop, or None."""
+        return next((w for w in self.events if w['e'] == 'focusin' and w.get('page') == event.get('page') and w.get('stop') == event.get('stop')), None)
 
     def awaits_reading(self, page, event):
         """Whether the focus move `event` waits for its reading: in agreement mode alone, as NVDA says `off screen` for NVDA+Tab and no other question. The wait ends at the reading, at a later key or focus move of
