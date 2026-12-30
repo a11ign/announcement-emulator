@@ -3,8 +3,10 @@
 A frame's document that takes the focus is judged by the window as the stop before left it. The browser scrolls to nothing as it gives a frame the focus, and the tree in force can be older than the scroll before."""
 import unittest
 
-import quiet_monitoring  # noqa: F401
 from predictor import off_screen
+from test_focus_geometry import Geometry, VIEWPORT
+from test_lost_events import focused, page_tree
+from test_node_loss import node
 
 SIZE = {'pageX': 0, 'clientWidth': 1000, 'clientHeight': 800}
 
@@ -51,6 +53,23 @@ class TheReadingThatSaysWhereTheWindowStands(unittest.TestCase):
         self.assertIsNone(off_screen.window_read(None))
         mine = reading(1, 0, frame=None)
         self.assertIs(off_screen.window_read({'reading': mine}), mine)
+
+
+class TheStopBeforeSaysWhereTheWindowStands(Geometry):
+    def test_a_frame_is_judged_by_the_reading_of_the_stop_before_it(self):
+        snap = page_tree(1)
+        link = node(7, 'link', 'Fees', htmlTag='a', backendId=7, location={'left': 10, 'top': 900, 'width': 80, 'height': 20})
+        frame = node(8, 'iframe', 'Film', htmlTag='iframe', backendId=8, location={'left': 10, 'top': 1000, 'width': 300, 'height': 200}, childrenIx=[9])
+        document = node(9, 'rootWebArea', 'Film', htmlTag='#document', backendId=9, focusable=True)
+        link['state'], frame['state'], document['state'] = {'offscreen': True}, {'offscreen': True}, {'focusable': True}
+        snap['nodes'] += [link, frame, document]; snap['nodes'][0]['childrenIx'] += [7, 8]
+        self.predictor.on_snapshot(dict(snap, viewport=VIEWPORT))
+        self.hear(focused(50, 'Fees', 7, stop='d:1'))
+        self.hear({'e': 'reading', 't': 160, 'url': 'http://x/', 'stop': 'd:1', 'ended': 'still', 'viewport': dict(VIEWPORT, pageY=700),
+                   'elements': [{'tag': 'a', 'attrs': {}, 'style': {'position': 'static'}, 'box': [10, 900, 80, 20], 'up': None, 'children': [], 'main': True}]})
+        self.hear(focused(170, 'Film', 9, frame=True))
+        self.predictor.finish()
+        self.assertEqual([told['diagnostics']['focusGeometry']['staysOffScreen'] for told in self.told], [False, False])
 
 
 if __name__ == '__main__':
