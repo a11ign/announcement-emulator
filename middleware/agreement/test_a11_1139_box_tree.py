@@ -213,6 +213,10 @@ class ThePairing(unittest.TestCase):
         self.assertIs(command.step_of(keys, 'stops', 'more, link', ['x', 'more, link']), keys[1])
         self.assertIsNone(command.step_of(keys, 'links', 'more, link', []))
 
+    def test_a_stops_words_may_be_those_of_the_report_after_the_tab(self):
+        keys = [record.Key(0, 'tab', ['list, more, link'], None, None), record.Key(1, 'nvda+tab', ['more, link, focused'], None, None)]
+        self.assertIs(command.step_of(keys, 'stops', 'more, link, focused', []), keys[1])
+
     def test_with_the_cursors_place_only_the_elements_round_it_are_of_the_unit(self):
         two = lambda language: markup.parse(document(link(2, language=language), link(3, language=language)))
         found = inputs.compare(two('fr'), two('en'))

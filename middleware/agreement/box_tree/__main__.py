@@ -92,7 +92,8 @@ def place_of(oracle, listed, i):
 def step_of(keys, channel, words, earlier):
     """The box's key that said `words`: the channel's keys in order, the n-th of them for the n-th of these words in the box's list."""
     spoken = [k for k in keys if k.phrases]
-    if channel == STOPS: spoken = [k for k in spoken if k.key == 'tab']
+    # The worker's Tab walk reports a stop with `nvda+tab` where the Tab itself said other words, so both keys are asked, the report first.
+    if channel == STOPS: spoken = [k for name in ('nvda+tab', 'tab') for k in spoken if k.key == name and k.words == words] or [k for k in spoken if k.key in ('nvda+tab', 'tab')]
     elif channel in records.WALK_KEYS: spoken = [k for k in spoken if k.key in records.WALK_KEYS[channel]]
     else: spoken = [k for k in spoken if k.focus_moved]
     before = [records.joined([x]) for x in earlier].count(words)
