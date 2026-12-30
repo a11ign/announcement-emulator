@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- A11-1142: a combo box that its page opens at the focus and shuts again after it. `?case=<id>` shows that combo box alone, the first thing a Tab reaches, with a link after it for the next Tab. -->
+<html lang="en"><head><title>Open while focused</title></head><body>
+<main id="main"><h1>Open while focused</h1></main>
+<script>
+  const CASES = {
+    // opened by the focus handler, shut when the focus goes elsewhere in the document (18128, irs.gov)
+    leaves: (box, set) => { box.addEventListener('focus', () => set(true)); document.addEventListener('focusin', (e) => { if (e.target !== box) set(false); }); },
+    // opened a while after the focus, shut on blur (18130, nps.gov)
+    timer: (box, set) => { box.addEventListener('focus', () => setTimeout(() => set(document.activeElement === box), 50)); box.addEventListener('blur', () => set(false)); },
+    // shut by the Tab key itself, before the focus has moved (18139, amtrak.com)
+    'tab-key': (box, set) => { box.addEventListener('focus', () => set(true)); box.addEventListener('keydown', (e) => { if (e.key === 'Tab') set(false); }); },
+    stays: (box, set) => { box.addEventListener('focus', () => set(true)); },
+    never: () => {},
+    // shut again while it still has the focus
+    'shuts-itself': (box, set) => { box.addEventListener('focus', () => { set(true); setTimeout(() => set(false), 50); }); },
+  };
+  const main = document.getElementById('main');
+  main.insertAdjacentHTML('beforeend', '<input role="combobox" aria-label="Search" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden><li role="option">One</li></ul> <a href="#main">Onward</a>');
+  const box = main.querySelector('input'), found = document.getElementById('found');
+  // the address is only compared with the table's names, never used to look one up: it cannot choose what is called
+  const wanted = new URLSearchParams(location.search).get('case');
+  const set = (open) => { box.setAttribute('aria-expanded', String(open)); found.hidden = !open; };
+  for (const [id, arm] of Object.entries(CASES)) if (id === wanted) arm(box, set);
+  // as much as a real page holds after the control, so that a tree takes as long to read as there (130 to 400 ms)
+  document.body.insertAdjacentHTML('beforeend', '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) + '</aside>');
+</script>
+</body></html>

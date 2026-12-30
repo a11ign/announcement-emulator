@@ -1,7 +1,7 @@
 """The predictor (predictor.py): telling a focus move."""
 from .trees import focus_node, node_of
 from .nvda import placeholder_to_keep
-from .keys import tabbed_to, typed_after
+from .keys import tabbed_to, turn_ended, typed_after
 from .names import normal, redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
 from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus, with_node_told
 from .off_screen import off_screen_at_stop, focus_geometry
@@ -93,8 +93,9 @@ class FocusMoves:
         if event is not None:
             backend = event.get('backendNodeId')
             reading = event.get('reading')
-            if self.report_focus: asked = as_noted(snap, node, reading or event, backend, typed_at, other=event)
-            snap, node = as_noted(snap, node, event, backend, typed_at, other=reading)
+            turn_end = turn_ended(self.moves_heard, event)
+            if self.report_focus: asked = as_noted(snap, node, reading or event, backend, typed_at, other=event, turn_end=turn_end)
+            snap, node = as_noted(snap, node, event, backend, typed_at, other=reading, turn_end=turn_end)
         self.read_from(focused_in(snap, node))
         if asked is None or asked[1] == node: return snap, node, None
         again = focused_in(*asked)

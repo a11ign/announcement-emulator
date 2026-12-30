@@ -17,7 +17,7 @@ FIELD, NOTED_AT = 7, 1000
 def told(node, note, other=None, began=900):
     """What the rule makes of `node`, in a tree begun at `began`, with `note` taken at NOTED_AT and `other` at the other moment."""
     node = {'ix': 0, 'uid': 1, 'backendId': FIELD, 'role': 'button', 'state': {}, **node}
-    snap = {'t': began, 'ms': 50, 'nodes': [node]}
+    snap = {'t': began, 'ms': 50, 'nodes': [node], 'focusIx': 0}
     return control_note.as_noted(snap, node, {'t': NOTED_AT, 'control': note}, FIELD, None, other=None if other is None else {'control': other})[1]
 
 

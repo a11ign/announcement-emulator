@@ -1,0 +1,11 @@
+{
+ "note": "What the fleet said on NVDA+Tab after its first Tab of sample-suite/pages/a11-1142/expanded.html?case=<id>: NVDA 2026.3.2, Edge 156.0.4314.42, fleet job fj-20261230T023119Z-1e8c73.",
+ "said": {
+  "leaves": "Search, combo box, focused, expanded, editable, opens list, blank",
+  "never": "Search, combo box, focused, collapsed, editable, opens list, blank",
+  "shuts-itself": "Search, combo box, focused, collapsed, editable, opens list, blank",
+  "stays": "Search, combo box, focused, expanded, editable, opens list, blank",
+  "tab-key": "Search, combo box, focused, expanded, editable, opens list, blank",
+  "timer": "Search, combo box, focused, expanded, editable, opens list, blank"
+ }
+}
