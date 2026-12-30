@@ -7,7 +7,7 @@ declare global { interface Window { __heldFromThePage?: HeldKeys } }
 /**
  * Called before the page is opened: a listener that does nothing until `startAtDocumentStart` arms it, ahead of every listener of the page. NVDA keeps its keys from the whole page, a capture listener on `window`
  * included (A11-1113), and listeners there are heard in the order they were added, so one added after the load is behind the page's own. A Playwright init script runs ahead of the runtime's, hence the wait for the
- * document's first node. `setContent` and `document.open` take the listener off the window.
+ * document's first node: by then the runtime's script has run, in every document made after it reached the browser, which `openPage` (open.ts) waits for before it opens the page (A11-1162). `setContent` and `document.open` take the listener off the window.
  */
 export async function holdKeysFromThePage(target: BrowserContext | Page): Promise<void> {
   await target.addInitScript(() => {

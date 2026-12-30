@@ -8,7 +8,7 @@ import AnnouncementsReporter, { NOTHING_ASKED } from "./reporter.ts";
 import { RUN_ENV } from "./run.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
 
-interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[]; opened?: boolean }
+interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number; byKey?: Record<string, number> }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[]; opened?: boolean }
 
 /** `n` steps of Playwright's own form of a press. */
 const pressSteps = (n: number) => Array.from({ length: n }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
@@ -193,4 +193,26 @@ test("a run with `scrollAsNvda` on in which no list was asked for says so once, 
 test("the run summary says it was read with `scrollAsNvda`, and says nothing of it otherwise: the scoring reads that (A11-1127)", async () => {
   assert.equal((await endOfRun([{ lost: 0 }], { scrollAsNvda: true })).run.scrollAsNvda, true);
   assert.ok(!("scrollAsNvda" in (await endOfRun([{ lost: 0 }])).run));
+});
+
+test("a key the test pressed and no page told of is in lostEvents, run.json and the closing line (A11-1162)", async () => {
+  const { run, said, texts, jsons, annotations } = await endOfRun([{ lost: 0, pressed: 162, heard: [{ page: 1, t: 0, url: "http://x/", keys: 161, focusMoves: 0, byKey: { Tab: 161 } }] }]);
+  assert.deepEqual(jsons[0].lostEvents, [{ cause: "unheard", count: 1, byKind: { keydown: 1 }, atMs: 1, url: "http://x/", byKey: { Tab: 1 } }]);
+  assert.match(texts[0]!, /the page never told Foresay of them/);
+  assert.deepEqual([run.unheardKeys, run.lostEvents, run.nearlySilentTests], [1, 0, 0]);      // `lostEvents` stays the runtime's own count
+  assert.match(said, /0 flags, 1 key pressed and not heard \(see run\.json\); the runtime waited/);
+  assert.deepEqual(annotations[0], []);
+});
+
+test("a run whose presses were all heard says nothing of unheard keys", async () => {
+  const { run, said, jsons } = await endOfRun([{ lost: 0, pressed: 3, heard: [{ page: 1, t: 0, url: "http://x/", keys: 3, focusMoves: 0, byKey: { Tab: 3 } }] }]);
+  assert.deepEqual([run.unheardKeys, jsons[0].lostEvents], [0, []]);
+  assert.doesNotMatch(said, /not heard/);
+});
+
+test("two tests of one worker claim no more than the worker is short of a key (A11-1162)", async () => {
+  const shared = [{ page: 1, t: 0, url: "http://x/", keys: 5, focusMoves: 0, byKey: { Tab: 5 } }];
+  const { run, jsons } = await endOfRun([{ lost: 0, tests: 2, pressed: 3, heard: shared }]);
+  assert.equal(run.unheardKeys, 0);      // the second test's window holds no page and no start of the runtime: nothing is said of it
+  assert.deepEqual(jsons.map((j) => j.lostEvents), [[], []]);
 });

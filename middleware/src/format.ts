@@ -72,6 +72,7 @@ const LOSS_REASONS: Record<string, string> = {
   silent: "NVDA said nothing when the focus moved to it",
   "same-node": "the element that took the focus was the one that already had it",
   unanswered: "the browser was too busy to say which element took the focus",
+  unheard: "the test pressed the keys, and the page never told Foresay of them",
 };
 /** The causes that name one focus move that is no stop of the predicted walk: what came after it was told. */
 const ONE_MOVE_CAUSES = new Set(["silent", "same-node", "unanswered"]);

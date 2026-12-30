@@ -495,3 +495,9 @@ test("what a load swept from a dialog says of the choice reaches its row (A11-10
   const [row] = describe(w("t", 1000, 2000), [sweep], null).json.sweeps as { tree: unknown }[];
   assert.deepEqual(row!.tree, { dialogOnly: true, rooted, atMs: 100 });
 });
+
+test("a press Foresay never heard has a line of its own and its key by name (A11-1162)", () => {
+  const out = describe(w("t", 1000, 2000), [{ kind: "lost", t: 2000, url: "http://x/", event: "keydown", cause: "unheard", key: "Tab" }], null);
+  assert.deepEqual(out.json.lostEvents, [{ cause: "unheard", count: 1, byKind: { keydown: 1 }, atMs: 1000, url: "http://x/", byKey: { Tab: 1 } }]);
+  assert.match(out.text, /1 event of this test was not told \(1 key\): the test pressed the keys, and the page never told Foresay of them\./);
+});

@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { FullConfig, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 import { readManifest } from "./bundle.ts";
-import { annotationsFor, assign, attachments, browserBuild, describe, type Window } from "./format.ts";
+import { annotationsFor, assign, attachments, browserBuild, describe, type Output, type Window } from "./format.ts";
 import { treeSettingNote } from "./launch.ts";
 import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
 import { publishRun } from "./run.ts";
-import { Runtime, type DrainStats } from "./runtime.ts";
-import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, withNearlySilent, withWarning, type NearlySilent } from "./silence.ts";
+import { Runtime, type DrainStats, type RuntimeRecord } from "./runtime.ts";
+import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning, workerShort, type Judgement, type NearlySilent } from "./silence.ts";
 import { agreementFor, loadSupported, withListError, type Agreement, type SupportedVersions } from "./supported.ts";
 
 export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
@@ -63,7 +63,7 @@ export default class AnnouncementsReporter implements Reporter {
     for (const [i, r] of this.runtimes.entries()) if (r.failure) console.error(this.failureLine(i, r));
     const drainMs = Date.now() - waited;
     const emulator = readManifestOrNull(this.options.bundle);
-    let flagged = 0, unassigned = 0;
+    let flagged = 0, unassigned = 0, unheardKeys = 0;
     const silent: { title: string; nearly: NearlySilent }[] = [];
     const unreached: string[] = [];
     this.runtimes.forEach((runtime, worker) => {
@@ -73,23 +73,25 @@ export default class AnnouncementsReporter implements Reporter {
       unassigned += owned.unassigned;
       const missed = runtime.failure ? new Set<TestResult>() : notReached(mine, runtime.records);
       const heard = stats[worker]?.heard === undefined ? undefined : assignHeard(stats[worker]!.heard!, mine.map((s) => s.window));
+      const short = workerShort(mine.map((s) => s.result.steps), stats[worker]?.heard);
       for (const { test, result, window } of mine) {
         const records = owned.byWindow.get(window) ?? [];
-        const described = describe(window, records, emulator, { agreement, ...(runtime.failure ? { runtimeFailure: runtime.failure } : {}) });
         const reached = !missed.has(result);      // a browser that was not reached was not heard at all, which is said in place of how much was
-        const nearly = reached ? judge({ window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure }) : null;
-        const output = !reached ? withWarning(described, window, browserNotReachedMessage, { browserNotReached: true }) : nearly ? withNearlySilent(described, window, nearly) : described;
-        result.attachments.push(...attachments(output));
-        test.annotations.push(...annotationsFor(output.flags), ...(nearly ? [nearlySilentAnnotation(nearly)] : []), ...(reached ? [] : [browserNotReachedAnnotation()]));
+        const judged = { window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure };
+        const unheard = neverHeard(judged, reached, short);
+        const described = describe(window, [...records, ...unheard], emulator, { agreement, ...(runtime.failure ? { runtimeFailure: runtime.failure } : {}) });
+        const nearly = reached ? judge(judged) : null;
+        attach({ test, result }, finished(described, window, { reached, nearly }), { reached, nearly });
+        unheardKeys += unheard.length;
         if (!reached) unreached.push(window.title);
-        flagged += output.flags.length;
+        flagged += described.flags.length;
         if (nearly) silent.push({ title: window.title, nearly });
       }
     });
     sayNamed(unreached.map((title) => `"${title}": ${browserNotReachedMessage}`), "did not reach their browser");
     sayNamed(silent.map(({ title, nearly }) => `"${title}": ${nearlySilentMessage(nearly)}`), "are nearly silent");
     if (this.options.scrollAsNvda && !this.runtimes.some((r) => r.records.some(isOfACall))) console.log(NOTHING_ASKED);
-    this.write(stats, drainMs, { flagged, unassigned, nearlySilent: silent.length, browserNotReached: unreached.length });
+    this.write(stats, drainMs, { flagged, unassigned, unheardKeys, nearlySilent: silent.length, browserNotReached: unreached.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
   }
 
@@ -110,16 +112,36 @@ export default class AnnouncementsReporter implements Reporter {
     return { treeSource: "devtools", chromium: browserBuild(runtime.records), agreement: this.agreement(runtime).line, treeSourceUpAfterFirstTestStartedMs: at("tree-source"), devtoolsAttachedAfterFirstTestStartedMs: at("devtools") };
   }
 
-  private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests }: { flagged: number; unassigned: number; nearlySilent: number; browserNotReached: number }): void {
+  private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, unheardKeys, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests }: { flagged: number; unassigned: number; unheardKeys: number; nearlySilent: number; browserNotReached: number }): void {
     this.runtimes.forEach((r, i) => writeFileSync(join(this.dir, `records-${i}.json`), JSON.stringify(r.records, null, 1)));
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
-    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda ? { scrollAsNvda: true } : {}) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
+    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, unheardKeys, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda ? { scrollAsNvda: true } : {}) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
     const sweepsNotMade = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0) + (s.skippedSweeps ?? 0), 0);      // failed, and refused by the runtime's bound
-    const gaps = [lostEvents ? `${lostEvents} events not told` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : "", browserNotReachedTests ? `${browserNotReachedTests} ${browserNotReachedTests === 1 ? "test" : "tests"} with no browser reached` : ""].filter(Boolean);
+    const gaps = [lostEvents ? `${lostEvents} events not told` : "", unheardKeys ? `${unheardKeys} ${unheardKeys === 1 ? "key" : "keys"} pressed and not heard` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : "", browserNotReachedTests ? `${browserNotReachedTests} ${browserNotReachedTests === 1 ? "test" : "tests"} with no browser reached` : ""].filter(Boolean);
     const notTold = gaps.length ? `, ${gaps.join(", ")} (see run.json)` : "";
     console.log(`foresay: predicted NVDA speech attached to ${this.seen.length} tests, ${flagged} flags${notTold}; the runtime waited ${drainMs} ms at the end (${join(this.dir, "run.json")})`);
   }
+}
+
+/** What Foresay has to say of a test's own reading: that its browser was not reached, or that most of it is missing. */
+interface Gap { reached: boolean; nearly: NearlySilent | null }
+
+/** A test's output, with the warning of its gap where it has one. */
+function finished(described: Output, window: Window, { reached, nearly }: Gap): Output {
+  if (!reached) return withWarning(described, window, browserNotReachedMessage, { browserNotReached: true });
+  return nearly ? withNearlySilent(described, window, nearly) : described;
+}
+
+/** The records of the presses a test lost on their way to Foresay. Of a browser that was not reached there is none to claim: it was not heard at all. */
+function neverHeard(judged: Judgement, reached: boolean, short: Record<string, number>): RuntimeRecord[] {
+  return reached ? unheardRecords(unheardOf(judged, short), judged.window.end, judged.heard?.[0]?.url ?? null) : [];
+}
+
+/** Puts a test's output on it: its attachments, and the annotations of its flags and of its gap. */
+function attach({ test, result }: Pick<Seen, "test" | "result">, output: Output, { reached, nearly }: Gap): void {
+  result.attachments.push(...attachments(output));
+  test.annotations.push(...annotationsFor(output.flags), ...(nearly ? [nearlySilentAnnotation(nearly)] : []), ...(reached ? [] : [browserNotReachedAnnotation()]));
 }
 
 /** Each line, at most `MOST_NAMED` of them and then how many more tests `what`: the terminal is where a run that passed is read. */

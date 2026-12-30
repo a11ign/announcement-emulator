@@ -139,8 +139,15 @@ class LostPart(unittest.TestCase):
         two = keys_lost(Tab=2); two['lostEvents'] += keys_lost(Shift_Tab=3)['lostEvents']
         self.assertEqual(own_page.lost_part(two), ['5 Tab presses were not heard'])
 
+    def test_a_press_foresay_never_heard_is_read_again_for_a_tab_and_for_control_home(self):
+        """A11-1162: `unheard` is the reporter's own cause, for a press the page never told of."""
+        for by_key, reasons in (({'Tab': 1}, ['1 Tab press was not heard']), ({'Control_Home': 1}, ['Control+Home was not heard']),
+                                ({'Control_Home': 1, 'Tab': 1}, ['1 Tab press was not heard', 'Control+Home was not heard']), ({'Escape': 1}, [])):
+            unheard = keys_lost(**by_key); unheard['lostEvents'][0]['cause'] = 'unheard'
+            self.assertEqual(own_page.lost_part(unheard), reasons, by_key)
+
     def test_the_other_keys_of_the_walk_are_no_loss_however_many(self):
-        self.assertEqual(own_page.lost_part(keys_lost(Escape=3, Control=1, **{'Control_Home': 1}, character=12)), [])
+        self.assertEqual(own_page.lost_part(keys_lost(Escape=3, Control=1, character=12)), [])
 
     def test_a_report_that_does_not_name_its_keys_is_judged_by_more_than_11_of_them(self):
         self.assertEqual(own_page.lost_part(unnamed_keys(11)), [])

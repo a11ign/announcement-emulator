@@ -1,6 +1,7 @@
 import type { Frame, Page, Request, Response } from "@playwright/test";
 import { sentElements } from "./settle.ts";
 import { watchForLeaving } from "./left.ts";
+import { agreementRun } from "./reading.ts";
 
 // Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
 // So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's.
@@ -12,14 +13,20 @@ const CRASHED = /page\.goto: Page crashed/;
 export const REST_MS = 500;
 export const REST_CAP_MS = 10_000;
 const REST_POLL_MS = 50;
-type Bounds = { restMs?: number; restCapMs?: number };
+
+// Foresay's runtime reaches the browser over a connection of its own, after a worker's first test has begun. A document made before it did has the listener only after its own scripts, behind every listener they added to
+// the window: the walk's key guard among them (start.ts), which then stops `Control+Home` and the Tab after it before Foresay hears either (A11-1162). So a run with Foresay opens no address until the document it is about
+// to leave has the listener. The runtime asks the browser to run it in each new document before it runs it in the one there (frame_listening.py `_install`), so the next document has it ahead of its own scripts.
+export const LISTENER_CAP_MS = 10_000;
+type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number };
 
 /** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. */
-export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS }: Bounds = {}): Promise<{ page: Page; opens: number }> {
+export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = agreementRun, listenerCapMs = LISTENER_CAP_MS }: Bounds = {}): Promise<{ page: Page; opens: number }> {
   const context = page.context();
   const viewport = page.viewportSize();      // of the test (a page of its own size, corpus.spec.ts): a new page has the project's
   let current = page;
   for (let opens = 1; ; opens++) {
+    if (waitForListener) await listenerIn(current, address, listenerCapMs);
     const navigations = watchNavigations(current);
     try {
       const response = await current.goto(address, { waitUntil: "load" });
@@ -35,6 +42,16 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     await current.close();
     current = await context.newPage();
     if (viewport) await current.setViewportSize(viewport);
+  }
+}
+
+/** Waits until the document `page` is on has Foresay's listener (page_script.py `LISTENER` sets `__aeKeys`). Where it has none after `capMs` the address is opened all the same, and that is said in the run's output: what was
+ * then not heard is counted as lost (`unheard`, src/silence.ts). */
+async function listenerIn(page: Page, address: string, capMs: number): Promise<void> {
+  try {
+    await page.waitForFunction(() => (window as { __aeKeys?: boolean }).__aeKeys === true, undefined, { polling: REST_POLL_MS, timeout: capMs });
+  } catch (error) {
+    console.warn(`openPage: Foresay's listener was not there before ${address} was opened (${capMs} ms at most), and keys of its walk may not be heard: ${String(error).split("\n")[0]}`);
   }
 }
 
@@ -63,7 +80,7 @@ function becomesDocument(response: Response): boolean {
   return !/^\s*attachment/i.test(response.headers()["content-disposition"] ?? "");
 }
 
-async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Bounds>): Promise<void> {
+async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Pick<Bounds, "restMs" | "restCapMs">>): Promise<void> {
   const deadline = Date.now() + restCapMs;
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);

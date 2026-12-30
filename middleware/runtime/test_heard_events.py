@@ -15,11 +15,20 @@ class WhatThePagesGave(Predicting):
     def test_the_keys_and_the_focus_moves_of_each_page_are_counted_by_the_page(self):
         self.hear(key(20, page=1), key(30, page=1), focus(40, page=1), key(50, page=2, url='http://y/'), focus(60, page=2, url='http://y/'), focus(70, page=2, url='http://y/'))
         heard = self.predictor.finish()['heard']
-        self.assertEqual(heard, [{'page': 1, 't': 20, 'url': 'http://x/', 'keys': 2, 'focusMoves': 1}, {'page': 2, 't': 50, 'url': 'http://y/', 'keys': 1, 'focusMoves': 2}])
+        self.assertEqual(heard, [{'page': 1, 't': 20, 'url': 'http://x/', 'keys': 2, 'focusMoves': 1, 'byKey': {'character': 2}}, {'page': 2, 't': 50, 'url': 'http://y/', 'keys': 1, 'focusMoves': 2, 'byKey': {'character': 1}}])
+
+    def test_the_keys_are_counted_by_their_names_and_no_typed_character_is_one(self):
+        """A11-1162: the middleware sets these against the named keys the test pressed, so that one press of many that never came shows."""
+        presses = [{'name': 'Tab'}, {'name': 'Tab'}, {'name': 'Tab', 'shift': True}, {'name': 'Home', 'ctrl': True}, {'name': 's'}, {'name': '3'}]
+        self.hear(*(key(20 + at, page=1, **press) for at, press in enumerate(presses)))
+        self.predictor.restart()
+        self.hear(key(900, name='Tab', page=1))
+        heard = self.predictor.finish()['heard'][0]
+        self.assertEqual((heard['keys'], heard['byKey']), (7, {'Tab': 3, 'Shift+Tab': 1, 'Control+Home': 1, 'character': 2}))
 
     def test_a_page_that_gave_only_trees_is_heard_with_no_keys_and_no_focus_moves(self):
         self.predictor.on_snapshot(page_tree(100))
-        self.assertEqual(self.predictor.finish()['heard'], [{'page': 1, 't': 100, 'url': 'http://x/', 'keys': 0, 'focusMoves': 0}])
+        self.assertEqual(self.predictor.finish()['heard'], [{'page': 1, 't': 100, 'url': 'http://x/', 'keys': 0, 'focusMoves': 0, 'byKey': {}}])
 
     def test_the_time_of_a_page_is_the_earliest_of_its_first_event_and_its_first_tree(self):
         self.predictor.on_snapshot(page_tree(100))

@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANNOTATION, ATTACH_JSON } from "../src/label.ts";
 import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
+import { unheardRecords } from "../src/silence.ts";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** What of a runtime's totals is the predictor's: the replay's answer replaces them, and what the browser's side counted (`treeReads`, `bootMs`, `startup`) stays. */
@@ -43,7 +44,9 @@ export function rebuildReport(report, recordsOf) {
     unassigned += owned.unassigned;
     entries.forEach(({ test, result, was }, n) => {
       const note = { ...(was.agreement ? { agreement: was.agreement } : {}), ...(was.runtimeFailure ? { runtimeFailure: was.runtimeFailure } : {}) };
-      const output = describe(windows[n], owned.byWindow.get(windows[n]) ?? [], was.emulator, note);
+      // a replay has no steps of the test to count its presses by, and the runtime's records hold nothing of a key that never came: the live report's own entries are made records again (A11-1162)
+      const unheard = (was.lostEvents ?? []).filter((loss) => loss.cause === "unheard").flatMap((loss) => unheardRecords(loss.byKey, windows[n].start + loss.atMs, loss.url));
+      const output = describe(windows[n], [...(owned.byWindow.get(windows[n]) ?? []), ...unheard], was.emulator, note);
       const made = attachments(output).map(asAttachment);
       result.attachments = result.attachments.map((a) => made.find((m) => m.name === a.name) ?? a);
       test.annotations = [...(test.annotations ?? []).filter((a) => a.type !== ANNOTATION), ...annotationsFor(output.flags)];

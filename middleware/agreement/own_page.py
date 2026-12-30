@@ -75,6 +75,8 @@ def lost_part(prediction):
     reasons = []
     tabs, unnamed = lost_keys(prediction)
     if tabs: reasons.append(f"{tabs} Tab press{'es were' if tabs > 1 else ' was'} not heard")
+    # NVDA's caret went to the top at it: without it the walk's stops are predicted from the wrong place (A11-1162)
+    if any(loss.get('byKey', {}).get('Control+Home') for loss in prediction.get('lostEvents', [])): reasons.append('Control+Home was not heard')
     reasons += [f"the page went away before the walk's last Tab ({kind})" for kind in dict.fromkeys(note['kind'] for note in prediction.get('left', []))]
     if any(s['trigger'] == 'asked' and s['reason'] == 'the page was closed' for s in prediction.get('sweepsNotMade', [])):
         reasons.append('the second reading of its lists was not made: the page was closed')
