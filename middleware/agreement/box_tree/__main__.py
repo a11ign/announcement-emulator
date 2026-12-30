@@ -2,7 +2,7 @@
 
 For each page: the swap both ways (`run.py`), the inputs in which the box's tree differs from the tree of our own recording (`inputs.py`), and for each missed unit of the pass what was found and what `sort.py`
 makes of it. What it writes holds the pages' words: it stays on the host, and an out folder inside a git checkout is refused (ADR 0047). Run with the bundle's Python and NVDA, as `replay.py` is."""
-import argparse, glob, json, os, subprocess, sys, time, urllib.parse
+import argparse, difflib, glob, json, os, subprocess, sys, time, urllib.parse
 
 import box_tree
 import measure
@@ -14,7 +14,7 @@ STOPS, FIELD = 'stops', 'field'
 
 
 def inside_checkout(folder):
-    path = os.path.abspath(folder)
+    path = os.path.realpath(folder)
     while True:
         if os.path.exists(os.path.join(path, '.git')): return True
         if os.path.dirname(path) == path: return False
@@ -35,11 +35,14 @@ def captures(folders, port):
     return found
 
 
-def pass_units(path, port, build):
-    """The units of the page in the pass's table, of one build."""
+def all_units(path, port):
+    """The units of the page in the pass's table, of every build."""
     with open(path, encoding='utf-8') as f:
         rows = (json.loads(line) for line in f)
-        return [u for u in rows if str(u['port']) == str(port) and u['build'] == build]
+        return [u for u in rows if str(u['port']) == str(port)]
+
+
+def pass_units(path, port, build): return [u for u in all_units(path, port) if u['build'] == build]
 
 
 def missed(units): return [u for u in units if u['verdict'] != 'agree' and u['in_figure']]
@@ -56,8 +59,9 @@ def our_snapshot(pass_dir, build, port):
                 if not line.startswith(b'{"k":"snap"'): continue
                 body = json.loads(line)['body']
                 if port_of(body.get('url')) == port: last = body
+        if rows.returncode: raise SystemExit(f'{path}: could not be read')
         if last is not None: return last      # a page is in one batch
-    return None
+    raise SystemExit(f'{port}: the pass of {build} holds no tree of the page')
 
 
 def fleet_list(units, channel):
@@ -71,34 +75,40 @@ def held_at(channel, i, oracle, listed):
     return next((row['ok'] for row in rows if row['i'] == i), None)
 
 
-def step_of(record, unit):
-    """The box's key that said the unit's element: of the keys that read this channel, one that said the pass's words; for a Tab stop with none, the stop of that number."""
-    from box_tree import run
-    channel, words = unit['channel'], records.joined([unit['fleet_text_1']])
-    if channel == STOPS: keys = [k for k in record.keys if k.key == 'tab']
-    elif channel in run.WALK_KEYS: keys = [k for k in record.keys if k.key in run.WALK_KEYS[channel]]
-    else: keys = [k for k in record.keys if k.focus_moved]
-    exact = [k for k in keys if k.words == words]
-    close = exact or [k for k in keys if sort.same(k.words, words)]
-    if channel == STOPS:
-        if close: return min(close, key=lambda k: abs(keys.index(k) - unit['i']))
-        return keys[unit['i']] if unit['i'] < len(keys) else None
-    return close[0] if close else None
+def place_of(oracle, listed, i):
+    """The place in the box's list of unit `i` of the pass's list, the two aligned in order; None where the box listed nothing there."""
+    ours, box = [records.joined([x]) for x in oracle], [records.joined([x]) for x in listed]
+    for operation, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ours, box, autojunk=False).get_opcodes():
+        if i1 <= i < i2: return j1 + i - i1 if operation != 'delete' and j1 + i - i1 < j2 else None
+    return None
 
 
-def unit_row(unit, record, pressed, lists, box_lists, units, differences):
-    step = step_of(record, unit)
-    said = next((p for p in pressed if step is not None and p.key is step), None)
+def step_of(keys, channel, words, earlier):
+    """The box's key that said `words`: the channel's keys in order, the n-th of them for the n-th of these words in the box's list."""
+    spoken = [k for k in keys if k.phrases]
+    if channel == STOPS: spoken = [k for k in spoken if k.key == 'tab']
+    elif channel in records.WALK_KEYS: spoken = [k for k in spoken if k.key in records.WALK_KEYS[channel]]
+    else: spoken = [k for k in spoken if k.focus_moved]
+    before = [records.joined([x]) for x in earlier].count(words)
+    held = [k for k in spoken if k.words == words] or [k for k in spoken if sort.same(k.words, words)]
+    return held[min(before, len(held) - 1)] if held else None
+
+
+def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds):
     channel, i = unit['channel'], unit['i']
-    oracle = fleet_list(units, channel)
-    box_words = step.words if step else None
-    swap_words = said.swap if said else None
+    oracle, listed = fleet_list(units, channel), box_lists.get(channel)
     pass_words, our_words = records.joined([unit['fleet_text_1']]), records.joined([unit['foresay_text'] or ''])
-    about = inputs.about(differences, pass_words, box_words, swap_words, our_words)
+    place = None if listed is None else place_of(oracle, listed, i)
+    box_words = None if place is None else records.joined([listed[place]])
+    step = None if box_words is None else step_of(record.keys, channel, box_words, listed[:place])
+    said = next((p for p in pressed if step is not None and p.key is step), None)
+    swap_words = said.swap if said else None
+    about = compare_at(step, pass_words, box_words, swap_words, our_words)
     found = sorted({d.name for d in about if not d.derived})
-    named = sort.sort_unit(pass_words, box_words, swap_words, our_words, found)
+    other = any(records.joined([t]) == box_words != pass_words for t in other_builds.get((channel, i), []) if t)
+    named = sort.sort_unit(pass_words, box_words, swap_words, our_words, found, another_tree=other)
     return {'channel': channel, 'i': i, 'pass': pass_words, 'box': box_words, 'swap': swap_words, 'ours': our_words, 'step': step.index if step else None,
-            'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, box_lists.get(channel)),
+            'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, listed),
             'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel),
             'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
 
@@ -120,18 +130,38 @@ def page(args, port):
     plan = next((p for address, p in plans.items() if port_of(address) == port), None)
     lists, errors = run.whole_lists(record, plan=plan)
     units = pass_units(args.units, port, args.build)
-    snapshot = our_snapshot(args.recordings, args.build, port)
-    last = record.buffers[max(record.buffers)]
-    nodes, _ = SweepSession(snapshot).dump()
+    if not units: raise SystemExit(f'{port}: the pass has no unit of build {args.build}')
+    nodes, _ = SweepSession(our_snapshot(args.recordings, args.build, port)).dump()
     ours = standin.Builder(standin.build_platform_tree(nodes), markup.HANDLE).build()
-    differences = inputs.compare(ours, markup.parse(last))
+    boxes, compared_with = {}, {}
+
+    def differences_on(number):
+        if number not in compared_with:
+            boxes[number] = markup.parse(record.buffers[number])
+            compared_with[number] = inputs.compare(ours, boxes[number])
+        return compared_with[number]
+
+    last = max(record.buffers)
+
+    def compare_at(step, *words):
+        """The differences at the element a step said, on the buffer of that step."""
+        state = (step.now or step.before or {}) if step else {}
+        number = state.get('buffer') if state.get('buffer') in record.buffers else last
+        found = differences_on(number)
+        at = None if state.get('offset') is None else markup.code_point_offset(boxes[number].all_text(), state['offset'])
+        return inputs.about(found, *words, at=at)
+
+    differences = differences_on(last)
+    other_builds = {}
+    for unit in all_units(args.units, port):
+        if unit['build'] != args.build: other_builds.setdefault((unit['channel'], unit['i']), []).append(unit['foresay_text'])
     channels = measure.fleet_channels(body) or {}
-    rows = [unit_row(u, record, pressed, lists, channels, units, differences) for u in missed(units)]
-    keys = [{'step': p.key.index, 'key': p.key.key, 'box': p.key.words, 'swap': p.swap, 'skipped': p.skipped} for p in pressed]
+    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds) for u in missed(units)]
+    keys = [{'step': p.key.index, 'key': p.key.key, 'box': p.key.words, 'swap': p.swap, 'skipped': p.skipped} for p in pressed if p.key.phrases]
     compared = [k for k in keys if k['swap'] is not None]
     return {'port': port, 'units': rows, 'keys': keys, 'errors': errors,
             'summary': {'keys': len(keys), 'compared': len(compared), 'same': sum(k['swap'] == k['box'] for k in compared), 'skipped': len(keys) - len(compared),
-                        'elements': len(inputs.elements(markup.parse(last))), 'differences': inputs.counts(differences), 'costs': record.costs,
+                        'elements': len(inputs.elements(boxes[last])), 'differences': inputs.counts(differences), 'costs': record.costs,
                         'edge': ((manifest.get('pins') or {}).get('pins') or {}).get('fleetVersions', {}).get('edge', {}).get('version'),
                         'capturedAt': record.captured_at, 'swapSeconds': round(time.time() - started, 1)},
             'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:200], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in differences]}

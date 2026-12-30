@@ -9,8 +9,8 @@ from predictor.speech_state import start_from
 
 from box_tree import record as records
 from box_tree.doc import BoxDoc
+from box_tree.record import WALK_KEYS
 
-WALK_KEYS = {'headings': ('h', 'shift+h'), 'landmarks': ('d', 'shift+d'), 'formFields': ('f', 'shift+f'), 'graphics': ('g', 'shift+g'), 'links': ('k', 'shift+k'), 'lists': ('l', 'shift+l'), 'frames': ('m', 'shift+m')}
 BROWSERS_KEYS = ('tab', 'shift+tab', 'enter', 'space')      # what they do is the browser's: without a focus event in the record there is nothing to deliver
 
 
@@ -41,11 +41,14 @@ def _where(key):
 
 
 def press(doc, record, key):
+    if not key.phrases: return _silent(doc, key)
     state, offset = _where(key)
     text = markup_of(record, state)
     if text is None: return Pressed(key, skipped='no buffer recorded')
     if key.key in BROWSERS_KEYS and not key.focus_moved: return Pressed(key, skipped='the browser answers this key, and no focus event followed')
     doc.load(text, key.focus, offset)
+    # A quick-navigation key that the box answered with an element was read in browse mode, whatever a key before it left here.
+    if any(key.key in keys for keys in WALK_KEYS.values()) and key.words.casefold() != key.key[-1]: doc.b.passThrough = False
     start = len(driver.SPY.sequences)
     try:
         if key.focus_moved: doc.focus_event()
@@ -53,6 +56,16 @@ def press(doc, record, key):
         driver._flush()
     except Exception as error: return Pressed(key, skipped=f'{type(error).__name__}: {error}')
     return Pressed(key, swap=said_since(start))
+
+
+def _silent(doc, key):
+    """A key the box answered with no words (Escape leaving focus mode): pressed for the state it changes, on the document as it stands."""
+    if doc.b is None or key.key in BROWSERS_KEYS: return Pressed(key, skipped='silent')
+    try:
+        doc.quick_press(key.key)
+        driver._flush()
+    except Exception as error: return Pressed(key, skipped=f'{type(error).__name__}: {error}')
+    return Pressed(key, skipped='silent')
 
 
 def key_by_key(record, doc=None):
@@ -72,15 +85,15 @@ def walk_starts(record):
 
 def whole_lists(record, plan=None, seconds=900):
     """({list: the phrases Foresay's walk lists}, [errors]). Lists whose walks began on one buffer share one sweep of it."""
-    by_buffer = {}
-    for channel, state in walk_starts(record).items(): by_buffer.setdefault(state['buffer'], []).append((channel, state))
+    by_start = {}
+    for channel, state in walk_starts(record).items(): by_start.setdefault((state['buffer'], state.get('offset')), []).append(channel)
     lists, errors = {}, []
-    for number, walks in by_buffer.items():
+    for (number, offset), walks in by_start.items():
         doc = BoxDoc(record.address)
         start_from()
-        doc.load(record.buffers[number], None, walks[0][1].get('offset'))
+        doc.load(record.buffers[number], None, offset)
         walker = sweep.Walker(doc, driver)
         found, _ = sweep.structure_sweep(walker, time.time() + seconds, leaf_walks=True, plan=plan)
         errors += [error for error in walker.errors if error not in errors]
-        lists.update({channel: found[channel] for channel, _ in walks})
+        lists.update({channel: found[channel] for channel in walks})
     return lists, errors

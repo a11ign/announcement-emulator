@@ -5,6 +5,7 @@ import base64, collections, dataclasses, zlib
 import sweep
 
 FOCUS_EVENTS = ('gainFocus', 'focusEntered')
+WALK_KEYS = {'headings': ('h', 'shift+h'), 'landmarks': ('d', 'shift+d'), 'formFields': ('f', 'shift+f'), 'graphics': ('g', 'shift+g'), 'links': ('k', 'shift+k'), 'lists': ('l', 'shift+l'), 'frames': ('m', 'shift+m')}
 
 
 class NotRecorded(ValueError):
@@ -19,7 +20,7 @@ def joined(phrases):
 
 @dataclasses.dataclass
 class Key:
-    """One step of the reader that spoke."""
+    """One step of the reader. A silent one is kept: it may have moved the cursor or left a mode."""
     index: int                  # its place among the record's steps
     key: str                    # as NVDA names it, lower case
     phrases: list               # what was said, one a speech event
@@ -97,10 +98,11 @@ def read(body):
     if own is None: raise NotRecorded('the capture has no ownNvdaRecord: it was not read by our reader')
     by_step = utterances_of(own)
     buffers = {}
-    for utterance in (u for step in by_step for u in step):
+    # A buffer is sent once, so one sent before the first step, or with an utterance of no step, is read from there.
+    for utterance in [*(u for step in by_step for u in step), *(own.get('late') or [])]:
         for buffer in (_source(utterance).get('tree') or {}).get('buffers') or []: buffers[buffer['number']] = unpack(buffer['packed'])
     if not buffers: raise NotRecorded('the capture holds no buffer: the add-on ran with `treeRecording` off')
-    keys = [key for key in (key_of(i, step, said) for i, (step, said) in enumerate(zip(own['steps'], by_step))) if key.phrases]
+    keys = [key for key in (key_of(i, step, said) for i, (step, said) in enumerate(zip(own['steps'], by_step)))]
     return Record(keys=keys, buffers=buffers, costs=costs_of(by_step), address=capture.get('url'), captured_at=capture.get('capturedAt'))
 
 

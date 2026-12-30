@@ -52,12 +52,12 @@ class TheRecord(unittest.TestCase):
              {'key': 'k', 'utterances': [said('a region said', False, {'kind': 'event', 'name': 'liveRegionChange'})]}],
             late=[{**said('late words'), 'afterStep': 0}]))
 
-    def test_only_keys_that_spoke_of_their_own_are_keys(self):
-        self.assertEqual([(k.index, k.key, k.words) for k in self.record.keys], [(0, 'downarrow', 'one, late words'), (2, 'tab', 'Go there, link')])
+    def test_only_words_a_key_said_of_its_own_are_its_words_and_a_silent_key_is_kept(self):
+        self.assertEqual([(k.index, k.key, k.words) for k in self.record.keys], [(0, 'downarrow', 'one, late words'), (1, 'h', ''), (2, 'tab', 'Go there, link'), (3, 'k', '')])
 
     def test_a_focus_events_words_are_of_the_focus_and_bring_its_chain(self):
-        self.assertEqual([(k.focus_moved, k.focus) for k in self.record.keys], [(False, None), (True, [{'uniqueID': -2}])])
-        self.assertEqual(self.record.keys[1].now, {'buffer': 2, 'offset': 3, 'ms': 0.25})
+        self.assertEqual([(k.focus_moved, k.focus) for k in self.record.keys if k.phrases], [(False, None), (True, [{'uniqueID': -2}])])
+        self.assertEqual(self.record.keys[2].now, {'buffer': 2, 'offset': 3, 'ms': 0.25})
 
     def test_each_buffer_is_unpacked_and_the_costs_are_summed(self):
         self.assertEqual(self.record.buffers, {1: document(link()), 2: document()})
@@ -168,7 +168,10 @@ class TheSorting(unittest.TestCase):
 
     def test_a_page_whose_box_says_other_words_has_moved_on(self):
         self.assertEqual(sort.sort_unit('B', 'C', 'C', 'ours', ['text']), (sort.MOVED_ON, None))
-        self.assertEqual(sort.sort_unit('B', None, None, 'ours', []), (sort.MOVED_ON, None))
+
+    def test_a_unit_that_cannot_be_paired_or_was_not_run_is_not_sorted(self):
+        self.assertEqual(sort.sort_unit('B', None, None, 'ours', [])[0], sort.UNSORTED)
+        self.assertEqual(sort.sort_unit('B', 'B', None, 'ours', [])[0], sort.UNSORTED)
 
     def test_a_page_of_which_our_own_recording_gives_the_boxes_words_has_moved_on(self):
         self.assertEqual(sort.sort_unit('B', 'B', 'B', 'ours', [], another_tree=True), (sort.MOVED_ON, None))
@@ -196,6 +199,24 @@ class TheCommand(unittest.TestCase):
         self.assertTrue(command.held_at('links', 1, ['a', 'b'], ['a', 'b']))
         self.assertFalse(command.held_at('links', 1, ['a', 'b'], ['a', 'c']))
         self.assertIsNone(command.held_at('links', 1, ['a', 'b'], None))
+
+
+class ThePairing(unittest.TestCase):
+    def test_a_unit_is_found_in_the_boxes_list_by_its_order(self):
+        oracle = ['a, link', 'more, link', 'b, link', 'more, link']
+        self.assertEqual(command.place_of(oracle, ['more, link', 'b, link', 'more, link'], 3), 2)
+        self.assertIsNone(command.place_of(oracle, ['more, link', 'b, link', 'more, link'], 0))
+        self.assertEqual(command.place_of(oracle, ['a, link', 'more, link', 'c, link', 'more, link'], 2), 2)
+
+    def test_of_the_keys_that_said_the_same_words_the_one_of_that_turn_is_taken(self):
+        keys = [record.Key(i, 'tab', ['more, link'], None, None) for i in range(3)]
+        self.assertIs(command.step_of(keys, 'stops', 'more, link', ['x', 'more, link']), keys[1])
+        self.assertIsNone(command.step_of(keys, 'links', 'more, link', []))
+
+    def test_with_the_cursors_place_only_the_elements_round_it_are_of_the_unit(self):
+        two = lambda language: markup.parse(document(link(2, language=language), link(3, language=language)))
+        found = inputs.compare(two('fr'), two('en'))
+        self.assertEqual([d.element.span for d in inputs.about(found, 'Go there', at=len('Go there'))], [(8, 16)])
 
 
 class TheCommittedResult(unittest.TestCase):

@@ -108,7 +108,7 @@ class TheSwapWithNvda(unittest.TestCase):
 
     def test_on_a_real_record_the_swap_says_what_the_boxs_nvda_said(self):
         rows = self.result['real']
-        compared = [r for r in rows if r['key'] != 'nvda+f12']      # the time of day, asked before the page was open
+        compared = [r for r in rows if r['box'] and r['key'] != 'nvda+f12']      # a key with no words, and the time of day, asked before the page was open
         self.assertEqual([(r['key'], r['swap']) for r in compared], [(r['key'], r['box']) for r in compared])
         self.assertEqual([r['key'] for r in compared if r['focusMoved']], ['tab'])
         self.assertIn('nvda+tab', [r['key'] for r in compared])

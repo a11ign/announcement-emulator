@@ -21,6 +21,7 @@ class Element:
     own: str            # the text that is the control's own, not a child control's
     whole: str          # the text under it
     properties: tuple   # ((name, value), ...)
+    span: tuple = dataclasses.field(default=(0, 0), compare=False)    # (start, end) in the buffer's text, in code points; () of the document
 
     @property
     def signature(self): return (self.role, self.tag, ' '.join(self.own.split()))
@@ -62,16 +63,17 @@ def elements(buffer):
     """The buffer's controls, in document order."""
     found = []
 
-    def walk(control):
+    def walk(control, start):
         if not _whole(control): return      # NVDA's markup leaves out a control with no text (storage.cpp:275), so neither side is asked for one
         properties = _properties(control)
         own = ''.join(kid.text for kid in control.kids if isinstance(kid, standin.TextField))
         found.append(Element(role=properties.get('IAccessible::role', ''), tag=properties.get('IAccessible2::attribute_tag', ''), own=own, whole=_whole(control),
-                             properties=tuple(sorted(properties.items()))))
+                             properties=tuple(sorted(properties.items())), span=(start, start + control.length) if control.parent else ()))
         for kid in control.kids:
-            if isinstance(kid, standin.Control): walk(kid)
+            if isinstance(kid, standin.Control): walk(kid, start)
+            start += kid.length
 
-    if buffer.root is not None: walk(buffer.root)
+    if buffer.root is not None: walk(buffer.root, 0)
     return found
 
 
@@ -100,15 +102,20 @@ def compare(ours, box):
     return found
 
 
-def about(differences, *words):
-    """The differences of the elements the words name: one whose text or name is a part of them."""
+def about(differences, *words, at=None):
+    """The differences of one element. With `at`, the cursor's place in the box's buffer: those of the elements round it, and of what only our buffer has and the words name. Without: those of the elements the
+    words name, one whose text or name is a part of them."""
     parts = {' '.join(part.split()) for said in words if said for part in said.split(', ')} - {''}
 
     def named(element):
         texts = (element.whole, element.own, dict(element.properties).get('name', ''))
         return any(' '.join(text.split()) in parts for text in texts if text.strip())
 
-    return [d for d in differences if named(d.element)]
+    def of_it(d):
+        if at is None or (d.name == 'element' and d.box == ABSENT): return named(d.element)
+        return bool(d.element.span) and d.element.span[0] <= at < d.element.span[1]
+
+    return [d for d in differences if of_it(d)]
 
 
 def counts(differences):
