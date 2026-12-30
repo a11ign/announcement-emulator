@@ -110,7 +110,7 @@ class WhichRows(unittest.TestCase):
 
     def test_the_field_is_compared_by_nvda_tab_as_a_stop_is(self):
         records = [record('focus', 200, 'Name, edit')]
-        prediction = {'predictedSpeech': [speech('focus', 'Name, edit', 0, 2, repeatFocus='edit, Name')], 'fieldReached': 'clicked'}
+        prediction = {'predictedSpeech': [speech('focus', 'Name, edit', 0, 2, repeatFocus='edit, Name', node={'role': 'textField'})], 'fieldReached': 'clicked'}
         runtime = [row(1, 'repeatFocus', ['edit', 'Name'], 1, t=200), row(2, 'focus', ['Name', 'edit'], 1, t=200)]
         found = why.answer(unit(0, 0, 'edit, Name', channel='field'), [], page(records, prediction, runtime=runtime))
         self.assertEqual([r['n'] for r in found['rows']], [2, 1])
