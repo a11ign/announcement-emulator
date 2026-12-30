@@ -43,9 +43,13 @@ says which for each row. Four kinds of row rest on less than the others:
 18100 and 18600 had no misses in `owner-17` (342 and 734 units).
 
 * **Whole lists:** the swap adds none (103 and 220 listed units, no miss in the box's lists or the swap's).
-* **Key by key:** 6 of 453 keys differ on 18100, 12 of 744 on 18600. They are the first line read (`nvda+uparrow`, the swap adds a word), Tab and Enter (the browser's keys: the swap delivers the focus event, where
-  the box may say only a changed state or a container's name), `nvda+tab` where the focus is outside the buffer, and `control+home` (the swap says "out of list"). Not every one was examined. No unit of the trial
-  pages was called a wrong rule of NVDA's on a key of these kinds.
+* **Key by key:** 6 of 453 keys differ on 18100, 12 of 744 on 18600. None is a unit of a list, and each of the 18 has one of three causes, all in what the swap is given, none in a rule:
+  * 8: a container's name ("out of list", a landmark) said on one side only. NVDA announces what the cursor newly entered or left, and the swap's earlier position is not always the box's (the first line read, a Tab
+    after `nvda+tab`, `control+home`).
+  * 8: Enter on a button. The box says only the changed state; the swap has no state-change event and says the whole button.
+  * 2: `nvda+tab` after a Tab whose buffer was dropped for size, so the swap still stood where the last key it ran left it.
+
+No unit of the trial pages rests on a key of these kinds.
 
 ## The three blurs
 
