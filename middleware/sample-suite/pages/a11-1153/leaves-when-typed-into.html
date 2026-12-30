@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Stock room</title>
+<!-- A11-1153: leaves-when-typed-into -->
+<h1>Stock room</h1>
+<main>
+<p><label>Search <input type="text"></label></p>
+</main>
+<script>
+// goes to another page as the test types, after the walk's last Tab
+document.querySelector('input').addEventListener('input', () => { location.href = 'nothing-to-tab.html'; }, { once: true });
+</script>

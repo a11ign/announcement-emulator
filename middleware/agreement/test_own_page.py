@@ -1,6 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_own_page.py'   (from the repository root)
 
-A11-1064: a reading whose lists contradict its own page is refused. The trees and predictions are the test's own."""
+A11-1064: a reading whose lists contradict its own page is refused. A11-1153: so is one that lost part of its page. The trees and predictions are the test's own, and fixtures/a11-1153 holds what
+runtime/test_a11_1153_lost_reading.py read from generated pages."""
 import base64, contextlib, inspect, io, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,9 +98,13 @@ class Contradicts(unittest.TestCase):
         self.assertEqual(imported, {'argparse'})
 
 
-def spec(address, reading):
-    body = base64.b64encode(json.dumps(reading).encode()).decode()
-    return {'title': f'keyboard walk of {address}', 'tests': [{'results': [{'status': 'passed', 'attachments': [{'name': 'predicted-nvda-speech.json', 'body': body}]}]}]}
+def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
+
+
+def spec(address, reading, **also):
+    """A test's spec whose prediction is `reading`; `also` holds the other attachments, as `test_left` for `test-left.json`."""
+    attachments = [attachment('predicted-nvda-speech.json', reading), *(attachment(f"{name.replace('_', '-')}.json", value) for name, value in also.items())]
+    return {'title': f'keyboard walk of {address}', 'tests': [{'results': [{'status': 'passed', 'attachments': attachments}]}]}
 
 
 def report(*specs): return {'suites': [{'suites': [{'specs': list(specs)}]}]}
@@ -107,6 +112,100 @@ def report(*specs): return {'suites': [{'suites': [{'specs': list(specs)}]}]}
 
 BAD, GOOD = prediction(NONE, NOTHING_THERE, nearlyEmpty={'treeNodes': 416}), prediction()
 ONE, TWO = 'http://capture-host:18654/', 'http://capture-host:18515/'
+
+
+def keys_lost(**names):
+    """A prediction of a whole reading but for the lost key presses `names`: {name: how many}, `Shift_Tab` for `Shift+Tab`."""
+    by_key = {name.replace('_', '+'): count for name, count in names.items()}
+    return {**prediction(), 'lostEvents': [{'cause': 'no-tree', 'count': sum(by_key.values()), 'byKind': {'keydown': sum(by_key.values())}, 'byKey': by_key}]}
+
+
+def unnamed_keys(*counts):
+    """As a report made before lost keys were named holds them."""
+    return {**prediction(), 'lostEvents': [{'cause': 'no-tree', 'count': n, 'byKind': {'keydown': n}} for n in counts]}
+
+
+def not_made(trigger, reason): return {**prediction(), 'sweepsNotMade': [{'trigger': trigger, 'reason': reason}]}
+
+
+class LostPart(unittest.TestCase):
+    def test_one_lost_tab_is_a_loss_whatever_took_it(self):
+        for name in ('Tab', 'Shift_Tab'):
+            self.assertEqual(own_page.lost_part(keys_lost(**{name: 1})), ['1 Tab press was not heard'])
+        undelivered = keys_lost(Tab=1); undelivered['lostEvents'][0]['cause'] = 'undelivered'
+        self.assertEqual(own_page.lost_part(undelivered), ['1 Tab press was not heard'])
+
+    def test_the_tabs_of_every_entry_are_added_up(self):
+        two = keys_lost(Tab=2); two['lostEvents'] += keys_lost(Shift_Tab=3)['lostEvents']
+        self.assertEqual(own_page.lost_part(two), ['5 Tab presses were not heard'])
+
+    def test_the_other_keys_of_the_walk_are_no_loss_however_many(self):
+        self.assertEqual(own_page.lost_part(keys_lost(Escape=3, Control=1, **{'Control_Home': 1}, character=12)), [])
+
+    def test_a_report_that_does_not_name_its_keys_is_judged_by_more_than_11_of_them(self):
+        self.assertEqual(own_page.lost_part(unnamed_keys(11)), [])
+        self.assertEqual(own_page.lost_part(unnamed_keys(12)), ['12 key presses were not heard, in a report that does not name them'])
+        self.assertEqual(own_page.lost_part(unnamed_keys(6, 6)), ['12 key presses were not heard, in a report that does not name them'])
+
+    def test_a_page_the_walk_noted_as_gone_is_a_loss(self):
+        for kind in ('closed', 'crashed', 'another-document'):
+            self.assertEqual(own_page.lost_part({**prediction(), 'left': [{'kind': kind, 'atMs': 5}]}), [f"the page went away before the walk's last Tab ({kind})"])
+        self.assertEqual(own_page.lost_part({**prediction(), 'left': []}), [])
+
+    def test_a_second_reading_of_the_lists_that_ended_with_the_page_closed_is_a_loss(self):
+        self.assertEqual(own_page.lost_part(not_made('asked', 'the page was closed')), ['the second reading of its lists was not made: the page was closed'])
+        for trigger, reason in (('asked', 'the page navigated'), ('asked', 'the walk reached its limit of 900 s'), ('dialog', 'the page was closed'), ('route', 'the page was closed')):
+            self.assertEqual(own_page.lost_part(not_made(trigger, reason)), [], (trigger, reason))
+
+    def test_the_answer_depends_on_the_prediction_alone(self):
+        """Nothing the fleet read and no count of units the page was expected to have can be given to it."""
+        for check in (own_page.lost_part, own_page.not_a_reading):
+            self.assertEqual(list(inspect.signature(check).parameters), ['prediction'])
+
+    def test_the_walks_note_is_put_on_the_prediction_from_the_tests_attachments(self):
+        gone = spec(ONE, prediction(), test_left=[{'kind': 'closed', 'atMs': 1}])
+        self.assertEqual(own_page.failures(report(gone)), {ONE: ["the page went away before the walk's last Tab (closed)"]})
+        for read in (own_page.prediction_in(gone), measure.prediction_of({a['name']: a for a in gone['tests'][0]['results'][0]['attachments']})):
+            self.assertEqual(read['left'], [{'kind': 'closed', 'atMs': 1}])
+
+    def test_a_page_over_its_memory_limit_is_not_read_again_for_having_closed(self):
+        over = {'test_left': [{'kind': 'closed', 'atMs': 1}], 'test_memory': {'overLimit': {'mb': 2304}}}
+        self.assertEqual(own_page.failures(report(spec(ONE, prediction(), **over))), {})
+        self.assertEqual(own_page.failures(report(spec(ONE, BAD, **over))), {ONE: own_page.contradicts(BAD)})
+        within = spec(ONE, prediction(), test_left=over['test_left'], test_memory={'peakMb': 100})
+        self.assertEqual(list(own_page.failures(report(within))), [ONE])
+
+    def test_the_readings_of_the_generated_pages(self):
+        read = {name: own_page.load(os.path.join(HERE, 'fixtures', 'a11-1153', f'{name}.json')) for name in
+                ('goes-away', 'goes-away-once-first', 'goes-away-once-second', 'goes-away-in-the-walk', 'loses-one-tab', 'nothing-to-tab', 'address-as-typed', 'address-in-the-walk')}
+        lost = {name for name, reading in read.items() if own_page.not_a_reading(reading)}
+        self.assertEqual(lost, {'goes-away', 'goes-away-once-first', 'goes-away-in-the-walk', 'loses-one-tab'})
+        self.assertEqual(own_page.lost_part(read['loses-one-tab']), ['1 Tab press was not heard'])
+        walk = own_page.lost_part(read['goes-away-in-the-walk'])
+        self.assertEqual(walk, [f"{own_page.lost_keys(read['goes-away-in-the-walk'])[0]} Tab presses were not heard", "the page went away before the walk's last Tab (another-document)"])
+
+    def test_the_check_of_kept_reports_names_what_it_would_read_again(self):
+        kept = report(spec(ONE, unnamed_keys(12)), spec(TWO, prediction(), test_left=[]))
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'report.json'); own_page.write(path, kept)
+            with contextlib.redirect_stdout(io.StringIO()) as out: own_page.main(['lost', path])
+            self.assertEqual(os.listdir(d), ['report.json'])
+        self.assertEqual(out.getvalue().splitlines(), [f'{path}:', '2 readings, 1 to be read again, 1 with lost keys judged by their count, 1 with no note of the page going away',
+                                                       '  18654: 12 key presses were not heard, in a report that does not name them'])
+
+    def test_again_says_each_pages_port_and_why(self):
+        with tempfile.TemporaryDirectory() as d:
+            first, pages, out_file = (os.path.join(d, n) for n in ('report.json', 'pages.json', 'again.json'))
+            own_page.write(first, report(spec(ONE, keys_lost(Tab=2)))); own_page.write(pages, [{'address': ONE}])
+            with contextlib.redirect_stdout(io.StringIO()) as out: own_page.main(['again', first, pages, out_file])
+        self.assertEqual(out.getvalue(), '18654: 2 Tab presses were not heard\n')
+
+    def test_a_second_reading_that_lost_part_is_not_valid_and_is_named_with_why(self):
+        lost = keys_lost(Tab=2)
+        repeated = own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, lost)))
+        self.assertEqual([r['valid'] for r in repeated], [False])
+        self.assertEqual(own_page.said(repeated), ['Readings repeated: 1 (18654)', 'Not read, by name: 18654', '  18654: 2 Tab presses were not heard'])
+        self.assertEqual([r['valid'] for r in own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, prediction())))], [True])
 
 
 class TheRepeatedReading(unittest.TestCase):

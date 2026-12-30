@@ -381,7 +381,7 @@ def attached(attachment): return json.loads(base64.b64decode(attachment['body'])
 
 def prediction_of(attachments):
     """A walk's prediction from its test's attachments, with `bannerDismissed` where the walk says it dismissed a banner first, and with `fieldReached`, how it says it got to the field it types into."""
-    prediction = attached(attachments['predicted-nvda-speech.json'])
+    prediction = own_page.with_walk_note(attached(attachments['predicted-nvda-speech.json']), attachments)
     if 'banner-dismissed.json' in attachments: prediction['bannerDismissed'] = attached(attachments['banner-dismissed.json'])['button']
     if 'test-field.json' in attachments: prediction['fieldReached'] = attached(attachments['test-field.json']).get('reached')
     return prediction
@@ -731,9 +731,10 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
         identity = served_status(address, (f1, f2), served or {})
         if identity and identity['state'] == 'different': status[address] = {'status': SERVED_DIFFERENTLY, 'servedBy': identity, 'bannerState': banner}; continue
-        reasons = list(dict.fromkeys(reason for run in preds if run for reason in own_page.contradicts(run)))      # the reading's own page says so, whatever it would have scored (A11-1064)
+        reasons = list(dict.fromkeys(reason for run in preds if run for reason in own_page.not_a_reading(run)))      # the reading's own signals say so, whatever it would have scored (A11-1064, A11-1153)
         if reasons:
-            status[address] = {'status': lost_pages.CONTRADICTS, 'reasons': reasons, 'bannerState': banner}
+            contradicted = any(own_page.contradicts(run) for run in preds if run)
+            status[address] = {'status': lost_pages.CONTRADICTS if contradicted else lost_pages.LOST_PART, 'reasons': reasons, 'bannerState': banner}
             rows += rows_not_read(address, c1, c2, 'contradicts-itself')
             continue
         problems = comparable(f1, c1, p1, census1)

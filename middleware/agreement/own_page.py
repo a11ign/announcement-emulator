@@ -1,17 +1,21 @@
 """A11-1064: a reading whose lists contradict its own page is not scored. The page is read again once, from a clean start, and where it contradicts itself again it is named as not read.
+A11-1153: a reading that lost part of its page (`lost_part`) is read again and named the same way.
 
     python3 own_page.py again <report.json> <pages file> <out pages file>      writes the pages of the report that are to be read again, and nothing where there are none
     python3 own_page.py replace <joined folder> <repeat folder>                puts each repeated test in the place of the first in the joined report, and writes <joined folder>/repeated.json
     python3 own_page.py say <repeated.json> ...                                how many readings were repeated, and the pages not read, by name
+    python3 own_page.py lost <report.json> ...                                 the readings of each report that would be read again, and why: a check of reports already kept (it writes nothing)
 
 A folder here holds a `report.json` and a `run.json`, the second either beside it or under `announcement-emulator/`, as a suite's run leaves it.
 
-The check takes the prediction alone: its sweep, the census of the tree it was made from and what the sweep says of that tree. It reads no fleet record and is given no score, so no page can be read again because it
+The check takes the prediction alone: its sweeps, the census of the tree a sweep was made from, what the sweep says of that tree, what the runtime says it lost and what the walk noted of the page (`left`). It reads no fleet record and is given no score, so no page can be read again because it
 scored badly. This module imports neither what reads the fleet's records nor what scores: measure.py imports it, and not it measure.py."""
 import argparse, base64, json, os, re, sys, urllib.parse
 
 # the lists a census counts, by the name of the count (q3/livepage.py `census`): it has none for form fields and lists
 CENSUS_KINDS = {'headings': 'heading', 'links': 'link', 'graphics': 'graphic', 'landmarks': 'landmark'}
+TAB_KEYS = ('Tab', 'Shift+Tab')      # the walk's own steps: one of them not heard is a stop not read
+OLD_KEYS_LOST = 11      # a report of before `byKey` cannot say which keys were lost: more than this many of them holds a Tab (the walk presses 11 other keys at most: 1 Escape and Control+Home before its Tabs, 2 Escapes and 6 characters after)
 
 
 def chosen_sweep(prediction):
@@ -57,6 +61,32 @@ def contradicts(prediction):
     return [reason for check in (read_from_a_dialog, walks_cut_short, next_to_nothing) for reason in check(sweep)]
 
 
+# ---- a reading that lost part of its page (A11-1153). Each sign is Foresay's own: no unit the fleet read or the page was expected to have is looked at, so a miss is never a reason to read again
+
+def lost_keys(prediction):
+    """(the Tab presses the runtime did not hear, the key presses of a report that does not name them)."""
+    losses = prediction.get('lostEvents', [])
+    tabs = sum(loss.get('byKey', {}).get(key, 0) for loss in losses for key in TAB_KEYS)
+    return tabs, sum(loss['byKind'].get('keydown', 0) for loss in losses if 'byKey' not in loss)
+
+
+def lost_part(prediction):
+    """Why a prediction is a reading of only part of its page, or [] where nothing says so."""
+    reasons = []
+    tabs, unnamed = lost_keys(prediction)
+    if tabs: reasons.append(f"{tabs} Tab press{'es were' if tabs > 1 else ' was'} not heard")
+    reasons += [f"the page went away before the walk's last Tab ({note['kind']})" for note in prediction.get('left', [])]
+    if any(s['trigger'] == 'asked' and s['reason'] == 'the page was closed' for s in prediction.get('sweepsNotMade', [])):
+        reasons.append('the second reading of its lists was not made: the page was closed')
+    if unnamed > OLD_KEYS_LOST: reasons.append(f'{unnamed} key presses were not heard, in a report that does not name them')
+    return reasons
+
+
+def not_a_reading(prediction):
+    """Every reason a prediction is not scored as a reading of its page."""
+    return contradicts(prediction) + lost_part(prediction)
+
+
 # ---- the reports of the corpus test
 
 def specs(report):
@@ -69,20 +99,42 @@ def specs(report):
     for suite in report.get('suites', []): yield from walk(suite)
 
 
-def prediction_in(spec):
-    """The prediction of the last result of a spec's tests, or None where it left none."""
+def attached(attachment): return json.loads(base64.b64decode(attachment['body']))
+
+
+def with_walk_note(prediction, attachments):
+    """`prediction` with `left`, what its walk noted of the page going away (sample-suite/tests/corpus/left.ts), from the test's attachments by name. A test of before that note has none."""
+    if 'test-left.json' in attachments: prediction['left'] = attached(attachments['test-left.json'])
+    return prediction
+
+
+def attachments_in(spec):
+    """The attachments, by name, of the last result of a spec's tests that left a prediction, or None where none did."""
     for test in reversed(spec.get('tests', [])):
-        attached = {a['name']: a for a in (test.get('results') or [{}])[-1].get('attachments', [])}
-        if 'predicted-nvda-speech.json' in attached: return json.loads(base64.b64decode(attached['predicted-nvda-speech.json']['body']))
+        attachments = {a['name']: a for a in (test.get('results') or [{}])[-1].get('attachments', [])}
+        if 'predicted-nvda-speech.json' in attachments: return attachments
     return None
 
 
+def prediction_in(spec):
+    """The prediction of the last result of a spec's tests, or None where it left none."""
+    attachments = attachments_in(spec)
+    return None if attachments is None else with_walk_note(attached(attachments['predicted-nvda-speech.json']), attachments)
+
+
+def over_memory(spec):
+    """Whether the page of a spec was over its memory limit: its tab is closed for it, and the measure says so (A11-1057)."""
+    attachments = attachments_in(spec) or {}
+    return 'test-memory.json' in attachments and bool(attached(attachments['test-memory.json']).get('overLimit'))
+
+
 def failures(report):
-    """{address: reasons} of the pages of a report whose lists contradict their own page."""
+    """{address: reasons} of the pages of a report that are to be read again."""
     found = {}
     for address, spec in specs(report):
         prediction = prediction_in(spec)
-        reasons = contradicts(prediction) if prediction else []
+        if not prediction: continue
+        reasons = contradicts(prediction) if over_memory(spec) else not_a_reading(prediction)      # a page over its limit is closed by design, and not read again for that
         if reasons: found[address] = reasons
     return found
 
@@ -129,15 +181,28 @@ def merge_runs(reports, runs):
 def repeats(report, second):
     """[{address, reasons, valid}] of the pages of `report` that were to be read again, `second` being what the repeat read. A page it has no prediction of is not valid."""
     again = {address: prediction_in(spec) for address, spec in specs(second)}
-    return [{'address': address, 'reasons': reasons, 'valid': bool(again.get(address)) and not contradicts(again[address])} for address, reasons in failures(report).items()]
+    return [{'address': address, 'reasons': reasons, 'valid': bool(again.get(address)) and not not_a_reading(again[address])} for address, reasons in failures(report).items()]
+
+
+def name(address): return str(urllib.parse.urlsplit(address).port or address)
 
 
 def said(repeated):
-    """The lines a pass says of its repeats: how many, also when none, and the pages that are not read, by name."""
-    def name(address): return str(urllib.parse.urlsplit(address).port or address)
+    """The lines a pass says of its repeats: how many, also when none, and the pages that are not read, by name, with why each was read again."""
     lines = [f"Readings repeated: {len(repeated)}" + (f" ({', '.join(name(r['address']) for r in repeated)})" if repeated else '')]
     lost = [name(r['address']) for r in repeated if not r['valid']]
-    return lines + ([f"Not read, by name: {', '.join(lost)}"] if lost else [])
+    why = [f"  {name(r['address'])}: {'; '.join(r['reasons'])}" for r in repeated if not r['valid'] and r.get('reasons')]
+    return lines + ([f"Not read, by name: {', '.join(lost)}", *why] if lost else [])
+
+
+def checked(report):
+    """The lines that say what a report already kept would have had read again: the readings it holds, each of them by port with its reasons, and how many could not be judged by every sign."""
+    readings = [prediction for _, spec in specs(report) if (prediction := prediction_in(spec))]
+    again = failures(report)
+    old = sum(lost_keys(p)[1] > 0 for p in readings)
+    unnoted = sum('left' not in p for p in readings)
+    return [f"{len(readings)} readings, {len(again)} to be read again, {old} with lost keys judged by their count, {unnoted} with no note of the page going away",
+            *(f"  {name(address)}: {'; '.join(reasons)}" for address, reasons in again.items())]
 
 
 # ---- the command
@@ -169,15 +234,19 @@ def replace_command(joined, repeat):
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('command', choices=['again', 'replace', 'say']); ap.add_argument('args', nargs='+')
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('command', choices=['again', 'replace', 'say', 'lost']); ap.add_argument('args', nargs='+')
     a = ap.parse_args(argv)
     if a.command == 'say':
         print('\n'.join(said([row for path in a.args for row in load(path)])))
+    elif a.command == 'lost':
+        for path in a.args: print('\n'.join([f'{path}:', *checked(load(path))]))
     elif a.command == 'replace':
         replace_command(*a.args)
     else:
         report, pages, out = a.args
-        found = pages_to_repeat(load(report), load(pages))
+        first = load(report)
+        for address, reasons in failures(first).items(): print(f"{name(address)}: {'; '.join(reasons)}")
+        found = pages_to_repeat(first, load(pages))
         if found: write(out, found)
     return 0
 
