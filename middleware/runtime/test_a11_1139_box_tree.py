@@ -7,7 +7,7 @@ import json, os, pathlib, subprocess, sys, unittest
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 HERE = pathlib.Path(__file__).resolve().parent
-RECORD = HERE / 'fixtures' / 'a11-1139' / 'tree-record.jsonl.gz'
+RECORD = HERE / 'fixtures' / 'a11-1139' / 'tree-record.stream.gz'
 QUICK_KEYS = ('h', 'k', 'g', 'f', 'b', 'l', 'i', 'd', 't', 'x')
 
 PROBE = r'''
