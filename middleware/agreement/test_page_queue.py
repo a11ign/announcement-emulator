@@ -4,6 +4,7 @@ A11-1150: the pages of a build's reading, which the copies take one at a time: t
 import contextlib, io, json, os, tempfile, unittest
 from unittest import mock
 
+import quiet_monitoring  # noqa: F401
 import page_queue as pq
 import page_times as pt
 
