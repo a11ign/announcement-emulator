@@ -22,6 +22,7 @@ class Element:
     whole: str          # the text under it
     properties: tuple   # ((name, value), ...)
     span: tuple = dataclasses.field(default=(0, 0), compare=False)    # (start, end) in the buffer's text, in code points; () of the document
+    id: tuple = dataclasses.field(default=None, compare=False)        # the control's, in its buffer
 
     @property
     def signature(self): return (self.role, self.tag, ' '.join(self.own.split()))
@@ -68,7 +69,7 @@ def elements(buffer):
         properties = _properties(control)
         own = ''.join(kid.text for kid in control.kids if isinstance(kid, standin.TextField))
         found.append(Element(role=properties.get('IAccessible::role', ''), tag=properties.get('IAccessible2::attribute_tag', ''), own=own, whole=_whole(control),
-                             properties=tuple(sorted(properties.items())), span=(start, start + control.length) if control.parent else ()))
+                             properties=tuple(sorted(properties.items())), span=(start, start + control.length) if control.parent else (), id=control.id))
         for kid in control.kids:
             if isinstance(kid, standin.Control): walk(kid, start)
             start += kid.length
@@ -116,6 +117,37 @@ def about(differences, *words, at=None):
         return bool(d.element.span) and d.element.span[0] <= at < d.element.span[1]
 
     return [d for d in differences if of_it(d)]
+
+
+def put_back(differences):
+    """An edit of the box's buffer that gives its elements our values in `differences`: what Foresay then says shows whether they decide the words. An element only ours has cannot be put in."""
+    def edit(buffer):
+        for d in differences:
+            control = buffer.by_id.get(d.element.id)
+            if control is None: continue
+            if d.name == 'element':
+                if d.box == PRESENT and control.parent: control.parent.kids.remove(control)
+            elif d.name == 'text':
+                texts = [kid for kid in control.kids if isinstance(kid, standin.TextField)]
+                if texts:
+                    texts[0].text = d.ours
+                    for extra in texts[1:]: extra.text = ''
+            elif d.name.startswith('text '):
+                for kid in control.kids:
+                    if isinstance(kid, standin.TextField): _set_or_drop(kid.attrs, d.name[len('text '):], d.ours)
+            elif d.name not in ('isBlock', 'isHidden'): _set_or_drop(control.attrs, d.name, d.ours)
+
+    return edit
+
+
+def _set_or_drop(attrs, name, value):
+    if value is None: attrs.pop(name, None)
+    else: attrs[name] = value
+
+
+def near(differences, at, reach=200):
+    """The differences that can change what is said at a place: of the elements whose text is round it or starts within `reach` characters after it."""
+    return [d for d in differences if d.element.span and d.element.span[0] < at + reach and d.element.span[1] > at]
 
 
 def counts(differences):

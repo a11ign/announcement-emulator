@@ -40,13 +40,13 @@ def _where(key):
     return now, before.get('offset') if before.get('buffer') == now.get('buffer') else None
 
 
-def press(doc, record, key):
+def press(doc, record, key, edit=None):
     if not key.phrases: return _silent(doc, key)
     state, offset = _where(key)
     text = markup_of(record, state)
     if text is None: return Pressed(key, skipped='no buffer recorded')
     if key.key in BROWSERS_KEYS and not key.focus_moved: return Pressed(key, skipped='the browser answers this key, and no focus event followed')
-    doc.load(text, key.focus, offset)
+    doc.load(text, key.focus, offset, edit)
     # A quick-navigation key that the box answered with an element was read in browse mode, whatever a key before it left here.
     if any(key.key in keys for keys in WALK_KEYS.values()) and key.words.casefold() != key.key[-1]: doc.b.passThrough = False
     start = len(driver.SPY.sequences)
@@ -72,6 +72,15 @@ def key_by_key(record, doc=None):
     doc = doc or BoxDoc(record.address)
     start_from()
     return [press(doc, record, key) for key in record.keys]
+
+
+def said_with(record, step, edit=None):
+    """What a key says after the key that spoke before it, both on their buffers with `edit` made: the containers NVDA announces are those the cursor newly entered."""
+    doc = BoxDoc(record.address)
+    start_from()
+    spoken = [k for k in record.keys if k.phrases and k.index < step.index]
+    for before in spoken[-1:]: press(doc, record, before, edit)
+    return press(doc, record, step, edit).swap
 
 
 def walk_starts(record):

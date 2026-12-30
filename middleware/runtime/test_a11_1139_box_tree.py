@@ -78,7 +78,17 @@ def real_record():
     record = records.from_events(events)
     return [{'key': p.key.key, 'focusMoved': p.key.focus_moved, 'box': p.key.words, 'swap': p.swap, 'skipped': p.skipped} for p in run.key_by_key(record)]
 
-print('RESULT ' + json.dumps({'round': round_trip(), 'real': real_record()}))
+def putting_back():
+    from box_tree import inputs
+    original = modules.livepage.LivePage(session=SweepSession(snapshot()))
+    buffer = L.buffers[original.b._h]
+    text = buffer.text(0, buffer.root.length, True)
+    differences = inputs.compare(markup.parse(text.replace('Second', 'Other')), markup.parse(text))
+    record = records.Record(keys=[records.Key(index=0, key='k', phrases=['x'], before={'buffer': 1, 'offset': text and buffer.all_text().index('Second') - 1}, now=None)],
+                            buffers={1: text}, costs={}, address='http://x/', captured_at='')
+    return [run.said_with(record, record.keys[0]), run.said_with(record, record.keys[0], inputs.put_back(differences))]
+
+print('RESULT ' + json.dumps({'round': round_trip(), 'real': real_record(), 'putBack': putting_back()}))
 '''
 
 
@@ -105,6 +115,11 @@ class TheSwapWithNvda(unittest.TestCase):
         self.assertEqual(sorted(lists), ['formFields', 'frames', 'graphics', 'headings', 'landmarks', 'links', 'lists'])
         self.assertTrue(any('Generated heading' in row for row in lists['headings']), lists['headings'])
         self.assertTrue(any('Second' in row for row in lists['links']), lists['links'])
+
+    def test_our_value_put_back_into_the_boxs_buffer_changes_the_words_it_decides(self):
+        box, ours = self.result['putBack']
+        self.assertIn('Second', box)
+        self.assertIn('Other', ours)
 
     def test_on_a_real_record_the_swap_says_what_the_boxs_nvda_said(self):
         rows = self.result['real']

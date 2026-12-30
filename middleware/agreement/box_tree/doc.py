@@ -32,9 +32,10 @@ class BoxDoc(livepage.LivePage):
         self.s = NoBrowser(); self.address = address
         self.b = None; self.world = None; self.focus_ix = None; self._scrolled = False; self._uids = None; self.navigated = {}
 
-    def load(self, text, chain=None, offset=None):
+    def load(self, text, chain=None, offset=None, edit=None):
         """The buffer the box had: its markup, what the browser said of the focus, and the cursor's offset as NVDA counts it. With no offset the caret goes on as NVDA carries it over a new buffer (storage.cpp:742-760)."""
         buffer = markup.parse(text)
+        if edit: edit(buffer)
         focused = None if self.b is None else self.focus_ix
         self.world = BoxWorld(nodes.build(buffer, chain, self.address))
         self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = None; L.world = self.world

@@ -102,7 +102,7 @@ def step_of(keys, channel, words, earlier):
     return held[min(before, len(held) - 1)] if held else None
 
 
-def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds):
+def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_builds, deciding):
     channel, i = unit['channel'], unit['i']
     oracle, listed = fleet_list(units, channel), box_lists.get(channel)
     pass_words, our_words = records.joined([unit['fleet_text_1']]), records.joined([unit['foresay_text'] or ''])
@@ -119,7 +119,7 @@ def unit_row(unit, record, pressed, lists, box_lists, units, compare_at, other_b
             'skipped': said.skipped if said else None, 'boxListHolds': held_at(channel, i, oracle, listed),
             'swapListHolds': held_at(channel, i, oracle, lists.get(channel)), 'swapList': lists.get(channel),
             'differences': [{'role': d.element.role, 'tag': d.element.tag, 'text': d.element.whole[:80], 'name': d.name, 'ours': d.ours, 'box': d.box} for d in about if d.name not in NOISE],
-            'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
+            'decides': deciding(step) if step else None, 'inputs': found, 'derived': sorted({d.name for d in about if d.derived}), 'class': named[0], 'kind': named[1]}
 
 
 def page(args, port):
@@ -160,12 +160,27 @@ def page(args, port):
         at = None if state.get('offset') is None else markup.code_point_offset(boxes[number].all_text(), state['offset'])
         return inputs.about(found, *words, at=at)
 
+    def deciding(step):
+        """Which inputs, given our value again at the unit, change what Foresay says on the box's buffer: one at a time, then all of them."""
+        state = step.now or step.before or {}
+        number = state.get('buffer')
+        if number not in record.buffers or state.get('offset') is None: return None
+        found = differences_on(number)
+        at = markup.code_point_offset(boxes[number].all_text(), state['offset'])
+        candidates = [d for d in inputs.near(found, at) if d.name not in NOISE]
+        plain = run.said_with(record, step)
+        decides = []
+        for d in candidates:
+            said = run.said_with(record, step, inputs.put_back([d]))
+            if said != plain: decides.append({'name': d.name, 'role': d.element.role, 'tag': d.element.tag, 'ours': d.ours, 'box': d.box, 'says': said})
+        return {'plain': plain, 'allPutBack': run.said_with(record, step, inputs.put_back(candidates)), 'one': decides}
+
     differences = differences_on(page_buffer)
     other_builds = {}
     for unit in all_units(args.units, port):
         if unit['build'] != args.build: other_builds.setdefault((unit['channel'], unit['i']), []).append(unit['foresay_text'])
     channels = measure.fleet_channels(body) or {}
-    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds) for u in missed(units)]
+    rows = [unit_row(u, record, pressed, lists, channels, units, compare_at, other_builds, deciding) for u in missed(units)]
     # Every unit, missed or not: on a page with no misses, what the swap's lists add to the box's.
     whole = {}
     for channel in records.WALK_KEYS:
