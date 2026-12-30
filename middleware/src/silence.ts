@@ -84,8 +84,8 @@ const byBase = (counts: Readonly<Record<string, number>>) => added(Object.entrie
  * the one that was pressed.
  */
 function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Record<string, number>>): Record<string, number> {
-  const left = byBase(pressed);
-  for (const [base, n] of Object.entries(byBase(heard))) left[base] = (left[base] ?? 0) - n;
+  const heardOfBase = byBase(heard);
+  const left = Object.fromEntries(Object.entries(byBase(pressed)).map(([base, n]) => [base, n - (heardOfBase[base] ?? 0)]));
   const short: Record<string, number> = {};
   for (const [name, n] of Object.entries(pressed)) {
     const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base]!);      // `left` has every base that was pressed

@@ -220,3 +220,8 @@ test("the runtime reaching the browser in the first millisecond of a test is rea
   const atStart = [{ kind: "start", what: "devtools", t: window.start }];
   assert.deepEqual(unheardOf({ window, steps: presses(2), records: [], heard: [], workerRecords: atStart, runtimeFailed: false }, new Set()), { Tab: 2 });
 });
+
+test("a key heard by a test that pressed none of it is heard elsewhere", () => {
+  const idle = [{ window: windows[0]!, steps: [step("Enter")] }];
+  assert.deepEqual([...heardElsewhere(idle, [named({ Enter: 1, Tab: 1 }, windows[0]!.start)])], ["Tab"]);
+});
