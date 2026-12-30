@@ -13,11 +13,12 @@ export const SCROLL_MAX_MS = 1000;
 export const BACK_STEP = 0.9;
 export const BACK_PAUSE_MS = 250;
 const BACK_MAX_STEPS = 40;
-/** How long the runtime's next word is waited for, the load sweep that may be ahead of the walk included. */
-const ANSWER_MS = 240_000;
+/** How long the runtime's next word is waited for. While it has no question out it says every few seconds that it is at work (asked.py `say_at_work`), so this is the last guard against a runtime that has died. */
+export const ANSWER_MS = 240_000;
 
 interface Ask { id: string; n: number; uid: number; fresh?: boolean; done?: boolean }
-type Heard = Window & { __ae?: (message: string) => void; __aeAsked?: Ask; __aeAskHear?: (message: Ask) => void; __aeScrollTarget?: { n: number; element: Node }; __aeScrolled?: Map<Element, { left: number; top: number }> };
+interface AtWork { id: string; atWork: number }
+type Heard = Window & { __ae?: (message: string) => void; __aeAsked?: Ask; __aeAtWork?: AtWork; __aeCalls?: Set<string>; __aeAskHear?: (message: Ask | AtWork) => void; __aeScrollTarget?: { n: number; element: Node }; __aeScrolled?: Map<Element, { left: number; top: number }> };
 
 /**
  * Reads the lists of headings, landmarks, links, form fields and the rest from the page as it is now, scrolled as NVDA's quick-navigation keys scroll it, and adds them to the test's report (a sweep with the trigger `asked`).
@@ -27,7 +28,7 @@ export async function readListsAsNvda(page: Page): Promise<void> {
   if (!readRun()?.scrollAsNvda) return;
   try {
     if (!(await page.evaluate(() => typeof (window as Heard).__ae === "function"))) return;      // a browser Foresay did not reach, or none it reads
-    await inEachFrame(page, (frame) => frame.evaluate(() => { const w = window as Heard; delete w.__aeScrolled; delete w.__aeAsked; }));
+    await inEachFrame(page, (frame) => frame.evaluate(() => { const w = window as Heard; delete w.__aeScrolled; delete w.__aeAsked; delete w.__aeAtWork; }));
     try { await walk(page); }
     finally { await putBack(page); }
   } catch (error) {
@@ -35,17 +36,26 @@ export async function readListsAsNvda(page: Page): Promise<void> {
   }
 }
 
+/** Scrolls as the runtime asks until it says `done`. A call that leaves before that says so, so that the runtime ends the walk and records why. */
 async function walk(page: Page): Promise<void> {
   const id = randomUUID();
-  await say(page, { e: "asked-lists", id });
-  let after = 0;
-  for (;;) {
-    const ask = await within(ANSWER_MS, page.evaluate(nextAsk, { id, after }));
-    if (!ask || ask.done) return;
-    after = ask.n;
-    if (ask.fresh) await putBack(page);
-    const moved = await scrollTo(page, ask.n);
-    await say(page, { e: "asked-scrolled", id, n: ask.n, uid: ask.uid, moved, fresh: ask.fresh });
+  let done = false;
+  try {
+    await say(page, { e: "asked-lists", id });
+    let after = 0;
+    let atWork = 0;
+    for (;;) {
+      const word = await within(ANSWER_MS, page.evaluate(nextWord, { id, after, atWork }));
+      if (!word) return;
+      if ("atWork" in word) { atWork = word.atWork; continue; }
+      if (word.done) { done = true; return; }
+      after = word.n;
+      if (word.fresh) await putBack(page);
+      const { moved, still } = await scrollTo(page, word.n);
+      await say(page, { e: "asked-scrolled", id, n: word.n, uid: word.uid, moved, still, fresh: word.fresh });
+    }
+  } finally {
+    if (!done) await say(page, { e: "asked-left", id }).catch(() => {});      // a page that has gone cannot be spoken from, and the runtime hears of its closing
   }
 }
 
@@ -58,12 +68,13 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
 
 const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
-/** The runtime's next word to this call. Runs in the page. */
-function nextAsk({ id, after }: { id: string; after: number }): Promise<Ask> {
+/** The runtime's next word to this call: a question, `done`, or that it is still at work. Runs in the page. */
+function nextWord({ id, after, atWork }: { id: string; after: number; atWork: number }): Promise<Ask | AtWork> {
   const w = window as Heard;
   return new Promise((resolve) => {
-    const isNext = (message?: Ask) => !!message && message.id === id && (!!message.done || message.n > after);
-    if (isNext(w.__aeAsked)) return resolve(w.__aeAsked!);
+    const isNext = (message?: Ask | AtWork) => !!message && message.id === id && ("atWork" in message ? message.atWork > atWork : !!message.done || message.n > after);
+    const heard = [w.__aeAsked, w.__aeAtWork].find(isNext);
+    if (heard) return resolve(heard);
     w.__aeAskHear = (message) => {
       if (!isNext(message)) return;
       w.__aeAskHear = undefined;
@@ -73,24 +84,30 @@ function nextAsk({ id, after }: { id: string; after: number }): Promise<Ask> {
 }
 
 async function say(page: Page, message: Record<string, unknown>): Promise<void> {
-  await page.evaluate((said) => (window as Heard).__ae!(JSON.stringify({ t: Date.now(), url: location.href, ...said })), message);
+  await page.evaluate((said) => {
+    const w = window as Heard;
+    const calls = (w.__aeCalls ??= new Set());
+    if (said.e === "asked-lists") calls.add(said.id as string);
+    // a call whose document has gone does not say that it left: the runtime sees the new document, and records that the page navigated
+    if (said.e !== "asked-left" || calls.has(said.id as string)) w.__ae!(JSON.stringify({ t: Date.now(), url: location.href, ...said }));
+  }, message);
 }
 
-/** Scrolls to the element the runtime handed over for ask `n`, and waits until the page is still. Gives whether anything moved: false where the element is gone, as NVDA's scroll of it then fails. */
-async function scrollTo(page: Page, n: number): Promise<boolean> {
+/** Scrolls to the element the runtime handed over for ask `n`, and waits until the page is still. `moved` is false where the element is gone, as NVDA's scroll of it then fails; `still` is false where the page had not stopped at the limit. */
+async function scrollTo(page: Page, n: number): Promise<{ moved: boolean; still?: boolean }> {
   for (const frame of page.frames()) {
     const handle = await frame.evaluateHandle((of) => { const target = (window as Heard).__aeScrollTarget; return target?.n === of && target.element.isConnected ? target.element : null; }, n).catch(() => null);
     const element = handle?.asElement() as ElementHandle<Node> | null | undefined;
     if (!element) continue;
     try {
-      if (!(await scrollToAsNvda(element))) return false;
-      await within(SCROLL_MAX_MS, inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)));
-      return true;
+      if (!(await scrollToAsNvda(element))) return { moved: false };
+      const stopped = await within(SCROLL_MAX_MS, inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)));
+      return { moved: true, still: stopped !== null };
     } catch {
-      return false;      // the element went as it was scrolled to
+      return { moved: false };      // the element went as it was scrolled to
     }
   }
-  return false;
+  return { moved: false };
 }
 
 /** Resolves once nothing has scrolled or changed for `stable` ms. Runs in the page. */
