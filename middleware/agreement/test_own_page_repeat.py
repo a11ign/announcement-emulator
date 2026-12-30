@@ -136,13 +136,14 @@ class ProductionExam(unittest.TestCase):
         os.makedirs(os.path.join(exam, 'projects', self.BUILD)); os.makedirs(bin_dir)
         with open(os.path.join(exam, 'frozen-pages-real.json'), 'w') as f: json.dump({'sample': [{'address': a, 'url': a} for a in (BROKEN, SOUND)]}, f)
         with open(os.path.join(exam, 'serve.json'), 'w') as f: json.dump({'bind': '127.0.0.9', 'pages': []}, f)
+        with open(os.path.join(d, 'frozen-pages.json'), 'w') as f: json.dump({'sample': [{'address': a} for a in (BROKEN, SOUND)]}, f)
         npx, log = stand_in(d)
         test_dev_loop.write_fake(bin_dir, 'npx', npx)
         # the copy's memory limit is test_copy_limit.py's: here the run is made as it is
         test_dev_loop.write_fake(bin_dir, 'python3', f'case "$1 $2" in */copy_limit.py\\ run) shift 7; exec "$@" ;; esac\nexec "{sys.executable}" "$@"')
         clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN', 'SHARDS')}
         done = subprocess.run(['sh', os.path.join(HERE, 'production_exam.sh'), 'in-scope', 'frozen', self.BUILD, '1', ''], capture_output=True, text=True, timeout=120,
-                              env={**clean, 'HOME': d, 'FROZEN_HOME': exam, 'PATH': f'{bin_dir}:{os.environ["PATH"]}', **env})
+                              env={**clean, 'HOME': d, 'FROZEN_HOME': exam, 'EXAM_RESULTS': d, 'PATH': f'{bin_dir}:{os.environ["PATH"]}', **env})
         self.assertEqual(done.returncode, 0, done.stderr)
         return done, runs(log), os.path.join(exam, 'readings', 'frozen', self.BUILD)
 
