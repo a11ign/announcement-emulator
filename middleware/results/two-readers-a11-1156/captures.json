@@ -1,0 +1,166 @@
+{
+ "paces made from (A11-1132 pass 1: guidepup, ours)": {
+  "18132": [
+   "fj-20261229T235115Z-252e4f",
+   "fj-20261229T235120Z-210c5e"
+  ],
+  "18166": [
+   "fj-20261229T235115Z-252e4f",
+   "fj-20261229T235120Z-210c5e"
+  ],
+  "18657": [
+   "fj-20261229T235200Z-249eed",
+   "fj-20261229T235216Z-08cd51"
+  ],
+  "18685": [
+   "fj-20261229T235727Z-10709d",
+   "fj-20261229T235715Z-04730f"
+  ]
+ },
+ "captures": [
+  {
+   "job": "fj-20261230T080917Z-1f1b15",
+   "page": 18657,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T080921Z-381161",
+   "page": 18166,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081851Z-0cfdc7",
+   "page": 18657,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081858Z-01c149",
+   "page": 18166,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081919Z-0574e4",
+   "page": 18685,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081931Z-2d5d98",
+   "page": 18685,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081944Z-04e15b",
+   "page": 18132,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T081955Z-37ce0f",
+   "page": 18132,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T084238Z-3192dd",
+   "page": 18685,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T084241Z-031c25",
+   "page": 18132,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.39.12",
+   "kind": "paced"
+  },
+  {
+   "job": "fj-20261230T085754Z-0f1713",
+   "page": 18153,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T085759Z-096915",
+   "page": 18170,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090212Z-3b5370",
+   "page": 18153,
+   "box": "a11y-worker-15",
+   "reader": "guidepup",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090217Z-3cb901",
+   "page": 18170,
+   "box": "a11y-worker-16",
+   "reader": "guidepup",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090222Z-2c411f",
+   "page": 18685,
+   "box": "a11y-worker-15",
+   "reader": "own",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090234Z-319249",
+   "page": 18132,
+   "box": "a11y-worker-16",
+   "reader": "own",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090246Z-244a46",
+   "page": 18685,
+   "box": "a11y-worker-15",
+   "reader": "guidepup",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  },
+  {
+   "job": "fj-20261230T090259Z-05886f",
+   "page": 18132,
+   "box": "a11y-worker-16",
+   "reader": "guidepup",
+   "worker": "0.40.0",
+   "kind": "page timeline"
+  }
+ ]
+}
