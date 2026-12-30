@@ -99,6 +99,10 @@ A box's state is also of how far the page has come when it is calmed, so Foresay
 
 A fixed element inside a box that holds fixed ones (a transformed or filtered one) is measured from that box, not from the window (`page_dom.py` `holds_fixed`, `_offset_container`) (A11-1129).
 
+### The window a frame's document is judged by
+
+The browser scrolls to nothing as it gives a frame the focus (`FocusController::AdvanceFocusInDocumentOrder`, `focus_controller.cc:2269-2299`), so the frame stands where the scroll to the stop before left it. The tree in force at the key can be older than that scroll. The reading of the stop before says where the page came to rest, and where it is the newer of the two the frame is judged by its window (`off_screen.py` `frame_document_off`). A frame that a box cuts off inside the tree's own window stays off, and one fixed to the window is answered by the tree.
+
 ## The misses
 
 The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md). Those still missed on 2026-12-27 are split again, by mechanism, in [causes.md](../results/dev-loop/a11-1066/causes.md) (A11-1066).
