@@ -121,7 +121,7 @@ class AtAUnit(Foreseen):
     def test_a_replay_that_fails_is_tried_once_and_told_of_each_unit_without_its_message_on_the_terminal(self):
         self.differing('Offer, link', 'Other, link'); replayed = self.replay(failure=ValueError('quoted page words'))
         result, full, summary = self.run_explain('--foresay', self.pass_())
-        self.assertEqual([u['foresay'] for u in result['units']], [{'missing': 'ValueError: quoted page words'}] * 2)
+        self.assertEqual([u['foresay'] for u in result['units']], [{'missing': 'ValueError: quoted page words', 'shown': 'ValueError'}] * 2)
         self.assertEqual(replayed.call_count, 1)
         self.assertIn('quoted page words', full)
         self.assertNotIn('quoted page words', summary)
