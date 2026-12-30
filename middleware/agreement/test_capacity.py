@@ -159,6 +159,13 @@ class Reading(unittest.TestCase):
         write(os.path.join(out, 'copies.log'), ''.join(json.dumps({'kills': 0, 'peakMb': mb, 'limitMb': 2304, 'overLimit': over}) + '\n' for mb, over in ((1024, ['b']), (512, ['a', 'b']))))
         return out, readings
 
+    def test_a_queue_s_copy_counts_its_largest_run_once_and_a_loop_that_took_over_adds_none(self):
+        """A11-1150: copies.log has a line for each page's run. No more copies run at once than were asked."""
+        log = os.path.join(self.folder(), 'copies.log')
+        runs = [('1', 1024), ('1', 2048), ('2', 1024), ('2', 512), ('3', 256), (None, 1024)]      # `3` took over from a loop that died; the last is the repeat's
+        write(log, ''.join(json.dumps({'kills': 0, 'peakMb': mb, 'limitMb': 2304, 'overLimit': [], **({'copy': copy} if copy else {})}) + '\n' for copy, mb in runs))
+        self.assertEqual(capacity.copy_figures(log, 2), (4.0, []))
+
     def test_a_reading_has_its_time_its_copies_their_peaks_added_and_the_pages_over_the_limit(self):
         d = self.folder(); out, readings = self.read_pages(d)
         start = capacity.seconds_of('2026-12-27T10:00:00Z')

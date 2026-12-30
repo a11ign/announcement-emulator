@@ -249,21 +249,15 @@ def sizes_of(total, size):
     return [min(size, total - start) for start in range(0, total, size)]
 
 
-def dealt_into(total, files):
-    """`files` files of near-equal size, fewer where there are fewer pages."""
-    files = min(files, total)
-    return [total // files + (n < total % files) for n in range(files)]
-
-
-def write_batches(pages_file, number, folder, split=sizes_of):
-    """The pages of `pages_file` in files under `folder`, in order, for one run of the suite each; their names. `split(total, number)` gives the pages of each file."""
+def write_batches(pages_file, size, folder):
+    """The pages of `pages_file` in files of `size` under `folder`, in order, for one run of the suite each; their names."""
     with open(pages_file, encoding='utf-8') as f: listed = json.load(f)
     pages = listed if isinstance(listed, list) else listed['sample']
     names, start = [], 0
-    for n, size in enumerate(split(len(pages), number)):
+    for n, count in enumerate(sizes_of(len(pages), size)):
         names.append(os.path.join(folder, f'pages-{n:03}.json'))
-        with open(names[-1], 'w', encoding='utf-8') as f: json.dump([{**page, 'number': start + n + 1} for n, page in enumerate(pages[start:start + size])], f)
-        start += size
+        with open(names[-1], 'w', encoding='utf-8') as f: json.dump([{**page, 'number': start + n + 1} for n, page in enumerate(pages[start:start + count])], f)
+        start += count
     return names
 
 
@@ -512,7 +506,7 @@ def main(argv):
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     e = sub.add_parser('exam-figure', help="tell the monitoring an exam's score (A11-1062)"); e.add_argument('score'); e.add_argument('exam')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
-    b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder'); b.add_argument('--count', action='store_true', help='`size` is the number of files')
+    b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder')
     m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
@@ -551,7 +545,7 @@ def main(argv):
             report('discarded', reason='runtime-failed')
             print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
     elif a.command == 'suite': copy_suite(a.suite, a.project)
-    elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder, dealt_into if a.count else sizes_of)))
+    elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder)))
     elif a.command == 'merge': merge_folders(a.folders, a.results)
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))

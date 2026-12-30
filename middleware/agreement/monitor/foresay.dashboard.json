@@ -703,6 +703,46 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Idle copy-minutes of a reading",
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(foresay_idle_copy_minutes{host=~\"$computer\"}[$__interval])",
+          "legendFormat": "{{host}} {{chromium}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No reading in this time",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 6,
+            "spanNulls": true
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "interval": "1m"
     }
   ],
   "templating": {

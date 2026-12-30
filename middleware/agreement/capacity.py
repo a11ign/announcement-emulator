@@ -225,11 +225,17 @@ def spoiling():
 def seconds_of(stamp): return calendar.timegm(time.strptime(stamp, '%Y-%m-%dT%H:%M:%SZ'))
 
 
-def copy_figures(log):
-    """(the sum of the copies' group peaks in GiB, the pages over their limit) from the lines copy_limit.py wrote; (None, None) where no copy wrote one."""
+def copy_figures(log, at_once=None):
+    """(the sum of the copies' group peaks in GiB, the pages over their limit) from the lines copy_limit.py wrote; (None, None) where no copy wrote one. A queue's copy writes a line for each page's run (A11-1150):
+    it counts once, with its largest, and no more copies than ran `at_once`, so that a loop that took over from a dead one adds none. A line of no queue is a copy of its own."""
     if not os.path.exists(log): return None, None
-    copies = [json.loads(line) for line in read(log).splitlines()]
-    return sum(copy['peakMb'] or 0 for copy in copies) / 1024, sorted({address for copy in copies for address in copy['overLimit']})
+    runs = [json.loads(line) for line in read(log).splitlines()]
+    of, alone = {}, 0
+    for run in runs:
+        peak = run['peakMb'] or 0
+        if run.get('copy'): of[run['copy']] = max(of.get(run['copy'], 0), peak)
+        else: alone += peak
+    return (sum(sorted(of.values(), reverse=True)[:at_once]) + alone) / 1024, sorted({address for run in runs for address in run['overLimit']})
 
 
 def readings_of(name):
@@ -248,7 +254,7 @@ def kept(out, name, samples):
     told = load(times)
     started, finished = seconds_of(told['startedAt']), seconds_of(told['finishedAt'])
     logs = [os.path.join(folder, 'copies.log') for folder in (out, f'{out}.unfinished')]      # dev_loop.sh makes `out` at once and works beside it until the pass is finished
-    peaks, over = copy_figures(next((log for log in logs if os.path.exists(log)), logs[0]))
+    peaks, over = copy_figures(next((log for log in logs if os.path.exists(log)), logs[0]), told['workers'])
     return {**whole, 'readings': readings, 'peaksGib': peaks, 'over': over, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
 
 
