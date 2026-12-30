@@ -221,20 +221,22 @@ NO_LIST = 'Foresay has no list for this channel'
 NO_PLACE = 'the unit has no phrase, so it has no place in a list'
 
 
+class NoPage(Exception):
+    """The pass holds no page on the port: the message has the port alone, so the terminal can have it."""
+
+
 class Foresay:
-    """What `why.py` gives of one page of a pass, replayed once, at the first unit that needs it; a replay that failed is told of every such unit, and not tried again."""
+    """What `why.py` gives of one page of a pass, replayed once, at the first unit that needs it; a replay that failed is told of every such unit, and not tried again. It only ever adds to a unit: whatever
+    goes wrong here is told as `missing`."""
     def __init__(self, out_dir, port):
         import why      # here alone: it brings the runtime's and the pass's modules, which nothing needs without `--foresay`
         self.why, self.out_dir, self.port, self.replayed, self.failure = why, out_dir, port, None, None
 
     def table(self):
         """The pass's table's rows of the page, of the newest build that has it, in one round."""
-        path = os.path.join(self.out_dir, 'units', 'units.jsonl')
-        try:
-            with open(path, encoding='utf-8') as f: rows = [row for row in map(json.loads, f) if row['reading'] == 'devtools-linux' and row['port'] == self.port]
-        except (OSError, ValueError, KeyError) as e: raise self.why.Refused(f'the table of units cannot be read ({path}): {e!r}') from None
-        if not rows: raise self.why.Refused(f'the table of units holds no page on port {self.port}')
-        newest = max(rows, key=lambda row: [int(n) for n in row['build'].split('.')])
+        rows = self.why.page_rows(self.out_dir, self.port)
+        if not rows: raise NoPage(f'the table of units holds no page on port {self.port}')
+        newest = max(rows, key=self.why.version)
         return [row for row in rows if (row['build'], row['round']) == (newest['build'], newest['round'])]
 
     def replay(self):
@@ -249,18 +251,22 @@ class Foresay:
         if self.failure: raise self.failure
         if self.replayed is None:
             try: self.replayed = self.replay()
-            except (self.why.Refused, SystemExit, OSError, RuntimeError, ValueError) as e:      # as `why.main` has them
-                self.failure = self.why.Refused(f'{type(e).__name__}: {e}')
-                raise self.failure from None
+            except (Exception, SystemExit) as e:      # replay_pass.py refuses with SystemExit
+                self.failure = e
+                raise
         return self.replayed
 
     def at(self, channel, place):
-        """{said, rows, notes} of the unit at `place` (the words of its list, its index there), or {missing}. Foresay's list is placed against that one as the measure places it against the fleet's."""
+        """{said, rows, notes} of the unit at `place` (the words of its list, its index there), or {missing}, with `shown` where the terminal must not have the reason: it can quote the page (ADR 0047)."""
         if channel not in measure.CHANNELS: return {'missing': NO_LIST}
         if place is None: return {'missing': NO_PLACE}
-        try: page, table = self.page()
-        except self.why.Refused as e: return {'missing': str(e)}
-        words, index = place
+        try: return self.said_at(channel, *place)
+        except NoPage as e: return {'missing': str(e)}
+        except (Exception, SystemExit) as e: return {'missing': f'{type(e).__name__}: {e}', 'shown': type(e).__name__}
+
+    def said_at(self, channel, words, index):
+        """Foresay's list is placed against the unit's as the measure places it against the fleet's."""
+        page, table = self.page()
         said = page.lists.get(channel, [])
         placed = self.why.build_units.scored_places(channel, [{'expected': w, 'predicted': w} for w in words], said)
         units = [{'channel': channel, 'i': i, 'foresay_index': placed.get(i), 'foresay_text': said[placed[i]] if i in placed else None} for i in range(len(words))]
@@ -269,10 +275,10 @@ class Foresay:
         return {'said': units[index]['foresay_text'], 'rows': found['rows'], 'notes': [*other, *found['notes']]}
 
 
-def foresay_text(found, words):
+def foresay_lines(found, words):
     """The lines of what Foresay says at a unit; without `words`, the functions and outcomes alone."""
     out = ['6. What Foresay says']
-    if 'missing' in found: return out + [f"  missing: {found['missing'] if words else found['missing'].split(':')[0]}"]
+    if 'missing' in found: return out + [f"  missing: {found['missing'] if words or 'shown' not in found else found['shown'] + ', the full output says why'}"]
     if words:
         import why
         out += [f"  {found['said']!r}" if found['said'] is not None else '  nothing', *(f'  {note}' for note in found['notes'])]
@@ -370,7 +376,7 @@ def unit_text(unit, words):
     out += [f'  missing: {what}' for what in (unit['missing'] if words else [])]
     if not words: out.append(f"  {len(unit['missing'])} things are missing, listed in the full output")
     if unit.get('found'): out.append(f"  {unit['found']}. Looked at: {', '.join(LOOKED_AT)}")
-    if 'foresay' in unit: out += foresay_text(unit['foresay'], words)
+    if 'foresay' in unit: out += foresay_lines(unit['foresay'], words)
     return out
 
 

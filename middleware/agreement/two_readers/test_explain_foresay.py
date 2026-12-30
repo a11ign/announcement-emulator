@@ -109,9 +109,9 @@ class AtAUnit(Foreseen):
 
     def test_a_page_the_pass_does_not_hold_is_said(self):
         self.differing(); self.replay()
-        result, full, _ = self.asked(rows=[units_row(port=PORT + 1)])
+        result, full, summary = self.asked(rows=[units_row(port=PORT + 1)])
         self.assertRegex(result['units'][0]['foresay']['missing'], f'holds no page on port {PORT}')
-        self.assertIn('holds no page on port', full)
+        for text in (full, summary): self.assertIn(f'missing: the table of units holds no page on port {PORT}', text)
 
     def test_a_table_that_is_not_there_is_said(self):
         self.differing()
@@ -125,7 +125,19 @@ class AtAUnit(Foreseen):
         self.assertEqual(replayed.call_count, 1)
         self.assertIn('quoted page words', full)
         self.assertNotIn('quoted page words', summary)
-        self.assertIn('missing: ValueError\n', summary)
+        self.assertIn('missing: ValueError, the full output says why\n', summary)
+
+    def test_an_error_no_one_foresaw_costs_the_unit_nothing_and_is_not_tried_again(self):
+        self.differing('Offer, link', 'Other, link'); replayed = self.replay(failure=KeyError('builds'))
+        result, _, _ = self.run_explain('--foresay', self.pass_())
+        self.assertEqual([('error' in u, u['foresay']['missing'], len(u['captures'])) for u in result['units']], [(False, "KeyError: 'builds'", 6)] * 2)
+        self.assertEqual(replayed.call_count, 1)
+
+    def test_an_error_after_the_replay_costs_the_unit_nothing_either(self):
+        self.differing(); self.replay()
+        with mock.patch.object(why, 'answer', side_effect=KeyError('rows')): result, _, _ = self.asked()
+        self.assertEqual(result['units'][0]['foresay'], {'missing': "KeyError: 'rows'", 'shown': 'KeyError'})
+        self.assertEqual(len(result['units'][0]['captures']), 6)
 
 
 class OffByDefault(Case):
