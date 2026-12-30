@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam.py'   (from the repository root)"""
-import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, hashlib, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -447,6 +447,68 @@ class SidesMade(unittest.TestCase):
             self.assertEqual(done.returncode, 9, done.stderr)
             with open(log) as f: passed = f.read().splitlines()
         self.assertEqual(passed[1:], ['sides', pages, os.path.join(home, 'exam', 'records'), os.path.join(home, 'exam', 'score'), 'frozen macos'])
+
+
+PRINTS_AN_ADDRESS = {'status': 200, 'capture': {'structure': {'headings': ['your address is 192.0.2.1, heading, level 1']}}}
+
+
+class SidesOfAPageThatPrintsAnAddress(unittest.TestCase):
+    """A11-1144: a score's rounds stay on the host, so a page that shows its visitor's address does not stop the score."""
+    def test_every_side_is_packed(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages, source, score = os.path.join(d, 'frozen-pages.json'), os.path.join(d, 'records'), os.path.join(d, 'score')
+            sample = [{'url': 'http://copy.example/', 'address': 'http://copy.example/', 'live': 'https://p1.example/'}]
+            pe.write_json(pages, {'sample': sample})
+            names = records.names_of('http://copy.example/')
+            for name in names: pe.write_json(os.path.join(source, name), PRINTS_AN_ADDRESS)
+            pe.write_json(os.path.join(source, records.PENDING, 'fj-1.json'), {'job': 'fj-1', 'submittedAt': '2026-12-30T00:00:00Z', 'names': {'http://copy.example/': {str(k + 1): name for k, name in enumerate(names)}}})
+            self.assertEqual(pe.main(['sides', pages, source, score, 'frozen live macos']), 0)
+            for side in ('frozen', 'live', 'macos'):
+                self.assertTrue(os.path.exists(os.path.join(score, side, 'round', records.ARCHIVE)), side)
+
+
+class LeaveOut(unittest.TestCase):
+    """What a score's results may not take to where they are committed (A11-1144)."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        self.results = os.path.join(d.name, 'score', 'results')
+        self.aside = os.path.join(d.name, 'score', 'left-out')
+        os.makedirs(self.results)
+
+    def write(self, name, content):
+        path = os.path.join(self.results, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f: f.write(content if isinstance(content, bytes) else content.encode())
+
+    def leave_out(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err): self.assertEqual(pe.main(['leave-out', self.results]), 0)
+        return out.getvalue().splitlines(), err.getvalue()
+
+    def test_a_refused_file_is_moved_aside_whole_and_named_without_what_it_holds(self):
+        misses = os.path.join('held-out', '160', 'devtools-linux', 'misses.json')
+        self.write(misses, '{"unit": "your address is 192.0.2.1"}')
+        self.write('causes.txt', 'read from C:\\Users\\someone\\AppData')
+        self.write(records.ARCHIVE, records.archive_of({'a.f1.json': json.dumps(PRINTS_AN_ADDRESS).encode(), 'b.f1.json': b'{"githubToken": "hunter2"}'}))
+        self.write(records.MANIFEST, 'ab12  a.f1.json\n')
+        names, said = self.leave_out()
+        self.assertEqual(names, ['causes.txt', records.ARCHIVE, misses])
+        self.assertEqual(sorted(os.listdir(self.results)), sorted(['held-out', records.MANIFEST]))
+        for name in names:
+            self.assertFalse(os.path.exists(os.path.join(self.results, name)), name)
+            self.assertTrue(os.path.exists(os.path.join(self.aside, name)), name)
+            self.assertIn(os.path.join(self.aside, name) + ' until the next score', said)
+        for part in ('a.f1.json: holds an IPv4 address', 'b.f1.json: holds a key named like a secret', "causes.txt: holds a Windows user's folder", 'misses.json: holds an IPv4 address'):
+            self.assertIn(part, said)
+        for quoted in ('192.0.2.1', 'someone', 'hunter2', 'githubToken'): self.assertNotIn(quoted, said)
+
+    def test_files_that_may_be_committed_stay(self):
+        self.write('bars.txt', 'Edge 160.0.8195.19 on 10.0.26300.9711')
+        self.write(records.ARCHIVE, records.archive_of({'a.f1.json': b'{"status": 200}'}))
+        self.write(records.JOBS, '{"jobs": []}')
+        self.assertEqual(self.leave_out(), ([], ''))
+        self.assertEqual(sorted(os.listdir(self.results)), sorted(['bars.txt', records.ARCHIVE, records.JOBS]))
+        self.assertFalse(os.path.exists(self.aside))
 
 
 class OldWalk(unittest.TestCase):
