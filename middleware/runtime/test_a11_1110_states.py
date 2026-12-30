@@ -134,6 +134,10 @@ const listener = require('node:fs').readFileSync(0, 'utf8');
     over: '<div role="slider" tabindex="0" aria-valuenow="150">s</div>', percent: '<div role="slider" tabindex="0" aria-valuenow="50%">s</div>',
     spin: '<div role="spinbutton" tabindex="0" aria-valuenow="1500">s</div>', meter: '<meter tabindex="0" value="0.2" aria-valuenow="9"></meter>',
     labelled: '<select aria-label="Size"><option aria-label="Extra large">XL</option></select>',
+    capitals: '<select lang="fr" style="text-transform: uppercase"><option>Sélectionnez</option></select>', small: '<select style="text-transform: lowercase"><option>Big One</option></select>',
+    initials: '<select style="text-transform: capitalize"><option>big and don\'t</option></select>', turkish: '<div lang="tr"><select style="text-transform: uppercase"><option>izmir</option></select></div>',
+    mathematical: '<select style="text-transform: math-auto"><option>x</option></select>', labelledCapitals: '<select style="text-transform: uppercase"><option aria-label="Extra large">XL</option></select>',
+    ownButton: '<style>select, ::picker(select) { appearance: base-select }</style><select><button>Pick one</button><option>Small</option></select>',
   };
   for (const [name, html] of Object.entries(cases)) {
     await page.goto('data:text/html,<!doctype html><meta charset="utf-8">' + encodeURIComponent(html));
@@ -178,6 +182,13 @@ class TheNoteOfStates(unittest.TestCase):
         self.assertEqual([self.of(name, 'range') for name in ('over', 'percent', 'meter', 'spin')], [None, None, None, '1500'])
 
     def test_an_option_s_label(self): self.assertEqual(self.of('labelled', 'chosen'), 'Extra large')
+
+    def test_a_select_s_option_as_the_screen_shows_it(self):
+        self.assertEqual([self.of(name, 'chosen') for name in ('capitals', 'small', 'initials', 'turkish')], ['SÉLECTIONNEZ', 'big one', "Big And Don't", 'İZMİR'])
+        self.assertEqual(self.of('labelledCapitals', 'chosen'), 'Extra large')      # an ARIA label is said as it is written
+
+    def test_an_option_shown_in_a_way_the_note_does_not_know_is_left_to_the_tree(self):
+        self.assertEqual([self.of(name, 'chosen') for name in ('mathematical', 'ownButton')], [None, None])
 
     def test_a_range_as_the_browser_has_it(self):
         self.assertEqual([self.of(name, 'range') for name in ('slider', 'spoken', 'aria')], ['30', 'low', '4'])

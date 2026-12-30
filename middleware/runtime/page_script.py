@@ -172,13 +172,26 @@ LISTENER = r"""(() => {
     const least = Number.isNaN(read('valuemin')) ? (bounded ? 0 : -Infinity) : read('valuemin'), most = Number.isNaN(read('valuemax')) ? (bounded ? 100 : Infinity) : read('valuemax');
     return Number.isFinite(now) && now >= least && now <= most ? el.getAttribute('aria-valuenow') : null;
   };
+  // The words of a select's option as the screen shows them, which are the select's value in Blink (`ax_node_object.cc:5009/5031`, `InnerElement().GetInnerTextWithoutUpdate()`): `text-transform` is in them.
+  // Null, so that the tree's is told, for a change of the letters other than their case, and for a select that is shown by a button of the page's own
+  const asShown = (el, text) => {
+    const {textTransform, appearance} = getComputedStyle(el), lang = (el.closest('[lang]') || el).lang;
+    if (appearance === 'base-select') return null;
+    if (textTransform === 'none') return text;
+    const locale = /^[a-z]{2,3}(-|$)/i.test(lang) ? lang.slice(0, 3).split('-')[0] : 'en', upper = x => x.toLocaleUpperCase(locale);
+    if (textTransform === 'uppercase') return upper(text);
+    if (textTransform === 'lowercase') return text.toLocaleLowerCase(locale);
+    if (textTransform !== 'capitalize') return null;
+    return Array.from(new Intl.Segmenter(locale, {granularity: 'word'}).segment(text), ({segment}) => segment.replace(/^./u, upper)).join('');
+  };
   // What a range or a select holds. A range's words (`aria-valuetext`) come before its number; a native range's number is its own, whatever `aria-valuenow` says, as a meter's and a progress bar's are
   const noteValues = (el, field, hold) => {
     const native = field || /^(meter|progress)$/.test(el.localName), spoken = el.getAttribute('aria-valuetext');
     const number = el.localName === 'input' && el.type === 'range' ? el.value : native ? null : rangeNumber(el);
     if (spoken || number !== null) hold('range', spoken || number);
     const option = el.localName === 'select' && !el.multiple && el.selectedOptions[0];
-    if (option) hold('chosen', words(option.getAttribute('aria-label') || option.label));
+    const shown = option && (option.getAttribute('aria-label') || asShown(el, option.label));
+    if (shown) hold('chosen', words(shown));
   };
   const describedBy = el => {
     const tree = el.getRootNode(), find = tree.getElementById ? tree : document;
