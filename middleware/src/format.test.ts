@@ -261,6 +261,13 @@ test("a report says which events were not told, and why, one line for each cause
   assert.deepEqual(evidenceFieldsIn(out.json), []);
 });
 
+test("lost key presses are added up by name too, and a focus move has none", () => {
+  const out = describe(w("t", 1000, 2000), [lost(1200, { key: "Tab" }), lost(1210, { key: "Tab" }), lost(1220, { key: "Shift+Tab" }), lost(1230, { key: "character" }), lost(1240, { event: "focusin" })], null);
+  assert.deepEqual((out.json.lostEvents as { byKey?: unknown }[]).map((l) => l.byKey), [{ Tab: 2, "Shift+Tab": 1, character: 1 }]);
+  const moved = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin" })], null);
+  assert.equal("byKey" in (moved.json.lostEvents as object[])[0]!, false);
+});
+
 test("a test with no speech whose events were lost says so, and not that nothing was predicted while it ran", () => {
   const { text } = describe(w("t", 1000, 2000), [lost(1200)], null);
   assert.match(text, /\(no speech was predicted for this test: its events were lost, see below\)/);

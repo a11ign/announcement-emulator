@@ -1,0 +1,58 @@
+{
+ "predictedSpeech": [],
+ "sweeps": [
+  {
+   "atMs": 1,
+   "trigger": "load",
+   "url": "http://x/",
+   "lists": {
+    "headings": [],
+    "links": [
+     "Law"
+    ]
+   },
+   "counts": {
+    "headings": 0,
+    "links": 1
+   },
+   "census": {},
+   "keysSent": 0,
+   "notDelivered": 0,
+   "runtimeMs": 0,
+   "tree": {
+    "nodes": 3,
+    "content": 3,
+    "docLoaded": true,
+    "atMs": 1
+   },
+   "fullest": {
+    "nodes": 3,
+    "content": 3,
+    "docLoaded": true,
+    "atMs": 1
+   },
+   "trees": 1,
+   "endedBy": "finish",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 0
+   }
+  }
+ ],
+ "sweepsNotMade": [],
+ "lostEvents": [
+  {
+   "cause": "no-tree",
+   "count": 1,
+   "byKind": {
+    "keydown": 1
+   },
+   "atMs": 3000,
+   "url": "http://x/brief",
+   "byKey": {
+    "Tab": 1
+   }
+  }
+ ],
+ "left": []
+}

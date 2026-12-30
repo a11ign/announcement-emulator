@@ -59,7 +59,7 @@ const pageFactsOf = (w: Window, records: RuntimeRecord[]) => records.filter((r) 
 export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 
 /** Events of one test that were not told, for one address and cause. `reasons` are the browser's, for an element it leaves out of the accessibility tree. For focus moves, `byResolution` counts how the runtime's question to the browser ended (`node`, `ignored`, `timeout`, `no-element`, `failed`, `closed`, `none`), and `elements` are at most `MOST_ELEMENTS` of the elements, as `tag#id "name"` (A11-659). */
-export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown; reasons?: string[]; byResolution?: Record<string, number>; elements?: string[] }
+export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; byKey?: Record<string, number>; url: unknown; reasons?: string[]; byResolution?: Record<string, number>; elements?: string[] }
 
 const MOST_ELEMENTS = 5;
 
@@ -128,6 +128,8 @@ export function dialogLine(m: DialogMark): string {
   return `dialog ${m.event} ${where}: ${m.name ?? "(unnamed)"}${m.scope === "frame" ? " (in a frame)" : ""}`;
 }
 
+const oneMore = (counts: Record<string, number> | undefined, name: string): Record<string, number> => ({ ...counts, [name]: (counts?.[name] ?? 0) + 1 });
+
 /** The runtime's `lost` records of one test, one for each event (predictor/lost_events.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   const losses = new Map<string, Loss>();
@@ -135,7 +137,8 @@ function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
     const key = JSON.stringify([r.cause, r.url]), kind = r.event as string;
     const loss = losses.get(key) ?? { cause: r.cause as string, count: 0, byKind: {}, atMs: ms(r.t, w), url: r.url };
     loss.count += 1;
-    loss.byKind[kind] = (loss.byKind[kind] ?? 0) + 1;
+    loss.byKind = oneMore(loss.byKind, kind);
+    if (typeof r.key === "string") loss.byKey = oneMore(loss.byKey, r.key);      // the lost presses by name (predictor/lost_events.py `lost_key`), which agreement/own_page.py reads
     if (Array.isArray(r.reasons)) loss.reasons = distinct([...(loss.reasons ?? []), ...(r.reasons as string[])]);
     const resolution = typeof r.resolution === "string" ? r.resolution : kind === "focusin" ? "none" : undefined;      // a focus move recorded without one (an old recording, the extension's) is `none`
     if (resolution) loss.byResolution = { ...loss.byResolution, [resolution]: (loss.byResolution?.[resolution] ?? 0) + 1 };

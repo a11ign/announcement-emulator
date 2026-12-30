@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Stock room</title>
+<!-- A11-1153: address-in-the-walk -->
+<h1>Stock room</h1>
+<main>
+<h2>Shelves</h2>
+<ul>
+  <li><a href="#s1">Item 1</a></li>
+  <li><a href="#s2">Item 2</a></li>
+  <li><a href="#s3">Item 3</a></li>
+  <li><a href="#s4">Item 4</a></li>
+  <li><a href="#s5">Item 5</a></li>
+  <li><a href="#s6">Item 6</a></li>
+  <li><a href="#s7">Item 7</a></li>
+  <li><a href="#s8">Item 8</a></li>
+</ul>
+</main>
+<script>
+// the address changes within one document, with the walk's pause between Tabs for its tree
+let tabs = 0;
+addEventListener('keyup', (e) => { if (e.key === 'Tab') history.replaceState(null, '', `?at=${tabs += 1}`); });
+</script>

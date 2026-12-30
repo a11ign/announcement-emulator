@@ -1,0 +1,316 @@
+{
+ "predictedSpeech": [
+  {
+   "atMs": 1798607509914,
+   "cause": "load",
+   "text": "Stock room, document | heading, level 1, Stock room",
+   "utterances": [
+    "Stock room, document",
+    "heading, level 1, Stock room"
+   ],
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "node": {
+    "role": "rootWebArea",
+    "name": "Stock room",
+    "uid": 0
+   },
+   "runtimeMs": 62.8
+  },
+  {
+   "atMs": 1798607512952,
+   "cause": "focus",
+   "text": "main landmark | Search, edit, blank",
+   "utterances": [
+    "main landmark",
+    "Search, edit, blank"
+   ],
+   "shape": [
+    "ROLE"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12,
+    "inDialog": false
+   },
+   "runtimeMs": 8.6
+  },
+  {
+   "atMs": 1798607515802,
+   "cause": "focus",
+   "text": "main landmark | Search, edit, blank",
+   "utterances": [
+    "main landmark",
+    "Search, edit, blank"
+   ],
+   "shape": [
+    "ROLE"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12,
+    "inDialog": false
+   },
+   "runtimeMs": 6.9
+  },
+  {
+   "atMs": 1798607515823,
+   "cause": "typed",
+   "text": "1",
+   "utterances": [
+    "1"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.8
+  },
+  {
+   "atMs": 1798607515825,
+   "cause": "typed",
+   "text": "2",
+   "utterances": [
+    "2"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.3
+  },
+  {
+   "atMs": 1798607515827,
+   "cause": "typed",
+   "text": "3",
+   "utterances": [
+    "3"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.3
+  },
+  {
+   "atMs": 1798607515829,
+   "cause": "typed",
+   "text": "4",
+   "utterances": [
+    "4"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.2
+  },
+  {
+   "atMs": 1798607515831,
+   "cause": "typed",
+   "text": "5",
+   "utterances": [
+    "5"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.2
+  },
+  {
+   "atMs": 1798607515833,
+   "cause": "typed",
+   "text": "6",
+   "utterances": [
+    "6"
+   ],
+   "shape": [
+    "NAME"
+   ],
+   "node": {
+    "role": "textField",
+    "name": "Search",
+    "uid": 12
+   },
+   "runtimeMs": 0.2
+  }
+ ],
+ "sweeps": [
+  {
+   "atMs": 1798607509915,
+   "trigger": "load",
+   "url": "https://pages.test/address-as-typed.html",
+   "lists": {
+    "headings": [
+     "Shelves, heading, level 2",
+     "Stock room, heading, level 1"
+    ],
+    "landmarks": [],
+    "links": [],
+    "formFields": [],
+    "lists": [],
+    "frames": [],
+    "graphics": [],
+    "tableCells": []
+   },
+   "counts": {
+    "headings": 2,
+    "landmarks": 0,
+    "links": 0,
+    "formFields": 0,
+    "lists": 0,
+    "frames": 0,
+    "graphics": 0,
+    "tableCells": 0
+   },
+   "census": {
+    "heading": 2,
+    "link": 0,
+    "graphic": 0,
+    "landmark": 1
+   },
+   "keysSent": 37,
+   "notDelivered": 3,
+   "runtimeMs": 142,
+   "tree": {
+    "nodes": 14,
+    "content": 11,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607509974
+   },
+   "fullest": {
+    "nodes": 14,
+    "content": 11,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607509974
+   },
+   "trees": 2,
+   "endedBy": "quiet",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 5
+   }
+  },
+  {
+   "atMs": 1798607515833,
+   "trigger": "route",
+   "url": "https://pages.test/address-as-typed.html?q=123456",
+   "lists": {
+    "headings": [
+     "Shelves, heading, level 2",
+     "Stock room, heading, level 1"
+    ],
+    "landmarks": [],
+    "links": [],
+    "formFields": [],
+    "lists": [],
+    "frames": [],
+    "graphics": [],
+    "tableCells": []
+   },
+   "counts": {
+    "headings": 2,
+    "landmarks": 0,
+    "links": 0,
+    "formFields": 0,
+    "lists": 0,
+    "frames": 0,
+    "graphics": 0,
+    "tableCells": 0
+   },
+   "census": {
+    "heading": 2,
+    "link": 0,
+    "graphic": 0,
+    "landmark": 1
+   },
+   "keysSent": 37,
+   "notDelivered": 3,
+   "runtimeMs": 63,
+   "tree": {
+    "nodes": 16,
+    "content": 12,
+    "seq": 32,
+    "docLoaded": true,
+    "why": [
+     "nodesUpdated"
+    ],
+    "atMs": 1798607516313
+   },
+   "fullest": {
+    "nodes": 16,
+    "content": 12,
+    "seq": 32,
+    "docLoaded": true,
+    "why": [
+     "nodesUpdated"
+    ],
+    "atMs": 1798607516313
+   },
+   "trees": 4,
+   "endedBy": "finish",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 5
+   }
+  }
+ ],
+ "sweepsNotMade": [],
+ "lostEvents": [
+  {
+   "cause": "same-node",
+   "count": 4,
+   "byKind": {
+    "focusin": 4
+   },
+   "atMs": 1798607513561,
+   "url": "https://pages.test/address-as-typed.html",
+   "byResolution": {
+    "node": 4
+   },
+   "elements": [
+    "`input \"Search\"`"
+   ]
+  }
+ ],
+ "left": []
+}

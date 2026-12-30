@@ -47,6 +47,15 @@ class EventsThatCannotBeTold(Predicting):
         self.assertEqual(self.lost()[0], {'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'no-tree', 'resolution': 'none', 'element': {'tag': 'a', 'id': None, 'name': 'Law'}})
         self.assertEqual(stats['lostEvents'], 4)
 
+    def test_a_lost_key_press_is_named_and_one_that_types_is_only_a_character(self):
+        """A11-1153: agreement/own_page.py reads which keys were lost. No record holds what a test typed."""
+        presses = [dict(name='Tab'), dict(name='Tab', shift=True), dict(name='Escape'), dict(name='Control', ctrl=True), dict(name='Home', ctrl=True),
+                   dict(name='a'), dict(name='A', shift=True), dict(name='7'), dict(name=' '), dict(name='é'), dict(name='a', ctrl=True)]
+        self.hear(*(key(20 + at, **press) for at, press in enumerate(presses)), focus(99))
+        self.predictor.finish()
+        by_event = [r.get('key') for r in sorted(self.lost(), key=lambda r: r['t'])]
+        self.assertEqual(by_event, ['Tab', 'Shift+Tab', 'Escape', 'Control', 'Control+Home', 'character', 'character', 'character', 'character', 'character', 'character', None])
+
     def test_each_lost_event_keeps_its_own_time_so_that_tests_sharing_a_page_are_each_told_theirs(self):
         self.hear(key(20), key(5000))
         self.predictor.finish()

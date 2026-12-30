@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Stock room</title>
+<!-- A11-1153: address-as-typed -->
+<h1>Stock room</h1>
+<main>
+<h2>Shelves</h2>
+<p><label>Search <input type="text"></label></p>
+</main>
+<script>
+document.querySelector('input').addEventListener('input', (e) => { history.replaceState(null, '', `?q=${e.target.value}`); });
+</script>
