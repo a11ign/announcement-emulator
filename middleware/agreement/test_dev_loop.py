@@ -434,6 +434,24 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertIn('copy 1 died on page a: read again by copy 2', done.stderr)
             with open(os.path.join(d, 'ran')) as f: self.assertEqual(f.read().split(), ['pages-000.json'] * 3)      # the dead run, the one that took its place, and the other build's
 
+    def test_the_log_of_a_run_that_died_is_kept_beside_the_log_of_the_run_that_took_its_place(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = 'mkdir -p test-results/announcement-emulator; if [ -f {d}/died ]; then echo second > test-results/announcement-emulator/worker-0.log; else touch {d}/died; echo first > test-results/announcement-emulator/worker-0.log; exit 1; fi;'.format(d=d)
+            done = self.whole_pass(d, npx=self.PAGE_RUN.format(d=d, before=log), batches=1, SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            said = [self.said(d, 'out', n).strip() for n in sorted(os.listdir(os.path.join(d, 'out'))) if n.startswith(f'runtime-{A}-pages-000')]
+        self.assertEqual(sorted(said), ['first', 'second'])
+
+    def test_the_recordings_header_is_made_once_for_each_build_and_not_for_each_page(self):
+        """Making it takes the build's lock, which another reading's build holds for minutes."""
+        with tempfile.TemporaryDirectory() as d:
+            run = self.PAGE_RUN.format(d=d, before='echo "$AE_RECORD_META" >> ' + d + '/metas; mkdir -p test-results/announcement-emulator; echo {{}} > test-results/announcement-emulator/records-0.json;')
+            write_fake(d, 'flock', f'case "$*" in *replay_pass.py\\ meta*) echo made >> {d}/made ;; esac; exec /usr/bin/flock "$@"')
+            done = self.whole_pass(d, npx=run, batches=3, args=['--record'], SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(len(self.said(d, 'made').split()), 2)
+            self.assertEqual(self.said(d, 'metas').split(), ['{}'] * 6)
+
     def test_a_page_that_dies_twice_leaves_its_build_with_no_reading(self):
         with tempfile.TemporaryDirectory() as d:
             never = 'case "$(pwd)" in */project-*) exit 1 ;; esac;'

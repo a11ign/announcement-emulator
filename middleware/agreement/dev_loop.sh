@@ -488,6 +488,10 @@ run_corpus() {
   (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" sh "$HERE/copy_limit.sh" "$n" npx playwright test --project=corpus)
 }
 
+record_header() {
+  unbuilt python3 "$HERE/replay_pass.py" meta "$build" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; return 1; }
+}
+
 # One batch: a run of the corpus over the pages of the file `$1` in the project `$2`, with `$3` workers, its output appended to the file `$4`, and what it left kept beside the file. A run writes test-results beside its config, so two runs at once (the
 # shards of SHARDS) are each in a copy of the project of their own.
 read_batch() {
@@ -495,12 +499,17 @@ read_batch() {
   (cd "$proj" && rm -rf test-results playwright-report)
   mkdir -p "$here"
   if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
-    meta="$(unbuilt python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit "${HEADER_STATUS:-1}"; }
+    meta="${META:-}"; [ -n "$meta" ] || meta="$(record_header)" || exit "${HEADER_STATUS:-1}"
     export AE_RECORD="$here/recording-%p.jsonl.gz" AE_RECORD_META="$meta"      # `.gz`: the runtime packs it as it writes it (A11-970), so the plain file never reaches the disk
   fi
   run_corpus "$pages" "$proj" "$each" >> "$log_to" 2>&1 || true      # a test that fails is a reading too
   unset AE_RECORD AE_RECORD_META
-  for log in "$proj"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "$here")-$(basename "$log")"; done      # the next batch removes test-results
+  for log in "$proj"/test-results/announcement-emulator/*.log; do      # the next batch removes test-results
+    [ -f "$log" ] || continue
+    saved="$OUT/runtime-$build-$(basename "$here")-$(basename "$log")"
+    [ ! -f "$saved" ] || saved="${saved%.log}-again.log"      # a page read again (A11-1150): the log of the run that died stays
+    cp "$log" "$saved"
+  done
   cp "$proj/test-results/report.json" "$proj/test-results/announcement-emulator/run.json" "$here/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
   if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with
     cp "$proj"/test-results/announcement-emulator/records-*.json "$here/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
@@ -552,6 +561,8 @@ read_corpus() {
   [ "$SHARDS" -le 1 ] || build_widest=0      # shards: the count is of those launched, set below
   size="${DEV_LOOP_BATCH:-$((5 * workers))}"
   [ "$SHARDS" -le 1 ] || size=1      # a queue: a file for each page
+  META=""      # A11-1150: a queue's runs share the build's header, made once: making it for each page would wait for another reading's build, page after page
+  if [ "$SHARDS" -gt 1 ] && [ -n "$RECORD" ]; then META="$(record_header)" || exit 1; fi
   files="$(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$size" "$batches")" || return 1
   if [ "$SHARDS" -gt 1 ]; then
     queue="$HOME_DIR/queue-$build.json"; loops=0; for pages in $files; do loops=$((loops + 1)); done

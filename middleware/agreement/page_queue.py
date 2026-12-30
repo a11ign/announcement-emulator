@@ -45,13 +45,16 @@ def say(queue, text):
     with open(queue['say'], 'a', encoding='utf-8') as f: f.write(f'page_queue.py: {text}\n')
 
 
+def size_of(log): return os.path.getsize(log) if log and os.path.exists(log) else 0
+
+
 def init(path, build, copies, say_to, copies_log, bind, files):
     """Writes the queue: pages with no time first, then the slowest first."""
     addresses = [page_times.named(load(file)[0]['address'], bind) for file in files]
     times = page_times.load_or_say()
     known = [page_times.time_of(address, build, times) for address in addresses]
     pages = {file: {'address': address, 'state': 'pending', 'deaths': 0, 'diedOn': None, 'copy': None, 'seconds': None} for file, address in zip(files, addresses)}
-    save(path, {'build': build, 'copies': copies, 'say': say_to, 'copiesLog': copies_log, 'from': os.path.getsize(copies_log) if copies_log and os.path.exists(copies_log) else 0,
+    save(path, {'build': build, 'copies': copies, 'say': say_to, 'copiesLog': copies_log, 'from': size_of(copies_log),
                 'set': files, 'pending': [files[i] for i in page_times.order(known)], 'pages': pages, 'takes': 0, 'takesAtReclaim': 0, 'refused': False, 'firstStart': None, 'lastEnd': None, 'busy': 0.0})
 
 
@@ -63,7 +66,7 @@ def take(queue, copy, now):
     queue['pending'].remove(file)
     page = queue['pages'][file]
     if page['diedOn'] is not None: say(queue, f"copy {page['diedOn']} died on page {page_times.port(page['address'])}: read again by copy {copy}")
-    page.update(state='taken', copy=copy, started=now)
+    page.update(state='taken', copy=copy, started=now, logFrom=size_of(queue['copiesLog']))
     queue['takes'] += 1
     queue['firstStart'] = queue['firstStart'] or now
     return file
@@ -82,14 +85,19 @@ def why_dead(file, status):
     return None, True
 
 
-def blamed_on(queue, copy):
-    """The pages that the runs of this copy, in this build, lost a process at the memory limit on."""
+def lines_of(queue, copy, start):
+    """The lines that the runs of this copy wrote into the copies' log from `start` on."""
     log = queue['copiesLog']
     if not (log and os.path.exists(log)): return []
     with open(log, encoding='utf-8') as f:
-        f.seek(queue['from'])
+        f.seek(start)
         lines = [json.loads(line) for line in f]
-    return sorted({address for line in lines if line.get('copy') == str(copy) for address in line.get('blamed', [])})
+    return [line for line in lines if line.get('copy') == str(copy)]
+
+
+def blamed_on(queue, copy):
+    """The pages that the runs of this copy, in this build, lost a process at the memory limit on."""
+    return sorted({address for line in lines_of(queue, copy, queue['from']) for address in line.get('blamed', [])})
 
 
 def refuse_over_limit(queue, copy):
@@ -110,7 +118,8 @@ def died(queue, file, why, left_reading):
         # a failed runtime is joined, so that the reading is found spoiled and its recordings are kept apart
         page['state'] = 'spoiled' if left_reading else 'lost'
         say(queue, f"copy {page['copy']} died on page {name} ({why}), the second time: not read again")
-        if not left_reading: copy_limit.report('discarded', reason='runtime-failed')
+        refused = any(line.get('refused') for line in lines_of(queue, page['copy'], page['logFrom']))
+        if not left_reading: copy_limit.report('discarded', reason='memory-limit' if refused else 'runtime-failed')
         return
     say(queue, f"copy {page['copy']} died on page {name} ({why}): another copy is to read it")
     folder = folder_of(file)

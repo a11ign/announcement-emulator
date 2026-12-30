@@ -90,6 +90,19 @@ class Queue(unittest.TestCase):
                 self.assertEqual((queue['pages'][self.files[0]]['state'], queue['pending'], pq.kept(queue)[1]), (state, [], wrong))
                 self.assertIsNone(self.take(3))
 
+    def test_a_page_refused_at_the_memory_limit_twice_is_told_as_that_and_not_as_a_failed_runtime(self):
+        for refused, reason in ((True, 'memory-limit'), (False, 'runtime-failed')):
+            told = []
+            with self.subTest(reason), mock.patch.object(pq.copy_limit, 'report', lambda event, **fields: told.append(fields['reason'])):
+                if os.path.exists(self.copies): os.remove(self.copies)
+                self.init(ports=(18100,))
+                for copy in (1, 2):
+                    self.take(copy)
+                    if refused:
+                        with open(self.copies, 'a') as f: f.write(json.dumps({'copy': str(copy), 'blamed': [], 'refused': True}) + '\n')
+                    self.done(copy, 0, report=False)
+                self.assertEqual(told, [reason])
+
     def test_a_loop_that_ended_with_its_page_leaves_it_to_one_more_loop(self):
         self.init(ports=(18100,)); self.take(1)
         with pq.held(self.queue) as queue: self.assertTrue(pq.reclaim(queue))
