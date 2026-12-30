@@ -1,0 +1,127 @@
+{
+ "predictedSpeech": [
+  {
+   "atMs": 1798607477937,
+   "cause": "load",
+   "text": "Stock room, document | heading, level 1, Stock room",
+   "utterances": [
+    "Stock room, document",
+    "heading, level 1, Stock room"
+   ],
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "node": {
+    "role": "rootWebArea",
+    "name": "Stock room",
+    "uid": 0
+   },
+   "runtimeMs": 70.8
+  }
+ ],
+ "sweeps": [
+  {
+   "atMs": 1798607477938,
+   "trigger": "load",
+   "url": "https://pages.test/goes-away-once.html",
+   "lists": {
+    "headings": [
+     "Shelves, heading, level 2",
+     "Stock room, heading, level 1"
+    ],
+    "landmarks": [],
+    "links": [
+     "Item 7, same page, link",
+     "Item 6, same page, link",
+     "Item 5, same page, link",
+     "Item 4, same page, link",
+     "Item 3, same page, link",
+     "Item 2, same page, link",
+     "Item 1, same page, link",
+     "Item 8, same page, link"
+    ],
+    "formFields": [],
+    "lists": [
+     "main landmark, list, with 8 items, bullet, Item 1"
+    ],
+    "frames": [],
+    "graphics": [],
+    "tableCells": []
+   },
+   "counts": {
+    "headings": 2,
+    "landmarks": 0,
+    "links": 8,
+    "formFields": 0,
+    "lists": 1,
+    "frames": 0,
+    "graphics": 0,
+    "tableCells": 0
+   },
+   "census": {
+    "heading": 2,
+    "link": 8,
+    "graphic": 0,
+    "landmark": 1
+   },
+   "keysSent": 53,
+   "notDelivered": 3,
+   "runtimeMs": 203,
+   "tree": {
+    "nodes": 49,
+    "content": 39,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607478003
+   },
+   "fullest": {
+    "nodes": 49,
+    "content": 39,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607478003
+   },
+   "trees": 2,
+   "endedBy": "quiet",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 12
+   }
+  }
+ ],
+ "sweepsNotMade": [],
+ "lostEvents": [
+  {
+   "cause": "no-tree",
+   "count": 10,
+   "byKind": {
+    "keydown": 10
+   },
+   "atMs": 1798607480979,
+   "url": "https://pages.test/goes-away-once.html?gone",
+   "byKey": {
+    "Tab": 9,
+    "Escape": 1
+   }
+  }
+ ],
+ "left": [
+  {
+   "kind": "another-document",
+   "atMs": 1004
+  }
+ ]
+}

@@ -1,8 +1,19 @@
 """The predictor (predictor.py): the events that no tree answers."""
+import re
+
 from .trees import without_fragment, moved_to, address_of, node_of_element
 from .matching import tells_something, match_focus, of_another_document, held_before, focus_facts
 
+NAMED_KEY = re.compile(r'[A-Z][A-Za-z0-9]+')      # `Tab`, `Escape`, `F5`: the DOM's names of keys that type nothing
+MODIFIERS = (('ctrl', 'Control'), ('alt', 'Alt'), ('meta', 'Meta'), ('shift', 'Shift'))
 AWAIT_TREE_MS = 6000      # how long after an event its page's first tree is still expected (what `Cdp.wait_for_first_reads` gives a read): a page closed before it was read gets none, and sweeps do not wait for it for ever
+
+
+def lost_key(e):
+    """The name a `lost` record gives a key press (A11-1153): the key's own, with its modifiers (`Tab`, `Shift+Tab`), and only `character` for one that types, so that no report holds what a test typed."""
+    key = e.get('key') or ''
+    if not NAMED_KEY.fullmatch(key): return 'character'
+    return '+'.join([name for field, name in MODIFIERS if e.get(field) and name != key] + [key])
 
 
 class LostEvents:
@@ -62,7 +73,7 @@ class LostEvents:
     def record_lost(self, e, cause):
         """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), `replaced` (a reload took the move's document), `unanswered` (the browser never said which element took the focus) and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
         self.stats['lostEvents'] += 1
-        self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
+        self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'key': lost_key(e)} if e['e'] == 'keydown' else {}), **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
 
     def give_up(self, e, cause=None):
         """A focus move that cannot be told, for want of its element in a tree of its page unless `cause` says otherwise: counted, and reported with the rest of what was lost."""

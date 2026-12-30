@@ -180,13 +180,13 @@ copies_that_fit() {
   echo "$fit"
 }
 
-# A11-1064: the pages of the joined reading `$5` whose lists contradict their own page (own_page.py) are read once more, as one more batch with one worker, a browser and a runtime of its own, and each takes its
+# A11-1064, A11-1153: the pages of the joined reading `$5` whose lists contradict their own page, or that lost part of it (own_page.py), are read once more, as one more batch with one worker, a browser and a runtime of its own, and each takes its
 # first reading's place
 repeat_contradicted() {
   again="$4/repeat.json"
   python3 "$HERE/own_page.py" again "$5/report.json" "$3" "$again"
   if [ -f "$again" ]; then
-    stamp "reading again in $2: its lists contradict its own page"
+    stamp "reading again in $2"
     # in a process of its own, so that a repeat that is not kept (read_one ends it) does not end the reading it was for: its pages keep their first, which the measure names as not read
     sh "$0" read-one "$1" "$2" "$again" "$4/repeat" 1 "$4/repeat.log" || { stamp "the repeat in $2 was not kept"; rm -rf "${4:?}/repeat"; }
   fi

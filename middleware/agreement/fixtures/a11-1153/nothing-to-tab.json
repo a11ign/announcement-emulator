@@ -1,0 +1,98 @@
+{
+ "predictedSpeech": [
+  {
+   "atMs": 1798607501920,
+   "cause": "load",
+   "text": "Stock room, document | heading, level 1, Stock room",
+   "utterances": [
+    "Stock room, document",
+    "heading, level 1, Stock room"
+   ],
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "node": {
+    "role": "rootWebArea",
+    "name": "Stock room",
+    "uid": 0
+   },
+   "runtimeMs": 66.3
+  }
+ ],
+ "sweeps": [
+  {
+   "atMs": 1798607501921,
+   "trigger": "load",
+   "url": "https://pages.test/nothing-to-tab.html",
+   "lists": {
+    "headings": [
+     "Hours, heading, level 2",
+     "Shelves, heading, level 2",
+     "Stock room, heading, level 1"
+    ],
+    "landmarks": [],
+    "links": [],
+    "formFields": [],
+    "lists": [],
+    "frames": [],
+    "graphics": [],
+    "tableCells": []
+   },
+   "counts": {
+    "headings": 3,
+    "landmarks": 0,
+    "links": 0,
+    "formFields": 0,
+    "lists": 0,
+    "frames": 0,
+    "graphics": 0,
+    "tableCells": 0
+   },
+   "census": {
+    "heading": 3,
+    "link": 0,
+    "graphic": 0,
+    "landmark": 1
+   },
+   "keysSent": 40,
+   "notDelivered": 3,
+   "runtimeMs": 139,
+   "tree": {
+    "nodes": 17,
+    "content": 12,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607501986
+   },
+   "fullest": {
+    "nodes": 17,
+    "content": 12,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607501986
+   },
+   "trees": 2,
+   "endedBy": "quiet",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 7
+   }
+  }
+ ],
+ "sweepsNotMade": [],
+ "lostEvents": [],
+ "left": []
+}

@@ -1,5 +1,6 @@
 import type { Frame, Page, Request, Response } from "@playwright/test";
 import { sentElements } from "./settle.ts";
+import { watchForLeaving } from "./left.ts";
 
 // Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
 // So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's.
@@ -24,6 +25,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       const response = await current.goto(address, { waitUntil: "load" });
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
+      watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || !CRASHED.test(String(error))) throw error;

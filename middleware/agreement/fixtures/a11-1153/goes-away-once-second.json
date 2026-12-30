@@ -1,0 +1,271 @@
+{
+ "predictedSpeech": [
+  {
+   "atMs": 1798607485911,
+   "cause": "load",
+   "text": "Stock room, document | heading, level 1, Stock room",
+   "utterances": [
+    "Stock room, document",
+    "heading, level 1, Stock room"
+   ],
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "node": {
+    "role": "rootWebArea",
+    "name": "Stock room",
+    "uid": 0
+   },
+   "runtimeMs": 66.3
+  },
+  {
+   "atMs": 1798607488946,
+   "cause": "focus",
+   "text": "main landmark, list, with 8 items, Item 1, same page, link",
+   "utterances": [
+    "main landmark, list, with 8 items, Item 1, same page, link"
+   ],
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 1",
+    "uid": 11,
+    "inDialog": false
+   },
+   "runtimeMs": 7.3
+  },
+  {
+   "atMs": 1798607489253,
+   "cause": "focus",
+   "text": "Item 2, same page, link",
+   "utterances": [
+    "Item 2, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 2",
+    "uid": 16,
+    "inDialog": false
+   },
+   "runtimeMs": 6
+  },
+  {
+   "atMs": 1798607489559,
+   "cause": "focus",
+   "text": "Item 3, same page, link",
+   "utterances": [
+    "Item 3, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 3",
+    "uid": 21,
+    "inDialog": false
+   },
+   "runtimeMs": 5.5
+  },
+  {
+   "atMs": 1798607489864,
+   "cause": "focus",
+   "text": "Item 4, same page, link",
+   "utterances": [
+    "Item 4, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 4",
+    "uid": 26,
+    "inDialog": false
+   },
+   "runtimeMs": 5.6
+  },
+  {
+   "atMs": 1798607490169,
+   "cause": "focus",
+   "text": "Item 5, same page, link",
+   "utterances": [
+    "Item 5, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 5",
+    "uid": 31,
+    "inDialog": false
+   },
+   "runtimeMs": 6.1
+  },
+  {
+   "atMs": 1798607490475,
+   "cause": "focus",
+   "text": "Item 6, same page, link",
+   "utterances": [
+    "Item 6, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 6",
+    "uid": 36,
+    "inDialog": false
+   },
+   "runtimeMs": 6.2
+  },
+  {
+   "atMs": 1798607490779,
+   "cause": "focus",
+   "text": "Item 7, same page, link",
+   "utterances": [
+    "Item 7, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 7",
+    "uid": 41,
+    "inDialog": false
+   },
+   "runtimeMs": 5.6
+  },
+  {
+   "atMs": 1798607491084,
+   "cause": "focus",
+   "text": "Item 8, same page, link",
+   "utterances": [
+    "Item 8, same page, link"
+   ],
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "node": {
+    "role": "link",
+    "name": "Item 8",
+    "uid": 46,
+    "inDialog": false
+   },
+   "runtimeMs": 6.2
+  }
+ ],
+ "sweeps": [
+  {
+   "atMs": 1798607485912,
+   "trigger": "load",
+   "url": "https://pages.test/goes-away-once.html",
+   "lists": {
+    "headings": [
+     "Shelves, heading, level 2",
+     "Stock room, heading, level 1"
+    ],
+    "landmarks": [],
+    "links": [
+     "Item 7, same page, link",
+     "Item 6, same page, link",
+     "Item 5, same page, link",
+     "Item 4, same page, link",
+     "Item 3, same page, link",
+     "Item 2, same page, link",
+     "Item 1, same page, link",
+     "Item 8, same page, link"
+    ],
+    "formFields": [],
+    "lists": [
+     "main landmark, list, with 8 items, bullet, Item 1"
+    ],
+    "frames": [],
+    "graphics": [],
+    "tableCells": []
+   },
+   "counts": {
+    "headings": 2,
+    "landmarks": 0,
+    "links": 8,
+    "formFields": 0,
+    "lists": 1,
+    "frames": 0,
+    "graphics": 0,
+    "tableCells": 0
+   },
+   "census": {
+    "heading": 2,
+    "link": 8,
+    "graphic": 0,
+    "landmark": 1
+   },
+   "keysSent": 53,
+   "notDelivered": 3,
+   "runtimeMs": 224,
+   "tree": {
+    "nodes": 49,
+    "content": 39,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607485968
+   },
+   "fullest": {
+    "nodes": 49,
+    "content": 39,
+    "seq": 2,
+    "docLoaded": true,
+    "why": [
+     "installed",
+     "loadComplete",
+     "observe",
+     "pageshow"
+    ],
+    "atMs": 1798607485968
+   },
+   "trees": 2,
+   "endedBy": "quiet",
+   "readThrough": {
+    "stop": "repeatBottom",
+    "steps": 12
+   }
+  }
+ ],
+ "sweepsNotMade": [],
+ "lostEvents": [],
+ "left": []
+}

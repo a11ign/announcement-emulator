@@ -11,14 +11,16 @@ from without_host_records import setUpModule, tearDownModule      # noqa: E402,F
 import dev_loop as loop
 import measure, own_page
 import test_dev_loop
-from test_own_page import BAD, GOOD, spec
+from test_own_page import BAD, GOOD, keys_lost, spec
+
+LOST = keys_lost(Tab=160)
 
 BROKEN, SOUND, EMPTY = 'http://127.0.0.9:18654/', 'http://127.0.0.9:18515/', 'http://127.0.0.9:18662/'
 
 # The run of the corpus: a test for each page of $CORPUS_PAGES. BROKEN's reading contradicts its page the first time it is read in a project ($STAND_IN_BAD_TIMES times); EMPTY has no headings, links or graphics.
 NPX = '''import json, os, sys
 sys.path.insert(0, {here!r})
-from test_own_page import BAD, GOOD, NONE, NOTHING_THERE, prediction, spec
+from test_own_page import BAD, GOOD, NONE, NOTHING_THERE, keys_lost, prediction, spec
 listed = json.load(open(os.environ['CORPUS_PAGES']))
 listed = listed if isinstance(listed, list) else listed['sample']
 with open({log!r}, 'a') as f: f.write(json.dumps([os.path.basename(os.getcwd()), [p['address'] for p in listed]]) + '\\n')
@@ -26,7 +28,8 @@ def read(address):
     if os.environ.get('STAND_IN_REPEAT_FAILS') and len(listed) == 1: sys.exit(1)
     if address.endswith(':18662/'): return prediction(NONE, NOTHING_THERE)
     before = sum(address in json.loads(line)[1] and json.loads(line)[0] == os.path.basename(os.getcwd()) for line in open({log!r}))
-    return BAD if address.endswith(':18654/') and before <= int(os.environ.get('STAND_IN_BAD_TIMES', '1')) else GOOD
+    bad = keys_lost(Tab=160) if os.environ.get('STAND_IN_LOSES') else BAD
+    return bad if address.endswith(':18654/') and before <= int(os.environ.get('STAND_IN_BAD_TIMES', '1')) else GOOD
 readings = [(p['address'], read(p['address'])) for p in listed]
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
 json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [spec(*each) for each in readings]}}]}}, open('test-results/report.json', 'w'))
@@ -98,6 +101,22 @@ class DevLoop(unittest.TestCase):
             self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND, EMPTY], [BROKEN]])
             with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: self.assertIn('Not read, by name: 18654', f.read())
 
+    def test_a_lost_reading_that_recovers_has_its_second_reading_scored(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made, kept = self.a_pass(d, STAND_IN_LOSES='1')
+            self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND, EMPTY], [BROKEN]])
+            self.assertEqual(readings_of(load(kept, 'report.json'))[BROKEN], GOOD)
+            self.assertEqual([(r['address'], r['reasons'], r['valid']) for r in load(kept, 'repeated.json')], [(BROKEN, ['160 Tab presses were not heard'], True)])
+            with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: self.assertNotIn('Not read', f.read())
+
+    def test_a_reading_lost_twice_is_read_no_third_time_and_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made, kept = self.a_pass(d, STAND_IN_LOSES='1', STAND_IN_BAD_TIMES='5')
+            self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND, EMPTY], [BROKEN]])
+            self.assertEqual(readings_of(load(kept, 'report.json'))[BROKEN], LOST)
+            with open(os.path.join(d, 'out', 'dev-figure.txt')) as f: said = f.read()
+        self.assertIn('Not read, by name: 18654', said); self.assertIn('18654: 160 Tab presses were not heard', said)
+
     def test_a_repeat_that_fails_costs_its_pages_and_not_the_reading(self):
         with tempfile.TemporaryDirectory() as d:
             done, made, kept = self.a_pass(d, STAND_IN_REPEAT_FAILS='1')
@@ -155,6 +174,19 @@ class ProductionExam(unittest.TestCase):
             self.assertEqual([r['address'] for r in load(kept, 'repeated.json')], ['http://capture-host:18654/'])
             self.assertEqual(readings_of(load(kept, 'report.json')), {'http://capture-host:18654/': GOOD, 'http://capture-host:18515/': GOOD})
             self.assertEqual(len(load(kept, 'run.json')['workers']), 2)
+
+    def test_a_lost_reading_that_recovers_has_its_second_reading_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made, kept = self.read(d, STAND_IN_LOSES='1')
+            self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND], [BROKEN]])
+            self.assertEqual(readings_of(load(kept, 'report.json'))['http://capture-host:18654/'], GOOD)
+            self.assertNotIn('Not read', done.stdout)
+
+    def test_a_reading_lost_twice_is_named_and_read_no_third_time(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made, kept = self.read(d, STAND_IN_LOSES='1', STAND_IN_BAD_TIMES='5')
+            self.assertEqual([pages for _, pages in made], [[BROKEN, SOUND], [BROKEN]])
+            self.assertIn('Not read, by name: 18654', done.stdout)
 
     def test_a_repeat_that_fails_costs_its_pages_and_not_the_exam_s_reading(self):
         with tempfile.TemporaryDirectory() as d:

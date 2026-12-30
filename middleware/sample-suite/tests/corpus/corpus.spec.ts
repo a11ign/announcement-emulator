@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import { test, type Page as BrowserPage } from "@playwright/test";
-import { tabThrough } from "./walk.ts";
+import { tabThrough as pressTabs } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
 import { readThrough } from "./read-through.ts";
@@ -12,6 +12,7 @@ import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
+import { stopWatching, takeNotes } from "./left.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 // A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
@@ -35,6 +36,11 @@ test.beforeEach(async ({ browser, context }, info) => {
   memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
 });
 test.afterEach(() => memory?.finish());
+
+// Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
+test.beforeEach(() => { takeNotes(); });
+// eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none
+test.afterEach(({}, info) => info.attach("test-left.json", { body: JSON.stringify(takeNotes()), contentType: "application/json" }));
 
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.
@@ -62,6 +68,13 @@ const loadAgain = async (page: BrowserPage, address: string) => {
     await readListsAsNvda(page);
   }
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
+};
+
+// The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is.
+const tabThrough = async (page: BrowserPage) => {
+  const walk = await pressTabs(page);
+  stopWatching();
+  return walk;
 };
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.

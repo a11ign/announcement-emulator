@@ -231,6 +231,23 @@ class Measure(unittest.TestCase):
         self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
         self.assertIn(f'not read, its lists contradict its own page: {a} almost nothing found on a page whose tree had 416 nodes', measure.report(rows, status))
 
+    def test_a_page_whose_reading_lost_part_of_it_is_not_scored_and_every_unit_of_it_counts_against_coverage(self):
+        """A11-1153: a status of its own, and where the lists contradict the page as well, the lists' status with both reasons."""
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        read, _ = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        units = [(r['channel'], r['i']) for r in read if r['kind'] in measure.sweep_plans.UNIT_KINDS]
+        lost = {**prediction(), 'left': [{'kind': 'closed', 'atMs': 1}]}
+        for runs in ([{a: lost}], [{a: prediction()}, {a: lost}]):
+            rows, status = measure.measure([a], fleet, runs)
+            self.assertEqual((status[a]['status'], status[a]['reasons']), ('not read, it lost part of its page', ["the page went away before the walk's last Tab (closed)"]))
+            self.assertIn(status[a]['status'], measure.lost_pages.LOST)
+            self.assertEqual(sorted((r['channel'], r['i']) for r in rows), sorted(units))
+            self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('contradicts-itself', False, None)})
+        both = prediction(); both['sweeps'][0]['nearlyEmpty'] = {'treeNodes': 416}; both['left'] = lost['left']
+        _, status = measure.measure([a], fleet, [{a: both}])
+        self.assertEqual((status[a]['status'], len(status[a]['reasons'])), ('not read, its lists contradict its own page', 2))
+
     def test_the_command_reads_the_marks_from_the_reports_it_is_given(self):
         a = 'https://x.test/p'
         def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
