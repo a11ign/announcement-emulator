@@ -1,12 +1,13 @@
-"""Our reader at guidepup's pace (A11-1126): the answer for each of the 34 units A11-1050 left unexplained on nine pages.
+"""Our reader at guidepup's pace (A11-1126): the answer for each of the 34 units A11-1050 left unexplained on nine pages, or for the units a file names (A11-1156).
 
     python3 -m two_readers.pace <kept jobs> <fresh jobs> --kept-code <worker code> --code <worker code> --homes <page home> ...
-        [--kept-retries <job id> ...] [--retries <job id> ...] --out <report.json> --detail <words.json>
+        [--kept-retries <job id> ...] [--retries <job id> ...] [--units <csv with port,channel,number>] --out <report.json> --detail <words.json>
 
 Run from middleware/agreement. `<kept jobs>` are A11-1050's captures, `<fresh jobs>` hold the new ones, and each set counts by `check.check` under its own worker code. A request with `ownPace`
-is a paced capture. A unit is judged by whether a capture has it, as A11-1050 judged it. What `--out` writes holds no page text; `--detail` holds the words and stays on the host (ADR 0047).
-It fails unless there are 34 units and each has one of the three answers."""
-import argparse, collections, json, sys
+is a paced capture. A unit is judged by whether a capture has it, as A11-1050 judged it.
+A unit whose answer rests on the paced captures gets none where one of them sent the unit's key more than 5 s after the pace made it due, or where that key cannot be placed: it did not test the page's time there (A11-1156). What `--out` writes holds no page text; `--detail` holds the words and stays on the host (ADR 0047).
+It fails unless there are as many units as asked for (34 without `--units`) and each has one of the three answers."""
+import argparse, collections, csv, datetime, difflib, json, sys
 
 import measure
 
@@ -27,7 +28,9 @@ LATE_MS = 5000
 HAS = (compare.PRESENT, compare.IN_PLACE)
 MARKS = {'transcript': ('readThrough', None), 'headings': ('sweep', 'heading'), 'landmarks': ('sweep', 'landmark'), 'links': ('sweep', 'link'), 'formFields': ('sweep', 'formField'),
          'lists': ('sweep', 'list'), 'frames': ('sweep', 'frame'), 'graphics': ('sweep', 'graphic'), 'stops': ('focusOrder', None), 'escape': ('dialogEscape', None),
-         'field': ('typedFeedback', None), 'focusContext': ('focusContext', None)}
+         'field': ('typedFeedback', None), 'focusContext': ('focusContext', None), 'routeChange': ('routeChange', None)}
+# The probes, read by their keys together because what they say is not one key's words, each with the marks its part can begin at
+PROBES = {'routeChange': ('afterPressReload',), 'escape': ('keyboardReturn', 'focusEventLog'), 'field': ('typingLanding', 'dialogEscapeBrowseRestored'), 'focusContext': ('contextStartReload',)}
 
 
 def age_at(capture, channel):
@@ -55,6 +58,97 @@ def pace_faults(capture):
                      for point in record.get('checkpoints') or [] if point['ageMs'] - point['askedAgeMs'] > LATE_MS]
 
 
+def key_records(capture):
+    """moments.key_records, and where the capture has no Tab walk to tie our keys' clock to its marks', tied by `capturedAt`, which is when `done` was written (as own-pace.ts ties them)."""
+    from two_readers import moments      # moments reads this module
+    offset, done, captured = moments.epoch_offset(capture), measure.last_mark(capture, 'done'), capture.get('capturedAt')
+    if offset is None and done and captured:
+        ended = datetime.datetime.fromisoformat(captured.replace('Z', '+00:00')).timestamp() * 1000
+        capture = {**capture, 'diagnostics': [*capture['diagnostics'], {'event': 'walkPresses', 'atMs': done['atMs'], 'walkEndedAtMs': ended}]}
+    return moments.key_records(capture)
+
+
+def key_lateness(capture, checkpoints):
+    """How late, in ms, each of key_records was sent after the request's pace made it due; None where no checkpoint held it. It follows the worker's `createPace` (own-nvda/pace.ts)."""
+    from two_readers import moments      # moments reads this module
+    index = {(p['event'], p.get('type'), p['nth']): at for at, p in enumerate(checkpoints)}
+    keys = key_records(capture)
+    events = sorted([(m['atMs'], 0, m) for m in moments.marks(capture) if 'atMs' in m] + [(t, 1, key) for t, key, _ in keys], key=lambda e: e[:2])
+    seen, out = collections.Counter(), []
+    loaded = held = last = None
+    cursor = count = 0
+    for at_ms, is_key, item in events:
+        if not is_key:
+            event, kind = item.get('event'), item.get('type') if isinstance(item.get('type'), str) else None
+            if event == 'pageSettled': loaded, held = at_ms - (item.get('waitedMs') or 0), None
+            seen[(event, kind)] += 1
+            found = index.get((event, kind, seen[(event, kind)]))
+            if found is not None and found >= cursor: cursor, count, held = found + 1, 0, found if found < len(checkpoints) - 1 else None
+            continue
+        if item == 'typed' and last == 'typed':      # a run of typed characters is one key call
+            out.append(out[-1])
+            continue
+        last = item
+        if held is None or loaded is None:
+            out.append(None)
+            continue
+        point = checkpoints[held]
+        share = 0 if not count else min(count / point['keys'], 1) if point['keys'] else 1
+        out.append(at_ms - loaded - point['ageMs'] - share * point['spanMs'])
+        count += 1
+    return out
+
+
+def position(reference, words, i):
+    """(the index in `words` that stands where `reference[i]` does, which is len(words) where nothing follows; whether `words` has anything at that place)."""
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, reference, words, autojunk=False).get_opcodes():
+        if i1 <= i < i2: return j1 + (i - i1 if tag == 'equal' else min(i - i1, max(j2 - j1 - 1, 0))), tag != 'delete'
+    return len(words), False
+
+
+def probe_keys(capture, channel):
+    """The indexes, in moments.key_records, of all the keys of a probe's part: what a probe says is not one key's words. [] where its part has no beginning."""
+    from two_readers import moments
+    end = moments.channel_span(capture, channel)[1]
+    if end is None: return []
+    start = next((m['atMs'] for m in reversed(moments.marks(capture)) if m.get('event') in PROBES[channel] and m['atMs'] <= end), None)
+    return [] if start is None else [n for n, (t, _, _) in enumerate(key_records(capture)) if start <= t <= end]
+
+
+def word_key(capture, channel, words, reference, i):
+    """The index, in moments.key_records and in a list, of the key that said what the capture has at the unit's place, or, where it has nothing there, of the next one after what
+    it said before; [] where neither can be found. `words` is the capture's channel, `reference[i]` the unit."""
+    from two_readers import moments
+    start, end = moments.channel_span(capture, channel)
+    if end is None: return []
+    keys = key_records(capture)
+    part = [n for n, (t, _, _) in enumerate(keys) if (start is None or t >= start) and t <= end]
+    said = [(n, phrase) for n in part for phrase in keys[n][2]]
+    matched = {}
+    for block in difflib.SequenceMatcher(None, words, [phrase for _, phrase in said], autojunk=False).get_matching_blocks():
+        for offset in range(block.size): matched[block.a + offset] = said[block.b + offset][0]
+    at, there = position(reference, words, i)
+    if there and at in matched: return [matched[at]]
+    before = [matched[j] for j in matched if j < at]
+    return [n for n in part if n > max(before)][:1] if before else []
+
+
+def unit_keys(capture, channel, words, reference, i):
+    """The indexes, in moments.key_records, of the keys the unit's answer rests on; [] where they cannot be placed."""
+    return probe_keys(capture, channel) if channel in PROBES else word_key(capture, channel, words, reference, i)
+
+
+def key_fault(paced, channel, lists, unit_at):
+    """Why a paced capture did not test the page's time at the unit, or None. `lists` is each paced capture's channel, `unit_at` (the reference words, the unit's index)."""
+    for c, words in zip(paced, lists):
+        found = unit_keys(c.capture, channel, words, *unit_at) if unit_at else []
+        late = key_lateness(c.capture, c.body['ownPace']['checkpoints']) if found else []
+        if not found or any(late[n] is None for n in found): return 'a paced capture holds no paced key that can be placed at the unit'
+        worst = max(late[n] for n in found)
+        if worst > LATE_MS: return f'a paced capture sent the key at the unit {worst / 1000:.1f} s late'
+    return None
+
+
 def place(unit):
     return (unit['channel'], unit['phrase'], unit['k'])
 
@@ -67,14 +161,22 @@ def numbered(units):
     return units
 
 
-def unexplained(kept):
-    """[(port, number, unit)]: the units the kept captures separate six against six, less the one already explained."""
+def unexplained(kept, wanted=None):
+    """[(port, number, unit)]: the units `wanted` names as (port, channel, number); without it, those the kept captures of the nine pages separate six against six, less the one already explained."""
     out = []
-    for port in PORTS:
+    for port in PORTS if wanted is None else sorted({port for port, _, _ in wanted}):
         if not all((kept.get(port) or {}).get(reader) for reader in (GUIDEPUP, OWN)): continue
         out += [(port, unit['number'], unit) for unit in numbered(compare.page_units(kept[port]))
-                if compare.classify(unit) == compare.CAUSED and (port, unit['channel'], unit['number']) not in EXPLAINED]
+                if ((port, unit['channel'], unit['number']) in wanted if wanted is not None
+                    else compare.classify(unit) == compare.CAUSED and (port, unit['channel'], unit['number']) not in EXPLAINED)]
     return out
+
+
+def units_in(path):
+    """{(port, channel, number)} of a file of rows such as A11-1132's units.csv."""
+    with open(path, encoding='utf-8', newline='') as f: units = {(int(row['port']), row['channel'], int(row['number'])) for row in csv.DictReader(f)}
+    if not units: sys.exit(f'{path} names no unit')
+    return units
 
 
 def groups_of(kept, fresh):
@@ -156,6 +258,7 @@ def answer(unit, groups):
 
     verdict, cause, note = judge(found['values'], said_third)
     stopped = withheld(groups, channel, cause)
+    if not stopped and cause is None and verdict != NO_ANSWER and found['values'][PACED]: stopped = key_fault(groups[PACED], channel, read[PACED], phrases)
     if stopped: verdict, cause, note = NO_ANSWER, None, stopped
     row = {'answer': verdict, 'captures': {name: {'has': sum(v in HAS for v in values), 'of': len(values)} for name, values in found['values'].items()}, 'age': ages}
     row.update({key: value for key, value in (('cause', cause), ('note', note)) if value})
@@ -163,10 +266,10 @@ def answer(unit, groups):
     return row, words
 
 
-def report(kept, fresh):
+def report(kept, fresh, wanted=None):
     """(public report, words) of `kept` and `fresh`, each what check.check counted."""
     rows, words = [], {}
-    for port, number, unit in unexplained(kept):
+    for port, number, unit in unexplained(kept, wanted):
         groups = groups_of(kept[port], fresh.get(port) or {})
         row, said = answer(unit, groups)
         rows.append({'port': port, 'channel': unit['channel'], 'number': number, **row})
@@ -175,10 +278,10 @@ def report(kept, fresh):
     return {'units': rows, 'answers': dict(collections.Counter(row['answer'] for row in rows)), 'pace not held': faults}, words
 
 
-def unfinished(result):
-    """Why the report cannot stand: not 34 units, or one without one of the three answers."""
-    rows = result['units']
-    out = [f'{len(rows)} units, not {UNITS}'] if len(rows) != UNITS else []
+def unfinished(result, units=None):
+    """Why the report cannot stand: not the number of units asked for (34), or one without one of the three answers."""
+    rows, units = result['units'], UNITS if units is None else units
+    out = [f'{len(rows)} units, not {units}'] if len(rows) != units else []
     return out + [f"{row['port']}/{row['channel']}/{row['number']}: {row.get('note', row['answer'])}" for row in rows if row['answer'] not in ANSWERS]
 
 
@@ -186,6 +289,7 @@ def main(argv):
     ap = argparse.ArgumentParser(prog='two_readers.pace', description=__doc__.split('\n\n')[0])
     ap.add_argument('kept'); ap.add_argument('fresh'); ap.add_argument('--kept-code', required=True); ap.add_argument('--code', required=True); ap.add_argument('--homes', nargs='+', required=True)
     ap.add_argument('--kept-retries', nargs='+', default=[]); ap.add_argument('--retries', nargs='+', default=[]); ap.add_argument('--out', required=True); ap.add_argument('--detail', required=True)
+    ap.add_argument('--units')
     a = ap.parse_args(argv)
     counted = []
     for jobs, code, retries in ((a.kept, a.kept_code, a.kept_retries), (a.fresh, a.code, a.retries)):
@@ -193,11 +297,12 @@ def main(argv):
         for row in refused:
             if jobs == a.fresh: print(f"{row['capture'].name}: {'; '.join(row['reasons'])}")
         counted.append(found)
-    result, words = report(*counted)
+    wanted = units_in(a.units) if a.units else None
+    result, words = report(*counted, wanted)
     for path, value in ((a.out, result), (a.detail, words)):
         with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1, ensure_ascii=False); f.write('\n')
     print(json.dumps({key: result[key] for key in ('answers', 'pace not held')}, indent=1))
-    problems = unfinished(result)
+    problems = unfinished(result, None if wanted is None else len(wanted))
     if problems: sys.exit('\n'.join(problems))
 
 

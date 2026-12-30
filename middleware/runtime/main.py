@@ -325,7 +325,7 @@ def main():
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())))
         predictor.release_tab = cdp.decide
-        predictor.ask_page = cdp.ask_page
+        predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     feed = Feed(predictor, send, record.clock if record else time.time)

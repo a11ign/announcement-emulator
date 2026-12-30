@@ -1,0 +1,611 @@
+{
+ "units": [
+  {
+   "port": 18132,
+   "channel": "routeChange",
+   "number": 5,
+   "answer": "the reader, or something other than time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 0,
+     "of": 3
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     18.9,
+     19.3,
+     17.5
+    ],
+    "kept own": [
+     11.2,
+     10.4,
+     10.0
+    ],
+    "guidepup": [
+     18.9,
+     19.3,
+     17.5
+    ],
+    "own": [
+     11.2,
+     10.4,
+     10.0
+    ],
+    "paced": [
+     18.1,
+     18.1,
+     18.1
+    ]
+   }
+  },
+  {
+   "port": 18132,
+   "channel": "routeChange",
+   "number": 8,
+   "answer": "the reader, or something other than time",
+   "captures": {
+    "kept guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "kept own": {
+     "has": 3,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "own": {
+     "has": 3,
+     "of": 3
+    },
+    "paced": {
+     "has": 3,
+     "of": 3
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     18.9,
+     19.3,
+     17.5
+    ],
+    "kept own": [
+     11.2,
+     10.4,
+     10.0
+    ],
+    "guidepup": [
+     18.9,
+     19.3,
+     17.5
+    ],
+    "own": [
+     11.2,
+     10.4,
+     10.0
+    ],
+    "paced": [
+     18.1,
+     18.1,
+     18.1
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "stops",
+   "number": 148,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 2,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "kept own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "paced": [
+     130.5,
+     130.5
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "stops",
+   "number": 149,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 2,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "kept own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "paced": [
+     130.5,
+     130.5
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "stops",
+   "number": 150,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "kept own": {
+     "has": 3,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "own": {
+     "has": 3,
+     "of": 3
+    },
+    "paced": {
+     "has": 0,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "kept own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "guidepup": [
+     130.9,
+     130.6,
+     129.0
+    ],
+    "own": [
+     84.3,
+     83.8,
+     84.0
+    ],
+    "paced": [
+     130.5,
+     130.5
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "escape",
+   "number": 1,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "kept own": {
+     "has": 3,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "own": {
+     "has": 3,
+     "of": 3
+    },
+    "paced": {
+     "has": 0,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "kept own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "paced": [
+     134.0,
+     134.0
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "escape",
+   "number": 2,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "kept own": {
+     "has": 3,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "own": {
+     "has": 3,
+     "of": 3
+    },
+    "paced": {
+     "has": 0,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "kept own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "paced": [
+     134.0,
+     134.0
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "escape",
+   "number": 3,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 2,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "kept own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "paced": [
+     134.0,
+     134.0
+    ]
+   }
+  },
+  {
+   "port": 18166,
+   "channel": "escape",
+   "number": 4,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 2,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "kept own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "guidepup": [
+     135.0,
+     134.7,
+     133.1
+    ],
+    "own": [
+     85.4,
+     84.9,
+     85.1
+    ],
+    "paced": [
+     134.0,
+     134.0
+    ]
+   }
+  },
+  {
+   "port": 18657,
+   "channel": "transcript",
+   "number": 189,
+   "answer": "the page's time",
+   "captures": {
+    "kept guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "kept own": {
+     "has": 0,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 3,
+     "of": 3
+    },
+    "own": {
+     "has": 0,
+     "of": 3
+    },
+    "paced": {
+     "has": 2,
+     "of": 2
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     79.1,
+     102.1,
+     79.1
+    ],
+    "kept own": [
+     40.6,
+     40.3,
+     44.0
+    ],
+    "guidepup": [
+     79.1,
+     102.1,
+     79.1
+    ],
+    "own": [
+     40.6,
+     40.3,
+     44.0
+    ],
+    "paced": [
+     78.9,
+     78.9
+    ]
+   }
+  },
+  {
+   "port": 18685,
+   "channel": "formFields",
+   "number": 5,
+   "answer": "the reader, or something other than time",
+   "captures": {
+    "kept guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "kept own": {
+     "has": 3,
+     "of": 3
+    },
+    "guidepup": {
+     "has": 0,
+     "of": 3
+    },
+    "own": {
+     "has": 3,
+     "of": 3
+    },
+    "paced": {
+     "has": 3,
+     "of": 3
+    }
+   },
+   "age": {
+    "kept guidepup": [
+     138.8,
+     137.2,
+     137.9
+    ],
+    "kept own": [
+     69.8,
+     69.2,
+     69.8
+    ],
+    "guidepup": [
+     138.8,
+     137.2,
+     137.9
+    ],
+    "own": [
+     69.8,
+     69.2,
+     69.8
+    ],
+    "paced": [
+     138.4,
+     138.4,
+     138.4
+    ]
+   }
+  }
+ ],
+ "answers": {
+  "the reader, or something other than time": 3,
+  "the page's time": 8
+ },
+ "pace not held": {
+  "fj-20261230T080921Z-381161 18166 own a11y-worker-16 pass 1": [
+   "afterStart  1 was 10.2 s late",
+   "readBudget  1 was 10.2 s late"
+  ]
+ }
+}

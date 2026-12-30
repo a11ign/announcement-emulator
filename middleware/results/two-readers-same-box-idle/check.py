@@ -33,7 +33,11 @@ def checked_answer_counts():
     answers = rows("units.csv")
     assert candidates == {(int(a["port"]), a["channel"], int(a["number"])) for a in answers}
     counts = collections.Counter(a["answer"] for a in answers)
-    assert (len(answers), counts["not explained"]) == (72, 28)
+    assert (len(answers), counts["not explained"], counts["the page's time"]) == (72, 1, 44)
+    assert counts["the page's own script"] == 4 and counts["guidepup's: a Tab before its NVDA has the new document"] == 2
+    assert not counts["our reader is wrong"]
+    for row in answers:
+        assert bool(row["settled by"]) == (row["answer"] == "not explained"), "an open unit names the capture that would settle it"
     return dict(counts)
 
 

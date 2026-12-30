@@ -1,4 +1,6 @@
 """A11-1126: each row of the answer table and what takes an answer away, on small made-up captures."""
+import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -65,11 +67,22 @@ class ThirdThing(unittest.TestCase):
         self.assertFalse(pace.third_thing(self.PHRASES, [['top', 'ad, 7', 'end'], ['top', 'ad, 9', 'end']], [['top', 'ad, 30', 'end']]))
 
 
-def captured(reader, transcript, box='w1', paced=False, stop_reason='end', **mark):
-    body = {'screenReaderBackend': reader, **({'ownPace': {}} if paced else {})}
+PACE = [{'event': 'pageSettled', 'nth': 1, 'ageMs': 1000, 'spanMs': 2000, 'keys': 2}, {'event': 'done', 'nth': 1, 'ageMs': 60000, 'spanMs': 0, 'keys': 0}]      # the last one holds nothing      # keys 0 and 1 are due at page ages 1 s and 2 s, the page loading at 2000
+
+
+def keys(phrases, late_ms=()):
+    """Our key record of these phrases, one key each, sent when PACE made it due, and `late_ms[i]` after that."""
+    steps = [{'key': 'downarrow', 'sentAtEpochMs': 3000 + min(i, 2) * 1000 + sum(late_ms[:i + 1]), 'utterances': [{'phrase': phrase} for phrase in [phrase] if phrase]}
+             for i, phrase in enumerate([*phrases, None])]      # a read-through presses once more, to find the end
+    return [{'event': 'walkPresses', 'atMs': 20000, 'walkEndedAtMs': 20000}, {'event': 'ownNvdaRecord', 'atMs': 20000, 'steps': steps}]
+
+
+def captured(reader, transcript, box='w1', paced=False, stop_reason='end', late_ms=(), record=True, **mark):
+    body = {'screenReaderBackend': reader, **({'ownPace': {'checkpoints': PACE}} if paced else {})}
     capture = a_capture(reader, box, body=body, transcript=transcript)
     capture.record['capture']['diagnostics'] += [{'event': 'pageSettled', 'atMs': 3000, 'waitedMs': 1000}, {'event': 'readThrough', 'atMs': 14000, 'stopReason': stop_reason}]
     if paced: capture.record['capture']['diagnostics'].append({'event': 'ownPace', 'checkpoints': mark.get('checkpoints', []), 'missing': mark.get('missing', [])})
+    if paced and record: capture.record['capture']['diagnostics'] += keys(transcript, late_ms)
     return capture
 
 
@@ -142,6 +155,135 @@ class Reported(unittest.TestCase):
         self.assertEqual(pace.unfinished(result), ['1 units, not 34'])
         result['units'][0]['answer'] = pace.NO_ANSWER
         with mock.patch.object(pace, 'UNITS', 1): self.assertEqual(len(pace.unfinished(result)), 1)
+
+
+def answer_of(**paced):
+    return pace.report(*page(**paced))[0]['units'][0]
+
+
+class LateKey(unittest.TestCase):
+    def test_a_key_sent_late_withholds_the_answer_and_says_how_late(self):
+        row = answer_of(late_ms=(0, 8600))
+        self.assertEqual(row['answer'], pace.NO_ANSWER)
+        self.assertIn('8.6 s late', row['note'])
+
+    def test_five_seconds_late_is_on_time(self):
+        self.assertEqual(answer_of(late_ms=(0, 5000))['answer'], pace.TIME)
+
+    def test_a_later_keys_lateness_withholds_nothing(self):
+        self.assertEqual(answer_of(late_ms=(0, 0, 8600))['answer'], pace.TIME)
+
+    def test_where_the_paced_capture_has_nothing_the_next_key_is_the_one(self):
+        self.assertEqual(answer_of(fresh_paced=('A', 'C'), late_ms=(0, 8600))['answer'], pace.NO_ANSWER)
+        self.assertEqual(answer_of(fresh_paced=('A',), late_ms=(0, 8600))['answer'], pace.NO_ANSWER)
+
+    def test_a_late_key_that_said_nothing_where_the_unit_would_be_is_not_passed_over(self):
+        kept, fresh = page()
+        kept[18176][GUIDEPUP] = [captured(GUIDEPUP, ['A', 'B', 'C'], f'w{i}') for i in range(6)]
+        kept[18176][OWN] = [captured(OWN, ['A', 'C'], f'w{i}') for i in range(6)]
+        silent = captured(OWN, ['A', '', 'C'], paced=True, late_ms=(0, 5500, -900))
+        silent.record['capture']['transcript'] = ['A', 'C']
+        self.assertEqual(pace.unit_keys(silent.capture, 'transcript', ['A', 'C'], ['A', 'B', 'C'], 1), [1])
+
+    def test_a_capture_with_no_key_record_places_nothing(self):
+        row = answer_of(record=False)
+        self.assertEqual(row['answer'], pace.NO_ANSWER)
+        self.assertIn('no paced key', row['note'])
+
+    def test_one_late_capture_of_two_is_enough(self):
+        kept, fresh = page()
+        fresh[18176][OWN][2] = captured(OWN, ['A', 'B'], paced=True, late_ms=(0, 8600))
+        self.assertEqual(pace.report(kept, fresh)[0]['units'][0]['answer'], pace.NO_ANSWER)
+
+
+class KeyLateness(unittest.TestCase):
+    def late(self, steps, checkpoints=PACE, marks=()):
+        capture = {'diagnostics': [{'event': 'pageSettled', 'atMs': 3000, 'waitedMs': 1000}, *marks, {'event': 'walkPresses', 'atMs': 1, 'walkEndedAtMs': 1},
+                                   {'event': 'ownNvdaRecord', 'atMs': 0, 'steps': [{'key': key, 'sentAtEpochMs': at} for key, at in steps]}]}
+        return pace.key_lateness(capture, checkpoints)
+
+    def test_each_key_is_due_its_share_of_the_span(self):
+        self.assertEqual(self.late([('h', 3000), ('h', 4100), ('h', 5000), ('h', 5000)]), [0, 100, 0, 0])
+
+    def test_a_run_of_typed_characters_is_one_key_call(self):
+        self.assertEqual(self.late([('typed', 3000), ('typed', 3100), ('h', 4000)]), [0, 0, 0])
+
+    def test_a_key_before_any_checkpoint_after_the_last_or_after_a_reload_is_not_placed(self):
+        self.assertEqual(self.late([('h', 2500), ('h', 3000)]), [None, 0])
+        self.assertEqual(self.late([('h', 62000)], PACE, [{'event': 'done', 'atMs': 5000}]), [None])
+        self.assertEqual(self.late([('h', 7000)], marks=[{'event': 'pageSettled', 'atMs': 6000}]), [None])
+
+    def test_the_checkpoint_of_a_sweep_is_found_by_its_type_and_count(self):
+        points = [{'event': 'sweep', 'type': 'link', 'nth': 2, 'ageMs': 9000, 'spanMs': 0, 'keys': 0}, {'event': 'done', 'nth': 1, 'ageMs': 9500, 'spanMs': 0, 'keys': 0}]
+        marks = [{'event': 'sweep', 'type': 'link', 'atMs': 4000}, {'event': 'sweep', 'type': 'heading', 'atMs': 4500}, {'event': 'sweep', 'type': 'link', 'atMs': 5000}]
+        self.assertEqual(self.late([('k', 4700), ('k', 11000)], points, marks), [None, 0])
+
+
+class UnitKeys(unittest.TestCase):
+    def capture(self, event='readThrough'):
+        return {'diagnostics': [{'event': 'pageSettled', 'atMs': 0}, {'event': 'afterPressReload', 'atMs': 500}, {'event': 'keyboardReturn', 'atMs': 3500}, {'event': event, 'atMs': 9000},
+                                {'event': 'walkPresses', 'atMs': 1, 'walkEndedAtMs': 1},
+                                {'event': 'ownNvdaRecord', 'atMs': 0, 'steps': [{'key': 'k', 'sentAtEpochMs': at, 'utterances': [{'phrase': p}]} for at, p in ((1000, 'a'), (2000, 'b'), (4000, 'a'), (10000, 'c'))]}]}
+
+    def test_the_second_time_words_are_said_is_the_second_key_that_said_them(self):
+        self.assertEqual(pace.unit_keys(self.capture(), 'transcript', ['a', 'b', 'a'], ['a', 'b', 'a'], 2), [2])
+
+    def test_a_key_after_the_part_ended_is_not_in_it(self):
+        self.assertEqual(pace.unit_keys(self.capture(), 'transcript', ['a', 'b', 'a'], ['a', 'b', 'a', 'c'], 3), [])
+
+    def test_a_probes_unit_rests_on_every_key_of_its_part(self):
+        self.assertEqual(pace.unit_keys(self.capture('dialogEscape'), 'escape', ['after: "x"'], ['after: "y"'], 0), [2])
+        self.assertEqual(pace.unit_keys(self.capture('routeChange'), 'routeChange', [], [], 0), [0, 1, 2])
+
+    def test_a_probes_part_begins_at_the_latest_of_its_start_marks(self):
+        capture = self.capture('dialogEscape')
+        capture['diagnostics'][2] = {'event': 'focusEventLog', 'atMs': 1500}
+        self.assertEqual(pace.unit_keys(capture, 'escape', [], [], 0), [1, 2])
+
+    def test_a_probe_with_no_start_mark_is_not_placed(self):
+        self.assertEqual(pace.unit_keys(self.capture('focusContext'), 'focusContext', [], [], 0), [])
+
+    def test_nothing_there_and_no_key_after_is_not_placed(self):
+        self.assertEqual(pace.unit_keys(self.capture('dialogWatch'), 'transcript', ['a'], ['a'], 0), [])
+        self.assertEqual(pace.unit_keys(self.capture(), 'transcript', ['a', 'b', 'a'], ['a', 'b', 'a', 'z'], 3), [])
+
+    def test_without_the_parts_mark_nothing_is_placed(self):
+        self.assertEqual(pace.unit_keys(self.capture('other'), 'transcript', ['a'], ['a'], 0), [])
+
+
+class KeysWithoutAWalk(unittest.TestCase):
+    def test_our_keys_are_tied_to_the_marks_by_when_the_capture_ended(self):
+        capture = {'capturedAt': '1970-01-01T00:00:12.000Z', 'diagnostics': [{'event': 'done', 'atMs': 10000}, {'event': 'ownNvdaRecord', 'atMs': 10000, 'steps': [{'key': 'h', 'sentAtEpochMs': 5000}]}]}
+        self.assertEqual(pace.key_records(capture), [(3000.0, 'h', [])])
+
+
+class Named(unittest.TestCase):
+    def test_a_file_that_names_no_unit_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'none.csv')
+            with open(path, 'w') as f: f.write('port,channel,number\n')
+            with self.assertRaisesRegex(SystemExit, 'names no unit'): pace.units_in(path)
+
+    def test_the_units_of_a_file_are_the_ones_judged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'units.csv')
+            with open(path, 'w', encoding='utf-8') as f: f.write('port,channel,number,answer\n18176,transcript,0,not explained\n')
+            wanted = pace.units_in(path)
+        self.assertEqual(wanted, {(18176, 'transcript', 0)})
+        result, _ = pace.report(*page(), wanted)
+        self.assertEqual([(row['port'], row['number']) for row in result['units']], [(18176, 0)])
+        self.assertEqual(pace.unfinished(result, 1), [])
+        self.assertEqual(pace.unfinished(result, 2), ['1 units, not 2'])
+
+    def test_a_page_outside_the_nine_can_be_named(self):
+        kept, _ = page()
+        other = {18657: kept[18176]}
+        self.assertEqual([(port, number) for port, number, _ in pace.unexplained(other, {(18657, 'transcript', 1)})], [(18657, 1)])
+        self.assertEqual(pace.unexplained(other), [])
+
+    def test_the_age_of_a_route_change_is_printed(self):
+        capture = {'diagnostics': [{'event': 'pageSettled', 'atMs': 1000}, {'event': 'routeChange', 'atMs': 8000}]}
+        self.assertEqual(pace.age_at(capture, 'routeChange'), 7.0)
 
 
 if __name__ == '__main__': unittest.main()

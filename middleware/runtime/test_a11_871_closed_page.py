@@ -42,12 +42,12 @@ class TheBrowsersSide(unittest.TestCase):
         c = browser(('s1', 't1'), ('s2', 't2'))
         c.frames['f1'] = {'page': 's1', 'id': 'F', 'number': 1}
         for session in ('s1', 'f1', 's2'):
-            for held in (c.wanted, c.hints, c.visited, c.contexts, c.heard_load, c.frame_count, c.focus_frame, c.facts_asked): held[session] = {'x'}
+            for held in (c.wanted, c.hints, c.visited, c.contexts, c.heard_load, c.frame_count, c.focus_frame, c.facts_asked, c.held, c.calling, c.retried): held[session] = {'x'}
             c.loaded.add(session); c._post('Runtime.evaluate', {}, session)
         heard(c, 's1', e='focusin', seq=1)
         c.readers[(0, 't1')] = c.readers[(0, 't2')] = object()
         detach(c, 's1')
-        for name in ('wanted', 'hints', 'visited', 'contexts', 'heard_load', 'frame_count', 'focus_frame', 'facts_asked', 'loaded', 'frames', 'target_of'):
+        for name in ('wanted', 'hints', 'visited', 'contexts', 'heard_load', 'frame_count', 'focus_frame', 'facts_asked', 'held', 'calling', 'retried', 'loaded', 'frames', 'target_of'):
             self.assertEqual({'s1', 'f1'} & set(getattr(c, name)), set(), name)
         self.assertEqual({slot['session'] for slot in c.replies.values()}, {'s2'})
         self.assertEqual((list(c.readers), c.page_readers.dropped, list(c.url_of), c.installed), ([(0, 't2')], [(0, 't1')], ['t2'], {'t2'}))

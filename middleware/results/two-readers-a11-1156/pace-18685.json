@@ -1,0 +1,788 @@
+{
+ "checkpoints": [
+  {
+   "event": "pageSettled",
+   "nth": 1,
+   "ageMs": 1307,
+   "spanMs": 25,
+   "keys": 0
+  },
+  {
+   "event": "pageCalmed",
+   "nth": 1,
+   "ageMs": 1332,
+   "spanMs": 39,
+   "keys": 0
+  },
+  {
+   "event": "tabbableAtLoad",
+   "nth": 1,
+   "ageMs": 1371,
+   "spanMs": 33,
+   "keys": 0
+  },
+  {
+   "event": "viewport",
+   "nth": 1,
+   "ageMs": 1404,
+   "spanMs": 12,
+   "keys": 0
+  },
+  {
+   "event": "dialogAtStart",
+   "nth": 1,
+   "ageMs": 1416,
+   "spanMs": 1155,
+   "keys": 0
+  },
+  {
+   "event": "windowsActivate",
+   "nth": 1,
+   "ageMs": 2571,
+   "spanMs": 307,
+   "keys": 0
+  },
+  {
+   "event": "pointerParked",
+   "nth": 1,
+   "ageMs": 2878,
+   "spanMs": 617,
+   "keys": 1
+  },
+  {
+   "event": "speechChannel",
+   "nth": 1,
+   "ageMs": 3495,
+   "spanMs": 1923,
+   "keys": 1
+  },
+  {
+   "event": "documentReady",
+   "nth": 1,
+   "ageMs": 5418,
+   "spanMs": 6,
+   "keys": 0
+  },
+  {
+   "event": "pageTargets",
+   "nth": 1,
+   "ageMs": 5424,
+   "spanMs": 20,
+   "keys": 0
+  },
+  {
+   "event": "sealedModal",
+   "nth": 1,
+   "ageMs": 5444,
+   "spanMs": 15,
+   "keys": 0
+  },
+  {
+   "event": "focusEventListenerEarlyInstall",
+   "nth": 1,
+   "ageMs": 5459,
+   "spanMs": 45,
+   "keys": 0
+  },
+  {
+   "event": "dialogWatchInstall",
+   "nth": 1,
+   "ageMs": 5504,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 1,
+   "ageMs": 5504,
+   "spanMs": 2869,
+   "keys": 2
+  },
+  {
+   "event": "afterStart",
+   "nth": 1,
+   "ageMs": 8373,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "readBudget",
+   "nth": 1,
+   "ageMs": 8374,
+   "spanMs": 39720,
+   "keys": 112
+  },
+  {
+   "event": "readThrough",
+   "nth": 1,
+   "ageMs": 48094,
+   "spanMs": 164,
+   "keys": 0
+  },
+  {
+   "event": "inputWatch",
+   "nth": 1,
+   "ageMs": 48258,
+   "spanMs": 7,
+   "keys": 0
+  },
+  {
+   "event": "probeOrder",
+   "nth": 1,
+   "ageMs": 48265,
+   "spanMs": 20,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 1,
+   "ageMs": 48285,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "focusRestore",
+   "nth": 1,
+   "ageMs": 48285,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 1,
+   "ageMs": 48287,
+   "spanMs": 576,
+   "keys": 1
+  },
+  {
+   "event": "caretAnchored",
+   "nth": 1,
+   "ageMs": 48863,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "sweepReserve",
+   "nth": 1,
+   "ageMs": 48863,
+   "spanMs": 15,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 2,
+   "ageMs": 48878,
+   "spanMs": 12,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 3,
+   "ageMs": 48890,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 2,
+   "ageMs": 48892,
+   "spanMs": 26312,
+   "keys": 53
+  },
+  {
+   "event": "sweep",
+   "type": "heading",
+   "nth": 1,
+   "ageMs": 75204,
+   "spanMs": 11,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 4,
+   "ageMs": 75215,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 3,
+   "ageMs": 75217,
+   "spanMs": 3993,
+   "keys": 10
+  },
+  {
+   "event": "sweep",
+   "type": "landmark",
+   "nth": 1,
+   "ageMs": 79210,
+   "spanMs": 10,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 5,
+   "ageMs": 79220,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 4,
+   "ageMs": 79222,
+   "spanMs": 40647,
+   "keys": 100
+  },
+  {
+   "event": "sweep",
+   "type": "link",
+   "nth": 1,
+   "ageMs": 119869,
+   "spanMs": 9,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 6,
+   "ageMs": 119878,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 5,
+   "ageMs": 119880,
+   "spanMs": 18933,
+   "keys": 40
+  },
+  {
+   "event": "sweep",
+   "type": "formField",
+   "nth": 1,
+   "ageMs": 138813,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "structural",
+   "nth": 1,
+   "ageMs": 138813,
+   "spanMs": 2353,
+   "keys": 2
+  },
+  {
+   "event": "pageState",
+   "nth": 7,
+   "ageMs": 141166,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 6,
+   "ageMs": 141168,
+   "spanMs": 5478,
+   "keys": 7
+  },
+  {
+   "event": "sweep",
+   "type": "list",
+   "nth": 1,
+   "ageMs": 146646,
+   "spanMs": 2658,
+   "keys": 2
+  },
+  {
+   "event": "pageState",
+   "nth": 8,
+   "ageMs": 149304,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 7,
+   "ageMs": 149306,
+   "spanMs": 753,
+   "keys": 2
+  },
+  {
+   "event": "sweep",
+   "type": "frame",
+   "nth": 1,
+   "ageMs": 150059,
+   "spanMs": 11,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 9,
+   "ageMs": 150070,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 8,
+   "ageMs": 150071,
+   "spanMs": 12654,
+   "keys": 25
+  },
+  {
+   "event": "sweep",
+   "type": "graphic",
+   "nth": 1,
+   "ageMs": 162725,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "sweepStepPlan",
+   "nth": 1,
+   "ageMs": 162725,
+   "spanMs": 5,
+   "keys": 0
+  },
+  {
+   "event": "sweepPageExtent",
+   "nth": 1,
+   "ageMs": 162730,
+   "spanMs": 8,
+   "keys": 0
+  },
+  {
+   "event": "sweepGrowth",
+   "nth": 1,
+   "ageMs": 162738,
+   "spanMs": 2,
+   "keys": 0
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 9,
+   "ageMs": 162740,
+   "spanMs": 5011,
+   "keys": 3
+  },
+  {
+   "event": "establishBrowseMode",
+   "nth": 1,
+   "ageMs": 167751,
+   "spanMs": 9,
+   "keys": 0
+  },
+  {
+   "event": "pageState",
+   "nth": 10,
+   "ageMs": 167760,
+   "spanMs": 14,
+   "keys": 0
+  },
+  {
+   "event": "walkStartReload",
+   "nth": 1,
+   "ageMs": 167774,
+   "spanMs": 2669,
+   "keys": 3
+  },
+  {
+   "event": "pageCalmed",
+   "nth": 2,
+   "ageMs": 170443,
+   "spanMs": 74240,
+   "keys": 178
+  },
+  {
+   "event": "walkPresses",
+   "nth": 1,
+   "ageMs": 244683,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "focusOrder",
+   "nth": 1,
+   "ageMs": 244684,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "focusConfinement",
+   "nth": 1,
+   "ageMs": 244684,
+   "spanMs": 6,
+   "keys": 0
+  },
+  {
+   "event": "focusEventLog",
+   "nth": 1,
+   "ageMs": 244690,
+   "spanMs": 4104,
+   "keys": 4
+  },
+  {
+   "event": "dialogEscape",
+   "nth": 1,
+   "ageMs": 248794,
+   "spanMs": 5,
+   "keys": 0
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 2,
+   "ageMs": 248799,
+   "spanMs": 2555,
+   "keys": 2
+  },
+  {
+   "event": "dialogEscapeBrowseRestored",
+   "nth": 1,
+   "ageMs": 251354,
+   "spanMs": 4963,
+   "keys": 5
+  },
+  {
+   "event": "typingLanding",
+   "nth": 1,
+   "ageMs": 256317,
+   "spanMs": 578,
+   "keys": 1
+  },
+  {
+   "event": "titleSource",
+   "nth": 1,
+   "ageMs": 256895,
+   "spanMs": 5224,
+   "keys": 2
+  },
+  {
+   "event": "titleSource",
+   "nth": 2,
+   "ageMs": 262119,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "typedFeedback",
+   "nth": 1,
+   "ageMs": 262119,
+   "spanMs": 10,
+   "keys": 1
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 3,
+   "ageMs": 262129,
+   "spanMs": 5602,
+   "keys": 3
+  },
+  {
+   "event": "browseModeCheck",
+   "nth": 10,
+   "ageMs": 267731,
+   "spanMs": 3848,
+   "keys": 2
+  },
+  {
+   "event": "typingBrowseRestored",
+   "nth": 1,
+   "ageMs": 271579,
+   "spanMs": 43,
+   "keys": 0
+  },
+  {
+   "event": "dialogWatchCarried",
+   "nth": 1,
+   "ageMs": 271622,
+   "spanMs": 2035,
+   "keys": 0
+  },
+  {
+   "event": "pageSettled",
+   "nth": 2,
+   "ageMs": 662,
+   "spanMs": 76,
+   "keys": 0
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 4,
+   "ageMs": 738,
+   "spanMs": 565,
+   "keys": 0
+  },
+  {
+   "event": "contextStartReload",
+   "nth": 1,
+   "ageMs": 1303,
+   "spanMs": 3364,
+   "keys": 4
+  },
+  {
+   "event": "titleSource",
+   "nth": 3,
+   "ageMs": 4667,
+   "spanMs": 1377,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 4,
+   "ageMs": 6044,
+   "spanMs": 1290,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 5,
+   "ageMs": 7334,
+   "spanMs": 2640,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 6,
+   "ageMs": 9974,
+   "spanMs": 3177,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 7,
+   "ageMs": 13151,
+   "spanMs": 2178,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 8,
+   "ageMs": 15329,
+   "spanMs": 1317,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 9,
+   "ageMs": 16646,
+   "spanMs": 1928,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 10,
+   "ageMs": 18574,
+   "spanMs": 2062,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 11,
+   "ageMs": 20636,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "focusContext",
+   "nth": 1,
+   "ageMs": 20636,
+   "spanMs": 1112,
+   "keys": 0
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 5,
+   "ageMs": 21748,
+   "spanMs": 3898,
+   "keys": 2
+  },
+  {
+   "event": "focusContextBrowseRestored",
+   "nth": 1,
+   "ageMs": 25646,
+   "spanMs": 19,
+   "keys": 0
+  },
+  {
+   "event": "revealStartReload",
+   "nth": 1,
+   "ageMs": 25665,
+   "spanMs": 15553,
+   "keys": 23
+  },
+  {
+   "event": "focusReveal",
+   "nth": 1,
+   "ageMs": 41218,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "browseBufferFresh",
+   "nth": 6,
+   "ageMs": 41219,
+   "spanMs": 2359,
+   "keys": 2
+  },
+  {
+   "event": "focusRevealBrowseRestored",
+   "nth": 1,
+   "ageMs": 43578,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "activationBudget",
+   "nth": 1,
+   "ageMs": 43579,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "pageTypedInto",
+   "nth": 1,
+   "ageMs": 43579,
+   "spanMs": 592,
+   "keys": 1
+  },
+  {
+   "event": "foreignWindowCheck",
+   "nth": 1,
+   "ageMs": 44171,
+   "spanMs": 188,
+   "keys": 0
+  },
+  {
+   "event": "endDocument",
+   "nth": 1,
+   "ageMs": 44359,
+   "spanMs": 2637,
+   "keys": 3
+  },
+  {
+   "event": "headingFromTop",
+   "nth": 1,
+   "ageMs": 46996,
+   "spanMs": 5385,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 12,
+   "ageMs": 52381,
+   "spanMs": 309,
+   "keys": 1
+  },
+  {
+   "event": "routeChange",
+   "nth": 1,
+   "ageMs": 52690,
+   "spanMs": 1471,
+   "keys": 1
+  },
+  {
+   "event": "pressWait",
+   "nth": 1,
+   "ageMs": 54161,
+   "spanMs": 1318,
+   "keys": 3
+  },
+  {
+   "event": "titleSource",
+   "nth": 13,
+   "ageMs": 55479,
+   "spanMs": 5242,
+   "keys": 3
+  },
+  {
+   "event": "headingFromTop",
+   "nth": 2,
+   "ageMs": 60721,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "routeChange",
+   "nth": 2,
+   "ageMs": 60722,
+   "spanMs": 4,
+   "keys": 0
+  },
+  {
+   "event": "interaction",
+   "nth": 1,
+   "ageMs": 60726,
+   "spanMs": 12,
+   "keys": 0
+  },
+  {
+   "event": "structureCensus",
+   "nth": 1,
+   "ageMs": 60738,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "domCensus",
+   "nth": 1,
+   "ageMs": 60738,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "mediaCensus",
+   "nth": 1,
+   "ageMs": 60739,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "formInputCensus",
+   "nth": 1,
+   "ageMs": 60739,
+   "spanMs": 5,
+   "keys": 0
+  },
+  {
+   "event": "truncatedAnnouncements",
+   "nth": 1,
+   "ageMs": 60744,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "structureCrossCheck",
+   "nth": 1,
+   "ageMs": 60744,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "structureSelfCheck",
+   "nth": 1,
+   "ageMs": 60744,
+   "spanMs": 1,
+   "keys": 0
+  },
+  {
+   "event": "documentReadThrough",
+   "nth": 1,
+   "ageMs": 60745,
+   "spanMs": 0,
+   "keys": 0
+  },
+  {
+   "event": "done",
+   "nth": 1,
+   "ageMs": 60745,
+   "spanMs": 11,
+   "keys": 0
+  },
+  {
+   "event": "dialogWatch",
+   "nth": 1,
+   "ageMs": 60756,
+   "spanMs": 0,
+   "keys": 0
+  }
+ ]
+}
