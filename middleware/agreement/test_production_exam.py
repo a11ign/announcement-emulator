@@ -682,6 +682,11 @@ class OtherPages(ExamHome):
         said = self.assert_refuses('8 pages against 1', '7 only on the host, at port 18102, 18103, 18104, 18105, 18106, ...')
         self.assertNotIn('only in the exam', said)
 
+    def test_a_refused_reading_of_an_exam_with_records_writes_no_pages_file_for_it(self):
+        self.host_pages(18101, 18102); os.makedirs(os.path.join(self.exam, 'records'))
+        self.assert_refuses('2 pages against 1', EXAM='production-exam-3')
+        self.assertFalse(os.path.exists(os.path.join(self.exam, 'frozen-pages-read.json')))
+
     def test_a_file_that_lacks_an_exam_page_is_refused(self):
         self.exam_pages(18101, 18102)
         said = self.assert_refuses('1 pages against 2', '1 only in the exam, at port 18102')
