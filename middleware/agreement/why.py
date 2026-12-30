@@ -273,7 +273,7 @@ def element_text(element):
 
 def value_text(value):
     out = f"      {value['property']} = {quoted(value['value'])}  from {value['from']}"
-    if value.get('by'): out += f" ({value['by']}, rule {value['rule'] or 'none'}; arrived {quoted(value['arrived'])})"
+    if value.get('by'): out += f" ({value['by']}, rule {value['rule'] or 'none'}" + (f"; arrived {quoted(value['arrived'])}" if 'arrived' in value else '') + ')'      # a calculated value arrived as nothing
     if value.get('age') is not None: out += f", age {value['age']} ms"
     if value.get('sinceAge') is not None: out += f", since {value['sinceAge']} ms ago"
     if value.get('before') is not None: out += f", before {quoted(value['before'])}"

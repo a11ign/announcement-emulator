@@ -1,10 +1,12 @@
 """Why two readers differ, as far as what is kept shows it (A11-1136): no box, no new capture.
 
-    python3 -m two_readers.explain <page port> [<channel> <unit number>] [--jobs <dir>] [--records <dir>] [--homes <page home> ...] [--out <dir>] [--show]
+    python3 -m two_readers.explain <page port> [<channel> <unit number>] [--jobs <dir>] [--records <dir>] [--homes <page home> ...] [--out <dir>] [--show] [--foresay <out dir>]
 
 Run from middleware/agreement. For each unit that separates the readers it puts side by side what every kept capture says, the page's age, whether what changes follows it, what happened around it, and the page's own
-code for the element. It prints evidence and never a verdict. The full text and the JSON hold page text and go under the records folder on the host; the terminal gets a summary without any (ADR 0047)."""
-import argparse, collections, json, os, sys
+code for the element. It prints evidence and never a verdict. The full text and the JSON hold page text and go under the records folder on the host; the terminal gets a summary without any (ADR 0047).
+
+`--foresay <out dir>` (A11-1137), off by default, adds what Foresay says at each unit and its history, by `why.py`: <out dir> is a pass whose readings were recorded. It replays the page once, which takes minutes."""
+import argparse, collections, json, os, sys, tempfile
 
 import measure
 
@@ -213,7 +215,73 @@ def missing_of(unit):
     return out
 
 
-def explain_unit(unit, page):
+# ---- what Foresay says (A11-1137)
+
+NO_LIST = 'Foresay has no list for this channel'
+NO_PLACE = 'the unit has no phrase, so it has no place in a list'
+
+
+class Foresay:
+    """What `why.py` gives of one page of a pass, replayed once, at the first unit that needs it; a replay that failed is told of every such unit, and not tried again."""
+    def __init__(self, out_dir, port):
+        import why      # here alone: it brings the runtime's and the pass's modules, which nothing needs without `--foresay`
+        self.why, self.out_dir, self.port, self.replayed, self.failure = why, out_dir, port, None, None
+
+    def table(self):
+        """The pass's table's rows of the page, of the newest build that has it, in one round."""
+        path = os.path.join(self.out_dir, 'units', 'units.jsonl')
+        try:
+            with open(path, encoding='utf-8') as f: rows = [row for row in map(json.loads, f) if row['reading'] == 'devtools-linux' and row['port'] == self.port]
+        except (OSError, ValueError, KeyError) as e: raise self.why.Refused(f'the table of units cannot be read ({path}): {e!r}') from None
+        if not rows: raise self.why.Refused(f'the table of units holds no page on port {self.port}')
+        newest = max(rows, key=lambda row: [int(n) for n in row['build'].split('.')])
+        return [row for row in rows if (row['build'], row['round']) == (newest['build'], newest['round'])]
+
+    def replay(self):
+        rows = self.table()
+        readings = self.why.readings_of(self.out_dir)
+        self.why.reading_turn.wait_while_alone('two_readers.explain')
+        with tempfile.TemporaryDirectory(prefix='explain-') as work:
+            records, prediction, history = self.why.replayed_page(self.out_dir, readings, rows[0], os.path.realpath(work))
+        return self.why.Page(records, prediction, history, rows), rows
+
+    def page(self):
+        if self.failure: raise self.failure
+        if self.replayed is None:
+            try: self.replayed = self.replay()
+            except (self.why.Refused, SystemExit, OSError, RuntimeError, ValueError) as e:      # as `why.main` has them
+                self.failure = self.why.Refused(f'{type(e).__name__}: {e}')
+                raise self.failure from None
+        return self.replayed
+
+    def at(self, channel, place):
+        """{said, rows, notes} of the unit at `place` (the words of its list, its index there), or {missing}. Foresay's list is placed against that one as the measure places it against the fleet's."""
+        if channel not in measure.CHANNELS: return {'missing': NO_LIST}
+        if place is None: return {'missing': NO_PLACE}
+        try: page, table = self.page()
+        except self.why.Refused as e: return {'missing': str(e)}
+        words, index = place
+        said = page.lists.get(channel, [])
+        placed = self.why.build_units.scored_places(channel, [{'expected': w, 'predicted': w} for w in words], said)
+        units = [{'channel': channel, 'i': i, 'foresay_index': placed.get(i), 'foresay_text': said[placed[i]] if i in placed else None} for i in range(len(words))]
+        found = self.why.answer(units[index], units, page)
+        other = [self.why.OTHER_ANSWER] if page.words_differ(page.lists, channel, table) else []
+        return {'said': units[index]['foresay_text'], 'rows': found['rows'], 'notes': [*other, *found['notes']]}
+
+
+def foresay_text(found, words):
+    """The lines of what Foresay says at a unit; without `words`, the functions and outcomes alone."""
+    out = ['6. What Foresay says']
+    if 'missing' in found: return out + [f"  missing: {found['missing'] if words else found['missing'].split(':')[0]}"]
+    if words:
+        import why
+        out += [f"  {found['said']!r}" if found['said'] is not None else '  nothing', *(f'  {note}' for note in found['notes'])]
+        return out + [f'  {line}' for row in found['rows'] for line in why.row_text(row).split('\n')]
+    out.append(f"  {'said at this place' if found['said'] is not None else 'nothing said at this place'}; {len(found['rows'])} rows of history")
+    return out + [f"  {row['outcome']['outcome']}: " + ', '.join(f"{part['function']} {part['file']}:{part['line']}" for part in row['parts']) for row in found['rows']]
+
+
+def explain_unit(unit, page, foresay=None):
     place = place_of(unit, page)
     said = said_at(unit, place, page)
     press = reference_stop(unit, place, page)
@@ -228,11 +296,13 @@ def explain_unit(unit, page):
     out['readers disagree across channels'] = disagreement(others, rows)
     out['missing'] = missing_of(out)
     if not found_something(out): out['found'] = NO_CAUSE
+    if foresay: out['foresay'] = foresay.at(unit['channel'], place)
     return out
 
 
-def explain(port, numbering, evidence, homes, wanted=None):
-    """{page, units} for the units `wanted` [(channel, number)], by default every one that separates the readers. A unit that fails is named with its error."""
+def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None):
+    """{page, units} for the units `wanted` [(channel, number)], by default every one that separates the readers. A unit that fails is named with its error. `foresay_out` is a pass to say Foresay's side from."""
+    foresay = Foresay(foresay_out, port) if foresay_out else None
     page = Page(port, numbering, evidence, homes)
     units = units_of(numbering)
     if wanted is None: wanted = [place for place, unit in units.items() if unit['class'] in DIFFERS]
@@ -241,7 +311,7 @@ def explain(port, numbering, evidence, homes, wanted=None):
     for channel, number in wanted:
         try:
             if (channel, number) not in units: raise ValueError('the set has no such unit')
-            out['units'].append(explain_unit(units[(channel, number)], page))
+            out['units'].append(explain_unit(units[(channel, number)], page, foresay))
         except Exception as e: out['units'].append({'channel': channel, 'number': number, 'error': f'{type(e).__name__}: {e}'})      # one unit's failure does not lose the others
     return out
 
@@ -300,6 +370,7 @@ def unit_text(unit, words):
     out += [f'  missing: {what}' for what in (unit['missing'] if words else [])]
     if not words: out.append(f"  {len(unit['missing'])} things are missing, listed in the full output")
     if unit.get('found'): out.append(f"  {unit['found']}. Looked at: {', '.join(LOOKED_AT)}")
+    if 'foresay' in unit: out += foresay_text(unit['foresay'], words)
     return out
 
 
@@ -367,7 +438,7 @@ def of_comparison(rows, counted, jobs, root, homes, out):
 def main(argv):
     ap = argparse.ArgumentParser(prog='two_readers.explain', description=__doc__.split('\n\n')[0])
     ap.add_argument('page', type=int); ap.add_argument('channel', nargs='?', choices=channels.CHANNELS); ap.add_argument('unit', nargs='?', type=int)
-    ap.add_argument('--jobs'); ap.add_argument('--records', default=RECORDS); ap.add_argument('--homes', nargs='+'); ap.add_argument('--out'); ap.add_argument('--show', action='store_true')
+    ap.add_argument('--jobs'); ap.add_argument('--records', default=RECORDS); ap.add_argument('--homes', nargs='+'); ap.add_argument('--out'); ap.add_argument('--show', action='store_true'); ap.add_argument('--foresay', metavar='OUT_DIR')
     a = ap.parse_args(argv)
     if (a.channel is None) != (a.unit is None): ap.error('a channel and a unit number go together')
     out = a.out or os.path.join(a.records, 'explain', str(a.page))
@@ -377,7 +448,7 @@ def main(argv):
     try: name, numbering = numbering_captures(found, a.jobs)
     except ValueError as e: sys.exit(f'two_readers.explain: {e}')
     homes = a.homes or page_code.known_homes()
-    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)])}
+    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)], a.foresay)}
     paths = write(result, out)
     print(text(result, words=a.show), end='')
     print('\n'.join(paths))

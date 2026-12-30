@@ -239,6 +239,11 @@ class TheText(unittest.TestCase):
             self.assertIn(held, text)
 
 
+    def test_a_value_our_code_works_out_arrived_as_nothing(self):
+        value = {'property': 'msaaState', 'value': [], 'from': 'ours', 'by': 'emu/standin.py PN.msaa_state', 'rule': 'R1'}
+        self.assertEqual(why.value_text(value).strip(), 'msaaState = []  from ours (emu/standin.py PN.msaa_state, rule R1)')
+
+
 class TheCommand(unittest.TestCase):
     def test_a_refusal_is_its_words_and_status_1(self):
         with tempfile.TemporaryDirectory() as d:
@@ -307,6 +312,7 @@ class OnARecordedPage(unittest.TestCase):
         found = self.ask('heading-link', 'stops', 'Read the news, heading, level 2, same page, link')
         self.assertEqual(found['notes'], [])
         said, = found['rows']
+        self.assertIn('msaaState = ', why.text_of(found))      # the text of a row as the runtime writes one, calculated values and all
         self.assertEqual((said['element']['role'], said['element']['path']), ('link', 'link[1]'))
         self.assertEqual([p['function'] for p in said['parts']], ['getTextInfoSpeech', 'getPropertiesSpeech', 'getPropertiesSpeech', 'processAndLabelStates', 'getPropertiesSpeech'])
 
