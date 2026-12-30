@@ -17,14 +17,19 @@ def read_for_a_key(snap):
 MODIFIER_KEYS = frozenset(('Shift', 'Control', 'Alt', 'Meta'))
 
 
+def is_press(event):
+    """Whether an event is a key the test pressed (a modifier alone is none)."""
+    return event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS
+
+
 def keys_pressed(heard, page_uid, since, t):
     """The keys the test pressed on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
-    return [e for e in heard if e['e'] == 'keydown' and e.get('page') == page_uid and e.get('key') not in MODIFIER_KEYS and since <= e['t'] < t]
+    return [e for e in heard if is_press(e) and e.get('page') == page_uid and since <= e['t'] < t]
 
 
 def turn_ended(heard, event):
     """The time of the first key (a modifier alone is none) or focus move that the page of the focus move `event` tells after it, or None: until then the element the move went to still had its turn."""
-    after = (h['t'] for h in heard if h.get('page') == event.get('page') and h['t'] > event['t'] and (h['e'] == 'focusin' or h['e'] == 'keydown' and h.get('key') not in MODIFIER_KEYS))
+    after = (h['t'] for h in heard if h.get('page') == event.get('page') and h['t'] > event['t'] and (h['e'] == 'focusin' or is_press(h)))
     return min(after, default=None)
 
 
