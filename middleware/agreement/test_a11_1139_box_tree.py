@@ -7,6 +7,9 @@ sys.path.insert(0, str(HERE))
 import box_tree
 from box_tree import __main__ as command, inputs, markup, nodes, record, sort
 import standin
+from paths import DOWNLOADS
+
+HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()      # what `measure` takes NVDA's role and state names from
 
 SORTED = HERE.parent / 'results' / 'box-tree-a11-1139' / 'sorted.json'
 # The missed units of the plan, each missed on both builds: the trial's five pages, and 18679's Tab stop 38.
@@ -199,6 +202,7 @@ class TheCommand(unittest.TestCase):
             os.symlink(HERE, os.path.join(folder, 'link'))
             self.assertTrue(command.inside_checkout(os.path.join(folder, 'link', 'out')))
 
+    @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
     def test_the_units_a_list_does_not_hold_are_named_by_number(self):
         self.assertEqual(command.list_holds('links', ['a, link', 'b, link'], ['a, link']), [1])
         self.assertIsNone(command.list_holds('links', ['a, link'], None))
@@ -212,6 +216,7 @@ class TheCommand(unittest.TestCase):
         units = [{'verdict': 'miss', 'in_figure': True}, {'verdict': 'agree', 'in_figure': True}, {'verdict': 'fleet-differs', 'in_figure': False}]
         self.assertEqual(command.missed(units), units[:1])
 
+    @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
     def test_a_unit_is_held_where_the_measure_matches_it(self):
         self.assertTrue(command.held_at('links', 1, ['a', 'b'], ['a', 'b']))
         self.assertFalse(command.held_at('links', 1, ['a', 'b'], ['a', 'c']))
