@@ -176,6 +176,9 @@ class TheSorting(unittest.TestCase):
     def test_a_page_of_which_our_own_recording_gives_the_boxes_words_has_moved_on(self):
         self.assertEqual(sort.sort_unit('B', 'B', 'B', 'ours', [], another_tree=True), (sort.MOVED_ON, None))
 
+    def test_a_part_that_says_nothing_inside_a_sequence_is_kept(self):
+        self.assertEqual(record.joined(['ici, , link, ', 'more']), 'ici, , link, more')
+
     def test_a_row_must_have_a_class_a_name_and_no_words(self):
         row = {'port': 1, 'channel': 'links', 'i': 0, 'class': sort.WRONG_RULE, 'named': 'fill'}
         self.assertEqual(sort.check([row], [(1, 'links', 0)]), [])
@@ -190,6 +193,20 @@ class TheCommand(unittest.TestCase):
 
     def test_a_folder_outside_one_is_not_inside_a_checkout(self):
         with tempfile.TemporaryDirectory() as folder: self.assertFalse(command.inside_checkout(os.path.join(folder, 'out')))
+
+    def test_a_link_to_a_folder_inside_a_checkout_is_inside_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.symlink(HERE, os.path.join(folder, 'link'))
+            self.assertTrue(command.inside_checkout(os.path.join(folder, 'link', 'out')))
+
+    def test_the_units_a_list_does_not_hold_are_named_by_number(self):
+        self.assertEqual(command.list_holds('links', ['a, link', 'b, link'], ['a, link']), [1])
+        self.assertIsNone(command.list_holds('links', ['a, link'], None))
+
+    def test_only_elements_whose_text_is_round_or_just_after_a_place_are_near_it(self):
+        at = lambda *span: inputs.Difference(inputs.Element('30', 'a', '', '', (), span=span), 'x', '1', '2')
+        found = [at(0, 4), at(8, 12), at(300, 310), at()]
+        self.assertEqual(inputs.near(found, 6), [found[1]])
 
     def test_only_the_missed_units_that_are_in_the_figure_are_sorted(self):
         units = [{'verdict': 'miss', 'in_figure': True}, {'verdict': 'agree', 'in_figure': True}, {'verdict': 'fleet-differs', 'in_figure': False}]
