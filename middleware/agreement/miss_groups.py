@@ -223,11 +223,16 @@ def history_command(out_dir, port, channel, i):
     return f'python3 middleware/agreement/why.py {shlex.quote(os.path.abspath(out_dir))} {port} {channel} {i}' if port else None
 
 
-def unit_entry(key, rows, builds, before, out_dir):
+def unit_entry(key, rows, builds, before):
     row = newest(rows, builds)
     said = {build: rows[build]['foresay_text'] for build in builds if build in rows}
     return {'round': key[0], 'address': key[1], 'port': row['port'], 'channel': key[2], 'i': key[3], 'boxes': row['fleet_text_1'], 'foresay': row['foresay_text'],
-            'foresay_by_build': said if len(set(said.values())) > 1 else {}, 'before': state_before(key, row, before), 'history': history_command(out_dir, row['port'], key[2], key[3])}
+            'foresay_by_build': said if len(set(said.values())) > 1 else {}, 'before': state_before(key, row, before)}
+
+
+def with_history(unit, out_dir):
+    """The entry as miss-groups.md has it: with the command that prints its history. next_batch.py's ticket texts take the entry without."""
+    return {**unit, 'history': history_command(out_dir, unit['port'], unit['channel'], unit['i'])}
 
 
 def place(unit): return f"{unit['port'] or unit['address']} {unit['channel']} {unit['i']}"
@@ -318,7 +323,7 @@ def quoted(text): return 'nothing' if text is None else json.dumps(text, ensure_
 
 def unit_lines(unit):
     said = [f"  - Foresay on {build}: {quoted(text)}" for build, text in unit['foresay_by_build'].items()] or [f"  - Foresay: {quoted(unit['foresay'])}"]
-    command = [f"  - history: `{unit['history']}`"] if unit['history'] else []
+    command = [f"  - history: `{unit['history']}`"] if unit.get('history') else []
     return [f"- {place(unit)} ({unit['address']})", f"  - boxes: {quoted(unit['boxes'])}", *said, f"  - in the pass before: {unit['before']}", *command]
 
 
@@ -399,7 +404,7 @@ def groups_of(units, builds, before, out_dir):
         rule, boxes, foresay = ruled(of_row(newest(rows, builds)))
         side = direction(boxes, foresay)
         group = groups.setdefault((rule, side), {'id': f'{side}/{rule.slug}', 'rule': rule.slug, 'sentence': sentence(rule, boxes=boxes, foresay=foresay), 'units': []})
-        group['units'].append(unit_entry(key, rows, builds, before, out_dir))
+        group['units'].append(with_history(unit_entry(key, rows, builds, before), out_dir))
     return groups
 
 
@@ -408,7 +413,7 @@ def one_build_of(units, builds, before, out_dir):
     for key, rows in units.items():
         of = [build for build in builds if build in rows and rows[build]['verdict'] == 'miss']
         if not of or missed_on_all(rows, builds): continue
-        unit = unit_entry(key, {build: rows[build] for build in of}, builds, before, out_dir)      # the texts of a build that missed
+        unit = with_history(unit_entry(key, {build: rows[build] for build in of}, builds, before), out_dir)      # the texts of a build that missed
         others = {build: rows[build]['verdict'] if build in rows else 'no row' for build in builds if build not in of}
         found.append({**unit, 'missed_on': of, 'others': others})
     return sorted(found, key=order_of)
