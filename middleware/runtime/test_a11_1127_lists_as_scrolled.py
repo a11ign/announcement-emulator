@@ -32,7 +32,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const got = {};
-  for (const {name, page: file, on, start, strip, navigate, clock, early} of JSON.parse(cases)) {
+  for (const {name, page: file, on, start, strip, navigate, clock, early, leave} of JSON.parse(cases)) {
     // a runtime and a page of its own for each case, so that none depends on the one before
     const runtime = spawn(python, ['-I', main, '--cdp', String(port), ...(on ? ['--scroll-as-nvda'] : [])], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, ...(name === 'strip-at-its-end' ? {AE_RECORD: recording} : {})}});
     const records = [];
@@ -58,10 +58,10 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     const before = await page.evaluate(() => { window.scrolls = 0; return {y: scrollY, strip: document.getElementById('strip')?.scrollLeft ?? null}; });
     process.env.ANNOUNCEMENT_EMULATOR_RUN = JSON.stringify({scrollAsNvda: true});      // what the reporter publishes to a worker; off is the runtime's refusal
     const began = Date.now();
-    const reading = readListsAsNvda(page);
+    const reading = leave ? readListsAsNvda(page, {leaveScrolled: true}) : readListsAsNvda(page);
     if (navigate) { await page.waitForTimeout(navigate); await page.goto(`https://pages.test/?case=${name}&again`); await page.waitForTimeout(1500); }
     await reading;
-    const after = await page.evaluate(() => ({y: scrollY, strip: document.getElementById('strip')?.scrollLeft ?? null, scrolls: window.scrolls ?? null}));
+    const after = await page.evaluate(() => ({y: scrollY, strip: document.getElementById('strip')?.scrollLeft ?? null, scrolls: window.scrolls ?? null, framed: frames[0]?.scrollY ?? null}));
     const drained = new Promise((resolve) => { heard = (m) => { if (m.type === 'drained') resolve(m.stats); }; });
     runtime.stdin.write('{"cmd": "drain", "id": 1}\n');
     const stats = await drained;
@@ -82,6 +82,9 @@ def cases():
         {'name': 'off', 'page': 'seen', 'on': False, 'start': 300},
         {'name': 'from-the-middle', 'page': 'removed', 'on': True, 'start': 300},
         {'name': 'strip-at-its-end', 'page': 'strip', 'on': True, 'strip': 9999},
+        {'name': 'left-scrolled', 'page': 'strip', 'on': True, 'leave': True},
+        {'name': 'left-from-the-middle', 'page': 'removed', 'on': True, 'start': 300, 'leave': True},
+        {'name': 'left-scrolled-frame', 'page': 'frame', 'on': True, 'leave': True},
         {'name': 'navigation', 'page': 'still', 'on': True, 'navigate': 150},
         {'name': 'held-clock', 'page': 'removed', 'on': True, 'clock': True, 'start': 300},
         {'name': 'at-once', 'page': 'still', 'on': True, 'early': True},
@@ -150,6 +153,19 @@ class ListsAsScrolled(unittest.TestCase):
             self.assertGreater(self.got[name]['after']['scrolls'], 0, name)
             self.assertGreater(self.got[name]['before'][key], 0, name)
             self.assertEqual(self.got[name]['after'][key], self.got[name]['before'][key], name)
+
+    def test_a_strip_is_left_where_the_reading_left_it_when_asked_for_and_the_window_is_put_back(self):
+        """A11-1149: NVDA puts no strip back, so its user's next Tab finds the arrow that the page shows, or enables, once its strip has moved."""
+        self.assertEqual(self.lists('left-scrolled'), self.lists('strip'))
+        self.assertEqual(self.got['left-scrolled']['before']['strip'], 0)
+        self.assertGreater(self.got['left-scrolled']['after']['strip'], 0)
+        window = self.got['left-from-the-middle']
+        self.assertGreater(window['after']['scrolls'], 0)
+        self.assertEqual((window['before']['y'], window['after']['y']), (300, 300))
+
+    def test_a_frame_is_left_where_the_reading_left_it_when_asked_for(self):
+        self.assertEqual(self.got['frame']['after']['framed'], 0)
+        self.assertGreater(self.got['left-scrolled-frame']['after']['framed'], 0)
 
     def test_a_navigation_during_the_walk_is_recorded_and_the_test_goes_on(self):
         [(trigger, reason)] = self.got['navigation']['skipped']
