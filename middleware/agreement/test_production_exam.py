@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam.py'   (from the repository root)"""
-import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, hashlib, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -449,6 +449,68 @@ class SidesMade(unittest.TestCase):
         self.assertEqual(passed[1:], ['sides', pages, os.path.join(home, 'exam', 'records'), os.path.join(home, 'exam', 'score'), 'frozen macos'])
 
 
+PRINTS_AN_ADDRESS = {'status': 200, 'capture': {'structure': {'headings': ['your address is 192.0.2.1, heading, level 1']}}}
+
+
+class SidesOfAPageThatPrintsAnAddress(unittest.TestCase):
+    """A11-1144: a score's rounds stay on the host, so a page that shows its visitor's address does not stop the score."""
+    def test_every_side_is_packed(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages, source, score = os.path.join(d, 'frozen-pages.json'), os.path.join(d, 'records'), os.path.join(d, 'score')
+            sample = [{'url': 'http://copy.example/', 'address': 'http://copy.example/', 'live': 'https://p1.example/'}]
+            pe.write_json(pages, {'sample': sample})
+            names = records.names_of('http://copy.example/')
+            for name in names: pe.write_json(os.path.join(source, name), PRINTS_AN_ADDRESS)
+            pe.write_json(os.path.join(source, records.PENDING, 'fj-1.json'), {'job': 'fj-1', 'submittedAt': '2026-12-30T00:00:00Z', 'names': {'http://copy.example/': {str(k + 1): name for k, name in enumerate(names)}}})
+            self.assertEqual(pe.main(['sides', pages, source, score, 'frozen live macos']), 0)
+            for side in ('frozen', 'live', 'macos'):
+                self.assertTrue(os.path.exists(os.path.join(score, side, 'round', records.ARCHIVE)), side)
+
+
+class LeaveOut(unittest.TestCase):
+    """What a score's results may not take to where they are committed (A11-1144)."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        self.results = os.path.join(d.name, 'score', 'results')
+        self.aside = os.path.join(d.name, 'score', 'left-out')
+        os.makedirs(self.results)
+
+    def write(self, name, content):
+        path = os.path.join(self.results, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f: f.write(content if isinstance(content, bytes) else content.encode())
+
+    def leave_out(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err): self.assertEqual(pe.main(['leave-out', self.results]), 0)
+        return out.getvalue().splitlines(), err.getvalue()
+
+    def test_a_refused_file_is_moved_aside_whole_and_named_without_what_it_holds(self):
+        misses = os.path.join('held-out', '160', 'devtools-linux', 'misses.json')
+        self.write(misses, '{"unit": "your address is 192.0.2.1"}')
+        self.write('causes.txt', 'read from C:\\Users\\someone\\AppData')
+        self.write(records.ARCHIVE, records.archive_of({'a.f1.json': json.dumps(PRINTS_AN_ADDRESS).encode(), 'b.f1.json': b'{"githubToken": "hunter2"}'}))
+        self.write(records.MANIFEST, 'ab12  a.f1.json\n')
+        names, said = self.leave_out()
+        self.assertEqual(names, ['causes.txt', records.ARCHIVE, misses])
+        self.assertEqual(sorted(os.listdir(self.results)), sorted(['held-out', records.MANIFEST]))
+        for name in names:
+            self.assertFalse(os.path.exists(os.path.join(self.results, name)), name)
+            self.assertTrue(os.path.exists(os.path.join(self.aside, name)), name)
+            self.assertIn(os.path.join(self.aside, name) + ' until the next score', said)
+        for part in ('a.f1.json: holds an IPv4 address', 'b.f1.json: holds a key named like a secret', "causes.txt: holds a Windows user's folder", 'misses.json: holds an IPv4 address'):
+            self.assertIn(part, said)
+        for quoted in ('192.0.2.1', 'someone', 'hunter2', 'githubToken'): self.assertNotIn(quoted, said)
+
+    def test_files_that_may_be_committed_stay(self):
+        self.write('bars.txt', 'Edge 160.0.8195.19 on 10.0.26300.9711')
+        self.write(records.ARCHIVE, records.archive_of({'a.f1.json': b'{"status": 200}'}))
+        self.write(records.JOBS, '{"jobs": []}')
+        self.assertEqual(self.leave_out(), ([], ''))
+        self.assertEqual(sorted(os.listdir(self.results)), sorted(['bars.txt', records.ARCHIVE, records.JOBS]))
+        self.assertFalse(os.path.exists(self.aside))
+
+
 class OldWalk(unittest.TestCase):
     """The old walk's project: the tree's sample suite with `walk.ts` as it was before #103. Needs the history (ci.yml fetches it)."""
     def test_only_walk_ts_differs_and_it_is_the_pinned_one(self):
@@ -469,25 +531,64 @@ class OldWalk(unittest.TestCase):
             self.assertEqual([n for n in names if read(old, n) != read(project, n)], ['walk.ts'])
 
 
-class ScoredReading(unittest.TestCase):
-    """A11-926: `read` removes a side's reading of a build before it reads, so it refuses one the home holds a score of. The script itself, from `in-scope` (no systemd scope), over a home whose `npx` reads nothing."""
-    BUILD, OTHER = '160', '159'
-    STARTED, FINISHED = '2026-01-02T20:08:00Z', '2026-01-02T20:41:00Z'
+SERVER = '10.1.2.3'
+
+
+def copy_of(port, host='capture-host'): return {'url': f'http://{host}:{port}/', 'address': f'http://{host}:{port}/', 'title': f'page {port}', 'live': f'https://{port}.example/'}
+
+
+class ExamHome(unittest.TestCase):
+    """An exam's home and results folder, and the script itself from `in-scope` (no systemd scope) over them, with an `npx` that reads nothing: a reading that goes on removes the earlier one and then fails."""
+    BUILD = '160'
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         self.home = folder.name; self.exam = os.path.join(self.home, 'exam'); self.bin = os.path.join(self.home, 'bin')
         os.makedirs(os.path.join(self.exam, 'projects', self.BUILD, 'node_modules', '@playwright')); os.makedirs(self.bin)
-        pe.write_json(os.path.join(self.exam, 'frozen-pages-real.json'), {'sample': [page(1)]})
+        self.results = os.path.join(self.home, 'results')
+        self.host_pages(18101); self.exam_pages(18101); pe.write_json(os.path.join(self.exam, 'serve.json'), {'bind': SERVER})
         with open(os.path.join(self.bin, 'npx'), 'w') as f: f.write('#!/bin/sh\nexit 1\n')
         os.chmod(os.path.join(self.bin, 'npx'), 0o755)
+
+    def host_pages(self, *ports, name='frozen-pages-real.json'):
+        path = os.path.join(self.exam, name)
+        pe.write_json(path, {'rule': 'gate', 'sample': [copy_of(port, SERVER) for port in ports]})
+        return path
+
+    def exam_pages(self, *ports): pe.write_json(os.path.join(self.results, 'frozen-pages.json'), {'sample': [copy_of(port) for port in ports]})
 
     def reading(self, walk='', side='frozen'):
         path = os.path.join(self.exam, f'readings{walk}', side, self.BUILD, 'report.json')
         pe.write_json(path, {'the': 'scored reading'})
         return path
 
-    def score(self, side='frozen', builds=(BUILD,), walk=''):
+    def read(self, walk='', side='frozen', **env):
+        clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN', 'SHARDS')}
+        return subprocess.run(['sh', SCRIPT, 'in-scope', side, self.BUILD, '1', walk], capture_output=True, text=True, timeout=60,
+                              env={**clean, 'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM_RESULTS': self.results, 'PATH': f'{self.bin}:{os.environ["PATH"]}', **env})
+
+    def files(self):
+        found = {}
+        for folder, _, names in os.walk(self.exam):
+            for name in names:
+                with open(os.path.join(folder, name), 'rb') as f: found[os.path.relpath(os.path.join(folder, name), self.exam)] = f.read()
+        return found
+
+    def assert_read_goes_on(self, **env):
+        path = self.reading()
+        done = self.read(**env)
+        self.assertNotIn('already scored', done.stderr)
+        self.assertNotIn('Nothing was read or removed', done.stderr)
+        self.assertFalse(os.path.exists(path), done.stderr)
+        return done
+
+
+class ScoredReading(ExamHome):
+    """A11-926: `read` removes a side's reading of a build before it reads, so it refuses one the home holds a score of."""
+    OTHER = '159'
+    STARTED, FINISHED = '2026-01-02T20:08:00Z', '2026-01-02T20:41:00Z'
+
+    def score(self, side='frozen', builds=(ExamHome.BUILD,), walk=''):
         path = os.path.join(self.exam, f'score{walk}', side, 'round', records.RUNS)
         pe.write_json(path, {f'devtools-linux/{b}': {'chromium': b, 'startedAt': self.STARTED, 'finishedAt': self.FINISHED} for b in builds})
         return path
@@ -500,11 +601,6 @@ class ScoredReading(unittest.TestCase):
                 for file in files:
                     with open(os.path.join(folder, file), 'rb') as f: found[os.path.relpath(os.path.join(folder, file), self.exam)] = f.read()
         return found
-
-    def read(self, walk='', side='frozen'):
-        clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN', 'SHARDS')}
-        return subprocess.run(['sh', SCRIPT, 'in-scope', side, self.BUILD, '1', walk], capture_output=True, text=True, timeout=60,
-                              env={**clean, 'HOME': self.home, 'FROZEN_HOME': self.exam, 'PATH': f'{self.bin}:{os.environ["PATH"]}'})
 
     def assert_refuses(self, walk='', side='frozen'):
         """`walk` is the suffix `in-scope` is given, and what the walk's `readings` and `score` folders end in. Nothing under either changes, and no pages file or batches are written."""
@@ -535,12 +631,6 @@ class ScoredReading(unittest.TestCase):
         os.makedirs(os.path.join(self.exam, 'projects', f'{self.BUILD}-old-walk'))
         self.assert_refuses('-old-walk')
 
-    def assert_read_goes_on(self):
-        path = self.reading()
-        done = self.read()
-        self.assertNotIn('already scored', done.stderr)
-        self.assertFalse(os.path.exists(path), done.stderr)
-
     def test_a_home_with_no_score_is_read(self):
         self.assert_read_goes_on()
 
@@ -567,6 +657,134 @@ class ScoredReading(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn('JSONDecodeError', done.stderr)
         self.assertTrue(os.path.exists(path), done.stderr)
+
+
+class OtherPages(ExamHome):
+    """A11-1145: `read frozen` reads what the host's frozen-pages-real.json lists, so it refuses one that does not list the exam's pages."""
+    def assert_refuses(self, *said, **env):
+        self.reading()
+        before = self.files()
+        done = self.read(**env)
+        self.assertNotEqual(done.returncode, 0)
+        for text in said: self.assertIn(text, done.stderr)
+        self.assertNotIn(SERVER, done.stderr.replace(self.home, ''))
+        self.assertEqual(self.files(), before)
+        self.assertFalse(os.path.exists(os.path.join(self.exam, 'batches')))
+        return done.stderr
+
+    def cut(self):
+        return subprocess.run([sys.executable, pe.__file__, 'cut-to-exam', os.path.join(self.results, 'frozen-pages.json'), self.exam], capture_output=True, text=True, timeout=60)
+
+    def ports(self, name='frozen-pages-real.json'): return [int(p['address'].split(':')[-1].strip('/')) for p in pe.load(os.path.join(self.exam, name))['sample']]
+
+    def test_a_file_with_more_pages_than_the_exam_is_refused(self):
+        self.host_pages(*range(18101, 18109))
+        said = self.assert_refuses('8 pages against 1', '7 only on the host, at port 18102, 18103, 18104, 18105, 18106, ...')
+        self.assertNotIn('only in the exam', said)
+
+    def test_a_refused_reading_of_an_exam_with_records_writes_no_pages_file_for_it(self):
+        self.host_pages(18101, 18102); os.makedirs(os.path.join(self.exam, 'records'))
+        self.assert_refuses('2 pages against 1', EXAM='production-exam-3')
+        self.assertFalse(os.path.exists(os.path.join(self.exam, 'frozen-pages-read.json')))
+
+    def test_a_file_that_lacks_an_exam_page_is_refused(self):
+        self.exam_pages(18101, 18102)
+        said = self.assert_refuses('1 pages against 2', '1 only in the exam, at port 18102')
+        self.assertNotIn('only on the host', said)
+
+    def test_a_file_with_as_many_pages_and_one_other_is_refused(self):
+        self.host_pages(18101, 18103); self.exam_pages(18101, 18102)
+        self.assert_refuses('1 only on the host, at port 18103', '1 only in the exam, at port 18102')
+
+    def test_a_page_listed_twice_counts(self):
+        self.host_pages(18101, 18101)
+        self.assert_refuses('2 pages against 1', '1 only on the host, at port 18101')
+
+    def test_the_same_pages_in_another_order_are_read(self):
+        self.host_pages(18102, 18101); self.exam_pages(18101, 18102)
+        self.assert_read_goes_on()
+
+    def test_an_exam_with_no_pages_file_is_refused(self):
+        shutil.rmtree(self.results)
+        said = self.assert_refuses('frozen-pages.json: `production_exam.py exam-pages` writes it')
+        self.assertNotIn('Traceback', said)
+
+    def test_a_home_with_no_serve_json_is_refused(self):
+        os.remove(os.path.join(self.exam, 'serve.json'))
+        said = self.assert_refuses("serve.json: it says the server's address")
+        self.assertNotIn('Traceback', said)
+
+    def test_the_results_folder_is_the_exam_s_own_unless_another_is_named(self):
+        self.assert_refuses('results/production-exam-9/frozen-pages.json', EXAM='production-exam-9', EXAM_RESULTS='')
+
+    def test_a_wide_set_has_no_pages_file_and_is_read(self):
+        shutil.rmtree(self.results)
+        self.assert_read_goes_on(EXAM='wide-set-1')
+
+    def test_the_live_side_is_not_checked_and_takes_its_pages_from_the_same_folder(self):
+        self.host_pages(18101, 18102)
+        done = self.read(side='live')
+        self.assertNotIn('does not list', done.stderr)
+        self.assertEqual([p['address'] for p in pe.load(os.path.join(self.exam, 'live-pages.json'))['sample']], ['https://18101.example/'])
+
+    def test_an_address_that_only_begins_like_the_server_s_is_not_the_server_s(self):
+        self.assertEqual(pe.as_committed(f'http://{SERVER}4:18101/', SERVER), f'http://{SERVER}4:18101/')
+        pe.write_json(os.path.join(self.exam, 'frozen-pages-real.json'), {'sample': [copy_of(18101, f'{SERVER}4')]})
+        self.assert_refuses('1 only on the host, at port 18101', '1 only in the exam, at port 18101')
+
+    def test_the_command_the_refusal_prints_makes_the_next_read_go_on(self):
+        self.host_pages(18101, 18102)
+        command = self.assert_refuses("To cut the host's file").strip().splitlines()[-1].strip()
+        subprocess.run(command, shell=True, check=True, capture_output=True, timeout=60)
+        self.assert_read_goes_on()
+
+    def test_a_cut_keeps_the_host_s_own_entries_in_the_exam_s_order(self):
+        path = self.host_pages(18101, 18102, 18103); self.exam_pages(18103, 18101)
+        with open(path, 'rb') as f: before = f.read()
+        done = self.cut()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('2 of 3 pages kept', done.stdout)
+        self.assertEqual(pe.load(os.path.join(self.exam, 'frozen-pages-real.json')), {'rule': 'gate', 'sample': [copy_of(18103, SERVER), copy_of(18101, SERVER)]})
+        with open(os.path.join(self.exam, 'frozen-pages-real-all.json'), 'rb') as f: self.assertEqual(f.read(), before)
+        self.assertEqual(sorted(name for name in os.listdir(self.exam) if name.endswith('.new')), [])
+
+    def test_a_second_cut_leaves_the_first_list_kept(self):
+        self.host_pages(18101, 18102, 18103); self.exam_pages(18101, 18102); self.cut()
+        self.exam_pages(18101); self.cut()
+        self.assertEqual((self.ports(), self.ports('frozen-pages-real-all.json')), ([18101], [18101, 18102, 18103]))
+
+    def test_a_list_written_since_the_first_cut_is_kept_too(self):
+        self.host_pages(18101, 18102); self.exam_pages(18101); self.cut()
+        self.host_pages(18101, 18103); self.cut()
+        self.host_pages(18101, 18104); self.cut()
+        self.assertEqual([self.ports(f'frozen-pages-real-all{n}.json') for n in ('', '-2', '-3')], [[18101, 18102], [18101, 18103], [18101, 18104]])
+
+    def test_a_first_list_that_the_file_did_not_come_from_is_not_offered(self):
+        self.host_pages(18101, 18102); self.exam_pages(18101); self.cut()
+        self.host_pages(18103); self.exam_pages(18102)
+        done = self.cut()
+        self.assertIn('Nothing was written.', done.stderr)
+        self.assertNotIn('copy it over', done.stderr)
+
+    def test_a_cut_of_a_file_without_an_exam_page_writes_nothing(self):
+        self.host_pages(18101, 18103); self.exam_pages(18101, 18102)
+        before = self.files()
+        done = self.cut()
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("does not list 1 of the exam's pages, at port 18102. Nothing was written.", done.stderr)
+        self.assertNotIn('copy it over', done.stderr)
+        self.assertEqual(self.files(), before)
+
+    def test_a_cut_that_needs_a_page_of_the_first_list_says_where_it_is(self):
+        self.host_pages(18101, 18102); self.cut(); self.exam_pages(18102)
+        self.assertIn('frozen-pages-real-all.json is the list from before the first cut: copy it over', self.cut().stderr)
+
+    def test_a_cut_of_a_file_that_already_lists_the_exam_s_pages_leaves_it(self):
+        self.host_pages(18102, 18101); self.exam_pages(18101, 18102)
+        before = self.files()
+        done = self.cut()
+        self.assertIn("lists the exam's pages already", done.stdout)
+        self.assertEqual(self.files(), before)
 
 
 if __name__ == '__main__': unittest.main()
@@ -676,13 +894,14 @@ class ShardedReading(unittest.TestCase):
             os.makedirs(os.path.join(project, 'node_modules', '@playwright')); os.makedirs(bin_dir)
             with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write(SUITE_CONFIG + '\n')
             pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
+            pe.write_json(os.path.join(home, 'results', 'frozen-pages.json'), {'sample': [page(n) for n in range(6)]}); pe.write_json(os.path.join(exam, 'serve.json'), {'bind': SERVER})
             log = os.path.join(home, 'atomaut.log'); copies = os.path.join(home, 'copies.log')
             with open(os.path.join(bin_dir, 'atomaut'), 'w') as f:
                 f.write(f'#!/bin/sh\necho "$*" >> "{log}"\nfor a in "$@"; do case "$a" in /*/projects/shard-*) cat "$a/base.config.ts" >> "{copies}" ;; esac; done\n')
             os.chmod(os.path.join(bin_dir, 'atomaut'), 0o755)
             clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN')}
             done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
-                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': os.path.join(home, 'results'), 'SHARDS': str(shards), 'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
             with open(log) as f: calls = f.read().splitlines()
             with open(copies) as f: configs = f.read().splitlines()
             return done, calls, configs

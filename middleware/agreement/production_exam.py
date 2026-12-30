@@ -9,13 +9,16 @@
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
+    python3 production_exam.py leave-out  <results dir>                                                      moves what may not be committed into left-out/ beside it, and names each (A11-1144)
     python3 production_exam.py exam-pages <frozen.json>    <records dir> <out dir>                          the exam's pages: the lost pages out, a reserve in each one's place (A11-798)
     python3 production_exam.py unquoted   <file.json> <server's address> <out.json>                          a file as it is committed: no page title, no quoted reason, no server address (A11-1031)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
     python3 production_exam.py refuse-scored <score dir> <side> <build>                                      exits 1 where the score was made from a reading of that side and build (A11-926)
+    python3 production_exam.py refuse-other-pages <host pages> <frozen-pages.json> <serve.json>              exits 1 where the two files do not list the same addresses (A11-1145)
+    python3 production_exam.py cut-to-exam <frozen-pages.json> <exam home>                                   cuts the home's frozen-pages-real.json to the exam's pages; the first cut keeps it as frozen-pages-real-all.json, and a later list that did not come from that one as -all-2.json
 
 A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
-import argparse, json, os, re, shutil, subprocess, sys, urllib.parse
+import argparse, collections, json, os, re, shlex, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -343,7 +346,7 @@ def move_jobs(sample, source, out):
 def make_round(score, side, pages, source):
     round_dir, unpacked = frozen_pages.round_dirs(score, side)
     write_json(os.path.join(round_dir, records.PAGES), pages)
-    records.pack(source, round_dir)
+    records.pack(source, round_dir, host_only=True)      # a score's rounds stay on the host: `leave-out` judges what goes on from there
     records.unpack(round_dir, unpacked)
 
 
@@ -440,6 +443,34 @@ def keep(score, out):
     with open(os.path.join(out, 'pages.md'), 'w', encoding='utf-8') as f: f.write(page_table(score, sample, builds))
 
 
+# ---- what leaves the host
+
+def left_out_of(results): return os.path.join(os.path.dirname(os.path.abspath(results)), 'left-out')
+
+
+def leave_out(results):
+    """Moves every file under `results` that may not be committed into `left-out` beside it: {its name under `results`: why, one line each}."""
+    aside = left_out_of(results)
+    found = {}
+    for folder, _, files in os.walk(results):
+        for file in files:
+            path = os.path.join(folder, file)
+            why = records.held_back(path)
+            if not why: continue
+            name = os.path.relpath(path, results)
+            os.makedirs(os.path.dirname(os.path.join(aside, name)), exist_ok=True)
+            os.replace(path, os.path.join(aside, name))
+            found[name] = why
+    return found
+
+
+def leave_out_command(a):
+    for name, why in sorted(leave_out(a.results).items()):
+        print(name)
+        kept = os.path.join(left_out_of(a.results), name)
+        for line in why: print(f'production_exam.py: left out of the results: {name}: {line}. The whole file is at {kept} until the next score', file=sys.stderr)
+
+
 # ---- the verdict
 
 def met(bar): return bar['figureMet'] and bar['pagesMet'] and bar['classMet']
@@ -531,6 +562,98 @@ def refuse_scored_command(a):
     return 1
 
 
+# ---- a frozen reading reads the exam's pages and no others (A11-1145)
+
+HOST_PAGES, ALL_HOST_PAGES, SERVED = 'frozen-pages-real.json', 'frozen-pages-real-all.json', 'serve.json'
+SHOWN = 5
+
+
+def as_committed(address, server):
+    """`address` with `capture-host` where its host is the server's, as the committed pages have it."""
+    parts = urllib.parse.urlsplit(address)
+    if parts.hostname != server: return address
+    port = '' if parts.port is None else f':{parts.port}'
+    return parts._replace(netloc=frozen_pages.fc.SERVER_NAME + port).geturl()
+
+
+def served_at(serve_json):
+    try: return load(serve_json)['bind']
+    except FileNotFoundError: raise SystemExit(f"production_exam.py: no {serve_json}: it says the server's address, which the host's pages have. Nothing was read or removed.")
+
+
+def addresses_of(pages, server): return collections.Counter(as_committed(page['address'], server) for page in pages['sample'])
+
+
+def ports_of(addresses):
+    ports = [str(urllib.parse.urlsplit(address).port) for address in sorted(addresses.elements())]
+    return ', '.join(ports[:SHOWN]) + (', ...' if len(ports) > SHOWN else '')
+
+
+def refuse_other_pages_command(a):
+    try: exam_pages = load(a.frozen)
+    except FileNotFoundError: raise SystemExit(f'production_exam.py: no {a.frozen}: `production_exam.py exam-pages` writes it. Nothing was read or removed.')
+    server = served_at(a.serve)
+    host, exam = addresses_of(load(a.host), server), addresses_of(exam_pages, server)
+    if host == exam: return 0
+    extra, missing = host - exam, exam - host
+    cut = shlex.join(['python3', os.path.abspath(__file__), 'cut-to-exam', os.path.abspath(a.frozen), os.path.dirname(os.path.abspath(a.host))])
+    said = [f'production_exam.py: {a.host} does not list the pages of {a.frozen}: {host.total()} pages against {exam.total()}. Nothing was read or removed.']
+    said += [f'{found.total()} only {where}, at port {ports_of(found)}' for where, found in (('on the host', extra), ('in the exam', missing)) if found]
+    said.append(f"To cut the host's file to the exam's pages:\n    {cut}")
+    print('\n'.join(said), file=sys.stderr)
+    return 1
+
+
+def replace_json(path, value):
+    """Written whole or not at all."""
+    write_json(f'{path}.new', value)
+    os.replace(f'{path}.new', path)
+
+
+def copy_whole(path, copy):
+    """`copy` is `path` byte for byte, or is not there."""
+    shutil.copyfile(path, f'{copy}.new')
+    os.replace(f'{copy}.new', copy)
+
+
+def came_from(pages, path):
+    """Whether every entry of `pages` is one of the list at `path`, so that nothing is lost when `pages` is written over."""
+    if not os.path.exists(path): return False
+    listed = load(path)['sample']
+    return all(page in listed for page in pages['sample'])
+
+
+def next_free(first):
+    """`first`, else the first of `<name>-2.json`, `<name>-3.json`, ... that is not there."""
+    stem, end = os.path.splitext(first)
+    path, number = first, 1
+    while os.path.exists(path):
+        number += 1
+        path = f'{stem}-{number}{end}'
+    return path
+
+
+def cut_to_exam_command(a):
+    path, first_list = os.path.join(a.home, HOST_PAGES), os.path.join(a.home, ALL_HOST_PAGES)
+    server = served_at(os.path.join(a.home, SERVED))
+    exam, host = load(a.frozen), load(path)
+    if addresses_of(host, server) == addresses_of(exam, server):
+        print(f"{path} lists the exam's pages already")
+        return 0
+    listed = collections.defaultdict(list)
+    for page in host['sample']: listed[as_committed(page['address'], server)].append(page)
+    missing = addresses_of(exam, server) - addresses_of(host, server)
+    if missing:
+        way_back = f' {first_list} is the list from before the first cut: copy it over {path} and cut again.' if came_from(host, first_list) else ''
+        print(f'production_exam.py: {path} does not list {missing.total()} of the exam\'s pages, at port {ports_of(missing)}. Nothing was written.{way_back}', file=sys.stderr)
+        return 1
+    if not came_from(host, first_list): copy_whole(path, next_free(first_list))      # a list `gate` wrote since the first cut is kept too
+    chosen = [listed[as_committed(page['address'], server)].pop(0) for page in exam['sample']]
+    replace_json(path, {**host, 'sample': chosen})
+    print(f"{path}: {len(chosen)} of {len(host['sample'])} pages kept")
+    return 0
+
+
 # ---- the commands
 
 def candidates_command(a):
@@ -581,10 +704,13 @@ COMMANDS = {
     'sides': (lambda a: make_sides(a.pages, a.records, a.score, a.sides), ('pages', 'records', 'score', 'sides')),
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
+    'leave-out': (leave_out_command, ('results',)),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
     'unquoted': (lambda a: write_json(a.out, unquoted(load(a.file), a.server)), ('file', 'server', 'out')),
     'refuse-scored': (refuse_scored_command, ('score', 'side', 'build')),
+    'refuse-other-pages': (refuse_other_pages_command, ('host', 'frozen', 'serve')),
+    'cut-to-exam': (cut_to_exam_command, ('frozen', 'home')),
 }
 
 

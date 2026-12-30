@@ -135,6 +135,22 @@ class Pack(Base):
         with self.assertRaisesRegex(SystemExit, 'not the one'): r2.unpack(self.round, os.path.join(self.root, 'out'))
         self.assertFalse(os.path.exists(os.path.join(self.root, 'out')))
 
+    def packed_for_the_host(self, **capture):
+        name = r2.names_of(B)[1]
+        self.write(os.path.join(self.records, name), record(**capture))
+        r2.pack(self.records, self.round, host_only=True)
+        r2.unpack(self.round, os.path.join(self.root, 'out'))
+        with open(os.path.join(self.root, 'out', name)) as f: self.assertEqual(json.load(f), record(**capture))
+
+    def test_an_archive_that_stays_on_the_host_holds_a_record_with_an_address(self):
+        self.packed_for_the_host(log=['served from 192.0.2.1.'])
+
+    def test_an_archive_that_stays_on_the_host_holds_a_record_with_a_users_folder(self):
+        self.packed_for_the_host(log=['C:\\Users\\someone\\AppData'])
+
+    def test_an_archive_that_stays_on_the_host_holds_a_record_with_a_key_named_like_a_secret(self):
+        self.packed_for_the_host(environment={'githubToken': 'x'})
+
     def refused(self, **capture):
         self.write(os.path.join(self.records, r2.names_of(B)[1]), record(**capture))
         with self.assertRaises(SystemExit) as raised: r2.pack(self.records, self.round)
