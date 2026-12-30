@@ -268,10 +268,10 @@ class OneReadingHeldBack(unittest.TestCase):
         write_fake(d, 'node', f'case "$*" in *Number.isInteger*) exec "{real_node}" "$@" ;; esac; exit 0')
         write_fake(d, 'npx', npx or ('echo "$WORKERS" >> ' + d + '/workers; mkdir -p test-results/announcement-emulator; echo said > test-results/announcement-emulator/worker-0.log; '
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
-        listed = json.dumps([{'address': a} for a in pages_to_a_batch])
-        batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
+        listed = lambda n: json.dumps([{'address': f'{a}{n or ""}'} for a in pages_to_a_batch])      # each file's pages are its own
+        batches = '; '.join(f"printf '%s' '{listed(n)}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
         stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
@@ -341,7 +341,8 @@ class OneReadingHeldBack(unittest.TestCase):
             self.a_before(d)
             done = self.whole_pass(d, how=HOW, args=['--only', '18527'], batches=16, DEV_LOOP_COPIES='16', ATOMAUT_BUDGET_JOBS='5')
             self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertEqual(self.said(d, 'batch-size').strip(), '16 --count')
+            self.assertEqual(self.said(d, 'batch-size').strip(), '1')      # a file for each page
+            self.assertFalse(os.path.exists(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-page-times.json')))      # nor what the pages are
             self.assertFalse(os.path.exists(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-pass-times.json')))      # 16 cores are not what the next pass is timed by
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (DEV_LOOP_COPIES=16, on a lease of 5 cores)')
 
@@ -389,18 +390,76 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertIn(f'runtime-{A}-pages-001-worker-0.log', logs)
             self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
 
-    def test_shards_deal_the_pages_into_that_many_runs_of_one_worker_each_side_by_side_in_a_copy_of_the_project_each(self):
-        """A11-738: SHARDS=8 is how a pass is read in the 20 minutes the method asks for; a run writes test-results beside its config, so each shard has a copy of the project."""
+    def test_shards_are_copies_that_each_take_a_run_for_a_page_at_a_time_in_a_copy_of_the_project_each(self):
+        """A11-738, A11-1150: a run writes test-results beside its config, so each copy has a copy of the project."""
         with tempfile.TemporaryDirectory() as d:
-            npx = ('echo "$WORKERS $(pwd)" >> ' + d + '/ran; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            done = self.whole_pass(d, npx=npx, SHARDS='2')
+            npx = ('echo "$WORKERS $(pwd)" >> ' + d + '/ran; sleep 1; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
+            done = self.whole_pass(d, npx=npx, batches=3, SHARDS='2')
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(d, 'ran')) as f: ran = [line.split() for line in f]
             with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '2')
-            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '2 --count')      # two shards, two files asked for
-        self.assertEqual([w for w, _ in ran], ['1'] * 4)      # two shards in each of the two builds
-        self.assertEqual(len({where for _, where in ran}), 2, 'each shard in a project of its own, made again for the next build')
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '1')      # a file for each page
+        self.assertEqual([w for w, _ in ran], ['1'] * 6)      # a run for each of the 3 pages in each of the two builds
+        self.assertEqual(len({where for _, where in ran}), 2, 'each copy in a project of its own, made again for the next build')
         self.assertTrue(all('/project-' in where for _, where in ran))
+
+    # a stand-in run that says which page file it was given, and takes a second so that both copies are reading
+    PAGE_RUN = ('echo "${{CORPUS_PAGES##*/}}" >> {d}/ran; {before} sleep 1; mkdir -p test-results/announcement-emulator; echo \'{{"workers": []}}\' > test-results/announcement-emulator/run.json; echo {{}} > test-results/report.json')
+
+    def times(self, d):
+        return os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-page-times.json')
+
+    def test_the_slowest_pages_are_taken_first_and_the_reading_says_what_was_idle_and_keeps_each_page_s_time(self):
+        with tempfile.TemporaryDirectory() as d:
+            # the stand-in pages files all name `a`, so each build's order is what the two files of the times say of it
+            os.makedirs(os.path.dirname(self.times(d)))
+            with open(self.times(d), 'w') as f: json.dump({'builds': {A: {'a': 500}}, 'rest': {'full': 100}}, f)
+            done = self.whole_pass(d, npx=self.PAGE_RUN.format(d=d, before=''), batches=1, SHARDS='2', ATOMAUT_BUDGET_JOBS='10')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('(2 page reads on 1 copies, from each page\'s last time; 2 min of it beside the reading)', done.stdout)
+            self.assertIn(f'idle copy-minutes in {A}: 0.0', done.stdout)
+            self.assertIn(f'slowest in {B}:', done.stdout)
+            with open(self.times(d)) as f: kept = json.load(f)
+            with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
+        self.assertTrue(1 <= kept['builds'][A]['a'] < 60, kept)
+        self.assertTrue(1 <= kept['builds'][B]['a'] < 60, kept)
+        self.assertLess(kept['rest']['full'], 60)
+        self.assertEqual((saved['expectedSeconds'], saved['idleCopyMinutes']), (1100, {A: 0.0, B: 0.0}))
+
+    def test_a_page_whose_run_left_nothing_is_read_again_by_another_copy_and_the_log_names_the_one_that_died(self):
+        with tempfile.TemporaryDirectory() as d:
+            once = f'[ -f {d}/died ] || {{ touch {d}/died; exit 1; }};'
+            done = self.whole_pass(d, npx=self.PAGE_RUN.format(d=d, before=once), batches=1, SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('copy 1 died on page a: read again by copy 2', done.stderr)
+            with open(os.path.join(d, 'ran')) as f: self.assertEqual(f.read().split(), ['pages-000.json'] * 3)      # the dead run, the one that took its place, and the other build's
+
+    def test_the_log_of_a_run_that_died_is_kept_beside_the_log_of_the_run_that_took_its_place(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = 'mkdir -p test-results/announcement-emulator; if [ -f {d}/died ]; then echo second > test-results/announcement-emulator/worker-0.log; else touch {d}/died; echo first > test-results/announcement-emulator/worker-0.log; exit 1; fi;'.format(d=d)
+            done = self.whole_pass(d, npx=self.PAGE_RUN.format(d=d, before=log), batches=1, SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            said = [self.said(d, 'out', n).strip() for n in sorted(os.listdir(os.path.join(d, 'out'))) if n.startswith(f'runtime-{A}-pages-000')]
+        self.assertEqual(sorted(said), ['first', 'second'])
+
+    def test_the_recordings_header_is_made_once_for_each_build_and_not_for_each_page(self):
+        """Making it takes the build's lock, which another reading's build holds for minutes."""
+        with tempfile.TemporaryDirectory() as d:
+            run = self.PAGE_RUN.format(d=d, before='echo "$AE_RECORD_META" >> ' + d + '/metas; mkdir -p test-results/announcement-emulator; echo {{}} > test-results/announcement-emulator/records-0.json;')
+            write_fake(d, 'flock', f'case "$*" in *replay_pass.py\\ meta*) echo made >> {d}/made ;; esac; exec /usr/bin/flock "$@"')
+            done = self.whole_pass(d, npx=run, batches=3, args=['--record'], SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(len(self.said(d, 'made').split()), 2)
+            self.assertEqual(self.said(d, 'metas').split(), ['{}'] * 6)
+
+    def test_a_page_that_dies_twice_leaves_its_build_with_no_reading(self):
+        with tempfile.TemporaryDirectory() as d:
+            never = 'case "$(pwd)" in */project-*) exit 1 ;; esac;'
+            done = self.whole_pass(d, npx=self.PAGE_RUN.format(d=d, before=never), batches=1, SHARDS='2')
+            self.assertEqual(done.returncode, 1, done.stdout)
+            self.assertIn(f'not every page of {A} was read once', done.stderr)
+            with open(os.path.join(d, 'ran')) as f: self.assertEqual(len(f.read().split()), 4)      # twice in each build
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1', A)))
 
     def opening(self, done):
         """The opening line of each build's reading, without its time."""
@@ -986,21 +1045,6 @@ class PagesReadAFewAtATime(unittest.TestCase):
             def addresses(name):
                 with open(name) as f: return [p['address'] for p in json.load(f)]
             self.assertEqual([addresses(n) for n in names], [['a', 'b'], ['c', 'd'], ['e']])
-
-    def test_the_pages_are_dealt_in_order_into_the_number_of_files_asked(self):
-        """A11-868: 10 pages in 8 shards were 5 files of 2, so 5 workers."""
-        with tempfile.TemporaryDirectory() as d:
-            pages = os.path.join(d, 'pages.json')
-            with open(pages, 'w') as f: json.dump({'sample': [{'address': a} for a in 'abcdefghij']}, f)
-            def dealt(count):
-                out = []
-                for name in dl.write_batches(pages, count, d, dl.dealt_into):
-                    with open(name) as f: out.append(''.join(p['address'] for p in json.load(f)))
-                return out
-            self.assertEqual(dealt(8), ['ab', 'cd', 'e', 'f', 'g', 'h', 'i', 'j'])
-            self.assertEqual(dealt(12), list('abcdefghij'))      # never more files than pages
-            with contextlib.redirect_stdout(io.StringIO()) as printed: dl.main(['batches', pages, '8', d, '--count'])
-            self.assertEqual(len(printed.getvalue().split()), 8)
 
     def test_only_narrows_the_pages_to_the_ports_asked_and_refuses_a_port_the_set_does_not_hold(self):
         with tempfile.TemporaryDirectory() as d:
