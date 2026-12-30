@@ -104,7 +104,7 @@ a, button, div { position: relative; }
 </main>
 <script>
 const STEPS = [
-  [1500, () => { for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value); }]
+  [25000, () => { for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value); }]
 ];
 addEventListener("load", () => { if (location.hash !== "#hold") for (const [after, step] of STEPS) setTimeout(step, after); });
 </script>

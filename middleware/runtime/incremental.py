@@ -18,6 +18,7 @@ whole until two reads agree (`settle`). None of the others is something NVDA say
 """
 import json, time
 
+from node_facts import REMADE
 import axtree, page_raw, page_dom
 
 MAX_RUN = 25      # incremental reads in a row before a full one
@@ -48,6 +49,7 @@ def differences(a, b, limit=5):
     out = []
     if len(a['nodes']) != len(b['nodes']): out.append(['count', len(a['nodes']), len(b['nodes'])])
     for x, y in zip(a['nodes'], b['nodes']):
+        x, y = ({k: v for k, v in node.items() if k != REMADE} for node in (x, y))      # said by the first whole read after the load alone
         if x == y: continue
         out.append([x['ix'], x['role'], [[k, x.get(k), y.get(k)] for k in sorted(set(x) | set(y)) if x.get(k) != y.get(k)][:6]])
         if len(out) >= limit: break

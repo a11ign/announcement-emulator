@@ -8,7 +8,11 @@ STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'f
 # selected (A11-809: NVDA says "selected 1" on a number field). A part of such a value cannot be placed, and is left unknown.
 PAGE_JS = """JSON.stringify((() => { const a = document.activeElement, text = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); let s = null; try { s = text ? [a.selectionStart, a.selectionEnd] : null; } catch (e) {} \
 if (text && a.value && (!s || s[0] === null) && String(getSelection()) === a.value) s = [0, a.value.length]; \
-return {remade: globalThis.__aeRemade ? globalThis.__aeRemade().length : 0, url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', language: (navigator.languages || [])[0] || '', caret: s}; })())"""
+return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', language: (navigator.languages || [])[0] || '', caret: s}; })())"""
+
+
+# PAGE_JS with the count of the pseudo-elements whose image was made anew since the load (LISTENER `__aeTakeRemadeCount`), which a whole read alone asks: it drops the page's note.
+WHOLE_PAGE_JS = PAGE_JS.replace('return {url:', 'return {remade: globalThis.__aeTakeRemadeCount ? globalThis.__aeTakeRemadeCount() : 0, url:')
 
 
 def frame_ids(tree):
@@ -39,7 +43,7 @@ def fetch(call_many):
         ('Accessibility.getFullAXTree', {}),
         ('DOMSnapshot.captureSnapshot', {'computedStyles': STYLES}),      # without includeDOMRects: the rects it adds (offset, client, scroll) are read by nothing here, and cost a third of the call
         ('Page.getLayoutMetrics', {}),
-        ('Runtime.evaluate', {'expression': PAGE_JS, 'returnByValue': True}),
+        ('Runtime.evaluate', {'expression': WHOLE_PAGE_JS, 'returnByValue': True}),
         ('Page.getFrameTree', {}),
         ('Runtime.evaluate', {'expression': LABELS_JS, 'returnByValue': True, 'includeCommandLineAPI': True}),
     ])
@@ -77,8 +81,8 @@ def label_listeners(answer, snapshot):
 
 
 def remade(call_many):
-    """The backend ids of the `::before` and `::after` whose image Chromium has made anew since the load (LISTENER `__aeRemade`, asked only where the page's state counted one). None for an element that has gone since."""
-    [answer] = call_many([('Runtime.evaluate', {'expression': 'globalThis.__aeRemade ? globalThis.__aeRemade() : []'})])
+    """The backend ids of the `::before` and `::after` whose image Chromium has made anew since the load (LISTENER `__aeTakeRemadeElements`, asked only where the page's state counted one). None for an element that has gone since."""
+    [answer] = call_many([('Runtime.evaluate', {'expression': 'globalThis.__aeTakeRemadeElements ? globalThis.__aeTakeRemadeElements() : []'})])
     if 'objectId' not in answer.get('result', {}): return []
     [properties] = call_many([('Runtime.getProperties', {'objectId': answer['result']['objectId'], 'ownProperties': True})])
     held = [p['value'] for p in sorted((p for p in properties['result'] if p['name'].isdigit()), key=lambda p: int(p['name']))]

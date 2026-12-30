@@ -2,7 +2,9 @@
 again.html and told.html beside itself.
 
 Each case is named by a paragraph before it ("case m1x0") and by its link's address (`/to/m1x0`), so a word NVDA says tells which case it is from. Chromium makes the image of `content: url()` anew when the
-pseudo-element is restyled, and raises an event where that is in the tree; a page has no way to hear that NVDA has built its buffer, so what a page does after the load is timed, and the boxes say what arrived."""
+pseudo-element is restyled, and raises an event where that is in the tree; a page has no way to hear that NVDA has built its buffer, so what a page does after the load is timed, and the boxes say what arrived.
+A worker that navigates a window already open rebuilds the whole buffer (NVDA+F5, `browseBufferRefreshed`) 5 to 20 s after the load, which undoes every render before it. So what is to be heard happens 25 s after
+the load: after that key, and before the lists are read (from some 40 s)."""
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -72,8 +74,8 @@ def style():
 RESTYLE = "document.body.classList.add('restyled');"
 CHANGE = "for (const box of document.querySelectorAll('main > div > *')) box.append(' more');"
 TELL = "for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value);"
-# (what the page does, and how long after the load): never anything; a restyle 100 ms after, as page 18604's script does; one 1.5 s after; that and then, 1.5 s later, a change of everything that holds a case; and each element told something
-PAGES = {'still': [], 'soon': [(100, RESTYLE)], 'late': [(1500, RESTYLE)], 'again': [(1500, RESTYLE), (3000, CHANGE)], 'told': [(1500, TELL)]}
+# (what the page does, and how long after the load): never anything; a restyle 100 ms after, as page 18604's script does; one 25 s after; that and then, 5 s later, a change of everything that holds a case; and each element told something
+PAGES = {'still': [], 'soon': [(100, RESTYLE)], 'late': [(25000, RESTYLE)], 'again': [(25000, RESTYLE), (30000, CHANGE)], 'told': [(25000, TELL)]}
 
 
 def page(name, steps):

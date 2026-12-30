@@ -343,7 +343,7 @@ class Converter(TreeSets):
         repeats_title = bool(title) and description == title      # build 160 repeats the title as the description of a field it names by it
         if description and not repeats_title: out['description'] = description; out['descriptionFrom'] = description_from(attrs)
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
-        if backend is None and role != 'inlineTextBox': out['axId'] = n['nodeId']      # the image of a pseudo-element, and the box Chromium makes round it, have no element: Chromium's own id is all that tells one from the one that replaced it (`read_again.identity`)
+        if backend is None and role in ('image', 'genericContainer'): out['axId'] = n['nodeId']      # the image of a pseudo-element, and the box Chromium makes round it, have no element: Chromium's own id is all that tells one from the one that replaced it (`read_again.identity`)
         if backend in self.remade: out[REMADE] = True
         if attrs.get('id'): out['htmlId'] = attrs['id']
         if attrs.get('role') and role in XML_ROLE_NODES: out['authorRole'] = attrs['role']      # the role attribute as written: Chromium's `xml-roles` is that string, whether or not NVDA knows a word of it (emu/standin.py `ia2_attrs`)

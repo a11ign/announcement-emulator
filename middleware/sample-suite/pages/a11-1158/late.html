@@ -258,7 +258,7 @@ a, button, div { position: relative; }
 </main>
 <script>
 const STEPS = [
-  [1500, () => { document.body.classList.add('restyled'); }]
+  [25000, () => { document.body.classList.add('restyled'); }]
 ];
 addEventListener("load", () => { if (location.hash !== "#hold") for (const [after, step] of STEPS) setTimeout(step, after); });
 </script>

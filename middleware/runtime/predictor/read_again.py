@@ -44,7 +44,7 @@ def keep_read_actions(before, snap):
     the page too (18710, 18141: captured again with the buffer rebuilt, A11-1027). Not so of a node that was below the window there and gains its listener once the page is scrolled down to it: the page adds it as the node
     comes into view (a carousel, 18663), and NVDA's buffer was built before any scroll (A11-998). Unless a node below the scrolled window gains one too: no scroll had been there, so the load added them all, and NVDA hears
     it (18538, A11-1027)."""
-    loading = not before['nodes'][0].get('docLoaded', True)
+    loading = is_loading(before)
     old = by_identity(before)
     by_the_load = added_below_the_window(old, snap)
     brought = lambda was: was.get(BROUGHT_BY_THE_SCROLL) or (not by_the_load and reached_by_the_scroll(before, was, snap))
@@ -70,10 +70,13 @@ def keep_read_words(before, snap):
     a node's properties when it renders the node (`gecko_ia2.cpp` `fillVBuf`), so a list says each as it was then, until something has NVDA render the node again (`rendered_again`). A focus reads the object, and says it
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     keep_rendered_alone(before, snap)
-    if not before['nodes'][0].get('docLoaded', True): return
+    if is_loading(before): return
     old = by_identity(before)
     stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
     keep_unless_rendered_again(before, snap, {place: {BUFFERED: words} for place, words in stale.items()})
+
+
+def is_loading(snap): return not snap['nodes'][0].get('docLoaded', True)
 
 
 def keep_rendered_alone(before, snap):
@@ -82,8 +85,8 @@ def keep_rendered_alone(before, snap):
     NVDA renders a node an event names on its own (`gecko_ia2.cpp` `renderThread_winEventProcHook`, `VBufBackend_t::update`, `render` with `fillVBuf`'s defaults), so what its ancestors told it, to leave out
     the unlabelled graphics (1043-1046), is not told: an image with no name under it has a space (1310-1326). It stays so until something above it is rendered again.
     With no buffer before it, the tree says it by what the page noted at the load (`REMADE`). Only a node that holds a graphic with no name is marked: nothing else is rendered differently."""
-    if not snap['nodes'] or not snap['nodes'][0].get('docLoaded', True): return
-    if before is None or not before['nodes'] or not before['nodes'][0].get('docLoaded', True): alone = {identity(node) for node in snap['nodes'] if node.get(REMADE)}
+    if not snap['nodes'] or is_loading(snap): return
+    if before is None or not before['nodes'] or is_loading(before): alone = {identity(node) for node in snap['nodes'] if node.get(REMADE)}
     else: alone = rendered_alone(before, snap)
     holding = holding_unnamed_graphics(snap) if alone else set()
     nodes = [with_mark(node, identity(node) in alone & holding) for node in snap['nodes']]
