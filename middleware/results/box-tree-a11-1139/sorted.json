@@ -141,26 +141,26 @@
    "port": 18170,
    "channel": "landmarks",
    "i": 2,
-   "class": "wrong information",
+   "class": "page moved on",
    "kind": null,
-   "named": "the search field's placeholder, which is its name",
+   "named": "the search field's placeholder, which is its name, differs from load to load: the captures of 30 December before the trial read the longer one, the trial (05:49Z) the shorter",
    "roles": [
     "search",
     "comboBox"
    ],
-   "evidence": "the box's buffer gives the box's words; ours holds the longer placeholder that the page shows at another window width"
+   "evidence": "the box's buffer gives the box's words; one of 798 snapshots of our own recording holds the shorter placeholder, the others the longer"
   },
   {
    "port": 18170,
    "channel": "formFields",
    "i": 11,
-   "class": "wrong information",
+   "class": "page moved on",
    "kind": null,
-   "named": "the search field's placeholder, which is its name",
+   "named": "the search field's placeholder, which is its name, differs from load to load: the captures of 30 December before the trial read the longer one, the trial (05:49Z) the shorter",
    "roles": [
     "comboBox"
    ],
-   "evidence": "the box's buffer gives the box's words; ours holds the longer placeholder that the page shows at another window width"
+   "evidence": "the box's buffer gives the box's words; one of 798 snapshots of our own recording holds the shorter placeholder, the others the longer"
   },
   {
    "port": 18604,
