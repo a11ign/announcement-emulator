@@ -38,6 +38,10 @@ def item_matches(set_role, item_role):
 CELL_ROLES = {'cell', 'gridCell', 'columnHeader', 'rowHeader'}
 ROW_GROUP_TAGS = {'thead', 'tbody', 'tfoot'}
 MAX_COLSPAN = 1000
+# What a node holds for what NVDA's buffer did with it (rules.md `rendered-alone`): axtree.py writes the one, predictor/read_again.py reads it and writes the other, which emu/standin.py reads.
+REMADE = 'remadeSinceLoad'      # a `::before` or `::after` whose image Chromium made anew between the load and the read
+GRAPHIC_ROLES = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot')      # the roles the platform gives NVDA as a graphic
+RENDERED_ALONE = 'renderedAlone'      # where a render of NVDA's began: nothing above the node told it to leave out an unlabelled graphic
 TABLE_ROLES = {'table', 'grid', 'treeGrid'}
 SELECTING_CONTAINERS = ('comboBoxGrouping', 'comboBoxMenuButton', 'grid', 'listBox', 'listGrid', 'menu', 'menuBar', 'menuListPopup', 'radioGroup', 'tabList', 'toolbar', 'tree', 'treeGrid')      # `ui::IsContainerWithSelectableChildren`
 TEXT_FIELDS = ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton')

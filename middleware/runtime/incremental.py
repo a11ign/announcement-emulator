@@ -18,6 +18,7 @@ whole until two reads agree (`settle`). None of the others is something NVDA say
 """
 import json, time
 
+from node_facts import REMADE
 import axtree, page_raw, page_dom
 
 MAX_RUN = 25      # incremental reads in a row before a full one
@@ -48,6 +49,7 @@ def differences(a, b, limit=5):
     out = []
     if len(a['nodes']) != len(b['nodes']): out.append(['count', len(a['nodes']), len(b['nodes'])])
     for x, y in zip(a['nodes'], b['nodes']):
+        x, y = ({k: v for k, v in node.items() if k != REMADE} for node in (x, y))      # said by the first whole read after the load alone
         if x == y: continue
         out.append([x['ix'], x['role'], [[k, x.get(k), y.get(k)] for k in sorted(set(x) | set(y)) if x.get(k) != y.get(k)][:6]])
         if len(out) >= limit: break
@@ -270,10 +272,20 @@ class Reader:
         restyled = self.restyle(page, probe); self.touched = set()
         softened = self.rewrite(page, probe)
         below = [page.controls[i] for i in changed] + softened      # the elements whose subtree is read again
-        targets = self.nodes_to_read(probe, changed, softened)
+        targets = sorted({*self.nodes_to_read(probe, changed, softened), *self.drawn_anew(page, restyled)})
         reshaped = self.read_nodes(call_many, targets, below)
         refreshed = time.perf_counter()
         return self.convert_again(reshaped, restyled, state), len(targets), len(changed), refreshed
+
+    @staticmethod
+    def drawn_anew(page, restyled):
+        """The pseudo-elements that hold an image and were given a style: Chromium may have made the image anew, with another id (rules.md `rendered-alone`). Read again, one that did has other children than are held,
+        and the page is read whole (`put`)."""
+        def holds_image(node_id, depth=0):
+            node = page.ax.get(node_id) or {}
+            if 'backendDOMNodeId' not in node and node.get('role', {}).get('value') == 'image': return True
+            return depth < 3 and any(holds_image(child, depth + 1) for child in node.get('childIds', ()))
+        return {backend for backend in restyled if page.dom.get(backend).get('pseudo') and backend in page.node_of and holds_image(page.node_of[backend])}
 
     def nodes_to_read(self, probe, changed, softened):
         """The DOM nodes whose AX nodes are read again, in a fixed order: the document; the nodes the browser's tree has the focus on; the element that has the focus and the one that had it, and the elements above them; every

@@ -11,6 +11,10 @@ if (text && a.value && (!s || s[0] === null) && String(getSelection()) === a.val
 return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', language: (navigator.languages || [])[0] || '', caret: s}; })())"""
 
 
+# PAGE_JS with the count of the pseudo-elements whose image was made anew since the load (LISTENER `__aeTakeRemadeCount`), which a whole read alone asks: it drops the page's note.
+WHOLE_PAGE_JS = PAGE_JS.replace('return {url:', 'return {remade: globalThis.__aeTakeRemadeCount ? globalThis.__aeTakeRemadeCount() : 0, url:')
+
+
 def frame_ids(tree):
     """The ids of the frames below the main one in a `Page.getFrameTree` answer, each before the ones it holds."""
     out = []
@@ -39,14 +43,15 @@ def fetch(call_many):
         ('Accessibility.getFullAXTree', {}),
         ('DOMSnapshot.captureSnapshot', {'computedStyles': STYLES}),      # without includeDOMRects: the rects it adds (offset, client, scroll) are read by nothing here, and cost a third of the call
         ('Page.getLayoutMetrics', {}),
-        ('Runtime.evaluate', {'expression': PAGE_JS, 'returnByValue': True}),
+        ('Runtime.evaluate', {'expression': WHOLE_PAGE_JS, 'returnByValue': True}),
         ('Page.getFrameTree', {}),
         ('Runtime.evaluate', {'expression': LABELS_JS, 'returnByValue': True, 'includeCommandLineAPI': True}),
     ])
     children = frame_ids(frames)
     inner = call_many([('Accessibility.getFullAXTree', {'frameId': f}) for f in children]) if children else []
     if 'value' not in evaluated.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
-    return {'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': json.loads(evaluated['result']['value']), 'frames': {f: r['nodes'] for f, r in zip(children, inner)},
+    state = json.loads(evaluated['result']['value'])
+    return {'remade': remade(call_many) if state.get('remade') else [], 'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': state, 'frames': {f: r['nodes'] for f, r in zip(children, inner)},
             'listeners': label_listeners(labels, dom)}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
 
 
@@ -73,6 +78,16 @@ def label_listeners(answer, snapshot):
         return False
     labels = [nodes['backendNodeId'][i] for i in range(len(parents)) if (strings[nodes['nodeName'][i]] or '').lower() == 'label' and not shadowed(i)]
     return [backend for backend, listens in zip(labels, asked) if listens] if len(labels) == len(asked) else []
+
+
+def remade(call_many):
+    """The backend ids of the `::before` and `::after` whose image Chromium has made anew since the load (LISTENER `__aeTakeRemadeElements`, asked only where the page's state counted one). None for an element that has gone since."""
+    [answer] = call_many([('Runtime.evaluate', {'expression': 'globalThis.__aeTakeRemadeElements ? globalThis.__aeTakeRemadeElements() : []'})])
+    if 'objectId' not in answer.get('result', {}): return []
+    [properties] = call_many([('Runtime.getProperties', {'objectId': answer['result']['objectId'], 'ownProperties': True})])
+    held = [p['value'] for p in sorted((p for p in properties['result'] if p['name'].isdigit()), key=lambda p: int(p['name']))]
+    described = call_many([('DOM.describeNode', {'objectId': element['objectId']}) for element in held[0::2]])
+    return [pseudo['backendNodeId'] for node, kind in zip(described, held[1::2]) for pseudo in node['node'].get('pseudoElements', ()) if pseudo.get('pseudoType') == kind['value']]
 
 
 def document_language(nodes, string, content_language, browser_language):

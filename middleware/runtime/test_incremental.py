@@ -589,7 +589,7 @@ class Recorded(unittest.TestCase):
                 expected, answers = script.pop(0)
                 sent = json.loads(json.dumps(commands))
                 for (method, params), (_, recorded) in zip(sent, expected):
-                    if method == 'Runtime.evaluate' and params['expression'] == page_raw.PAGE_JS:
+                    if method == 'Runtime.evaluate' and params['expression'] in (page_raw.PAGE_JS, page_raw.WHOLE_PAGE_JS):
                         self.assertIn('caret: s', recorded['expression'])      # a fact asked of the page since the recording (the browser's language, A11-995) is not in its answer, and the read is as it was
                         params['expression'] = recorded['expression']
                     if method != 'DOMSnapshot.captureSnapshot': continue

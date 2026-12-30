@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Alone told</title>
+<style>
+.before-inline-image::before { content: url("pics/a.png");  }
+.before-inline-beside::before { content: "beside " url("pics/a.png");  }
+.before-inline-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.before-inline-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.before-inline-empty::before { content: url("pics/a.png") / "";  }
+.before-inline-worded::before { content: url("pics/a.png") / "spoken";  }
+.before-inlineblock-image::before { content: url("pics/a.png"); display: inline-block; }
+.before-inlineblock-beside::before { content: "beside " url("pics/a.png"); display: inline-block; }
+.before-inlineblock-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.before-inlineblock-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.before-inlineblock-empty::before { content: url("pics/a.png") / ""; display: inline-block; }
+.before-inlineblock-worded::before { content: url("pics/a.png") / "spoken"; display: inline-block; }
+.before-block-image::before { content: url("pics/a.png"); display: block; }
+.before-block-beside::before { content: "beside " url("pics/a.png"); display: block; }
+.before-block-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.before-block-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.before-block-empty::before { content: url("pics/a.png") / ""; display: block; }
+.before-block-worded::before { content: url("pics/a.png") / "spoken"; display: block; }
+.before-flex-image::before { content: url("pics/a.png"); display: flex; }
+.before-flex-beside::before { content: "beside " url("pics/a.png"); display: flex; }
+.before-flex-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.before-flex-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.before-flex-empty::before { content: url("pics/a.png") / ""; display: flex; }
+.before-flex-worded::before { content: url("pics/a.png") / "spoken"; display: flex; }
+.before-absolute-image::before { content: url("pics/a.png"); position: absolute; }
+.before-absolute-beside::before { content: "beside " url("pics/a.png"); position: absolute; }
+.before-absolute-backed::before { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.before-absolute-background::before { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.before-absolute-empty::before { content: url("pics/a.png") / ""; position: absolute; }
+.before-absolute-worded::before { content: url("pics/a.png") / "spoken"; position: absolute; }
+.after-inline-image::after { content: url("pics/a.png");  }
+.after-inline-beside::after { content: "beside " url("pics/a.png");  }
+.after-inline-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.after-inline-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain;  }
+.after-inline-empty::after { content: url("pics/a.png") / "";  }
+.after-inline-worded::after { content: url("pics/a.png") / "spoken";  }
+.after-inlineblock-image::after { content: url("pics/a.png"); display: inline-block; }
+.after-inlineblock-beside::after { content: "beside " url("pics/a.png"); display: inline-block; }
+.after-inlineblock-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.after-inlineblock-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: inline-block; }
+.after-inlineblock-empty::after { content: url("pics/a.png") / ""; display: inline-block; }
+.after-inlineblock-worded::after { content: url("pics/a.png") / "spoken"; display: inline-block; }
+.after-block-image::after { content: url("pics/a.png"); display: block; }
+.after-block-beside::after { content: "beside " url("pics/a.png"); display: block; }
+.after-block-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.after-block-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: block; }
+.after-block-empty::after { content: url("pics/a.png") / ""; display: block; }
+.after-block-worded::after { content: url("pics/a.png") / "spoken"; display: block; }
+.after-flex-image::after { content: url("pics/a.png"); display: flex; }
+.after-flex-beside::after { content: "beside " url("pics/a.png"); display: flex; }
+.after-flex-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.after-flex-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; display: flex; }
+.after-flex-empty::after { content: url("pics/a.png") / ""; display: flex; }
+.after-flex-worded::after { content: url("pics/a.png") / "spoken"; display: flex; }
+.after-absolute-image::after { content: url("pics/a.png"); position: absolute; }
+.after-absolute-beside::after { content: "beside " url("pics/a.png"); position: absolute; }
+.after-absolute-backed::after { content: url("pics/a.png"); width: 16px; height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.after-absolute-background::after { content: ""; min-width: 16px; min-height: 16px; background-image: url("pics/b.png"); background-size: contain; position: absolute; }
+.after-absolute-empty::after { content: url("pics/a.png") / ""; position: absolute; }
+.after-absolute-worded::after { content: url("pics/a.png") / "spoken"; position: absolute; }
+body.restyled [class$="-image"]::before, body.restyled [class$="-image"]::after, body.restyled [class$="-beside"]::before, body.restyled [class$="-beside"]::after, body.restyled [class$="-backed"]::before, body.restyled [class$="-backed"]::after, body.restyled [class$="-background"]::before, body.restyled [class$="-background"]::after, body.restyled [class$="-empty"]::before, body.restyled [class$="-empty"]::after, body.restyled [class$="-worded"]::before, body.restyled [class$="-worded"]::after { color: #c00; }
+a, button, div { position: relative; }
+</style></head>
+<body><main>
+<p>case e0x0</p>
+<div><a href="/to/e0x0">words e0x0 <img src="pics/c.png" width="16" height="16" data-tell="aria-busy" data-value="true"></a></div>
+<p>case e0x1</p>
+<div><div>words e0x1 <img src="pics/c.png" width="16" height="16" data-tell="aria-busy" data-value="true"></div></div>
+<p>case e1x0</p>
+<div><a href="/to/e1x0">words e1x0 <img src="pics/c.png" width="16" height="16" data-tell="aria-haspopup" data-value="true"></a></div>
+<p>case e1x1</p>
+<div><div>words e1x1 <img src="pics/c.png" width="16" height="16" data-tell="aria-haspopup" data-value="true"></div></div>
+<p>case e2x0</p>
+<div><a href="/to/e2x0">words e2x0 <img src="pics/c.png" width="16" height="16" data-tell="aria-description" data-value="told e2x0"></a></div>
+<p>case e2x1</p>
+<div><div>words e2x1 <img src="pics/c.png" width="16" height="16" data-tell="aria-description" data-value="told e2x1"></div></div>
+<p>case e3x0</p>
+<div><a href="/to/e3x0">words e3x0 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-busy" data-value="true"></a></div>
+<p>case e3x1</p>
+<div><div>words e3x1 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-busy" data-value="true"></div></div>
+<p>case e4x0</p>
+<div><a href="/to/e4x0">words e4x0 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-haspopup" data-value="true"></a></div>
+<p>case e4x1</p>
+<div><div>words e4x1 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-haspopup" data-value="true"></div></div>
+<p>case e5x0</p>
+<div><a href="/to/e5x0">words e5x0 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-description" data-value="told e5x0"></a></div>
+<p>case e5x1</p>
+<div><div>words e5x1 <img src="pics/c.png" alt="" width="16" height="16" data-tell="aria-description" data-value="told e5x1"></div></div>
+<p>case e6x0</p>
+<div><a href="/to/e6x0">words e6x0 <svg width="16" height="16" data-tell="aria-busy" data-value="true"><rect width="16" height="16" fill="#336"/></svg></a></div>
+<p>case e6x1</p>
+<div><div>words e6x1 <svg width="16" height="16" data-tell="aria-busy" data-value="true"><rect width="16" height="16" fill="#336"/></svg></div></div>
+<p>case e7x0</p>
+<div><a href="/to/e7x0">words e7x0 <svg width="16" height="16" data-tell="aria-haspopup" data-value="true"><rect width="16" height="16" fill="#336"/></svg></a></div>
+<p>case e7x1</p>
+<div><div>words e7x1 <svg width="16" height="16" data-tell="aria-haspopup" data-value="true"><rect width="16" height="16" fill="#336"/></svg></div></div>
+<p>case e8x0</p>
+<div><a href="/to/e8x0">words e8x0 <svg width="16" height="16" data-tell="aria-description" data-value="told e8x0"><rect width="16" height="16" fill="#336"/></svg></a></div>
+<p>case e8x1</p>
+<div><div>words e8x1 <svg width="16" height="16" data-tell="aria-description" data-value="told e8x1"><rect width="16" height="16" fill="#336"/></svg></div></div>
+</main>
+<script>
+const STEPS = [
+  [25000, () => { for (const node of document.querySelectorAll('[data-tell]')) node.setAttribute(node.dataset.tell, node.dataset.value); }]
+];
+addEventListener("load", () => { if (location.hash !== "#hold") for (const [after, step] of STEPS) setTimeout(step, after); });
+</script>
+</body></html>

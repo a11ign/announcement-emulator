@@ -24,7 +24,7 @@ in node_words.py, and tables and sets, a part of `Converter`, in tree_sets.py.
 from urllib.parse import urljoin, urlsplit
 
 import media_notice
-from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, name_from, px, role_of, title_under_empty_label
+from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, name_from, px, role_of, title_under_empty_label
 from node_words import sentence_starts, word_bounds
 from page_dom import Dom, is_aria_hidden, is_required
 from page_raw import prefix_frames
@@ -111,7 +111,7 @@ class Retained:
 
 class Converter(TreeSets):
     """Makes the node list of one page from `fetch`'s answer. It keeps the ids it gave to nodes, so that a node is the same node in the next tree (`uid`)."""
-    def __init__(self): self.uids = {}; self.next_uid = 0; self.context = None
+    def __init__(self): self.uids = {}; self.next_uid = 0; self.context = None; self.remade = set()
 
     def uid(self, key):
         if key not in self.uids: self.uids[key] = self.next_uid; self.next_uid += 1
@@ -122,7 +122,7 @@ class Converter(TreeSets):
         self.context = None
         ax = {n['nodeId']: n for n in raw['ax']}
         if not ax: return {'nodes': [], 'focusIx': -1}
-        self.linked = set()
+        self.linked = set(); self.remade = set(raw.get('remade') or ())
         dom, page, viewport = raw.get('_dom') or Dom.of(raw), raw['page'], raw['viewport'] or {}      # `_dom`: the elements of a page that has not changed (incremental.py)
         root = next((n for n in raw['ax'] if 'parentId' not in n), raw['ax'][0])
         frame_nodes, frame_root = prefix_frames(raw.get('frames'))      # a frame's id -> the root of its tree, whose node ids are made its own by a prefix
@@ -343,6 +343,8 @@ class Converter(TreeSets):
         repeats_title = bool(title) and description == title      # build 160 repeats the title as the description of a field it names by it
         if description and not repeats_title: out['description'] = description; out['descriptionFrom'] = description_from(attrs)
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
+        if backend is None and role in ('image', 'genericContainer'): out['axId'] = n['nodeId']      # the image of a pseudo-element, and the box Chromium makes round it, have no element: Chromium's own id is all that tells one from the one that replaced it (`read_again.identity`)
+        if backend in self.remade: out[REMADE] = True
         if attrs.get('id'): out['htmlId'] = attrs['id']
         if attrs.get('role') and role in XML_ROLE_NODES: out['authorRole'] = attrs['role']      # the role attribute as written: Chromium's `xml-roles` is that string, whether or not NVDA knows a word of it (emu/standin.py `ia2_attrs`)
         if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predictor/matching.py `match_focus`)
