@@ -106,67 +106,76 @@ Each had one second try, by A11-1050's rule, but on a11y-worker-11 and 16, the t
 
 ### The sorting
 
-Each unit's answer is in [`units.csv`](../middleware/results/two-readers-same-box-idle/units.csv).
+Each unit's answer is in [`units.csv`](../middleware/results/two-readers-same-box-idle/units.csv). The 28 units this run left unexplained got their answers from A11-1156 ([below](#the-last-28-units-a11-1156)).
+
+**Our reader causes none of the differences found on the 127 pages: 71 of the 72 units are put down to the page or to guidepup, and in the last one (18685 `formFields` 5) our reader lists a field that the page holds and guidepup sometimes misses, why it misses it being open; 18506 was compared in part, and each unit was separated 3 against 3.**
 
 | Answer | Units | Pages | On what |
 |---|---|---|---|
 | **Our reader is wrong** | **0** | | |
-| **Not explained** | **28** | 18132, 18153, 18166, 18170, 18657, 18685 | below; A11-1050 counts these beside "ours is wrong" |
-| The page's time | 23 | 18176 (19), 18170 `stops` (2), 18708 (2) | A11-1126's captures of ours held to guidepup's moments (release 0.39.10, not this run's) have guidepup's words |
+| **Not explained** | **1** | 18685 | below; A11-1050 counts it beside "ours is wrong" |
+| The page's time | 44 | 18176 (19), 18153 (12), 18166 (7), 18170 `stops` (2) and `transcript` 19, 18708 (2), 18657 (1) | A11-1126's and A11-1156's captures of ours held to guidepup's moments have guidepup's words; 18153 and 18170 by page timeline |
+| The page's own script | 4 | 18170 `transcript` 40 and 64 to 66 | each reader says both words; page timeline |
 | guidepup's: a count read part way | 6 | 18111 `transcript` 63, 18632 (4), 18708 `transcript` 158 | the page's script and data (A11-1050); guidepup's figure is a part-way one, differing between captures or runs, ours is the final one |
 | guidepup's: its bare Control | 5 | 18606 (2), 18654 (3) | A11-1135; its two `focusContext` units are an inference there |
 | guidepup's: words the page says by itself | 3 | 18107 (2), 18164 (1) | the ticket's Decision for 18107; 18164's Escape is the same kind (A11-1122) |
+| guidepup's: a Tab before its NVDA has the new document | 2 | 18132 `routeChange` 5 and 8 | the worker's `route-document.ts`, below |
 | Accepted (A11-1135) | 3 | 18634 `links` 54, 18511 `transcript` 32 and 458 | A11-1135. For 18511 it named the clock and the slider's stop; these are the same slider's line, an inference |
 | Only ours records late speech | 4 | 18111 and 18155 `routeChange` | ours has "Loading page" after Enter, guidepup `""`. Worker 0.39.12 counts speech that comes late for its key (A11-1133). guidepup's captures hold no time for keys, so that the words came late is an inference |
 
-**"No difference caused by our reader" cannot be said:** 28 units are not explained, the candidates were not reread, and 18506 was compared only in part.
+The candidates were not reread, and 18506 was compared only in part.
 
 Since A11-1050: 18633 (`off screen`, A11-1124) and 18109 (the placeholder, A11-1130) no longer separate the readers.
 
-## Not explained
+## The last 28 units (A11-1156)
 
-The `explain` output is on the agents host under `~/.local/share/a11ign/fleet-records/a11-1132/out/explain/<page>/`; it holds page text. "Paced" is a capture of our reader held to guidepup's moments (`ownPace`, A11-1126).
+Run 2026-12-30 on a11y-worker-15 and 16, 18 captures of the 20 allowed, with this run's add-on. The captures and their jobs are in [`captures.json`](../middleware/results/two-readers-a11-1156/captures.json):
 
-### 18132 `routeChange` 5, 8
+* **10 of ours held to guidepup's moments** (`ownPace`), worker 0.39.12 as here, paces from this run's pass 1. Judged by `two_readers.pace` with `--units`; its answers are in [`report.json`](../middleware/results/two-readers-a11-1156/report.json).
+* **8 with a page timeline** (A11-1138), four of each reader, on worker 0.40.0, the first that has it.
 
-* **`explain` output:** `18132/all.txt`
-* **Ruled out, and by what:** the key without its physical key (this add-on build has A11-1130, and the units still differ); chance within one reader (each reader agrees with itself in three captures).
-* **The next thing to check:** one paced capture. If it has guidepup's answer (the document), it is the page's time; if ours (the button), compare the focus events after the Tab, where guidepup's bare Control is the first suspect.
+**A rule added to `two_readers.pace`:** a unit whose answer rests on the paced captures gets none where one of them sent the unit's key more than 5 s late, or where that key cannot be placed. No unit of the 28 is withheld by it. Run on A11-1126's kept captures it withholds one of that report's answers: 18511 `transcript` 459, then "the reader, or something other than time", read 10.7 s late. That report is not rewritten; A11-1135 has since explained 18511.
 
-### 18153 `transcript` 11 to 16 and 89 to 94
+Ages below are the page's, from its load.
 
-* **`explain` output:** `18153/all.txt`
-* **What it shows:** a slide carousel. guidepup's reading starts when the page is about 7 s old, ours when it is about 17 s old. Age fits more kept captures than the reader alone does, by two or three: for units 11 to 13 the age at the start of reading, 28 of 28 against 25; for 89 to 94 the age at the unit's key, 12 or 13 of 12 or 13 against 10 or 11.
-* **Ruled out, and by what:** the reader alone, only in part, by those three captures.
-* **The next thing to check:** one paced capture. guidepup's slide means the page's time; ours means the reader.
+### 18153 `transcript` 11 to 16 and 89 to 94: the page's time
 
-### 18166 `stops` 148 to 150, `escape` 1 to 4
+A slideshow that the page's `hero-slideshow.min.js` (tiny-slider, `autoplayTimeout: 6e3`) turns every 6 s. The two sets of units are one place in the reading: slide 3 (11 to 16) or slide 4 (89 to 94).
 
-* **`explain` output:** `18166/all.txt`
-* **What it shows:** guidepup's Tab walk and Escape meet an email field and its button, ours a close button. The walk ends at about 130 s under guidepup and 84 s under ours. For `stops`, age fits 32 or 33 of 33 (the reader alone: 31 or 32); for `escape`, 26 of 31 (25).
-* **Ruled out, and by what:** nothing for certain.
-* **The next thing to check:** one paced capture, as above.
+* Of this run's and earlier kept captures, ours says slide 3 where it reaches the line at 17.5 s or before, and slide 4 from 17.6 s. One reader says both.
+* In the timelines the changes come at 8.2, 14.2 and 20.2 s in ours and 5.6, 11.6 and 17.6 s in guidepup's: the timer starts at a different age in each load. Each reader reached the line while slide 3 showed, and both said slide 3.
 
-### 18170 `transcript` 19, 40, 64 to 66
+No paced capture: guidepup reads this line earlier than our reader can start.
 
-* **`explain` output:** `18170/all.txt`
-* **What it shows:** a carousel's cards in another order.
-* **Ruled out, and by what:** the page's age alone: A11-1126's paced captures keep our words.
-* **The next thing to check:** a capture of each reader with A11-1138's page timeline, to see which focus, scroll or timer moves the carousel.
+### 18166 `stops` 148 to 150 and `escape` 1 to 4: the page's time
 
-### 18657 `transcript` 189
+Both paced captures have guidepup's words in all seven units.
 
-* **`explain` output:** `18657/transcript-189.txt`
-* **What it shows:** ours says "clickable" where guidepup says a level 2 heading, in all three captures.
-* **Ruled out, and by what:** nothing: age and reader fit the kept captures equally (25 of 31).
-* **The next thing to check:** one paced capture.
+### 18657 `transcript` 189: the page's time
 
-### 18685 `formFields` 5
+Both paced captures say guidepup's heading where ours, unpaced, said only "clickable".
 
-* **`explain` output:** `18685/formFields-5.txt`
-* **What it shows:** ours lists an email field; guidepup's three captures of this run do not, though 11 of its earlier kept captures did. Age at the end of the sweep fits 30 of 31 (the reader alone: 27).
-* **Ruled out, and by what:** a field guidepup never lists, by those 11 captures.
-* **The next thing to check:** one paced capture.
+### 18170 `transcript` 19: the page's time
+
+The carousel scrolls itself every 4 s (timer and scroll in both timelines, at 3.3, 7.3, 11.3 and 15.3 s) and inserts its cards anew (the page's script, `60642.*.js`). guidepup reached the line at about 15 s and said its usual card; ours at 21 s said another. guidepup says both too: its usual card in the 16 of 22 captures that started at 5.8 to 8.2 s, and the card of this run's captures of ours in 4 that started at 8.0 to 9.2 s.
+
+**Correction:** this note said time alone was ruled out here, because A11-1126's paced captures kept our words. Both started 8.6 s late, so they did not test it.
+
+### 18170 `transcript` 40 and 64 to 66: the page's own script
+
+Each reader says both the words and their absence across the kept captures: 40 is the carousel's state, 64 to 66 (two links and a loading notice) a part of the page that is still loading or not. In this run's timeline pair the two readers agree on all four.
+
+### 18132 `routeChange` 5 and 8: guidepup
+
+After the first link replaces the page, the worker waits for NVDA to have the new document before it presses Tab, **for our reader only** (`route-document.ts`, A11-973: "guidepup waits for nothing"). All 21 kept captures of ours that reach it mark `routeDocument` with `replaced: true`; guidepup's 19 mark none. guidepup's Tab is then sent early and its focus report says the document. All three paced captures keep our words, as they must: a pace holds a key back and leaves the wait in place. guidepup said our button in 1 of its 18 earlier captures, which is what a race looks like. The guidepup timeline's record ends before the route change, so the early Tab is not seen on the page itself.
+
+### 18685 `formFields` 5: not explained
+
+guidepup's sweep lacks the email field that ours lists.
+
+* **Ruled out:** our reader listing a field that is not there (the page's form census, read at the end of the capture, holds the email input in all 4 captures that lack it, and guidepup lists it in 12 of its 16 captures, the timeline one among them); the page's age alone (three paced captures, sweep end 138.4 s, list it).
+* **What goes with it:** the speed of guidepup's backward sweep. The 4 captures without the field took 16.8 to 17.1 s for it, the 12 with it 14.8 to 15.3 s. A paced capture holds its keys evenly over the sweep, so it need not reach this field at guidepup's moment.
+* **What would settle it:** a guidepup capture that records what the page shows while the `formFields` sweep reads it, ages 119 to 139 s. A page timeline keeps about the first 131 s here.
 
 ## Where the run departed from the ticket's wording
 
@@ -174,3 +183,5 @@ The `explain` output is on the agents host under `~/.local/share/a11ign/fleet-re
 * **The run took 5 h 32 min,** over the 5 hours of that Decision; every page was read.
 * **The second tries ran on a11y-worker-11 and 16**, not each on its own box (above).
 * **The later jobs** (one retake, three of second tries) are outside the idle figure.
+
+For A11-1156, from its plan: 18153 has no paced capture (above); this note's "time alone is ruled out" for 18170 was not followed (it did not hold); paced pages got two paced captures, a third only where it could change the answer, and no fresh unpaced or guidepup captures beside the timeline pairs; each box's first capture was its smoke test; no paced key of the 28 units was late, the one paced answer withheld being the smoke capture's, 10.2 s late.
