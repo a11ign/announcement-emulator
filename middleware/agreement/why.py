@@ -20,12 +20,13 @@ import measure                     # noqa: E402
 import reading_turn                # noqa: E402
 import replay_pass as rp           # noqa: E402
 from predictor.history import read as read_history      # noqa: E402
-from predictor.nvda import as_logged                     # noqa: E402  (after `measure`: it puts q3/, which has a measure.py of its own, on the path)
+from predictor.nvda import as_logged, phrase             # noqa: E402  (after `measure`: it puts q3/, which has a measure.py of its own, on the path)
 
 WALKS = {'headings': 'heading', 'landmarks': 'landmark', 'formFields': 'formField', 'graphics': 'graphic', 'links': 'link', 'lists': 'list', 'frames': 'frame'}      # the walk of a sweep that makes each list (q3/sweep.py)
 OTHER_ANSWER = 'this tree answers differently from the pass: the words replayed are not the words in the table'
 NOT_SAID = 'Foresay said nothing that stands against this unit'
 NOTHING_FOUND = 'nothing was dropped or lost near its place'
+UNBOUNDED = 'no unit near it was said, so its place is not known: these are all that the page dropped or lost'
 
 
 class Refused(Exception):
@@ -96,11 +97,10 @@ def replay_with_history(bundle, readings, recording, port, work, step_plans):
 
 
 def prediction_of(batch, worker, output, port, work):
-    """(the predictor's records of the replay, the page's prediction as the measure reads it): the report is made by the package's own code (replay_report.mjs). Each record's `ms`, a measured duration that nothing
-    reads, is replaced by its place among the predictor's records, which the report keeps as `runtimeMs` and a row of the history as `record`: so a phrase of the report is known again among the rows."""
+    """(the records of the replay, the page's prediction as the measure reads it): the report is made by the package's own code (replay_report.mjs). Each record's `ms`, a measured duration that nothing reads, is
+    replaced by its place among the records, which the report keeps as `runtimeMs`: so what a phrase of the report was read from is known."""
     replayed = rp.loop.load(output)
-    records = [record for record in replayed['records'] if record.get('kind') != 'start']      # the runtime's own, of no record of the predictor's (main.py `start_record`)
-    for n, record in enumerate(records): record['ms'] = n
+    for n, record in enumerate(replayed['records']): record['ms'] = n
     rp.loop.write_json(output, replayed)
     folder = os.path.join(work, 'batch'); os.makedirs(folder)
     rp.write_replayed_batch(folder, {worker: output})
@@ -108,7 +108,7 @@ def prediction_of(batch, worker, output, port, work):
     predictions = measure.passive_predictions(rp.loop.load(os.path.join(folder, 'made', 'report.json')))
     found = [prediction for address, prediction in predictions.items() if cr.port_of({'url': address}) == port]
     if not found: raise Refused(f'the replay of port {port} made no prediction')
-    return records, found[0]
+    return replayed['records'], found[0]
 
 
 def replayed_page(out_dir, readings, unit, work):
@@ -124,9 +124,31 @@ def replayed_page(out_dir, readings, unit, work):
 
 # ---- which rows are the unit's
 
-def words_of(rows):
-    """The phrase of the rows of one sequence, as the lists hold it."""
-    return as_logged(', '.join(part['spoken'] if part['spoken'] is not None else part['made'] for part in rows['parts']))
+def word_of(part):
+    """A part's words as the synthesizer got them, else as NVDA made them."""
+    return part['spoken'] if part['spoken'] is not None else part['made']
+
+
+def words_of(row):
+    """The phrase of one row, as a sweep's lists hold it (q3/sweep.py `phrase_of`)."""
+    return as_logged(', '.join(map(word_of, row['parts'])))
+
+
+def said_pieces(utterance):
+    """What an utterance says, without the empty strings that a speech record leaves out and a row keeps."""
+    return [piece for piece in utterance.split(', ') if piece]
+
+
+def moves_of(rows):
+    """The rows of each action: [[row]], those of one `record` number, in the order made."""
+    found = {}
+    for row in rows: found.setdefault(row['record'], []).append(row)
+    return list(found.values())
+
+
+def utterances_of(rows):
+    """The utterances of the rows of an action that NVDA gave the synthesizer, as a speech record has them."""
+    return [pieces for row in rows if row['outcome']['outcome'] != 'dropped' and (pieces := said_pieces(phrase([word_of(part) for part in row['parts']])))]
 
 
 class Page:
@@ -149,19 +171,32 @@ class Page:
         return place is not None and said[place:place + 1] == [unit['foresay_text']]
 
     def rows(self, channel, place):
-        """(the file of the history, its rows, a note) for the phrase at `place` of the list `channel`."""
+        """(the rows of the history, a note or None) for the phrase at `place` of the list `channel`."""
         return self.sweep_rows(channel, place) if channel in WALKS else self.speech_rows(channel, place)
 
     def speech_rows(self, channel, place):
-        n = self.load_record() if channel == 'title' else self.moves[channel][place]['runtimeMs']
-        record = self.records[n]
-        later = next((k for k, r in enumerate(self.records) if r.get('kind') == 'focus-left' and (r.get('page'), r.get('stopAt')) == (record.get('page'), record.get('t'))), None)
-        asked = n if later is None else later      # NVDA+Tab, which a stop is compared by, can be asked again after the page took the focus away
-        runtime = self.history.get('runtime', [])
-        repeated = [row for row in runtime if row['record'] == asked and row['answers']['event'] == 'repeatFocus']
-        at_the_move = [row for row in runtime if row['record'] == n and row['answers']['event'] == record.get('cause')]
-        note = 'the unit is compared with what NVDA+Tab says (`repeatFocus`); what was said at the move comes first' if repeated and channel in ('stops', 'field') else None
-        return 'runtime', at_the_move + (repeated if channel in ('stops', 'field') else []), note
+        record = self.records[self.load_record() if channel == 'title' else self.moves[channel][place]['runtimeMs']]
+        at_the_move = self.rows_of_record(record)
+        repeated = self.repeated_rows(record, at_the_move) if channel in ('stops', 'field') else []
+        note = 'the unit is compared with what NVDA+Tab says (`repeatFocus`); what was said at the move comes first' if repeated else None
+        return at_the_move + repeated, note
+
+    def rows_of_record(self, record):
+        """The rows of the action a speech record was made by. A row's `record` counts what the predictor made, and the records of a replay hold the runtime's own too (main.py), so the two are matched by what both
+        say: the page, the event, its time and the words. Of records that say all of these alike, the n-th is the n-th such action."""
+        def alike(r): return (r.get('kind'), r.get('page'), r.get('t'), r.get('cause'), r.get('utterances')) == ('speech', record.get('page'), record.get('t'), record.get('cause'), record.get('utterances'))
+        nth = next(n for n, r in enumerate(filter(alike, self.records)) if r is record)
+        wanted = [said_pieces(utterance) for utterance in record.get('utterances', [])]
+        of_event = [row for row in self.history.get('runtime', []) if (row['page'], row['answers']['t'], row['answers']['event']) == (record.get('page'), record.get('t'), record.get('cause'))]
+        found = [rows for rows in moves_of(of_event) if utterances_of(rows) == wanted]
+        return found[nth] if nth < len(found) else []
+
+    def repeated_rows(self, record, at_the_move):
+        """The rows of what NVDA+Tab said of a move. Where the page took the focus away again (a `focus-left` record), it was asked once more, of no event: those rows are found by their words."""
+        asked = [row for row in self.history.get('runtime', []) if row['page'] == record.get('page') and row['answers']['event'] == 'repeatFocus']
+        later = next((r for r in self.records if r.get('kind') == 'focus-left' and (r.get('page'), r.get('stopAt')) == (record.get('page'), record.get('t'))), None)
+        if later: return [row for row in asked if row['answers']['t'] is None and utterances_of([row]) == [said_pieces(later['repeatFocus'])]][:1]
+        return [row for row in asked if row['answers']['t'] == record.get('t') and (not at_the_move or row['record'] == at_the_move[0]['record'])]
 
     def load_record(self):
         """The record the title is read from, as measure.passive_channels takes it."""
@@ -180,16 +215,16 @@ class Page:
         for row in firsts: of_element.setdefault((row['element'] or {}).get('uid'), row)
         found = [row for first in of_element.values() for row in press_of(walk, first)]
         note = f'{len(of_element)} elements are said with these words by the walk: the list does not say which it holds' if len(of_element) > 1 else None
-        return 'sweeper', found, note
+        return found, note
 
     def dropped_between(self, channel, before, after):
         """(the rows dropped or lost between the rows of the said units `before` and `after` (their places in the list, or None at an end)), in the file the channel's phrases are in."""
         file = 'sweeper' if channel in WALKS else 'runtime'
-        bounds = [self.rows(channel, place)[1] if place is not None else [] for place in (before, after)]
-        numbers = [[row['n'] for row in rows] for rows in bounds]
-        low, high = min(numbers[0], default=0), max(numbers[1], default=float('inf'))
-        low, high = min(low, high), max(low, high)      # a walk back lists what is before after what is behind it
-        return [row for row in self.history.get(file, []) if row['outcome']['outcome'] == 'dropped' and low <= row['n'] <= high
+        bounds = [self.rows(channel, place)[0] if place is not None else [] for place in (before, after)]
+        earlier, later = ([row['n'] for row in rows] for rows in bounds)
+        if earlier and later and min(earlier) > max(later): earlier, later = later, earlier      # a walk back lists what is before after what is behind it
+        low, high = max(earlier, default=0), min(later, default=float('inf'))
+        return [row for row in self.history.get(file, []) if row['outcome']['outcome'] == 'dropped' and low < row['n'] < high
                 and (channel not in WALKS or row['answers']['event'] in (f'sweep:{WALKS[channel]}', 'sweep:read'))]
 
 
@@ -204,19 +239,27 @@ def press_of(walk, first):
 
 def answer(unit, unit_rows, page):
     """What the command says of a unit: {unit, rows, notes}. `unit_rows` are those of its channel on its page."""
-    notes, channel = [], unit['channel']
-    if unit['foresay_index'] is not None:
-        if not page.says(unit): return {'unit': unit, 'rows': [], 'notes': [OTHER_ANSWER]}
-        _, rows, note = page.rows(channel, unit['foresay_index'])
-        notes += [note] if note else []
-        if not rows: notes.append('no row of the history says these words')
-        return {'unit': unit, 'rows': rows, 'notes': notes}
+    rows, notes = of_unsaid(unit, unit_rows, page) if unit['foresay_index'] is None else of_said(unit, page)
+    return {'unit': unit, 'rows': rows, 'notes': notes}
+
+
+def of_said(unit, page):
+    """(the rows, the notes) of a unit Foresay said something of."""
+    if not page.says(unit): return [], [OTHER_ANSWER]
+    rows, note = page.rows(unit['channel'], unit['foresay_index'])
+    notes = [note] if note else []
+    return rows, notes if rows else [*notes, 'no row of the history says these words']
+
+
+def of_unsaid(unit, unit_rows, page):
+    """(what was dropped or lost near its place, the notes) of a unit Foresay said nothing of."""
     said = sorted((row for row in unit_rows if row['foresay_index'] is not None and page.says(row)), key=lambda row: row['i'])
     before = next((row['foresay_index'] for row in reversed(said) if row['i'] < unit['i']), None)
     after = next((row['foresay_index'] for row in said if row['i'] > unit['i']), None)
-    rows = page.dropped_between(channel, before, after)
-    if any(row['foresay_index'] is not None and not page.says(row) for row in unit_rows): notes.append(OTHER_ANSWER)
-    return {'unit': unit, 'rows': rows, 'notes': [NOT_SAID, *notes, *([] if rows else [NOTHING_FOUND])]}
+    rows = page.dropped_between(unit['channel'], before, after)
+    unbounded = [UNBOUNDED] if rows and before is None and after is None else []
+    other = [OTHER_ANSWER] if any(row['foresay_index'] is not None and not page.says(row) for row in unit_rows) else []
+    return rows, [NOT_SAID, *other, *unbounded, *([] if rows else [NOTHING_FOUND])]
 
 
 # ---- the text
@@ -249,7 +292,7 @@ def row_text(row):
     answers = row['answers']; key = answers.get('key')
     lines = [f"{answers['event']} at {answers['t']}" + (f", after the key {key['key']}" if key else '') + f": {outcome_text(row['outcome'])}", f"  element: {element_text(row['element'])}"]
     for part in row['parts']:
-        lines.append(f"  {quoted(part['spoken'] if part['spoken'] is not None else part['made'])}  {part['function']} {part['file']}:{part['line']}  of {element_text(part['element'])}" + (f"  asked by {part['askedBy']}" if part['askedBy'] else ''))
+        lines.append(f"  {quoted(word_of(part))}  {part['function']} {part['file']}:{part['line']}  of {element_text(part['element'])}" + (f"  asked by {part['askedBy']}" if part['askedBy'] else ''))
     for read in row['read']:
         lines.append(f"  read of {element_text(read['element'])}:")
         lines += [value_text(value) for value in read['values']]
@@ -277,7 +320,7 @@ def main(argv):
     ap.add_argument('out'); ap.add_argument('port', type=int); ap.add_argument('channel', choices=measure.CHANNELS); ap.add_argument('i', type=int); ap.add_argument('--build'); ap.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
     try: found = why(a.out, a.port, a.channel, a.i, a.build)
-    except (Refused, SystemExit) as e:      # replay_pass.py refuses with SystemExit
+    except (Refused, SystemExit, OSError, RuntimeError, ValueError) as e:      # replay_pass.py refuses with SystemExit; a report that cannot be made again raises
         print(f'why.py: {e}', file=sys.stderr)
         return 1
     print(json.dumps(found, ensure_ascii=False, indent=1) if a.json else text_of(found))

@@ -32,11 +32,11 @@ def table(folder, rows):
 def speech(cause, text, place, t, **more): return {'cause': cause, 'text': text, 'utterances': [text], 'runtimeMs': place, 'atMs': t, **more}
 
 
-def record(cause, t, **more): return {'kind': 'speech', 'cause': cause, 't': t, 'page': 1, **more}
+def record(cause, t, *utterances, **more): return {'kind': 'speech', 'cause': cause, 't': t, 'page': 1, 'utterances': list(utterances), **more}
 
 
-def row(n, event, words, record_=0, sequence=1, outcome='spoken', element=1, tree=100):
-    return {'n': n, 'record': record_, 'sequence': sequence, 'page': 1, 'tree': tree, 'answers': {'event': event, 't': 100 + n, 'key': None}, 'element': None if element is None else {'uid': element, 'role': 'link', 'path': f'link[{element}]', 'backendId': element},
+def row(n, event, words, record_=0, sequence=1, outcome='spoken', element=1, tree=100, t=None):
+    return {'n': n, 'record': record_, 'sequence': sequence, 'page': 1, 'tree': tree, 'answers': {'event': event, 't': t, 'key': None}, 'element': None if element is None else {'uid': element, 'role': 'link', 'path': f'link[{element}]', 'backendId': element},
             'parts': [{'made': word, 'spoken': word} for word in words], 'read': [], 'outcome': {'outcome': outcome}}
 
 
@@ -46,7 +46,7 @@ def page(records, prediction, runtime=(), sweeper=(), units=()):
 
 def tabbed(**more):
     """A page of a load and two Tab stops, records 0 to 2."""
-    records = [record('load', 100), record('focus', 200), record('focus', 300)]
+    records = [record('load', 100, 'A title, document'), record('focus', 200, 'One, link'), record('focus', 300, 'Two, link')]
     prediction = {'predictedSpeech': [speech('load', 'A title, document', 0, 1), speech('focus', 'One, link', 1, 2), speech('focus', 'Two, link', 2, 3)]}
     return page(records, prediction, **more)
 
@@ -93,35 +93,49 @@ class TheUnit(unittest.TestCase):
 
 
 class WhichRows(unittest.TestCase):
-    def test_a_stop_is_the_rows_of_its_record(self):
-        runtime = [row(1, 'load', ['A title'], 0), row(2, 'focus', ['One', 'link'], 1), row(3, 'focus', ['Two', 'link'], 2)]
+    def test_a_stop_is_the_rows_of_its_move_whatever_number_they_have(self):
+        runtime = [row(1, 'load', ['A title', 'document'], 0, t=100), row(2, 'focus', ['One', 'link'], 7, t=200), row(3, 'focus', ['Two', '', 'link'], 8, t=300)]
         found = why.answer(unit(1, 1, 'Two, link'), [], tabbed(runtime=runtime))
         self.assertEqual(([r['n'] for r in found['rows']], found['notes']), ([3], []))
 
+    def test_of_two_moves_that_say_the_same_at_one_time_the_second_record_is_the_second_move(self):
+        records = [record('focus', 200, 'One, link'), record('focus', 200, 'One, link')]
+        prediction = {'predictedSpeech': [speech('focus', 'One, link', 0, 2), speech('focus', 'One, link', 1, 2)]}
+        runtime = [row(1, 'focus', ['One', 'link'], 3, t=200), row(2, 'focus', ['One', 'link'], 4, t=200)]
+        self.assertEqual([r['n'] for r in why.answer(unit(1, 1, 'One, link'), [], page(records, prediction, runtime=runtime))['rows']], [2])
+
+    def test_a_typed_character_and_the_field_s_click_are_their_own_moves(self):
+        records = [record('focus', 200, 'Name, edit'), record('typed', 300, 'a')]
+        prediction = {'predictedSpeech': [speech('focus', 'Name, edit', 0, 2), speech('typed', 'a', 1, 3)], 'fieldReached': 'clicked'}
+        runtime = [row(1, 'focus', ['Name', 'edit'], 1, t=200), row(2, 'typed', ['a'], 2, t=300)]
+        for channel, said, wanted in (('field', 'Name, edit', 1), ('typed', 'a', 2)):
+            found = why.answer(unit(0, 0, said, channel=channel), [], page(records, prediction, runtime=runtime))
+            self.assertEqual([r['n'] for r in found['rows']], [wanted], channel)
+
     def test_a_stop_compared_by_nvda_tab_has_that_too_after_the_move(self):
-        records = [record('focus', 200)]
+        records = [record('focus', 200, 'One, link')]
         prediction = {'predictedSpeech': [speech('focus', 'One, link', 0, 2, repeatFocus='link, One')]}
-        runtime = [row(1, 'repeatFocus', ['link', 'One'], 0), row(2, 'focus', ['One', 'link'], 0)]
+        runtime = [row(1, 'repeatFocus', ['link', 'One'], 5, t=200), row(2, 'focus', ['One', 'link'], 5, t=200), row(3, 'repeatFocus', ['link', 'Two'], 6, t=300)]
         found = why.answer(unit(0, 0, 'link, One'), [], page(records, prediction, runtime=runtime))
         self.assertEqual([r['n'] for r in found['rows']], [2, 1])
         self.assertIn('NVDA+Tab', found['notes'][0])
 
     def test_where_the_page_took_the_focus_away_nvda_tab_is_that_of_then(self):
-        records = [record('focus', 200), {'kind': 'focus-left', 'page': 1, 'stopAt': 200, 't': 250, 'repeatFocus': 'A title, document'}]
+        records = [record('focus', 200, 'One, link'), {'kind': 'focus-left', 'page': 1, 'stopAt': 200, 't': 250, 'repeatFocus': 'A title, document'}]
         prediction = {'predictedSpeech': [speech('focus', 'One, link', 0, 2, repeatFocus='A title, document')]}
-        runtime = [row(1, 'repeatFocus', ['link', 'One'], 0), row(2, 'focus', ['One', 'link'], 0), row(3, 'repeatFocus', ['A title', 'document'], 1)]
+        runtime = [row(1, 'repeatFocus', ['link', 'One'], 5, t=200), row(2, 'focus', ['One', 'link'], 5, t=200), row(3, 'repeatFocus', ['A title', 'document'], 6)]
         self.assertEqual([r['n'] for r in why.answer(unit(0, 0, 'A title, document'), [], page(records, prediction, runtime=runtime))['rows']], [2, 3])
 
     def test_the_title_is_the_first_load_that_said_something(self):
-        records = [record('load', 100), record('load', 150)]
+        records = [record('load', 100, 'document, blank'), record('load', 150, 'A title, document')]
         blank = {**speech('load', 'document, blank', 0, 1), 'utterances': ['document', 'blank']}
         prediction = {'predictedSpeech': [blank, speech('load', 'A title, document', 1, 2)]}
-        runtime = [row(1, 'load', ['document', 'blank'], 0), row(2, 'load', ['A title', 'document'], 1)]
+        runtime = [row(1, 'load', ['document', 'blank'], 0, t=100), row(2, 'load', ['A title', 'document'], 1, t=150)]
         found = why.answer(unit(0, 0, 'a title', channel='title'), [], page(records, prediction, runtime=runtime))      # as the measure has a title
         self.assertEqual([r['n'] for r in found['rows']], [2])
 
     def test_other_words_than_the_table_s_are_said_and_no_row_is_given(self):
-        found = why.answer(unit(1, 1, 'What it said then'), [], tabbed(runtime=[row(1, 'focus', ['Two', 'link'], 2)]))
+        found = why.answer(unit(1, 1, 'What it said then'), [], tabbed(runtime=[row(1, 'focus', ['Two', 'link'], 2, t=300)]))
         self.assertEqual((found['rows'], found['notes']), ([], [why.OTHER_ANSWER]))
 
     def test_a_place_past_the_end_of_the_list_is_another_answer_too(self):
@@ -158,23 +172,34 @@ class WhichRows(unittest.TestCase):
 
 
 class AUnitThatWasNotSaid(unittest.TestCase):
+    ONE, TWO = row(2, 'focus', ['One', 'link'], 1, t=200), row(5, 'focus', ['Two', 'link'], 3, t=300)
+
+    def dropped(self, *units, at=(1, 3, 6)):
+        runtime = [*(row(n, 'focus', [], outcome='dropped') for n in at), row(4, 'focus', ['x'], outcome='cancelled'), self.ONE, self.TWO]
+        found = why.answer(next(u for u in units if u['foresay_index'] is None), list(units), tabbed(runtime=sorted(runtime, key=lambda r: r['n'])))
+        return [r['n'] for r in found['rows']], found['notes']
+
     def test_what_was_dropped_between_its_neighbours_is_given_and_nothing_else(self):
-        runtime = [row(1, 'focus', [], 0, outcome='dropped'), row(2, 'focus', ['One', 'link'], 1), row(3, 'focus', [], outcome='dropped'), row(4, 'focus', ['x'], outcome='cancelled'),
-                   row(5, 'focus', ['Two', 'link'], 2), row(6, 'focus', [], outcome='dropped')]
         units = [unit(0, 0, 'One, link', verdict='agree'), unit(1, None, None), unit(2, 1, 'Two, link', verdict='agree')]
-        found = why.answer(units[1], units, tabbed(runtime=runtime))
-        self.assertEqual(([r['n'] for r in found['rows']], found['notes']), ([3], [why.NOT_SAID]))
+        self.assertEqual(self.dropped(*units), ([3], [why.NOT_SAID]))
+
+    def test_with_one_neighbour_what_is_beyond_it(self):
+        self.assertEqual(self.dropped(unit(0, 0, 'One, link'), unit(1, None, None))[0], [3, 6])
+        self.assertEqual(self.dropped(unit(1, None, None), unit(2, 1, 'Two, link'))[0], [1, 3])
+
+    def test_neighbours_made_the_other_way_round_still_have_what_is_between(self):
+        self.assertEqual(self.dropped(unit(0, 1, 'Two, link'), unit(1, None, None), unit(2, 0, 'One, link'))[0], [3])
+
+    def test_with_no_neighbour_said_it_says_that_the_place_is_not_known(self):
+        self.assertEqual(self.dropped(unit(1, None, None)), ([1, 3, 6], [why.NOT_SAID, why.UNBOUNDED]))
 
     def test_where_nothing_was_it_says_so_and_guesses_no_cause(self):
         units = [unit(0, 0, 'One, link'), unit(1, None, None)]
-        found = why.answer(units[1], units, tabbed(runtime=[row(1, 'focus', ['One', 'link'], 1)]))
-        self.assertEqual((found['rows'], found['notes']), ([], [why.NOT_SAID, why.NOTHING_FOUND]))
+        self.assertEqual(self.dropped(*units, at=()), ([], [why.NOT_SAID, why.NOTHING_FOUND]))
 
     def test_a_neighbour_of_other_words_bounds_nothing_and_is_said(self):
-        runtime = [row(1, 'focus', [], outcome='dropped'), row(2, 'focus', ['One', 'link'], 1)]
         units = [unit(0, 0, 'What it said then'), unit(1, None, None)]
-        found = why.answer(units[1], units, tabbed(runtime=runtime))
-        self.assertEqual(([r['n'] for r in found['rows']], found['notes']), ([1], [why.NOT_SAID, why.OTHER_ANSWER]))
+        self.assertEqual(self.dropped(*units, at=(1,)), ([1], [why.NOT_SAID, why.OTHER_ANSWER, why.UNBOUNDED]))
 
     def test_of_a_list_only_its_own_walk_s_drops_count(self):
         sweeper = [row(1, 'sweep:link', [], outcome='dropped'), row(2, 'sweep:heading', [], outcome='dropped'), row(3, 'sweep:read', [], outcome='dropped')]
@@ -216,11 +241,15 @@ def write(path, value):
     return path
 
 
-def pass_of(folder, name):
+def pass_of(folder, name, facts=False):
     """A pass of one page, the generated page `name` served as if on `PORT`: (out folder, bundle)."""
     address = f'http://capture-host:{PORT}/{name}'
     with gzip.open(FIXTURES / f'{name}.jsonl.gz', 'rt', encoding='utf-8') as f: lines = f.read().replace(f'https://pages.test/{name}', address).splitlines()
     rows = [json.loads(line) for line in lines]
+    if facts:      # a reading made for the table of units (`--report-focus`): the runtime sends each document's facts past the predictor
+        n, first = next((n, r) for n, r in enumerate(rows) if r['k'] == 'snap')
+        rows.insert(n + 1, {'k': 'facts', 'arrived': first['arrived'], 'body': {'t': first['body']['t'], 'page': first['body']['page'], 'url': address}})
+        lines.insert(n + 1, json.dumps(rows[n + 1], separators=(',', ':')))
     ready = next(r['body']['t'] for r in rows if r['k'] == 'ready'); tree = next(r['body'] for r in rows if r['k'] == 'snap')
     readings = os.path.join(folder, 'home', 'readings', 'pass-1')
     batch = os.path.join(readings, BUILD, 'batches', 'pages-000')
@@ -245,9 +274,9 @@ def pass_of(folder, name):
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class OnARecordedPage(unittest.TestCase):
-    def ask(self, name, channel, said, place=0):
+    def ask(self, name, channel, said, place=0, **made):
         with tempfile.TemporaryDirectory() as d:
-            out, bundle = pass_of(os.path.realpath(d), name)
+            out, bundle = pass_of(os.path.realpath(d), name, **made)
             table(out, [unit(0, place, said, channel=channel)])
             store = mock.MagicMock(); store.take.return_value = (bundle, 'hash')
             held = mock.MagicMock(); held.return_value.__enter__.return_value = store
@@ -260,6 +289,11 @@ class OnARecordedPage(unittest.TestCase):
         said, = found['rows']
         self.assertEqual((said['element']['role'], said['element']['path']), ('link', 'link[1]'))
         self.assertEqual([p['function'] for p in said['parts']], ['getTextInfoSpeech', 'getPropertiesSpeech', 'getPropertiesSpeech', 'processAndLabelStates', 'getPropertiesSpeech'])
+
+    def test_the_runtime_s_own_records_move_no_stop_to_another_s_rows(self):
+        for place, said, words in ((0, 'Help with names, same page, link', 'Help with names'), (1, 'Name, edit, blank', 'Name')):
+            found = self.ask('cancelled', 'stops', said, place, facts=True)
+            self.assertEqual(([p['spoken'] for p in found['rows'][0]['parts']][0], found['notes']), (words, []), said)
 
     def test_a_list_s_entry_is_told_from_its_walk(self):
         found = self.ask('heading-link', 'headings', 'Daily paper, heading, level 1')
