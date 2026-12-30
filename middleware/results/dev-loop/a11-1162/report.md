@@ -34,4 +34,10 @@ Each of the 10 heard 159 Tabs and each of the other 938 heard 160. In each of th
 
 ## Page 18164, five readings on Chromium 160
 
-@READINGS@
+Each with `SHARDS=3 dev_loop.sh <out> --only 18164 --record --wait 1800` on Chromium 160 alone, in `DEV_LOOP_HOME=~/.local/share/a11ign/dev-loop-a11-1162`, BEFORE `owner-17` (`86bae3d93f`), AFTER commit `a4579699`.
+
+| reading | walks (18164 and 6 guard pages) | with 1 Home and 160 Tabs | 18164 before and after | 18113 before and after |
+| -- | -- | -- | -- | -- |
+| r1 to r5, each | 7 | 7 | 188 and 188 of 189 units | not read (lost part of its page), then 193 of 193 |
+
+These five readings could not have failed often enough to prove the fix: the base lost a press in about 1 walk in 70 to 1 in 100. The test on the generated page is what shows it, every time.

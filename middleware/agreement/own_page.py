@@ -159,7 +159,7 @@ def narrowed(report, keep):
     return {**report, 'suites': [n for n in (narrow(s) for s in report.get('suites', [])) if n]}
 
 
-SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'unheardKeys', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
+SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'unheardKeys', 'nearlySilentTests', 'browserNotReachedTests', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
 
 
 def without_superseded(reports):
