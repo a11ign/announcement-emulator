@@ -2,22 +2,32 @@
 
 NVDA reads a control's properties live, for the focus announcement within one pump of the focus event and for NVDA+Tab when that is pressed, and empties its cache after each pump (`source/core.py`
 `CorePump.Notify`, `invalidateCaches`). A tree takes 130 to 400 ms to read, so it can show the control after the test typed into it. The page notes the element's own properties at both moments (page_script.py
-`controlNote`): `control` on the `focusin` and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110)."""
+`controlNote`): `control` on the `focusin` and on the `reading`. A field's text, the states, a range's and a select's value, and the name and description are told this way. Which of the note and the tree tells a property is one rule (`as_noted`), for every property the note holds (A11-1110): a tree stands against the note only where it was begun after it and shows the control while it still
+had its turn (`shows_the_turn`, A11-1142)."""
 import math
 from node_facts import CHECKABLE, RANGE_ROLES
 from node_words import sentence_starts, word_bounds
 from .names import squashed
-from .trees import index_children, node_of, subtree, with_parts, without_elements
+from .trees import focus_node, index_children, node_of, subtree, with_parts, without_elements
 
 
-def as_noted(snap, node, report, backend, typed_at, other=None):
-    """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin` or the `reading`), or `snap` and `node` as they are. A tree whose read began after the note is newer and
-    stands, unless its read ended after the test typed into the element (`typed_at`). A property the note does not hold is left to the tree, and so is a node that is not of that very DOM element.
+def shows_the_turn(snap, node, typed_at, turn_end):
+    """Whether `snap` shows `node` while it still had its turn. It does not where its read began once the turn had ended (`turn_end`, keys.py `turn_ended`), where it has the focus on an element that is neither `node`
+    nor one `node` holds (a read that ran over the move), or where its read ended after the test typed into the element (`typed_at`). One with no focused node is judged by the times alone."""
+    if turn_end is not None and snap['t'] >= turn_end: return False
+    if typed_at is not None and snap['t'] + snap.get('ms', 0) > typed_at: return False
+    focused = focus_node(snap)
+    return focused is None or any(held['uid'] == focused['uid'] for held in (node, *descendants(snap, node)))
+
+
+def as_noted(snap, node, report, backend, typed_at, other=None, turn_end=None):
+    """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin` or the `reading`), or `snap` and `node` as they are. A tree stands only where its read began after the note
+    and it shows the element while it still had its turn (`shows_the_turn`): NVDA reads the element live when it is asked, and the fleet asks before the test goes on. A property the note does not hold is left to
+    the tree, and so is a node that is not of that very DOM element.
     `other` is the report of the other moment: the node's name and description are changed only where they are what the page held then (`as_worded`)."""
     note = (report or {}).get('control')
     if not note or backend is None or node.get('backendId') != backend: return snap, node
-    typed_over = typed_at is not None and snap['t'] + snap.get('ms', 0) > typed_at
-    if snap['t'] > report['t'] and not typed_over: return snap, node
+    if snap['t'] > report['t'] and shows_the_turn(snap, node, typed_at, turn_end): return snap, node
     told = as_worded(with_properties(node, note), note, (other or {}).get('control') or {})
     value = note.get('value')
     if value is not None and not holds(snap, node, value): return with_value(snap, node, told, value, note.get('sel') or (0, 0))

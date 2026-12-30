@@ -22,6 +22,12 @@ def keys_pressed(heard, page_uid, since, t):
     return [e for e in heard if e['e'] == 'keydown' and e.get('page') == page_uid and e.get('key') not in MODIFIER_KEYS and since <= e['t'] < t]
 
 
+def turn_ended(heard, event):
+    """The time of the first key (a modifier alone is none) or focus move that the page of the focus move `event` tells after it, or None: until then the element the move went to still had its turn."""
+    after = (h['t'] for h in heard if h.get('page') == event.get('page') and h['t'] > event['t'] and (h['e'] == 'focusin' or h['e'] == 'keydown' and h.get('key') not in MODIFIER_KEYS))
+    return min(after, default=None)
+
+
 def two_keys_pressed(heard, page_uid, since, t):
     """Whether the test had pressed two keys on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
     return len(keys_pressed(heard, page_uid, since, t)) >= 2
