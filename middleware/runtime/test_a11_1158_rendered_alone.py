@@ -11,7 +11,10 @@ import page_raw
 from node_facts import REMADE, RENDERED_ALONE
 from page_dom import Dom
 from predictor import read_again
+from predictor.predictor import Predictor
 from test_a11_1083_graphics import LISTS, SAY
+from test_empty_load_sweep import root, snapshot
+from test_node_loss import StandInNvda, node as flat_node
 from test_a11_883_clickable import node, tree
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
@@ -109,8 +112,37 @@ class TheMark(unittest.TestCase):
         self.assertEqual({n['uid'] for n in trees[1]['nodes'] if n.get(RENDERED_ALONE)}, {3})
 
 
+class ThePredictor(StandInNvda):
+    """Each tree the predictor is given is marked, the first of a page and of another document among them."""
+
+    def marked_after(self, *trees):
+        predictor = Predictor(lambda record: None)
+        for t, made in enumerate(trees): predictor.on_snapshot(made(1000 * (t + 1)))
+        return {n['uid'] for n in predictor.pages[1].last['nodes'] if n.get(RENDERED_ALONE)}
+
+    @staticmethod
+    def shown(document=0, **noted):
+        def made(t):
+            top = root([1]); top['uid'] = document
+            return snapshot([top, flat_node(1, 'link', 'words', childrenIx=[2]), flat_node(2, 'image', **noted)], t)
+        return made
+
+    def test_the_first_tree_of_a_page_takes_the_pages_note(self):
+        self.assertEqual(self.marked_after(self.shown(**{REMADE: True})), {2})
+
+    def test_so_does_the_first_tree_of_another_document(self):
+        self.assertEqual(self.marked_after(self.shown(), self.shown(document=9, **{REMADE: True})), {2})
+
+    def test_a_tree_after_it_carries_the_mark(self):
+        self.assertEqual(self.marked_after(self.shown(**{REMADE: True}), self.shown()), {2})
+
+
 class AnIncrementalRead(unittest.TestCase):
     """A restyled pseudo-element that holds an image is read again, so that the id of an image made anew is not kept (`incremental.Reader.drawn_anew`)."""
+
+    def test_the_pages_note_is_no_difference_from_a_read_from_scratch(self):
+        held = {'nodes': [{'ix': 0, 'role': 'image', REMADE: True}]}
+        self.assertEqual(incremental.differences({'nodes': [{'ix': 0, 'role': 'image'}]}, held), [])
 
     def test_only_a_pseudo_element_that_holds_an_image_of_no_element_is_read_again(self):
         ax = {'p1': {'childIds': ['box']}, 'box': {'childIds': ['-1']}, '-1': {'role': {'value': 'image'}}, 'p2': {'childIds': ['-2']}, '-2': {'role': {'value': 'StaticText'}},
