@@ -1,0 +1,51 @@
+"""The runner that shares the tests out (`side_by_side.py`): every test is in one group, and a run that lost one fails."""
+import os, subprocess, sys, tempfile, unittest
+
+import side_by_side
+
+MODULE = 'import os, unittest\nclass A(unittest.TestCase):\n    def test_one(self): pass\n    def test_two(self): {}\n'
+
+
+def names(module, name, count): return [f'{module}.{name}.test_{n:02}' for n in range(count)]
+
+
+class Groups(unittest.TestCase):
+    def test_every_test_is_in_one_group_in_its_order_and_a_group_is_of_one_module(self):
+        ids = names('a', 'X', 3) + names('a', 'Y', 9) + names('b.c', 'X', 2) + names('d', 'Z', 12)
+        made = side_by_side.groups(ids, 5)
+        self.assertEqual([name for group in made for name in group], ids)
+        self.assertTrue(all(len(group) <= 5 and len({side_by_side.module_of(name) for name in group}) == 1 for group in made))
+
+    def test_a_class_that_fits_is_not_cut(self):
+        ids = names('a', 'X', 3) + names('a', 'Y', 4) + names('a', 'Z', 1)
+        self.assertEqual(side_by_side.groups(ids, 5), [names('a', 'X', 3), names('a', 'Y', 4) + names('a', 'Z', 1)])
+
+
+class ARun(unittest.TestCase):
+    def told(self, second):
+        with tempfile.TemporaryDirectory() as start:
+            with open(os.path.join(start, 'test_made_here.py'), 'w') as f: f.write(MODULE.format(second))
+            done = subprocess.run([sys.executable, side_by_side.__file__, os.path.realpath(start)], capture_output=True, text=True)
+            return done.returncode, done.stdout + done.stderr
+
+    def test_a_run_of_every_test_passes(self):
+        code, said = self.told('pass')
+        self.assertEqual(code, 0, said)
+        self.assertIn('2 of 2 tests ran in 1 groups', said)
+
+    def test_a_failing_test_fails_it_and_is_named(self):
+        code, said = self.told('self.fail("on purpose")')
+        self.assertEqual(code, 1)
+        self.assertIn('FAILED: the group from test_made_here.A.test_one', said)
+
+    def test_a_group_that_ends_early_with_success_fails_it(self):
+        code, said = self.told('os._exit(0)')
+        self.assertEqual(code, 1)
+        self.assertIn('0 of 2 tests ran', said)
+
+    def test_a_module_that_cannot_be_loaded_fails_it(self):
+        with tempfile.TemporaryDirectory() as start:
+            with open(os.path.join(start, 'test_broken.py'), 'w') as f: f.write('import no_such_module\n')
+            done = subprocess.run([sys.executable, side_by_side.__file__, os.path.realpath(start)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('no_such_module', done.stderr)
