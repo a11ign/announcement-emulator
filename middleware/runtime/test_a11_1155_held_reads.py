@@ -1,6 +1,6 @@
 """A11-1155: while the walk of a live page has a page, it is read for the walk alone, and the helper is told that the runtime is at work. All but the last class need no browser and no NVDA: `Cdp` is given no socket, and the walk no sweeper. The last
 reads a generated page that changes as it scrolls (sample-suite/pages/a11-1155) through the package's own `readListsAsNvda`, and counts the trees read. It skips as test_a11_1127_lists_as_scrolled.py does."""
-import collections, json, os, pathlib, sys, tempfile, threading, time, unittest
+import collections, json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -31,6 +31,38 @@ def reads(cdp):
     made = []
     with mock.patch.object(cdp, '_serve', lambda session, why: made.append(sorted(why)) or 0): cdp._page_trees('s')
     return made
+
+
+# the page's main window as the waiting helper leaves it: what it is handed, and what is left in the window for a helper that waits later
+HEAR = 'const window = {}, heard = []; window.__aeAskHear = said => heard.push(said); eval(process.argv[1]); delete window.__aeAskHear; process.stdout.write(JSON.stringify({heard, left: window}))'
+
+
+class WhatReachesThePage(unittest.TestCase):
+    def sent(self, tell):
+        cdp = a_cdp(); tell(cdp)
+        (method, params, session), = [call.args for call in cdp._post.call_args_list]
+        self.assertEqual((method, session), ('Runtime.evaluate', 's'))
+        return params['expression']
+
+    def in_a_window(self, expression):
+        return cdp_module.json.loads(subprocess.run([NODE, '-e', HEAR, expression], capture_output=True, text=True, timeout=60, check=True).stdout)
+
+    @unittest.skipUnless(NODE, 'needs node to run the expression')
+    def test_the_word_of_being_at_work_is_heard_and_takes_no_questions_place(self):
+        word = {'id': 'call', 'atWork': 2}
+        self.assertEqual(self.in_a_window(self.sent(lambda cdp: cdp.tell_at_work(0, word))), {'heard': [word], 'left': {'__aeAtWork': word}})
+
+    @unittest.skipUnless(NODE, 'needs node to run the expression')
+    def test_a_question_and_the_end_of_a_call_are_heard(self):
+        for message in ({'id': 'call', 'n': 1, 'uid': 7}, {'id': 'call', 'done': True}):
+            self.assertEqual(self.in_a_window(self.sent(lambda cdp: cdp.ask_page(0, message))), {'heard': [message], 'left': {'__aeAsked': message}})
+
+    def test_a_page_that_is_not_known_and_a_browser_that_has_gone_are_told_nothing(self):
+        cdp = a_cdp(); cdp.tell_at_work(1, {})
+        cdp._post.assert_not_called()
+        cdp._post.side_effect = ConnectionError
+        cdp.tell_at_work(0, {})
+        cdp._post.assert_called_once()
 
 
 class AHeldPage(unittest.TestCase):
