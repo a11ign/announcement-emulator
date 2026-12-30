@@ -728,6 +728,7 @@ class OtherPages(ExamHome):
         self.assertEqual([p['address'] for p in pe.load(os.path.join(self.exam, 'live-pages.json'))['sample']], ['https://18101.example/'])
 
     def test_an_address_that_only_begins_like_the_server_s_is_not_the_server_s(self):
+        self.assertEqual(pe.as_committed(f'http://{SERVER}4:18101/', SERVER), f'http://{SERVER}4:18101/')
         pe.write_json(os.path.join(self.exam, 'frozen-pages-real.json'), {'sample': [copy_of(18101, f'{SERVER}4')]})
         self.assert_refuses('1 only on the host, at port 18101', '1 only in the exam, at port 18101')
 
