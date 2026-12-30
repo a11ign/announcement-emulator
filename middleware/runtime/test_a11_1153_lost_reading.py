@@ -14,6 +14,8 @@ from test_a11_1110_typed import driven
 from test_lost_events import Predicting, key, page_tree
 
 NODE = shutil.which('node')
+# CI's plain Python job runs the runner's own Node, which may not read TypeScript (src/format.ts)
+READS_TYPESCRIPT = bool(NODE) and subprocess.run([NODE, '-p', 'Boolean(process.features.typescript)'], capture_output=True, text=True).stdout.strip() == 'true'
 FIXTURES = RUNTIME.parent / 'agreement' / 'fixtures' / 'a11-1153'
 # name: (the page, whether its script runs on the first load alone)
 CASES = {
@@ -98,7 +100,7 @@ def keep(name, report):
     (FIXTURES / f'{name}.json').write_text(json.dumps({kept: report[kept] for kept in KEPT}, indent=1) + '\n', encoding='utf-8')
 
 
-@unittest.skipUnless(NODE, 'needs node')
+@unittest.skipUnless(READS_TYPESCRIPT, 'needs a node that reads TypeScript')
 class OneLostTab(Predicting):
     """Three Tabs on one page, the second pressed on a document that no tree was ever read of."""
     def test_one_tab_with_no_tree_is_a_loss(self):
