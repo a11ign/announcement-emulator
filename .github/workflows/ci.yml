@@ -92,16 +92,26 @@ jobs:
             status=1
           fi
           exit "$status"
-      # The agreement measure's tests that need NVDA's source (A11-909): `python` runs that directory with none, where they skip. Every module that reads `paths.DOWNLOADS`, with `explain --foresay`'s (A11-1137), and any skip at all fails the step.
+      # The agreement measure's tests that need NVDA's source (A11-909): `python` runs that directory with none, where they skip. Every module that reads `paths.DOWNLOADS`, and any skip at all fails the step.
       - name: The agreement measure's tests, with NVDA's source
         working-directory: middleware/agreement
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
         run: |
           log="$(mktemp)"
-          python3 -m unittest -v $(grep -l '^from paths import DOWNLOADS' test_*.py | sed 's/\.py$//') two_readers.test_explain_foresay > "$log" 2>&1 || { cat "$log"; exit 1; }
+          python3 -m unittest -v $(grep -l '^from paths import DOWNLOADS' test_*.py | sed 's/\.py$//') > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
+      # `explain --foresay` over a recorded page (A11-1137): its module is in a package, which the step above does not pick from
+      - name: explain --foresay, with NVDA's source
+        working-directory: middleware
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+        run: |
+          log="$(mktemp)"
+          (cd agreement && python3 -m unittest -v two_readers.test_explain_foresay) > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF "... skipped " "$log"; then echo "::error::an explain --foresay test skipped where NVDA's source is"; exit 1; fi
 
   # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and on local pages alone (the corpus project's Linux reading downloads the boxes' fonts from GitHub once, A11-971): `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
   # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`); `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the
