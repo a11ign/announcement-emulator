@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
-import { scrollToWalkStart } from "../corpus/walk-start.ts";
+import { scrollToWalkStart, walkedAsSwept } from "../corpus/walk-start.ts";
 
 // The corpus walk starts where the box's walk did (A11-971).
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
@@ -27,4 +27,11 @@ test("a page too short for the place is left at its end", async ({ page }) => {
   await page.goto("/a11-971/scrolled-header.html");
   await scrollToWalkStart(page, { scrollY: 100_000 });
   expect(await page.evaluate(() => Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight)).toBe(true);
+});
+
+test("only a page the box walked without loading it again is walked as its sweeps left it (A11-1149)", () => {
+  expect(walkedAsSwept({ scrollY: 1500 })).toBe(true);
+  expect(walkedAsSwept({ scrollY: 0, reloaded: true })).toBe(false);
+  expect(walkedAsSwept({ scrollY: 0, reloaded: true, loadAgain: true })).toBe(false);
+  expect(walkedAsSwept(undefined)).toBe(false);
 });

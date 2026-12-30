@@ -23,14 +23,15 @@ type Heard = Window & { __ae?: (message: string) => void; __aeAsked?: Ask; __aeA
 /**
  * Reads the lists of headings, landmarks, links, form fields and the rest from the page as it is now, scrolled as NVDA's quick-navigation keys scroll it, and adds them to the test's report (a sweep with the trigger `asked`).
  * Call it where the page is ready to be read, and await it: the page moves until it returns, and is put back where it stood. It does nothing unless the option `scrollAsNvda` is on, and never fails the test.
+ * NVDA puts nothing back: with `leaveScrolled` what scrolls inside the page (a carousel, a frame) stays where the reading left it, so that a test that goes on by keyboard meets the page NVDA's user does. The window itself is put back.
  */
-export async function readListsAsNvda(page: Page): Promise<void> {
+export async function readListsAsNvda(page: Page, { leaveScrolled = false }: { leaveScrolled?: boolean } = {}): Promise<void> {
   if (!readRun()?.scrollAsNvda) return;
   try {
     if (!(await page.evaluate(() => typeof (window as Heard).__ae === "function"))) return;      // a browser Foresay did not reach, or none it reads
     await inEachFrame(page, (frame) => frame.evaluate(() => { const w = window as Heard; delete w.__aeScrolled; delete w.__aeAsked; delete w.__aeAtWork; }));
     try { await walk(page); }
-    finally { await putBack(page); }
+    finally { await (leaveScrolled ? putWindowBack(page) : putBack(page)); }
   } catch (error) {
     console.warn(`foresay: the lists were not read as NVDA reads them: ${(error as Error).message.split("\n")[0]}`);
   }
@@ -133,18 +134,25 @@ function untilStill(stable: number): Promise<void> {
 
 /** Puts every box that was scrolled back where it stood, the windows last and in steps. */
 async function putBack(page: Page): Promise<void> {
-  await inEachFrame(page, async (frame) => {
-    for (let made = 0; made < BACK_MAX_STEPS && !(await frame.evaluate(stepBack, { step: BACK_STEP, last: false })); made += 1) await pause(BACK_PAUSE_MS);
-    await frame.evaluate(stepBack, { step: BACK_STEP, last: true });
-  });
+  await inEachFrame(page, (frame) => putFrameBack(frame));
 }
 
-/** Puts the boxes back, and the window one step nearer where it stood, or all the way where `last` or it is within a step. Gives whether all is back. Runs in the page. */
-function stepBack({ step, last }: { step: number; last: boolean }): boolean {
+/** Puts the page's own window back, and leaves its boxes and frames as they are. */
+async function putWindowBack(page: Page): Promise<void> {
+  await putFrameBack(page.mainFrame(), { windowOnly: true }).catch(() => {});
+}
+
+async function putFrameBack(frame: Frame, { windowOnly = false } = {}): Promise<void> {
+  for (let made = 0; made < BACK_MAX_STEPS && !(await frame.evaluate(stepBack, { step: BACK_STEP, last: false, windowOnly })); made += 1) await pause(BACK_PAUSE_MS);
+  await frame.evaluate(stepBack, { step: BACK_STEP, last: true, windowOnly });
+}
+
+/** Puts the boxes back (not with `windowOnly`), and the window one step nearer where it stood, or all the way where `last` or it is within a step. Gives whether all is back. Runs in the page. */
+function stepBack({ step, last, windowOnly }: { step: number; last: boolean; windowOnly: boolean }): boolean {
   const w = window as Heard;
   const root = document.scrollingElement ?? document.documentElement;
   const scrolled = [...(w.__aeScrolled ?? [])];
-  for (const [box, at] of scrolled) if (box !== root) box.scrollTo({ ...at, behavior: "instant" });
+  for (const [box, at] of scrolled) if (box !== root && !windowOnly) box.scrollTo({ ...at, behavior: "instant" });
   const to = scrolled.find(([box]) => box === root)?.[1];
   const size = Math.max(1, Math.floor(innerHeight * step));
   if (to && !last && Math.abs(root.scrollTop - to.top) > size) {
