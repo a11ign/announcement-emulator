@@ -39,7 +39,7 @@ export async function loadAgainWhereTheWalkLeft(page: Page, address: string): Pr
 async function loadAgain(page: Page, address: string, bounds: Pick<Bounds, "watch"> = {}): Promise<Page> {
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
   if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
-  const { page: loaded, opens } = await openPage(page, address, bounds);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
+  const { page: loaded, opens } = await openPage(page, address, { ...bounds, hasBeenRead: true });      // a navigation, as the worker's is, and not a reload, which would put the scroll back
   if (opens > 1) await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await waitForSettle(loaded);

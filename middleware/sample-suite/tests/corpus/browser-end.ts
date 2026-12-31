@@ -10,39 +10,32 @@ import { forgetEndedTabs, isEndedForMemory } from "./memory.ts";
 
 const tabs: ForgetTabs = {};
 
-/** How much the running watch has noted: what open.ts hands back to `pageOpened`. */
-export function endsNoted(): number {
-  return tabs.count?.() ?? 0;
-}
-
 /**
- * open.ts, once the page is at rest: a tab that crashed while it was being opened was opened again, and its reading is whole. What was noted before (`notedBefore`, `endsNoted`) stays: a second load (walk-start.ts) does not
- * make whole what was read before it. Where no watch runs (the structure and large projects) there is nothing to forget.
+ * open.ts, as it opens the crashed tab `page` again in a new one before anything was read of it: that crash spoiled nothing (the ticket's Decision of 2026-12-31). The tab and not the time says which crash, since the browser may tell
+ * of it only after the load has failed. Every crash open.ts does not answer with a new tab stays noted. Where no watch runs (the structure and large projects) there is nothing to forget.
  */
-export function pageOpened(notedBefore: number): void {
-  tabs.forgetSince?.(notedBefore);
+export function openingAgain(page: Page): void {
+  tabs.forget?.(page);
 }
 
 export function watchBrowserEnd(browser: Browser, context: BrowserContext, phase: PhaseNow): BrowserEndWatch {
   forgetEndedTabs();
-  const noted: Noted = { ends: [] };
+  const noted: Noted = { ends: [], reopened: new Set() };
   const stop = listenForEnds(browser, context, listenersNoting(noted, phase));
-  tabs.count = () => noted.ends.length;
-  tabs.forgetSince = (from) => { noted.ends = noted.ends.filter((end, at) => at < from || end.ended !== "page"); };
+  tabs.forget = (page) => { noted.reopened.add(page); };
   return { take: () => takeNoted(noted, stop) };
 }
 
-function takeNoted(noted: Noted, stop: StopListening): BrowserEnd[] {
-  delete tabs.count;
-  delete tabs.forgetSince;
+function takeNoted({ ends, reopened }: Noted, stop: StopListening): BrowserEnd[] {
+  delete tabs.forget;
   stop();
-  return isEndedForMemory() ? [] : noted.ends;
+  return isEndedForMemory() ? [] : ends.filter(({ page }) => !page || !reopened.has(page)).map(({ end }) => end);
 }
 
 function listenersNoting(noted: Noted, phase: PhaseNow): CrashListeners {
   const began = Date.now();
-  const note = (ended: BrowserEnd["ended"]) => () => { noted.ends.push({ ended, atMs: Date.now() - began, phase: phase() }); };
-  return { crashed: note("page"), disconnected: note("browser") };
+  const note = (ended: BrowserEnd["ended"], page?: Page) => { noted.ends.push({ end: { ended, atMs: Date.now() - began, phase: phase() }, page }); };
+  return { crashed: (page) => { note("page", page); }, disconnected: () => { note("browser"); } };
 }
 
 function listenForEnds(browser: Browser, context: BrowserContext, { crashed, disconnected }: CrashListeners): StopListening {

@@ -2,7 +2,7 @@ import process from "node:process";
 
 import type { Frame, Page, Request, Response } from "@playwright/test";
 
-import { endsNoted, pageOpened } from "./browser-end.ts";
+import { openingAgain } from "./browser-end.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
 import type { Bounds, OpenPageResult, PageWithListener,WaitForRestRestedMs, WatchNavigationsResult } from "./open.types.ts";
@@ -32,12 +32,11 @@ const REST_POLL_MS = 50;
 export const LISTENER_CAP_MS = 10_000;
 /** Whether this is an agreement run that has Foresay: its reporter tells each worker of itself in `ANNOUNCEMENT_EMULATOR_RUN` (src/run.ts). Any other run has no listener to wait for. */
 export const foresayListens = (environment: Record<string, string | undefined> = process.env) => !!environment.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS && !!environment.ANNOUNCEMENT_EMULATOR_RUN;
-/** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. `watch` starts the watch of the page at rest. */
-export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS, watch = watchForLeaving }: Bounds = {}): Promise<OpenPageResult> {
-  const context = page.context();
+/** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. `watch` starts the watch of the page at rest.
+ * `hasBeenRead`: the page was read before this open (walk-start.ts), so a crash here stays noted, and the page is read again (A11-1191). */
+export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS, watch = watchForLeaving, hasBeenRead }: Bounds = {}): Promise<OpenPageResult> {
   const viewport = page.viewportSize();      // of the test (a page of its own size, corpus.spec.ts): a new page has the project's
   let current = page;
-  const notedBefore = endsNoted();
   for (let opens = 1; ; opens++) {
     if (waitForListener) await listenerIn(current, address, listenerCapMs);
     const navigations = watchNavigations(current);
@@ -46,17 +45,24 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watch(current);      // from here a page that goes away is noted (left.ts, A11-1153)
-      pageOpened(notedBefore);
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;
     } finally {
       navigations.stop();
     }
-    await current.close();
-    current = await context.newPage();
-    if (viewport) await current.setViewportSize(viewport);
+    if (!hasBeenRead) openingAgain(current);
+    current = await inNewTab(current, viewport);
   }
+}
+
+/** Closes the crashed `page` and gives a new one of its context, of the size `viewport` where there is one. */
+async function inNewTab(page: Page, viewport: ReturnType<Page["viewportSize"]>): Promise<Page> {
+  const context = page.context();
+  await page.close();
+  const next = await context.newPage();
+  if (viewport) await next.setViewportSize(viewport);
+  return next;
 }
 
 /** Waits until the document `page` is on has Foresay's listener (page_script.py `LISTENER` sets `__aeKeys`). Where it has none after `capMs` the address is opened all the same, and that is said in the run's output: what was

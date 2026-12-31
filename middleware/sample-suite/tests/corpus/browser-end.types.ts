@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import type { Phase } from "./memory.types.ts";
 
 export type BrowserEnd = { ended: "page" | "browser"; atMs: number; phase: Phase; };
@@ -9,12 +11,15 @@ export type BrowserEndWatch = {
 
 export type PhaseNow = () => Phase;
 
-export type Noted = { ends: BrowserEnd[]; };
+/** An end as noted, with the tab it was of where it was a tab's. */
+export type NotedEnd = { end: BrowserEnd; page?: Page; };
 
-export type ForgetTabs = { count?: () => number; forgetSince?: (from: number) => void; };
+export type Noted = { ends: NotedEnd[]; reopened: Set<Page>; };
+
+export type ForgetTabs = { forget?: (page: Page) => void; };
 
 export type StopListening = () => void;
 
 export type WatchedBrowser = { watch?: BrowserEndWatch; };
 
-export type CrashListeners = { crashed: () => void; disconnected: () => void; };
+export type CrashListeners = { crashed: (page: Page) => void; disconnected: () => void; };
