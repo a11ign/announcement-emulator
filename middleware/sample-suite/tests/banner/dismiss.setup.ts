@@ -1,4 +1,5 @@
-import { test as setup, expect } from "@playwright/test";
+import { expect, test as setup } from "@playwright/test";
+
 import { pages } from "./pages.ts";
 import { STATE } from "./state.ts";
 

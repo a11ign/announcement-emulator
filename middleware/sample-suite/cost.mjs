@@ -4,14 +4,14 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const arg = (name, fallback) => { const at = process.argv.indexOf(`--${name}`); return at >= 0 ? process.argv[at + 1] : fallback; };
-const project = arg("project", "fixtures"), runs = Number(arg("runs", "3")), workerCounts = arg("workers", "2").split(",").map(Number), out = arg("out", "cost.json");
+const argument = (name, fallback) => { const at = process.argv.indexOf(`--${name}`); return at === -1 ? fallback : process.argv[at + 1]; };
+const project = argument("project", "fixtures"), runs = Number(argument("runs", "3")), workerCounts = argument("workers", "2").split(",").map(Number), out = argument("out", "cost.json");
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
-function once(config, workers, env) {
+function once(config, workers, environment) {
   rmSync("test-results", { recursive: true, force: true }); rmSync("playwright-report", { recursive: true, force: true });
   const start = performance.now();
-  const run = spawnSync("npx", ["playwright", "test", `--config=${config}`, `--project=${project}`, `--workers=${workers}`], { env: { ...process.env, ...env }, encoding: "utf8" });
+  const run = spawnSync("npx", ["playwright", "test", `--config=${config}`, `--project=${project}`, `--workers=${workers}`], { env: { ...process.env, ...environment }, encoding: "utf8" });
   const wall = performance.now() - start;
   const report = JSON.parse(readFileSync("test-results/report.json", "utf8"));
   const durations = [];
@@ -23,8 +23,8 @@ function once(config, workers, env) {
 
 const rows = [];
 for (const workers of workerCounts) {
-  for (const [label, config, env] of [["without", "playwright.baseline.config.ts", {}], ["with", "playwright.config.ts", {}], ["with, no sweeps", "playwright.config.ts", { ANNOUNCEMENT_EMULATOR_SWEEPS: "0" }]]) {
-    const results = Array.from({ length: runs }, () => once(config, workers, env));
+  for (const [label, config, environment] of [["without", "playwright.baseline.config.ts", {}], ["with", "playwright.config.ts", {}], ["with, no sweeps", "playwright.config.ts", { ANNOUNCEMENT_EMULATOR_SWEEPS: "0" }]]) {
+    const results = Array.from({ length: runs }, () => once(config, workers, environment));
     rows.push({ label, workers, results });
     const w = results.map((r) => Math.round(r.wall));
     console.log(`${String(workers).padStart(2)} workers  ${label.padEnd(16)} wall ms ${w.join(" ")}  median ${median(w)}  tests ${results[0].tests}  ok ${results.every((r) => r.ok)}`);

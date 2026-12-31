@@ -1,7 +1,10 @@
 import { fileURLToPath } from "node:url";
-import { test, expect, type Page } from "@playwright/test";
+
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, walkField } from "../corpus/field.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
+import type { WithArrivals, WithHeard } from "./a11-1113-as-the-boxes.types.ts";
 
 // A11-1113: the walk's test reaches a control as NVDA and the boxes do: a field is focused and never clicked, and the first Tab after `Control+Home` is kept from the page.
 // npx playwright test --config playwright.plain.config.ts --project=field a11-1113
@@ -25,8 +28,8 @@ async function tabbed(page: Page, name: string, tabs: number): Promise<void> {
 
 const selection = (page: Page) => page.evaluate(() => { const field = document.activeElement as HTMLInputElement; return [field.selectionStart, field.selectionEnd]; });
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.id ?? "");
-const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard.filter((key) => key.endsWith(" Tab")));
-const forget = (page: Page) => page.evaluate(() => { (window as unknown as { heard: string[] }).heard.length = 0; });
+const heard = (page: Page) => page.evaluate(() => (globalThis as unknown as WithHeard).heard.filter((key) => key.endsWith(" Tab")));
+const forget = (page: Page) => page.evaluate(() => { (globalThis as unknown as WithHeard).heard.length = 0; });
 
 async function reachTheWalksField(page: Page) {
   return (await reachField(await walkField(page))).reached;
@@ -50,11 +53,11 @@ test("a field that no Tab reached has no selection", async ({ page }) => {
 
 test("a field that holds the focus is arrived at once, with its selection", async ({ page }) => {
   await tabbed(page, "tabbed", 1);
-  await page.evaluate(() => { const counted = window as unknown as { arrivals: number }; counted.arrivals = 0; document.activeElement!.addEventListener("focus", () => { counted.arrivals += 1; }); });
+  await page.evaluate(() => { const counted = globalThis as unknown as WithArrivals; counted.arrivals = 0; document.activeElement!.addEventListener("focus", () => { counted.arrivals += 1; }); });
 
   await reachTheWalksField(page);
 
-  expect(await page.evaluate(() => (window as unknown as { arrivals: number }).arrivals)).toBe(1);
+  expect(await page.evaluate(() => (globalThis as unknown as WithArrivals).arrivals)).toBe(1);
   expect(await selection(page)).toEqual([0, 5]);
 });
 
@@ -133,8 +136,8 @@ test("the window getting the focus between the Tab and the field changes nothing
 
   await page.evaluate(() => {
     const field = document.querySelector("input")!;
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
-    window.dispatchEvent(new FocusEvent("focus"));
+    globalThis.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    globalThis.dispatchEvent(new FocusEvent("focus"));
     field.setSelectionRange(0, 5);
     field.focus();
   });
@@ -198,7 +201,7 @@ test("an armed listener hears a key once, however many nodes the page's parser a
   await load(page, "<main><p>one</p><p>two</p></main><script>document.body.append(document.createElement('div'))</script>");
   await page.evaluate(() => {
     document.body.dataset.heard = "";
-    window.__heldFromThePage!.keydown.add((event) => { document.body.dataset.heard += event.key; });
+    globalThis.__heldFromThePage!.keydown.add((event) => { document.body.dataset.heard += event.key; });
   });
 
   await page.keyboard.press("a");
@@ -246,7 +249,7 @@ test("another key before the first Tab reaches the page, and does not use up the
   await page.keyboard.press("a");
   await page.keyboard.press("Tab");
 
-  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(["keydown a", "keyup a"]);
+  expect(await page.evaluate(() => (globalThis as unknown as WithHeard).heard)).toEqual(["keydown a", "keyup a"]);
 });
 
 test("a key let go while the first Tab is down reaches the page", async ({ page }) => {
@@ -259,7 +262,7 @@ test("a key let go while the first Tab is down reaches the page", async ({ page 
   await page.keyboard.up("a");
   await page.keyboard.up("Tab");
 
-  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(["keyup a"]);
+  expect(await page.evaluate(() => (globalThis as unknown as WithHeard).heard)).toEqual(["keyup a"]);
 });
 
 test("a key pressed before the first Tab is let go ends the wait for its keyup", async ({ page }) => {

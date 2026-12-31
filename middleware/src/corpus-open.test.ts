@@ -1,8 +1,11 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import type { Page } from "@playwright/test";
+
 import { foresayListens, LISTENER_CAP_MS, MAX_OPENS, openPage } from "../sample-suite/tests/corpus/open.ts";
 import { sentElements } from "../sample-suite/tests/corpus/settle.ts";
+import type { Arrive, Asked, Heard, ListenedArrives, OnListener, PageWithListener,SetViewportSize, WaitForFunctionListens, WaitForFunctionOptions, WarningsWork } from "./corpus-open.types.ts";
 
 const CRASH = "page.goto: Page crashed";
 
@@ -25,7 +28,7 @@ function context(...failures: string[]) {
       evaluate: async () => true,
       context: () => ({ newPage }),
       viewportSize: () => ({ width: 800, height: 600 }),
-      setViewportSize: async (size: { width: number; height: number }) => { did.push(`size ${size.width}x${size.height}`); },
+      setViewportSize: async (size: SetViewportSize) => { did.push(`size ${size.width}x${size.height}`); },
       goto: async (address: string) => { did.push(`goto ${address}`); const failure = failures.shift(); if (failure) throw new Error(failure); },
       close: async () => { did.push("close"); },
       url: () => "http://x/page",
@@ -78,7 +81,7 @@ function sent(response: unknown, refusal?: string): Page {
 }
 
 /** What `work` said with `console.warn`, one line for each call. */
-async function warnings(work: () => Promise<void>): Promise<string[]> {
+async function warnings(work: WarningsWork): Promise<string[]> {
   const said: string[] = [];
   const { warn } = console;
   console.warn = (line: string) => { said.push(line); };
@@ -111,31 +114,31 @@ for (const [name, page, why] of [
 
 test("a page is not at rest while a navigation of its main frame is under way, however long ago it was asked for", async () => {
   const frame = {};
-  const heard = new Map<string, (event: unknown) => void>();
+  const heard = new Map<string, Heard>();
   const page = {
     ...sent(null),
-    on(name: string, listener: (event: unknown) => void) { heard.set(name, listener); return this; },
+    on(name: string, listener: OnListener) { heard.set(name, listener); return this; },
     mainFrame: () => frame,
   } as unknown as Page;
   const request = { isNavigationRequest: () => true, frame: () => frame };
-  let returned = false;
+  let isReturned = false;
 
   await warnings(async () => {
-    const done = openPage(page, "/a", { restMs: 50 }).then(() => { returned = true; });
+    const done = openPage(page, "/a", { restMs: 50 }).then(() => { isReturned = true; });
     heard.get("request")?.(request);
     await new Promise((later) => setTimeout(later, 300));
-    assert.equal(returned, false);
+    assert.equal(isReturned, false);
     heard.get("requestfinished")?.(request);
     await done;
   });
 
-  assert.equal(returned, true);
+  assert.equal(isReturned, true);
 });
 
 /** A context whose pages have Foresay's listener once `arrives` settles; `did` holds what was asked of them, in order. */
-function listened(arrives: () => Promise<void>, ...failures: string[]) {
+function listened(arrives: ListenedArrives, ...failures: string[]) {
   const did: string[] = [];
-  const asked: (() => boolean)[] = [];
+  const asked: Asked[] = [];
   const newPage = async (): Promise<Page> => ({
     ...atRest,
     evaluate: async () => true,
@@ -144,14 +147,14 @@ function listened(arrives: () => Promise<void>, ...failures: string[]) {
     goto: async () => { did.push("goto"); const failure = failures.shift(); if (failure) throw new Error(failure); },
     close: async () => { did.push("close"); },
     url: () => "about:blank",
-    waitForFunction: async (listens: () => boolean, _arg: unknown, { timeout }: { timeout: number }) => { did.push(`waits ${timeout}`); asked.push(listens); await arrives(); did.push("listened"); },
+    waitForFunction: async (listens: WaitForFunctionListens, _argument: unknown, { timeout }: WaitForFunctionOptions) => { did.push(`waits ${timeout}`); asked.push(listens); await arrives(); did.push("listened"); },
   } as unknown as Page);
   return { did, newPage, asked };
 }
 const WAITS = `waits ${LISTENER_CAP_MS}`;
 
 test("no address is opened before the page it is opened from has Foresay's listener (A11-1162)", async () => {
-  let arrive!: () => void;
+  let arrive!: Arrive;
   const { did, newPage } = listened(() => new Promise((done) => { arrive = done; }));
   const opening = openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 });
   await new Promise((later) => setTimeout(later, 100));
@@ -183,12 +186,12 @@ test("a run with no Foresay waits for no listener", async () => {
 test("only an agreement run with Foresay's reporter has a listener to wait for", () => {
   const agreement = { ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1" }, reporter = { ANNOUNCEMENT_EMULATOR_RUN: "{}" };
   assert.equal(foresayListens({ ...agreement, ...reporter }), true);
-  for (const env of [agreement, reporter, {}]) assert.equal(foresayListens(env), false);
+  for (const environment of [agreement, reporter, {}]) assert.equal(foresayListens(environment), false);
 });
 
 test("what is waited for in the page is the mark Foresay's listener sets", async () => {
   const { newPage, asked } = listened(async () => {});
   await warnings(async () => { await openPage(await newPage(), "/a", { waitForListener: true, restMs: 0 }); });
-  const inPage = (window: object) => { Object.assign(globalThis, { window }); try { return asked[0]!(); } finally { delete (globalThis as { window?: object }).window; } };
+  const inPage = (marks: object) => { Object.assign(globalThis, marks); try { return asked[0]!(); } finally { delete (globalThis as PageWithListener).__aeKeys; } };
   assert.deepEqual([inPage({ __aeKeys: true }), inPage({})], [true, false]);
 });

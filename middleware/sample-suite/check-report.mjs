@@ -12,20 +12,20 @@
 // Any other option is refused (exit 2), so that a misspelt one cannot turn a check off, and neither can one that went with the extension (`--expect-no-tree`, `--lower-fidelity`).
 import { readFileSync } from "node:fs";
 
-const args = process.argv.slice(2);
+const commandLine = process.argv.slice(2);
 const valueOf = (flag) => {
-  const at = args.indexOf(flag);
-  if (at < 0) return null;
-  const [, value] = args.splice(at, 2);
+  const at = commandLine.indexOf(flag);
+  if (at === -1) return null;
+  const [, value] = commandLine.splice(at, 2);
   if (value === undefined || value.startsWith("--")) { console.error(`${flag} needs a value`); process.exit(2); }      // an empty ${{ matrix.chromium }} must not turn the build check off
   return value;
 };
 const unmeasured = valueOf("--expect-unmeasured"), measured = valueOf("--expect-measured");
-const expectShapeRates = args.includes("--expect-shape-rates");
+const expectShapeRates = commandLine.includes("--expect-shape-rates");
 const KNOWN = ["--expect-shape-rates"];
-const unknown = args.filter((a) => a.startsWith("--") && !KNOWN.includes(a));
-if (unknown.length) { console.error(`unknown option ${unknown.join(", ")}; known: ${KNOWN.join(", ")}, --expect-unmeasured <build>, --expect-measured <build>`); process.exit(2); }
-const [reportPath, runPath] = args.filter((a) => !a.startsWith("--"));
+const unknown = commandLine.filter((a) => a.startsWith("--") && !KNOWN.includes(a));
+if (unknown.length > 0) { console.error(`unknown option ${unknown.join(", ")}; known: ${KNOWN.join(", ")}, --expect-unmeasured <build>, --expect-measured <build>`); process.exit(2); }
+const [reportPath, runPath] = commandLine.filter((a) => !a.startsWith("--"));
 const expectedBuild = unmeasured ?? measured;
 const report = JSON.parse(readFileSync(reportPath ?? "test-results/report.json", "utf8"));
 const EXPECTED = {
@@ -83,7 +83,7 @@ function checkShapeRates(title, data, body) {
 }
 
 // A test skipped before it started (its group is for another platform) ran no fixture, so there is no speech to hold it to. One that skips itself has its attachments, and is held as before.
-const neverStarted = ({ results }) => results.at(-1).status === "skipped" && !results.at(-1).attachments.length;
+const neverStarted = ({ results }) => results.at(-1).status === "skipped" && results.at(-1).attachments.length === 0;
 const all = [];
 (function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) all.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
 const tests = all.filter((t) => !neverStarted(t)), notStarted = all.length - tests.length;
@@ -116,7 +116,7 @@ for (const { title, results } of tests) {
     problems.push(...checked.problems); rated += checked.rated; weak += checked.weak;
   }
   if (DIALOGS[title]) problems.push(...checkDialogs(title, data, body));
-  if (OVERLAYS[title] && !(data.dialogs ?? []).some((d) => d.scope === "frame" && d.step === 3 && d.name === OVERLAYS[title])) problems.push(`${title}: no mark at step 3 for the frame overlay "${OVERLAYS[title]}"`);
+  if (OVERLAYS[title] && (data.dialogs ?? []).every((d) => !(d.scope === "frame" && d.step === 3 && d.name === OVERLAYS[title]))) problems.push(`${title}: no mark at step 3 for the frame overlay "${OVERLAYS[title]}"`);
   const said = data.predictedSpeech.map((s) => s.text).join(" | ").toLowerCase();
   for (const part of HEARD[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: nothing predicted contains "${part}"`);
   for (const part of INSIDE_FRAMES[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: no stop inside the frame was predicted (nothing contains "${part}")`);
@@ -130,8 +130,8 @@ if (loads < Math.ceil(tests.length * 0.6)) problems.push(`a page load was predic
 if (tests.some((t) => !FLAGLESS.has(t.title)) && !expectedFlags) problems.push("none of the flags the sample suite is built to raise was raised");
 if (!sweeps) problems.push("no sweep was made");
 if (expectedBuild) {
-  if (!workers.length) problems.push("no run summary: cannot say which Chromium the workers ran in");
+  if (workers.length === 0) problems.push("no run summary: cannot say which Chromium the workers ran in");
   workers.forEach((w, i) => { if (w.startup?.chromium !== expectedBuild) problems.push(`worker ${i}: ran in Chromium ${w.startup?.chromium}, wanted ${expectedBuild}`); });
 }
-console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${tests.length} tests, tree through the DevTools port` + (notStarted ? `; ${notStarted} skipped before they started` : "") + (extra.length ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
-if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${tests.length} tests, tree through the DevTools port` + (notStarted ? `; ${notStarted} skipped before they started` : "") + (extra.length > 0 ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
+if (problems.length > 0) { console.error(problems.join("\n")); process.exit(1); }

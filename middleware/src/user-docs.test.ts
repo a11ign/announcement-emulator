@@ -1,9 +1,12 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { percent, readSupported, type SupportedBuild } from "./supported.ts";
+
+import { percent, readSupported } from "./supported.ts";
+import type { SupportedBuild } from "./supported.types.ts";
+import type { RepositoryLinksResult, WithDescription } from "./user-docs.types.ts";
 
 // A11-629: the pages a developer outside a11ign reads, the npm page (README.md) and the usage guide (docs/usage.md). Internal material is in docs/maintainers.md, which nothing here holds to these rules.
 
@@ -13,16 +16,16 @@ const REPOSITORY_FILES = "https://github.com/a11ign/announcement-emulator/blob/m
 const USER_PAGES = ["README.md", "docs/usage.md"];
 
 const read = (path: string): string => readFileSync(join(PACKAGE, path), "utf8");
-const withoutCodeBlocks = (text: string): string => text.replace(/^```[\s\S]*?^```$/gm, "");
+const withoutCodeBlocks = (text: string): string => text.replaceAll(/^```[\s\S]*?^```$/gm, "");
 /** A heading's anchor as GitHub makes it. */
-const anchorOf = (heading: string): string => heading.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
+const anchorOf = (heading: string): string => heading.toLowerCase().replaceAll(/[^\p{L}\p{N} _-]/gu, "").replaceAll(' ', "-");
 const anchorsIn = (file: string): string[] => [...withoutCodeBlocks(readFileSync(file, "utf8")).matchAll(/^#{1,6} (.+)$/gm)].map((match) => anchorOf(match[1]!));
 
 /** The target of each link: `[text](target "title")`, and `[name]: target` of a reference link. */
 const linksIn = (page: string): string[] => [...withoutCodeBlocks(read(page)).matchAll(/\]\(([^)\s]+)[^)]*\)|^\[[^\]]+\]:\s+(\S+)/gm)].map((match) => match[1] ?? match[2]!);
 
 /** Each link of a page that names something in this repository, as the file it names and the heading in it, if any. */
-function repositoryLinks(page: string): { link: string; file: string; anchor: string | undefined }[] {
+function repositoryLinks(page: string): RepositoryLinksResult[] {
   return linksIn(page).filter((link) => link.startsWith(REPOSITORY_FILES) || !/^[a-z]+:/i.test(link)).map((link) => {
     const [path, anchor] = link.split("#") as [string, string?];
     // No path is a link to a heading of the page itself.
@@ -34,7 +37,7 @@ function repositoryLinks(page: string): { link: string; file: string; anchor: st
 test("the user pages and the npm summary name no ticket, decision record or person of the team, and no spike", () => {
   const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i, /published nowhere/i];
   // package.json's `description` is what npm shows in a search and above the page.
-  const { description } = JSON.parse(read("package.json")) as { description: string };
+  const { description } = JSON.parse(read("package.json")) as WithDescription;
   for (const [where, text] of [...USER_PAGES.map((page) => [page, read(page)]), ["package.json description", description]] as [string, string][]) {
     for (const pattern of internal) assert.doesNotMatch(text, pattern, where);
   }
@@ -52,7 +55,7 @@ test("the user pages say what Foresay is in the approved words, and that the spe
 test("the user pages claim no NVDA, endorsement or compatibility, and show no image or logo", () => {
   for (const page of USER_PAGES) {
     // Line breaks are spaces to a reader, so to the patterns too.
-    assert.doesNotMatch(read(page).replace(/\s+/g, " "), /NVDA[- ]compatible|compatible with NVDA|endorsed by NV Access|NV Access endorses|\bis NVDA\b|official NVDA/i, page);
+    assert.doesNotMatch(read(page).replaceAll(/\s+/g, " "), /NVDA[- ]compatible|compatible with NVDA|endorsed by NV Access|NV Access endorses|\bis NVDA\b|official NVDA/i, page);
     assert.doesNotMatch(read(page), /!\[|<img\b/i, page);
   }
 });
@@ -62,7 +65,7 @@ test("the user pages hold no invisible character, which would make two different
 });
 
 test("the README shows what the output looks like", () => {
-  const section = read("README.md").split(/^### What the output looks like$/m)[1]?.split(/^## /m)[0];
+  const section = read("README.md").split(/^### What the output looks like$/m, 2)[1]?.split(/^## /m, 1)[0];
   assert.match(section ?? "", /^```\n[\s\S]*^\+\d+\.\d+s {2}focus [\s\S]*^```$/m);
 });
 

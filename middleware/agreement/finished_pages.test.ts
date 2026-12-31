@@ -1,18 +1,21 @@
-// A11-1125: the reporter that says how each page of a corpus reading ended (sample-suite/tests/corpus/finished-pages.ts), over made-up Playwright results.
-import { test } from "node:test";
+/** A11-1125: the reporter that says how each page of a corpus reading ended (sample-suite/tests/corpus/finished-pages.ts), over made-up Playwright results. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
+import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
 import type { TestResult } from "@playwright/test/reporter";
+
 import FinishedPagesReporter, { endedAs } from "../sample-suite/tests/corpus/finished-pages.ts";
+import type { Result, WithError } from "./finished_pages.types.ts";
 
 const ADDRESS = "http://10.1.2.3:18500/";
 const TESTS = "/loop/batches/project-1/tests/";
-// A11-1123's stack as its log has it: the frames of the script inside the page first, then the test's
+/** A11-1123's stack as its log has it: the frames of the script inside the page first, then the test's */
 const IN_PAGE = [
   "Error: locator.count: TypeError: Cannot read properties of undefined (reading 'queryAll')",
   "    at InjectedScript._queryEngineAll (<anonymous>:7386:48)",
@@ -21,7 +24,6 @@ const IN_PAGE = [
 ].join("\n");
 const STACK = `${IN_PAGE}\n    at fieldIn (${TESTS}corpus/field.ts:97:39)\n    at walkField (${TESTS}corpus/field.ts:120:17)\n    at ${TESTS}corpus/corpus.spec.ts:81:19`;
 
-type Result = Pick<TestResult, "status" | "errors" | "attachments">;
 const failed = (message: string, stack = `Error: ${message}\n    at ${TESTS}corpus/walk.ts:5:1`, status: TestResult["status"] = "failed"): Result => ({ status, errors: [{ message, stack }], attachments: [] });
 const ended = (result: Result, address = ADDRESS) => endedAs(result, address, TESTS);
 const overLimit = { name: "test-memory.json", contentType: "application/json", body: Buffer.from(JSON.stringify({ overLimit: { mb: 1200 } })) };
@@ -34,10 +36,10 @@ test("an error raised in the test's own code is named by its first line and the 
 });
 
 test("two pages' errors are alike whatever their addresses, and no address of this host is said", () => {
-  const of = (address: string) => ended(failed(`\u001b[31mError:\u001b[39m no field on ${address} (${new URL(address).hostname})\nmore`), address);
+  const of = (address: string) => ended(failed(`\u{1B}[31mError:\u{1B}[39m no field on ${address} (${new URL(address).hostname})\nmore`), address);
   assert.deepEqual(of(ADDRESS), of("http://10.1.2.3:18501/"));
-  assert.equal((of(ADDRESS) as { error: string }).error, "Error: no field on <page> (<host>)");
-  assert.equal((ended(failed("broke at not-an-address"), "not-an-address") as { error: string }).error, "broke at <page>");
+  assert.equal((of(ADDRESS) as WithError).error, "Error: no field on <page> (<host>)");
+  assert.equal((ended(failed("broke at not-an-address"), "not-an-address") as WithError).error, "broke at <page>");
 });
 
 test("a page's own failure is not the test's, although the stack names a line of the test", () => {

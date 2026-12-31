@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 
-// A11-1157: the walk types where the box typed. NVDA renders no children of a dialog or an application inside a document, so its edit-field key passes over the fields in one.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-1157
+/**
+ * A11-1157: the walk types where the box typed. NVDA renders no children of a dialog or an application inside a document, so its edit-field key passes over the fields in one.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-1157
+ */
 const TYPED = "123456";
 
 /** Types as the walk does into the page as it stands, and gives the id of the field typed into. */

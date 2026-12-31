@@ -1,9 +1,13 @@
 import { fileURLToPath } from "node:url";
-import { test, expect } from "@playwright/test";
-import { TEXT_FIELD, reachField, expectTyped } from "../corpus/field.ts";
 
-// A11-770: the walk's test types into the first text field, and a page whose only editor is made of another element (a div with `contenteditable` and the `textbox` role) has none of the kinds the selector once held, so the test
-// typed nowhere where the fleet's probe typed. npx playwright test --config playwright.plain.config.ts --project=field editor-field
+import { expect, test } from "@playwright/test";
+
+import { expectTyped, reachField, TEXT_FIELD } from "../corpus/field.ts";
+
+/**
+ * A11-770: the walk's test types into the first text field, and a page whose only editor is made of another element (a div with `contenteditable` and the `textbox` role) has none of the kinds the selector once held, so the test
+ * typed nowhere where the fleet's probe typed. npx playwright test --config playwright.plain.config.ts --project=field editor-field
+ */
 const TYPED = "123456";
 
 test.beforeEach(async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-960: a native `<article tabindex="0">` is a Tab stop. NVDA takes it for a document and says nothing as it gets there in browse mode, but NVDA+Tab, which is what the fleet's focus probe records for each Tab,
 // reads it ("<name>, document, focused, read only, 1 of 3, ￼"), so the walk has a stop there.

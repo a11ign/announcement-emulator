@@ -1,9 +1,18 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
+
 import { Runtime } from "./runtime.ts";
+
+async function started(options: ConstructorParameters<typeof Runtime>[2] = {}) {
+  const { bundle, args } = bundleThatWritesItsArguments();
+  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: "/the/profiles" }, options);
+  await runtime.ready;
+  await runtime.stop();
+  return args();
+}
 
 /** A bundle whose Python is a script that writes the command line it was started with, says the runtime is ready, and waits for the quit. */
 function bundleThatWritesItsArguments() {
@@ -15,14 +24,6 @@ function bundleThatWritesItsArguments() {
   return { bundle, args: () => readFileSync(`${python}.args`, "utf8").trim().split(" ") };
 }
 
-async function started(options: ConstructorParameters<typeof Runtime>[2] = {}) {
-  const { bundle, args } = bundleThatWritesItsArguments();
-  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: "/the/profiles" }, options);
-  await runtime.ready;
-  await runtime.stop();
-  return args();
-}
-
 test("the runtime is told to check each incremental read of the tree against a read from scratch only when the config asks for it (A11-229)", async () => {
   assert.ok((await started({ verify: true })).includes("--verify"));
   assert.ok(!(await started()).includes("--verify"));
@@ -30,9 +31,9 @@ test("the runtime is told to check each incremental read of the tree against a r
 });
 
 test("the runtime is told the mark of its browser and where the profiles are, and is given no port and no tree source (A11-945)", async () => {
-  const args = await started();
-  assert.deepEqual(args.slice(args.indexOf("--browser-mark"), args.indexOf("--browser-mark") + 4), ["--browser-mark", "a-mark", "--profiles", "/the/profiles"]);
-  for (const flag of ["--port", "--cdp", "--tree", "--fallback-after"]) assert.ok(!args.includes(flag), flag);
+  const commandLine = await started();
+  assert.deepEqual(commandLine.slice(commandLine.indexOf("--browser-mark"), commandLine.indexOf("--browser-mark") + 4), ["--browser-mark", "a-mark", "--profiles", "/the/profiles"]);
+  for (const flag of ["--port", "--cdp", "--tree", "--fallback-after"]) assert.ok(!commandLine.includes(flag), flag);
 });
 
 /** A bundle whose runtime says it is ready, and then does `script` with what it is told. */
