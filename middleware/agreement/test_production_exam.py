@@ -8,6 +8,7 @@ import production_exam as pe
 import reading_turn
 import round2_records as records
 import round as round_mod
+from test_dev_loop import path_without_atomaut
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'production_exam.sh')
@@ -323,10 +324,22 @@ class Alone(unittest.TestCase):
             self.assertEqual(os.listdir(os.path.join(round_dir, 'held-out', '160')), ['devtools-macos'])
 
 
+# no test asks the host's board, and none is inside a lease or a turn of the run it is part of
+def clean_env(*also):
+    return {**{k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, reading_turn.PLACE, *also)}, 'PATH': path_without_atomaut()}
+
+
+class Share(unittest.TestCase):
+    def test_fewer_pages_than_the_bar_are_a_few_and_take_at_most_3_copies(self):
+        for count, asked, copies in ((19, '', 3), (20, '', 0), (1, '', 1), (2, '', 2), (0, '', 0), (14, '8', 3), (14, '2', 2), (14, '1', 1), (14, '0', 3), (2, '3', 2)):
+            with self.subTest(count=count, asked=asked):
+                self.assertEqual(pe.share(count, asked), copies)
+
+
 class OneAtATime(unittest.TestCase):
     """The script against a fake HOME: nothing is read."""
     def run_script(self, home, *args, **env):
-        return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if k not in reading_turn.IN_A_LEASE}, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
+        return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**clean_env(), 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
 
     def test_an_exam_reading_waits_for_the_second_slot_too(self):
         with tempfile.TemporaryDirectory() as home:
@@ -337,8 +350,8 @@ class OneAtATime(unittest.TestCase):
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
             with open(first) as f: kept = f.read()
-        self.assertIn('another reading held the lock for 1 s', done.stderr)
-        self.assertNotIn('production_exam.sh read', done.stderr.split('held the lock')[1], 'the refused run names itself as a holder')
+        self.assertEqual(done.returncode, 75, done.stderr)
+        self.assertIn('production_exam.sh: waited 1 s for its turn', done.stderr)
         self.assertEqual(kept, '4321 3\n', 'a refused exam emptied the line that lets a second reading join the first')
 
     def test_a_reading_waits_for_the_hosts_lock_and_names_its_holder(self):
@@ -347,8 +360,7 @@ class OneAtATime(unittest.TestCase):
             with open(os.path.join(home, '.local/share/a11ign/dev-loop-reading.lock'), 'w') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn('another reading held the lock for 1 s', done.stderr)
+        self.assertEqual(done.returncode, 75, done.stderr)
         self.assertIn(f'(PID {os.getpid()}, ', done.stderr)
 
     def test_a_reading_inside_a_lease_waits_for_nothing_and_names_the_holder(self):
@@ -357,14 +369,13 @@ class OneAtATime(unittest.TestCase):
             with open(os.path.join(home, '.local/share/a11ign/dev-loop-reading.lock'), 'w') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='600', ATOMAUT_BUDGET_RUN='1:exam')
-        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn(f'(PID {os.getpid()}, ', done.stderr)
         self.assertIn('nothing is waited for while one is held', done.stderr)
 
     def script_in_a_fresh_home(self, *args, **env):
         with tempfile.TemporaryDirectory() as home:
-            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_HOME')}
-            done = subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, **env})
+            done = subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**clean_env('EXAM', 'FROZEN_HOME'), 'HOME': home, **env})
         self.assertNotEqual(done.returncode, 0)
         return done.stderr.replace(home, '~')
 
@@ -906,7 +917,7 @@ class Shards(unittest.TestCase):
     def test_the_script_reads_how_many_shards_it_is_asked_for_and_defaults_to_one(self):
         with open(SCRIPT, encoding='utf-8') as f: text = f.read()
         self.assertIn('SHARDS="${SHARDS:-1}"', text)
-        self.assertIn('"$budget" budget run --name="$EXAM-$side-$name-shard-$shard"', text)
+        self.assertNotIn('budget run --name', text)      # A11-1177: the reading's one lease is reading_turn.py's
         self.assertNotIn('4173', text)      # the suite's config names its own free port (A11-654): nothing here rewrites a fixed one
         self.assertIn('env -u SAMPLE_SUITE_PORT', text)      # a port pinned for the whole exam would put every shard on one port
 
@@ -928,8 +939,9 @@ SUITE_CONFIG = 'const port = process.env.SAMPLE_SUITE_PORT ?? await freePort(); 
 
 
 class ShardedReading(unittest.TestCase):
-    """The sharded path of `in-scope`, run for real with a stub `atomaut` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654)."""
-    def run_sharded(self, shards):
+    """The sharded path of `in-scope`, run for real with an `npx` that only says what it was run with: each shard gets its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654), inside
+    the reading's one lease, which no shard asks for again (A11-1177)."""
+    def run_sharded(self, shards, **env):
         with tempfile.TemporaryDirectory() as home:
             exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
             project = os.path.join(exam, 'projects', '160')
@@ -937,26 +949,35 @@ class ShardedReading(unittest.TestCase):
             with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write(SUITE_CONFIG + '\n')
             pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
             pe.write_json(os.path.join(home, 'results', 'frozen-pages.json'), {'sample': [page(n) for n in range(6)]}); pe.write_json(os.path.join(exam, 'serve.json'), {'bind': SERVER})
-            log = os.path.join(home, 'atomaut.log'); copies = os.path.join(home, 'copies.log')
-            with open(os.path.join(bin_dir, 'atomaut'), 'w') as f:
-                f.write(f'#!/bin/sh\necho "$*" >> "{log}"\nfor a in "$@"; do case "$a" in /*/projects/shard-*) cat "$a/base.config.ts" >> "{copies}" ;; esac; done\n')
-            os.chmod(os.path.join(bin_dir, 'atomaut'), 0o755)
-            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN')}
+            log, ran = os.path.join(home, 'atomaut.log'), os.path.join(home, 'ran.log')
+            with open(os.path.join(home, 'memory.high'), 'w') as f: f.write('max\n')      # the pass is held to nothing, whatever group the test runs in
+            for name, body in (('atomaut', f'echo "$*" >> "{log}"'),
+                               ('npx', f'echo "start" >> "{ran}"; echo "port=${{SAMPLE_SUITE_PORT-none}}" >> "{ran}"; echo "config=$(cat base.config.ts)" >> "{ran}"; sleep 1; echo "end" >> "{ran}"')):
+                with open(os.path.join(bin_dir, name), 'w') as f: f.write(f'#!/bin/sh\n{body}\n')
+                os.chmod(os.path.join(bin_dir, name), 0o755)
             done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
-                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': os.path.join(home, 'results'), 'SHARDS': str(shards), 'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
-            with open(log) as f: calls = f.read().splitlines()
-            with open(copies) as f: configs = f.read().splitlines()
-            return done, calls, configs
+                                  env={**clean_env('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN', 'ATOMAUT_BUDGET_MEMORY'), 'COPY_LIMIT_PASS_GROUP': home, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': os.path.join(home, 'results'), 'SHARDS': str(shards),
+                                       'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{path_without_atomaut()}', **env})
+            said = []
+            if os.path.exists(ran):
+                with open(ran) as f: said = f.read().splitlines()
+            return done, os.path.exists(log), said
 
-    def test_each_shard_has_a_budget_run_of_its_own_and_a_port_of_its_own(self):
-        done, calls, configs = self.run_sharded(3)
-        self.assertEqual(len(calls), 3, done.stderr)
-        names = sorted(c.split('--name=')[1].split()[0] for c in calls)
-        self.assertEqual(names, [f'production-exam-3-frozen-160-shard-{n}' for n in (1, 2, 3)])
-        self.assertTrue(all('-u SAMPLE_SUITE_PORT' in c and 'PORT=' not in c for c in calls), calls)      # a port pinned in the exam's shell is not given to the shards
-        self.assertTrue(all('--jobs=2' in c for c in calls), calls)      # 8 sized workers over 3 shards: 2 each
-        self.assertEqual(len(configs), 3)
-        for config in configs: self.assertEqual(config, SUITE_CONFIG)      # the copy's config is the suite's own: the script rewrites nothing
+    def test_each_shard_has_a_copy_and_a_port_of_its_own_and_asks_for_no_lease(self):
+        done, asked, said = self.run_sharded(3)
+        self.assertEqual(said.count('start'), 3, done.stderr)
+        self.assertFalse(asked, done.stderr)
+        self.assertEqual(said.count('port=none'), 3, said)      # a port pinned in the exam's shell is not given to the shards
+        self.assertEqual(said.count(f'config={SUITE_CONFIG}'), 3, said)      # the copy's config is the suite's own: the script rewrites nothing
+
+    def test_no_more_shards_are_read_at_once_than_the_lease_carries(self):
+        for lease, at_once in (({}, 3), ({'ATOMAUT_BUDGET_JOBS': '2'}, 1), ({'ATOMAUT_BUDGET_JOBS': '20', 'ATOMAUT_BUDGET_MEMORY': str(4 * GIB)}, 2)):
+            with self.subTest(lease):
+                done, _, said = self.run_sharded(3, **lease)
+                running, most = 0, 0
+                for line in said:
+                    running += {'start': 1, 'end': -1}.get(line, 0); most = max(most, running)
+                self.assertEqual(most, at_once, done.stderr)
 
     def test_a_reading_with_a_shard_that_wrote_nothing_is_not_kept(self):
         done, _, _ = self.run_sharded(3)

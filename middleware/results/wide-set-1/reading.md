@@ -15,6 +15,8 @@ EXAM=wide-set-1 FROZEN_HOME=$H DEV_LOOP_BUILDS=160.0.8195.19=1.66.0 sh agreement
 
 **Some learning pages have no pair of captures** (`captures.md`). `python3 agreement/wide_accepted.py <out.sha256> $H` writes `$H/accepted.json`, the pages that have one, in the shape of `frozen-pages-real.json`. Give it to `sweep_plans.py pages` in place of that file. `production_exam.sh read` takes no pages file, so it reads every learning page; **leave `frozen-pages-real.json` as it is** and cut what is scored instead.
 
+**To look at a few pages of a batch** (not to score them), read them in a home of the ticket's own whose `frozen-pages-real.json` lists only those, not in the batch's home: fewer than 20 pages take one slot and a share of the host, beside other readings ([a few held-out pages](../dev-loop/README.md#a-few-held-out-pages-a11-1177)).
+
 **`$H/frozen-pages.json` holds the pages that are scored.** `wide_accepted.py` writes it beside `accepted.json`: `frozen-gate.json`, which also lists the sealed pages, cut to the pages read. Both files stay on the host: they list learning pages by port.
 
 **Scoring needs the jobs' notes beside the merged records.** `score` packs the records and names the jobs that wrote them, from `<home>/records/.fleet-jobs`. Records copied there job by job do not bring it, so copy `<home>/records-by-job/*/.fleet-jobs/fj-*.json` (and a mixed job's) into it first.

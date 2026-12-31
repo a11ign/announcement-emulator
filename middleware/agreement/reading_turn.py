@@ -2,11 +2,12 @@
 
 A11-1170: readings start in the order they arrived. Each `start` takes a place in line, a numbered file in `<name>-line/` that it holds a `flock` on, so a killed waiter's place is free and whoever looks removes it. A reading asks for a
 lease only where no earlier place is in its way, and keeps its place until its run has a slot (dev_loop.sh removes the file in $DEV_LOOP_PLACE after it takes its turn). An earlier reading whose loop home is busy is passed over,
-unless it must be alone. The exam and unexplained_split.sh take no place.
+unless it must be alone. unexplained_split.sh takes no place.
 
 READINGS_AT_ONCE readings run at once, each in a slot: `<lock>` is slot 1 and `<name>-2.lock` slot 2. Slot 2 is taken only beside a reading whose slot-1 file holds its PID and its shards: code from before two could run empties that
-file, and its browser may be heard by another. The two have no more than SHARDS_AT_ONCE shards together: the second takes what the first leaves. What must be alone (`--alone`: a full pass, which is not narrowed) waits for both
-slots; the exam's readings take both, slot 1 first. Two readings never share a DEV_LOOP_HOME: each holds `<home>/reading.lock` too.
+file, and its browser may be heard by another. The two have no more than SHARDS_AT_ONCE shards together: the second takes what the first leaves. What must be alone (`--alone`: a full pass, which is not narrowed, and an exam) waits
+for both slots; an exam holds both (A11-1177), and `production_exam.sh read` of a few pages takes one, as `dev_loop.sh --only` does. Two readings never share a loop or exam home: each holds `<home>/reading.lock` too.
+The run takes its slot itself (reading_turn.sh).
 
     python3 reading_turn.py holder <lock>...                                               who holds the locks, in words
     python3 reading_turn.py held <lock>...                                                 exit 0 when any of them is held
@@ -171,6 +172,12 @@ def holders(locks):
     return tuple(named.values()), ' and '.join(named)
 
 
+def is_few(words):
+    """Whether this command line is a reading of a few pages, which others run beside: `dev_loop.sh --only`, or `production_exam.sh` with the `--few` it gives itself (A11-1177)."""
+    names = {os.path.basename(word) for word in words}
+    return ('dev_loop.sh' in names and '--only' in words) or ('production_exam.sh' in names and '--few' in words)
+
+
 def read_alone():
     """(the PID, the words) of the full pass, exam or measurement of copies that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
     holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
@@ -179,7 +186,7 @@ def read_alone():
         if not pid: return None
         words = read(f'{PROC}/{pid}/cmdline').split('\0')
         names = {os.path.basename(word) for word in words}
-        if {'production_exam.sh', 'capacity.py'} & names or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
+        if 'capacity.py' in names or ('production_exam.sh' in names and not is_few(words)) or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
     except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
     return None
 
@@ -202,7 +209,10 @@ def wait_while_alone(who):
     if told: print(f'{who}: it has ended: going on', file=sys.stderr, flush=True)
 
 
-def say(text): print(f'dev_loop.sh: {text}', file=sys.stderr, flush=True)
+speaking = 'dev_loop.sh'      # the script that waits, which `say` names: `start` takes it from its command
+
+
+def say(text): print(f'{speaking}: {text}', file=sys.stderr, flush=True)
 
 
 def line_of(lock): return f'{lock.removesuffix(".lock")}-line'
@@ -431,13 +441,15 @@ def promote(pid, shards):
 
 
 def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, pages, command, alone=False):
+    global speaking
+    speaking = next((os.path.basename(word) for word in command if word.endswith('.sh')), speaking)
     if any(os.environ.get(name) for name in IN_A_LEASE):
         with place_in_line(lock, home, alone) as place:
             ahead, blocking = look(lock, home, alone, place)
             if ahead is not None or blocking:
                 words = f'is running: {holders(blocking)[1]}' if blocking else f'is waiting: {who_came_first(ahead)}'
                 say(f'another reading {words}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
-                    'run dev_loop.sh outside it, with `--wait <seconds>`, and it asks for its own')
+                    f'run {speaking} outside it, with `--wait <seconds>`, and it asks for its own')
                 return NOT_YOURS
             hand_over(command, place)
     atomaut = shutil.which('atomaut')

@@ -1,7 +1,7 @@
 """systemd-run --user --scope --collect python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_reading_turn.py'   (from the repository root)
 
 A11-947: a reading waits for its turn before it asks for a lease. The lock's holders are real processes in a temporary `HOME`; `atomaut` is a stand-in that says what it was asked. No test asks the host's board."""
-import fcntl, glob, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
+import fcntl, glob, json, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 import quiet_monitoring  # noqa: F401
@@ -9,6 +9,7 @@ from test_dev_loop import kernel_says, path_without_atomaut, write_fake
 from test_dev_loop_ends import Loop
 from test_pass_scope import ENDINGS, HERE, IN_A_SCOPE, alive, lines, read
 
+import next_batch
 import reading_turn
 
 SCRIPT = os.path.join(HERE, 'dev_loop.sh')
@@ -502,8 +503,8 @@ exec "$@\""""
 QUICKLY = 'import sys, reading_turn; reading_turn.LOOK_SECONDS = 0.05; sys.exit(reading_turn.main(sys.argv[1:]))'
 
 
-class Line(Holders):
-    """A11-1170: readings start in the order they arrived. The readings run dev_loop.sh up to its turn, and then stay until they are told to end."""
+class Readings(Holders):
+    """The fixtures of a line of readings. They run dev_loop.sh up to its turn, and then stay until they are told to end."""
     def setUp(self):
         super().setUp()
         self.atomaut(QUEUE)
@@ -565,6 +566,9 @@ class Line(Holders):
 
     def places(self): return reading_turn.numbers_in(reading_turn.line_of(self.lock))
 
+
+class Line(Readings):
+    """A11-1170: readings start in the order they arrived."""
     def test_a_later_reading_asks_for_no_lease_until_the_first_has_its_slot_and_then_reads_beside_it(self):
         first = self.reading('A')
         self.asks('A')
@@ -755,6 +759,194 @@ class Line(Holders):
         with reading_turn.place_in_line(self.lock, self.home, False):
             with open(os.path.join(reading_turn.line_of(self.lock), 'counter'), 'w') as f: f.write('not a number')
             with reading_turn.place_in_line(self.lock, self.home, False) as later: self.assertEqual(later.number, 4)
+
+
+# the board that gives every lease at once: the command runs in it
+GIVEN = 'while [ "$1" != -- ]; do shift; done; shift\nexec "$@"'
+
+
+class ExamReadings(Readings):
+    """A11-1177: `production_exam.sh read` beside, behind and ahead of other readings. It runs as a person starts it, with a stand-in scope, up to its first step with pages, and stays there until it is told to end."""
+    def setUp(self):
+        super().setUp()
+        self.stand_in_python(first_case=f'*/reading_turn.py\\ start) shift; exec "{sys.executable}" -c \'{QUICKLY}\' "$@" ;; ')
+        # the scope: what it was asked is kept, and its command runs in place
+        write_fake(self.bin, 'systemd-run', 'case " $* " in *" -- "*) ;; *) exit 0 ;; esac\n[ -z "$READER" ] || echo "$*" > "$HOME/scope.$READER"\nwhile [ "$1" != -- ]; do shift; done; shift\nexec "$@"')
+        write_fake(self.bin, 'sh', 'case "$1" in */earlier_probes.sh) echo "$SHARDS" > "$HOME/shards.$READER"; touch "$HOME/reading.$READER"; '
+                                   'while [ -d "$HOME" ] && [ ! -f "$HOME/end.$READER" ]; do sleep 0.05; done; exit 3 ;; esac\nexec /bin/sh "$@"')
+
+    def exam_home(self, name, pages):
+        """An exam's home whose two page lists, the frozen side's and the live side's, hold `pages` pages; none where `pages` is None."""
+        home = self.path(f'exam-{name}'); os.makedirs(os.path.join(home, 'projects', '160', 'node_modules', '@playwright'), exist_ok=True)
+        if pages is not None:
+            sample = json.dumps({'sample': [{'url': f'http://10.1.2.3:{18100 + n}/', 'address': f'http://capture-host:{18100 + n}/'} for n in range(pages)]})
+            for folder, listed in ((home, 'frozen-pages-real.json'), (self.path(f'results-{name}'), 'frozen-pages.json')):
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, listed), 'w') as f: f.write(sample)
+        return home
+
+    def exam_env(self, name, pages, **more):
+        env = self.env(**{'FROZEN_HOME': self.exam_home(name, pages), 'EXAM': 'wide-set-1', 'EXAM_RESULTS': self.path(f'results-{name}'), 'PYTHONPATH': HERE, 'READER': name, 'ATOMAUT_TICKET': name, **more})
+        return {**env, 'PATH': f"{self.bin}:{env['PATH']}"}
+
+    def exam(self, name, pages, side='frozen', **more):
+        output = open(self.path(f'output-{name}'), 'w'); self.addCleanup(output.close)
+        process = subprocess.Popen(['sh', EXAM, 'read', side, '160'], env=self.exam_env(name, pages, **more), stdout=output, stderr=output, cwd=self.home)
+        self.readings.append((name, process))
+        return process
+
+    def end(self, name):
+        self.touch(f'end.{name}')
+        next(process for reader, process in self.readings if reader == name).wait(30)
+
+    def alone(self):
+        with mock.patch.dict(os.environ, {'HOME': self.home}): return reading_turn.read_alone()
+
+    def replay_waits(self):
+        """What why.py runs before it starts: whether it is still waiting after two seconds."""
+        try: subprocess.run([sys.executable, TURN, 'wait', 'why'], env=self.env(), capture_output=True, timeout=2, check=True)
+        except subprocess.TimeoutExpired: return True
+        return False
+
+    def test_a_few_pages_read_beside_another_reading_and_take_slot_1_when_it_ends(self):
+        other = self.holding(how='written', shards=3)
+        self.grant('few')
+        few = self.exam('few', 14)
+        self.reads('few')
+        self.assertTrue(reading_turn.is_held(self.second()))
+        self.release(other)
+        self.wait_for(lambda: not reading_turn.is_held(self.second()), 'slot 2 let go')
+        self.assertTrue(reading_turn.is_held(self.lock))
+        self.assertEqual(read(self.lock).split()[1], '3')
+        self.assertIsNone(few.poll())
+
+    def test_a_dev_loop_reading_starts_beside_a_few_pages(self):
+        self.grant('few'); self.grant('B')
+        self.exam('few', 14)
+        self.reads('few')
+        self.reading('B')
+        self.reads('B')
+        self.assertTrue(reading_turn.is_held(self.second()))
+
+    def test_beside_a_reading_of_4_shards_a_few_pages_take_the_2_it_leaves(self):
+        self.holding(how='written', shards=4)
+        self.grant('few')
+        self.exam('few', 14)
+        self.reads('few')
+        self.assertEqual(read(self.path('shards.few')), '2\n')
+
+    def test_a_few_pages_that_end_beside_another_reading_leave_nothing_waiting_for_its_slot(self):
+        self.holding(how='written')
+        self.grant('few')
+        self.exam('few', 14)
+        self.reads('few')
+        self.end('few')
+        self.wait_for(lambda: not reading_turn.is_held(self.second()), 'slot 2 let go')
+
+    def test_a_few_pages_are_no_exam_to_a_replay_or_to_next_batch(self):
+        self.grant('few')
+        self.exam('few', 14)
+        self.reads('few')
+        self.assertIsNone(self.alone())
+        self.assertFalse(self.replay_waits())
+        self.assertTrue(next_batch.is_a_few_pages(reading_turn.holder_pid(self.lock)))
+
+    def test_an_exam_is_waited_for_by_a_replay_and_is_no_few_pages_to_next_batch(self):
+        self.grant('whole')
+        self.exam('whole', 20)
+        self.reads('whole')
+        self.assertIsNotNone(self.alone())
+        self.assertTrue(self.replay_waits())
+        self.assertFalse(next_batch.is_a_few_pages(reading_turn.holder_pid(self.lock)))
+
+    def test_a_holder_without_the_word_is_an_exam_as_before(self):
+        """A branch from before A11-1177 gives itself no `--few`."""
+        holder = subprocess.Popen([sys.executable, '-c', HOLDS, self.lock, 'hold', 'production_exam.sh', 'in-scope', 'frozen'], stdout=subprocess.PIPE, text=True, env=self.env())
+        self.addCleanup(holder.communicate); self.addCleanup(holder.kill)
+        self.assertEqual(holder.stdout.readline(), 'held\n')
+        self.assertEqual(self.alone()[0], holder.pid)
+        self.assertTrue(self.replay_waits())
+        self.assertFalse(next_batch.is_a_few_pages(holder.pid))
+
+    def test_an_exam_waits_for_each_slot(self):
+        for slot, lock in (('1', self.lock), ('2', self.second())):
+            with self.subTest(slot=slot):
+                holder = self.holding(how='written', lock=lock)
+                self.grant(slot)
+                self.exam(slot, 20)
+                self.waits(slot)
+                self.assertEqual((self.order()[-1:], os.path.exists(self.path(f'reading.{slot}'))), (['1'] if slot == '2' else [], False))
+                self.release(holder)
+                self.reads(slot)
+                self.end(slot)
+
+    def test_nothing_joins_an_exam(self):
+        self.grant('whole')
+        self.exam('whole', 20)
+        self.reads('whole')
+        self.assertEqual(reading_turn.room_beside(self.lock), 0)
+        self.assertEqual(read(self.lock), '')
+        self.assertTrue(reading_turn.is_held(self.second()))
+        self.grant('B'); self.grant('few')
+        self.reading('B'); self.waits('B')
+        self.exam('few', 14); self.waits('few')
+        self.assertEqual(self.order(), ['whole'])
+        self.end('whole')
+        self.reads('B'); self.reads('few')
+
+    def test_19_pages_are_a_few_and_20_or_a_missing_list_are_an_exam(self):
+        self.holding(how='written')      # a few pages start beside it; an exam is refused
+        self.atomaut()      # asked, and runs nothing
+        for side in ('frozen', 'live'):
+            for pages, status in ((19, 0), (20, 2), (None, 2)):
+                with self.subTest(side=side, pages=pages):
+                    env = self.exam_env(f'{side}-{pages}', pages, LOCK_WAIT_SECONDS='0', READER='')
+                    done = subprocess.run(['sh', EXAM, 'read', side, '160'], env=env, capture_output=True, text=True, timeout=60, cwd=self.home)
+                    self.assertEqual(done.returncode, status, done.stderr)
+
+    def assert_in_order(self, *names):
+        """Readings that arrive while both slots are held start in the order they came."""
+        holders = [self.holding(), self.holding(lock=self.second())]
+        start = {'few': lambda: self.exam('few', 14), 'whole': lambda: self.exam('whole', 20), 'loop': lambda: self.reading('loop')}
+        for name in names:
+            self.grant(name)
+            start[name]()
+            self.waits(name)
+        for holder in holders: self.release(holder)
+        for name in names:
+            self.reads(name)
+            self.end(name)
+        self.assertEqual(self.order(), list(names))
+
+    def test_a_few_pages_then_an_exam_then_a_dev_loop_reading_start_in_that_order(self): self.assert_in_order('few', 'whole', 'loop')
+
+    def test_an_exam_then_a_dev_loop_reading_then_a_few_pages_start_in_that_order(self): self.assert_in_order('whole', 'loop', 'few')
+
+    def test_a_dev_loop_reading_then_a_few_pages_then_an_exam_start_in_that_order(self): self.assert_in_order('loop', 'few', 'whole')
+
+    def test_the_scope_of_a_few_pages_holds_its_share_and_an_exams_what_is_free(self):
+        self.free_memory(64)
+        copy, free = 2304 * 1024 ** 2, 56 * 1024 ** 3      # of the 64 GiB free, the host keeps 8
+        for name, pages, env, high, lease in (('three', 14, {}, 3 * copy, '--jobs=4 --min-jobs=3 --memory=4378M'), ('one', 1, {}, copy, '--jobs=2 --min-jobs=2 --memory=2304M'),
+                                              ('lowered', 14, {'SHARDS': '8'}, 3 * copy, '--jobs=4 --min-jobs=3 --memory=4378M'), ('single', 14, {'SHARDS': '1'}, copy, '--jobs=2 --min-jobs=2 --memory=2304M'),
+                                              ('exam', 24, {}, free, '--jobs=10 --min-jobs=5 --memory=18432M')):
+            with self.subTest(name):
+                if os.path.exists(self.leases): os.remove(self.leases)
+                self.atomaut(GIVEN)
+                self.exam(name, pages, **env)
+                self.reads(name)
+                self.assertIn(f'-p MemoryHigh={high} ', read(self.path(f'scope.{name}')))
+                self.assertEqual(len(self.asked()), 1)      # one lease for the reading
+                self.assertIn(f'budget run --name=foresay-reading {lease} -- ', self.asked()[0])
+                self.assertEqual('SHARDS=8 lowered to 3' in self.said(name), name == 'lowered', self.said(name))
+                self.end(name)
+
+    def test_a_refusal_names_the_script_that_was_started(self):
+        self.holding()
+        done = subprocess.run(['sh', EXAM, 'read', 'frozen', '160'], env=self.exam_env('whole', 20, ATOMAUT_BUDGET_RUN='1', READER=''), capture_output=True, text=True, timeout=60, cwd=self.home)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('production_exam.sh: another reading is running: ', done.stderr)
+        self.assertIn('run production_exam.sh outside it', done.stderr)
 
 
 class Builds(Holders):

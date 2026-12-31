@@ -71,17 +71,31 @@ The command never files, publishes, touches a box, changes a pin or starts an ex
 * **`SHARDS=9` to `16`** reads in more than 8 copies, for a pass alone on a quiet host: 12 ask for 15 cores and 13.4 GB, 16 for 20 cores and 17.4 GB, by the same rule. It waits to be the only reading. It is lowered to what the lease carries; a larger number is lowered to 16. Its time is not kept as the next pass's. With no `atomaut` it is lowered by memory and by another reading alone.
 * **Readings start in the order they arrived** (A11-1170). Each takes a place in line as it starts and keeps it until it has a slot, so while the first waits for its lease no later one asks for a lease, and one that loses its turn is still first. An earlier reading whose loop home is busy is passed over, unless it must be alone.
 * `--wait 0`, the default, is refused at once (status 2) where the reading cannot start now, also behind a reading that only waits, which it names. A wait that runs out ends with 75, and nothing was read. `--wait` does not count the time the board takes to give a reading its own lease, but it does count the time behind an earlier reading that waits for one.
-* Started inside a lease while another reading runs or waits ahead of it, it ends at once with status 2 and that reading's name, whatever `--wait` says. `production_exam.sh read` does the same, with status 1.
+* Started inside a lease while another reading runs or waits ahead of it, it ends at once with status 2 and that reading's name, whatever `--wait` says.
+* **`production_exam.sh read` waits in the same line** (A11-1177), for `LOCK_WAIT_SECONDS` (1200), with the same statuses, and asks for one lease for the whole reading, which its shards share.
 * Without `atomaut` (CI, another host) it waits the same way and reads with no lease.
-* **What still comes out of order:** `production_exam.sh read` and `unexplained_split.sh` take the slots with no place, so an exam can cost the first in line one turn (it keeps its place). A branch from before places takes none until it merges `main`. A reading that passed over one whose home was busy, and still waits for its lease when that home comes free, can take one slot ahead of it. A reading that ends with 77 keeps its old number: it is ahead of every reading that came after it and still stands in line, and it waits to be alone. Exception: a later reading that had already left the line when the 77 came may take one slot first. And the first in line holds up the ones behind it for as long as it has no slot, although one of them could have had one: while it waits long for its lease, or, once it has it, for a build of its own working tree to end.
+* **What still comes out of order:** `unexplained_split.sh` takes the slots with no place, so it can cost the first in line one turn (it keeps its place). A branch from before places takes none until it merges `main`. A reading that passed over one whose home was busy, and still waits for its lease when that home comes free, can take one slot ahead of it. A reading that ends with 77 keeps its old number: it is ahead of every reading that came after it and still stands in line, and it waits to be alone. Exception: a later reading that had already left the line when the 77 came may take one slot first. And the first in line holds up the ones behind it for as long as it has no slot, although one of them could have had one: while it waits long for its lease, or, once it has it, for a build of its own working tree to end.
+
+### A few held-out pages (A11-1177)
+
+`dev_loop.sh` reads development pages only. **Held-out pages are read by `production_exam.sh read`**, in an exam home of the ticket's own whose page list holds only those pages:
+
+```bash
+# $H/frozen-pages-real.json: the list of the set's home, cut to the pages wanted. $H also holds that home's serve.json, and the projects `production_exam.sh build` makes there
+EXAM=wide-set-1 FROZEN_HOME=$H DEV_LOOP_BUILDS=160.0.8195.19=1.66.0 LOCK_WAIT_SECONDS=1800 sh middleware/agreement/production_exam.sh read frozen 160.0.8195.19
+```
+
+* **Fewer than 20 pages is a few** (`PAGES_BAR`: an exam that compares fewer fails by its own rule). No option says so: the script counts the list of the side it reads. 20 pages or more, or a list it cannot read, is an exam, which is read alone.
+* It takes one slot and runs beside another reading, at most **3 copies** and no more than pages, in a scope slowed at 2304 MiB (`COPY_MIB`) for each copy. `SHARDS` can only lower that; a larger number is lowered to 3, and the opening line says so. A replay or `why.py` does not wait for it.
+* Call it directly, never under `atomaut budget run`: it waits in line for its turn and asks for its own lease.
 
 ### Two at once
 
 The limit is `READINGS_AT_ONCE` (2) and `SHARDS_AT_ONCE` (6) in `middleware/agreement/reading_turn.py`, the one place for both. 6 is the number of shards that was proved ([`a11-947/proof.md`](a11-947/proof.md)); a later proof may raise it.
 
 * **The first reading takes what it takes** (up to 8 shards). A second starts beside it only where at least 2 of the 6 are left, and takes no more than those. A reading of 5 or more shards therefore runs alone. **Give `SHARDS=3` to an `--only` run** so that another can read beside it.
-* **What runs alone:** a `--full` pass (it is never narrowed: it waits), `production_exam.sh read` (held-out evidence), `unexplained_split.sh`, and `follow_service.py`'s restart.
-* While a `--full` pass or `production_exam.sh read` is being read, `compare_replays.py` and `replay_pass.sh` wait for it to end before they start, and one already running finishes the recordings under way and starts no other until then (A11-1036).
+* **What runs alone:** a `--full` pass (it is never narrowed: it waits), an exam (`production_exam.sh read` of 20 pages or more), `unexplained_split.sh`, and `follow_service.py`'s restart.
+* While a `--full` pass or an exam is being read, `compare_replays.py` and `replay_pass.sh` wait for it to end before they start, and one already running finishes the recordings under way and starts no other until then (A11-1036).
 * **Each reading has its own `DEV_LOOP_HOME`.** A second one in the same home waits. From a ticket's worktree, a home of another ticket or of the Owner is refused ([replay.md](replay.md), A11-1032).
 * **A script from before two could run** (a branch without this) never reads beside another: the second slot is taken only beside a reading that wrote its line in the lock file.
 * **What the two share:** builds from one working tree take turns. A page server that a reading starts for an exam's home runs in a scope of its own and ends itself once no reading uses it. Where the other reading's server answers differently from this working tree, the reading gives its lease back and waits to be alone. Older passes are tidied only when no other reading runs. A reading that starts beside another is slowed at twice its leased memory.

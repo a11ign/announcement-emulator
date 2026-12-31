@@ -433,9 +433,8 @@ class Waiting(Reading):
         self.process(20, ['python3', '/r/reading_turn.py', 'start', '/lock'])      # reads: its pass is under it
         self.process(21, ['atomaut', 'budget', 'run'], parent=20)
         self.process(22, ['python3', '/r/pass_scope.py', 'run', '--', 'sh', '/r/dev_loop.sh'], parent=21)
-        self.process(30, ['sh', '/r/production_exam.sh', 'read', 'frozen'])      # waits
-        self.process(31, ['sh', '/r/production_exam.sh', 'read', 'frozen'], parent=30)      # its subshell
-        self.process(40, ['python3', '/r/pass_scope.py', 'run', '--', 'sh', '/r/production_exam.sh', 'in-scope'])      # reads
+        self.process(30, ['python3', '/r/reading_turn.py', 'start', '/l', '--', 'env', 'SHARDS=', 'sh', '/r/production_exam.sh', 'read', 'frozen'])      # an exam that waits
+        self.process(40, ['python3', '/r/pass_scope.py', 'run', '--', 'sh', '/r/production_exam.sh', 'in-turn'])      # reads
         self.assertEqual(waiting.waiting(self.proc), 2)
 
 

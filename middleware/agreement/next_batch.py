@@ -157,9 +157,7 @@ def holders_of(path, all_of_them):
     return found
 
 
-def is_a_few_pages(pid):
-    words = reading_turn.read(f'{reading_turn.PROC}/{pid}/cmdline').split('\0')
-    return '--only' in words and any(os.path.basename(word) == 'dev_loop.sh' for word in words)
+def is_a_few_pages(pid): return reading_turn.is_few(reading_turn.read(f'{reading_turn.PROC}/{pid}/cmdline').split('\0'))
 
 
 def record_path(commit): return os.path.join(os.path.expanduser('~'), BATCHES, f'{commit}.json')

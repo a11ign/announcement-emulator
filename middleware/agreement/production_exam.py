@@ -4,6 +4,7 @@
     python3 production_exam.py logins     <held-out selection> <chrome> <out.json>                           the selected pages that show a password field (run from middleware/)
     python3 production_exam.py take       <selection> <gate check.json> <logins.json> <frozen-pages-real.json> <dropped.json> <out held-out-pages.json>     the first 30 that pass; the frozen pages are the file `logins` was run on, not yet cut to the exam
     python3 production_exam.py sizing     [<meminfo>]                                                        "<MemoryHigh bytes> <workers>" for a reading that starts now
+    python3 production_exam.py share      <pages.json> <SHARDS asked, or ''>                                 "<pages> <copies>": the copies of a reading of a few pages, 0 for an exam (A11-1177)
     python3 production_exam.py batches    <pages.json> <out dir>                                             batch-<i>.json of 25 pages each; prints how many
     python3 production_exam.py differing  <records dir> <pages.json> <out pages.json>                        the pages whose two captures show the same address and title; prints the others
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
@@ -26,6 +27,7 @@ import capture_fleet       # noqa: E402
 import frozen_pages       # noqa: E402
 import load_state       # noqa: E402
 import measure       # noqa: E402
+import reading_turn       # noqa: E402
 import round2_records as records       # noqa: E402
 import select_round_pages       # noqa: E402
 
@@ -691,6 +693,23 @@ def take_command(a):
     return 0 if len(taken['sample']) >= FEWEST_FROZEN else 1
 
 
+# A11-1177: a reading of a few pages takes a slot and a share of the host, as dev_loop.sh's --only does. An exam that compares fewer than PAGES_BAR pages fails by its own rule (`verdict`), so such a reading is never an exam
+FEW_COPIES = reading_turn.SHARDS_AT_ONCE // 2      # so that another reading has room beside it
+
+
+def share(count, asked):
+    """The copies of a reading of `count` pages that runs beside others, or 0 for an exam, which runs alone. `asked` is SHARDS as the caller set it, which can only lower them."""
+    if not 0 < count < records.PAGES_BAR: return 0
+    copies = min(FEW_COPIES, count)
+    return min(copies, int(asked)) if asked.isdigit() and int(asked) > 0 else copies
+
+
+def share_command(a):
+    try: count = len(load(a.pages)['sample'])
+    except (OSError, ValueError, KeyError, TypeError): count = 0      # counted as an exam: the run then says what is wrong
+    print(count, share(count, a.asked))
+
+
 def sizing_command(a):
     with open(a.meminfo, encoding='utf-8') as f: high, workers = sizing(mem_available(f.read()))
     print(high, workers)
@@ -708,6 +727,7 @@ COMMANDS = {
     'logins': (logins_command, ('selection', 'chrome', 'out')),
     'take': (take_command, ('selection', 'gate', 'logins', 'frozen', 'dropped', 'out')),
     'batches': (lambda a: print(write_batches(load(a.pages), a.out)), ('pages', 'out')),
+    'share': (share_command, ('pages', 'asked')),
     'differing': (differing_command, ('records', 'pages', 'out')),
     'sides': (lambda a: make_sides(a.pages, a.records, a.score, a.sides), ('pages', 'records', 'score', 'sides')),
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),

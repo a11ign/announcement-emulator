@@ -398,8 +398,11 @@ class Exam(Scoped):
         self.stand_in('npx', self.leave + f'mkdir -p test-results/announcement-emulator\n"{sys.executable}" "{self.home}/reporter.py"; cp "{self.home}/run.json" test-results/announcement-emulator/\n')
 
     def script(self, *args, **env):
-        base = {'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': self.results, 'DEV_LOOP_BUILDS': '160=1', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'SHARDS': '1',
-                'PATH': f'{self.bin}:{os.environ["PATH"]}', 'PASS_SCOPE_MAIN': ''}
+        # the host's own `atomaut` is never asked, and nothing of a lease or a turn the tests themselves run in is inherited
+        without_atomaut = os.pathsep.join(d for d in os.environ['PATH'].split(os.pathsep) if not os.path.exists(os.path.join(d, 'atomaut')))
+        inherited = {name: '' for name in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, reading_turn.PLACE)}
+        base = {**inherited, 'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': self.results, 'DEV_LOOP_BUILDS': '160=1', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'SHARDS': '1',
+                'PATH': f'{self.bin}:{without_atomaut}', 'PASS_SCOPE_MAIN': ''}
         return self.start(['sh', EXAM, *args], {**base, **env})
 
     def stop_a_reading(self, **env):
@@ -418,9 +421,9 @@ class Exam(Scoped):
     def test_a_reading_in_batches_that_is_killed_leaves_no_process_and_no_reading(self):
         self.stop_a_reading()
 
-    def test_a_reading_in_shards_that_is_killed_leaves_none_of_the_shards_scopes_either(self):
-        # as `atomaut budget run` does in a run: the command in a scope of its own, and this process waiting on it
-        self.stand_in('atomaut', f'while [ "$1" != -- ]; do shift; done; shift\n{" ".join(IN_A_SCOPE)} "$@"\n')
+    def test_a_reading_in_shards_that_is_killed_under_its_lease_leaves_no_process_either(self):
+        # as `atomaut budget run` does in a run: the command in a scope of its own, and this process waiting on it. The scope is named, so that the pass's own does not take the same name from the same PID
+        self.stand_in('atomaut', f'while [ "$1" != -- ]; do shift; done; shift\n{" ".join(IN_A_SCOPE)} --unit=a11-1177-stand-in-$$ "$@"\n')
         self.stop_a_reading(SHARDS='2')
 
     def test_a_reading_that_ends_well_is_in_place_and_leaves_no_process(self):
