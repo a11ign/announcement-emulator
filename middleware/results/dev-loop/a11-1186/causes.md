@@ -26,6 +26,19 @@ Page 18149, fleet round `frozen-pages-1920x1080-nvda-2026-3-2`, builds 159.0.815
 | formFields 63 | second | E | `axtree.py`, `standin.py` |
 | formFields 64 | second | E (the list did not hold the editor's button) | `axtree.py`, `standin.py` |
 
+## After the change
+
+A recorded reading of 18149 with the change (`dev_loop.sh --only 18149 --record`), scored by `measure.py` against the fleet records the owner's last full pass used (`main`'s committed round holds two captures of 18149 with status 500,
+so `dev_loop.sh` itself says `no fleet reading`). Both builds, 416 rows each: before 394 agreed and 22 missed (11 per build); after 413 agreed and 3 missed. No agreed unit is lost. The guard pages gained no miss, and the lists
+read 479 of 479 on both builds, as before.
+
+Three places still differ, on both builds:
+
+| Place | What differs | What is known |
+|---|---|---|
+| field 0, stops 77 | NVDA's phrase ends in one comma more | Cause not found. The line holds a `<br>` after the text, so the likely source is an empty string NVDA logs for it, which `predictor/nvda.py phrase` drops. Ruled out: a white-space placeholder (the field has none, the one case `phrase` keeps an empty string for). A made page with the same nesting and a `<br>` gives no comma, and was not read by the fleet. Next: compare NVDA's speech sequence for the caret line with what `phrase` drops |
+| stops 85 | Foresay's first line ends one word later | The line's end is where the browser wrapped it: the reading's inline text boxes end after that word, and the fleet's Edge ends the line before it. Font and layout of the host, not a rule of NVDA or Chromium |
+
 ## Not checked against the fleet
 
 An ARIA textbox with no `contenteditable` that holds a button is, by the same rule, read with the button, and its focus speech holds the object replacement character (NVDA's `IA2TextTextInfo` over Chromium's hypertext). No fleet page of
