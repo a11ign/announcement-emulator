@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 
 /** `watch`: what starts the watch of the page (left.ts). A load after the walk's last Tab starts none. */
-export type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number; watch?: (page: Page) => void; };
+export type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number; watch?: (page: Page) => void; hasBeenRead?: boolean; };
 
 export type OpenPageResult = { page: Page; opens: number; };
 

@@ -94,8 +94,9 @@ class Contradicts(unittest.TestCase):
         """No record of the fleet and no score can be given to it, and neither what reads them nor what scores is imported."""
         self.assertEqual(list(inspect.signature(own_page.contradicts).parameters), ['prediction'])
         imported = {line.split()[1].rstrip(',') for line in inspect.getsource(own_page).splitlines() if line.startswith(('import ', 'from '))}
-        self.assertEqual(inspect.getsource(own_page).count('\nimport '), 1)
-        self.assertEqual(imported, {'argparse'})
+        self.assertEqual(inspect.getsource(own_page).count('\nimport '), 2)
+        self.assertEqual(imported, {'argparse', 'browser_crash'})      # A11-1191: what a crash means, which imports neither
+        self.assertEqual({line for line in inspect.getsource(own_page.browser_crash).splitlines() if line.startswith(('import ', 'from '))}, {'import base64, json'})
 
 
 def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
@@ -217,7 +218,8 @@ class LostPart(unittest.TestCase):
         recovered = own_page.repeats(report(spec(ONE, lost)), report(spec(ONE, prediction())))
         self.assertEqual([r['valid'] for r in recovered], [True])
         other = [{**row, 'address': TWO} for row in repeated]      # read again and lost again, beside the one its retake read well
-        self.assertEqual(own_page.said(recovered + other), ['Readings repeated: 2 (18654, 18515)', 'Not read, by name: 18515', '  18515: 2 Tab presses were not heard'])
+        self.assertEqual(own_page.said(recovered + other), ['Readings repeated: 2 (18654, 18515)', 'Not read, by name: 18515', '  18515: 2 Tab presses were not heard',
+                                                               'Read again, and then read:', '  18654: 2 Tab presses were not heard'])      # A11-1191: every page read again is said with why
 
 
 class TheRepeatedReading(unittest.TestCase):

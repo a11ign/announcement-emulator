@@ -4,11 +4,13 @@ import process from "node:process";
 import { type Page as BrowserPage, test } from "@playwright/test";
 
 import { asCaptured } from "./as-captured.ts";
+import { watchBrowserEnd } from "./browser-end.ts";
+import type { WatchedBrowser } from "./browser-end.types.ts";
 import type { Listed, Page } from "./corpus.types.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
-import { TAB_LIMIT_MB, watchMemory } from "./memory.ts";
+import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
 import type { MemoryProbe } from "./memory.types.ts";
 import { openPage } from "./open.ts";
 import { readThrough } from "./read-through.ts";
@@ -41,6 +43,15 @@ test.afterEach(() => memory?.finish());
 // Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
 test.beforeEach(() => { takeNotes(); });
 test.afterEach(({}, info) => info.attach("test-left.json", { body: JSON.stringify(takeNotes()), contentType: "application/json" }));
+
+/** Whether the browser crashed under the test (browser-end.ts, A11-1191), attached also where the test threw: agreement/own_page.py reads the page again. An empty list says that it was watched and did not. */
+const browserEnd: WatchedBrowser = {};
+test.beforeEach(({ browser, context }, info) => { browserEnd.watch = watchBrowserEnd(browser, context, () => phaseNow(info)); });
+test.afterEach(async ({}, info) => {
+  const ends = browserEnd.watch?.take();
+  delete browserEnd.watch;
+  if (ends) await info.attach("test-browser-end.json", { body: JSON.stringify(ends), contentType: "application/json" });
+});
 
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.

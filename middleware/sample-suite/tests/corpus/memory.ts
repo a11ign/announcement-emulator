@@ -30,8 +30,12 @@ export const tabWalk: TabWalk = { state: "not begun" };
 
 /** Whether the kernel ended a tab of the test that runs now, at the copy's limit. Kept here as `tabWalk` is: open.ts does not open such a page again. */
 export const kernelEnd = { ended: false };
+/** Whether the poll ended a tab of this test, at TAB_LIMIT_MB, where no kernel holds the limit. */
+const pollEnd = { ended: false };
+/** Whether a tab of the test that runs now was ended for its memory, by either: not a crash of the browser (browser-end.ts). */
+export const isEndedForMemory = (): boolean => kernelEnd.ended || pollEnd.ended;
 
-const phaseNow = (info: TestInfo): Phase => {
+export const phaseNow = (info: TestInfo): Phase => {
   if (tabWalk.state === "under way") return "Tab walk";
   if (tabWalk.state === "done") return "after the Tab walk";
   return info.attachments.some((a) => a.name === "test-opens.json") ? "before the Tab walk" : "load";
@@ -49,7 +53,7 @@ const oomKills = ({ events }: CopyLimit): number => Number(/^oom_kill (\d+)/m.ex
 /** Watches the memory of one test until `finish`, which attaches what was seen, and throws where a tab passed the limit. */
 export async function watchMemory({ browser, context, info, address, limitMb = TAB_LIMIT_MB, root = "/proc", everyMs = SAMPLE_MS, copy = copyLimitOf(process.env) }: Watch): Promise<MemoryProbe> {
   tabWalk.state = "not begun";
-  kernelEnd.ended = false;
+  forgetEndedTabs();
   if (copy?.over.includes(address)) return refuseUnopened(copy, info, address);
   const startedAt = Date.now();
   const endedByKernel = copy && watchCopy(copy, context, info, address);
@@ -72,6 +76,7 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
     const mb = Math.max(...over.map((r) => r.mb));
     report.overLimit ??= { mb, ...at };
     refusal ??= `the tab of ${address} held ${mb} MB, over the limit of ${limitMb} MB`;
+    pollEnd.ended = true;
     endTabs(context, over.map((r) => r.pid), refusal);
   };
   const sample = async () => {
@@ -103,6 +108,12 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
       if (refusal) throw new Error(refusal);
     },
   };
+}
+
+/** A test starts with no tab ended: both flags outlive the test that set them, and not every test watches the memory. */
+export function forgetEndedTabs(): void {
+  kernelEnd.ended = false;
+  pollEnd.ended = false;
 }
 
 /** The test of a page that an earlier run of this copy could not hold: it is reported as one over the limit, and the page is not opened. */
