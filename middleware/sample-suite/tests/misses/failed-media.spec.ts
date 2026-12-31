@@ -1,6 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-// A11-962: a video that cannot be played has the browser's own notice for a name on the fleet, and Chromium 160 no longer gives it: the runtime puts it back (runtime/media_notice.py).
+/** A11-962: a video that cannot be played has the browser's own notice for a name on the fleet, and Chromium 160 no longer gives it: the runtime puts it back (runtime/media_notice.py). */
 const failed = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLMediaElement>("video, audio")].filter((m) => m.preload !== "none").every((m) => m.networkState === m.NETWORK_NO_SOURCE || (m.networkState === m.NETWORK_EMPTY && !m.getAttribute("src"))));
 
 test("links that hold videos which cannot be played", async ({ page }) => {

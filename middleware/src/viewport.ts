@@ -1,7 +1,4 @@
-export interface Viewport {
-  width: number;
-  height: number;
-}
+import type { Viewport } from "./viewport.types.ts";
 
 /**
  * The window size the agreement is measured at: the viewport of the fleet's maximised 1920x1080 Edge window, 1920 x 1009 at a device pixel ratio of 1 (`control:docs/fleet-reading-1920x1080.md`, A11-643).

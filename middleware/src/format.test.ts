@@ -1,9 +1,13 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LAG_MS, annotationsFor, assign, attachments, browserBuild, describe, evidenceFieldsIn, type Window } from "./format.ts";
-import { agreementFor, type Figure, type SupportedVersions } from "./supported.ts";
+import { test } from "node:test";
+
+import { annotationsFor, assign, attachments, browserBuild, describe, evidenceFieldsIn, LAG_MS } from "./format.ts";
+import type { Window } from "./format.types.ts";
+import type { ManifestWithRepository, PassedOptions, WithByKey, WithByResolution, WithByResolutionElements, WithCauseCount, WithCutShort, WithDialogOnly, WithLate, WithLine, WithNearlyEmpty, WithNoticeAfterMs, WithReasons, WithSeq, WithTree, WithTreeAtMs } from "./format.types.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL } from "./label.ts";
-import type { RuntimeRecord } from "./runtime.ts";
+import type { RuntimeRecord } from "./runtime.types.ts";
+import { agreementFor, type Figure } from "./supported.ts";
+import type { SupportedVersions } from "./supported.types.ts";
 
 const speech = (t: number, page: number, text: string): RuntimeRecord => ({ kind: "speech", t, page, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });
 const w = (title: string, start: number, end: number): Window => ({ title, start, end });
@@ -51,13 +55,13 @@ test("a focus-left record replaces what NVDA+Tab says of the stop it names, keep
 });
 
 test("a focus the walk did not stop at is marked passed-focus, and no other", () => {
-  const passed = (stopAt: number, page: number, sameMs?: boolean): RuntimeRecord => ({ kind: "focus-passed", t: 1500, page, stopAt, ...(sameMs ? { sameMs } : {}) });
+  const passed = (stopAt: number, page: number, { sameMs }: PassedOptions = {}): RuntimeRecord => ({ kind: "focus-passed", t: 1500, page, stopAt, ...(sameMs && { sameMs }) });
   const causes = (records: RuntimeRecord[]) => (describe(w("t", 1000, 2000), records, null).json.predictedSpeech as Record<string, unknown>[]).map((r) => [r.text, r.cause]);
   const stops = [speech(1100, 1, "Group"), speech(1101, 1, "Radio"), { ...speech(1100, 1, "Loaded"), cause: "load" }];
   assert.deepEqual(causes([...stops, passed(1100, 1)]), [["Group", "passed-focus"], ["Loaded", "load"], ["Radio", "focus"]]);
   assert.deepEqual(causes([...stops, passed(1100, 2), passed(999, 1)]), causes(stops));
   const together = [speech(1100, 1, "Group"), speech(1100, 1, "Radio")];
-  assert.deepEqual(causes([...together, passed(1100, 1, true)]), [["Group", "passed-focus"], ["Radio", "focus"]]);
+  assert.deepEqual(causes([...together, passed(1100, 1, { sameMs: true })]), [["Group", "passed-focus"], ["Radio", "focus"]]);
 });
 
 test("a record that arrives after its test ended is that test's, and not the next one's", () => {
@@ -95,8 +99,8 @@ test("an error with no page goes by its own time, as a lost event does", () => {
 
 test("an error with a page goes with that page's test, also inside the lag after the test ended", () => {
   const first = w("first", 1000, 2000), second = w("second", 2100, 3000);
-  const err: RuntimeRecord = { kind: "error", t: 2900, page: 1, where: "snapshot", message: "boom" };
-  const { byWindow } = assign([speech(1100, 1, "in the first"), err, speech(2200, 2, "in the second")], [first, second]);
+  const error: RuntimeRecord = { kind: "error", t: 2900, page: 1, where: "snapshot", message: "boom" };
+  const { byWindow } = assign([speech(1100, 1, "in the first"), error, speech(2200, 2, "in the second")], [first, second]);
   assert.deepEqual(byWindow.get(first)!.map((r) => r.kind), ["speech", "error"]);
   assert.deepEqual(byWindow.get(second)!.map((r) => r.kind), ["speech"]);
 });
@@ -110,7 +114,7 @@ test("a runtime failure during a test is in its text and its JSON", () => {
 });
 
 test("the failure's place is told in words", () => {
-  const said = (where: string) => describe(w("t", 0, 5000), [failure(10, where)], null).text.match(/failed while (.*) \(TypeError/)![1];
+  const said = (where: string) => /failed while (.*) \(TypeError/.exec(describe(w("t", 0, 5000), [failure(10, where)], null).text)![1];
   assert.deepEqual(["page", "page-event", "snapshot", "sweeper", "swept", "idle", "restart", "finish", "verify"].map(said), [
     "handling a page event", "handling a page event", "reading an accessibility tree", "making a sweep", "taking a sweep's results", "in a quiet moment", "starting again after the browser was replaced", "finishing the run", "handling verify"]);
 });
@@ -160,7 +164,7 @@ test("a test run in a build that is not listed says its agreement is not measure
   const agreement = agreementFor(listed, "152.0.7999.1", "linux", "x64");
   const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null, { agreement });
   assert.match(out.text, /^agreement not measured for Chromium 152\.0\.7999\.1$/m);
-  assert.equal((out.json.agreement as { line: string }).line, "agreement not measured for Chromium 152.0.7999.1");
+  assert.equal((out.json.agreement as WithLine).line, "agreement not measured for Chromium 152.0.7999.1");
   assert.match(out.text, /Save, button/);
 });
 
@@ -180,7 +184,7 @@ test("the emulator line names the Chromium the mapping tables were read from, an
 });
 
 test("the build a worker ran in is the one its browser named when the runtime reached it", () => {
-  const start = (what: string, browser?: string): RuntimeRecord => ({ kind: "start", t: 1, what, ...(browser ? { browser } : {}) });
+  const start = (what: string, browser?: string): RuntimeRecord => ({ kind: "start", t: 1, what, ...(browser && { browser }) });
   assert.equal(browserBuild([start("tree-source"), start("devtools", "156.0.8078.4")]), "156.0.8078.4");
   assert.equal(browserBuild([start("devtools")]), null);
   assert.equal(browserBuild([]), null);
@@ -263,7 +267,7 @@ test("a report says which events were not told, and why, one line for each cause
 
 test("lost key presses are added up by name too, and a focus move has none", () => {
   const out = describe(w("t", 1000, 2000), [lost(1200, { key: "Tab" }), lost(1210, { key: "Tab" }), lost(1220, { key: "Shift+Tab" }), lost(1230, { key: "character" }), lost(1240, { event: "focusin" })], null);
-  assert.deepEqual((out.json.lostEvents as { byKey?: unknown }[]).map((l) => l.byKey), [{ Tab: 2, "Shift+Tab": 1, character: 1 }]);
+  assert.deepEqual((out.json.lostEvents as WithByKey[]).map((l) => l.byKey), [{ Tab: 2, "Shift+Tab": 1, character: 1 }]);
   const moved = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin" })], null);
   assert.equal("byKey" in (moved.json.lostEvents as object[])[0]!, false);
 });
@@ -294,7 +298,7 @@ test("lost focus moves add up how the browser answered and name at most five dis
   const move = (t: number, resolution: string, id: string | null, name = "Go") => lost(t, { event: "focusin", cause: "no-node", resolution, element: { tag: "a", id, name } });
   const records = [move(1100, "timeout", "a"), move(1110, "timeout", "a"), move(1120, "node", null), ...["b", "c", "d", "e", "f"].map((id, i) => move(1130 + i, "no-element", id))];
   const out = describe(w("t", 1000, 2000), records, null);
-  const loss = (out.json.lostEvents as { byResolution: Record<string, number>; elements: string[] }[])[0];
+  const loss = (out.json.lostEvents as WithByResolutionElements[])[0];
   assert.deepEqual(loss.byResolution, { timeout: 2, node: 1, "no-element": 5 });
   assert.deepEqual(loss.elements, ['`a#a "Go"`', '`a "Go"`', '`a#b "Go"`', '`a#c "Go"`', '`a#d "Go"`']);
   assert.match(out.text, /\(the browser's answer: timeout 2, node 1, no-element 5; elements: `a#a "Go"`, `a "Go"`/);
@@ -302,18 +306,18 @@ test("lost focus moves add up how the browser answered and name at most five dis
 
 test("a lost focus move recorded without a resolution is counted as none, and says so", () => {
   const out = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "no-node" }), lost(1210, { event: "focusin", cause: "no-node", resolution: "node" })], null);
-  assert.deepEqual((out.json.lostEvents as { byResolution: Record<string, number> }[])[0].byResolution, { none: 1, node: 1 });
+  assert.deepEqual((out.json.lostEvents as WithByResolution[])[0].byResolution, { none: 1, node: 1 });
   assert.match(out.text, /\(the browser's answer: node 1\)\./);
 });
 
 test("a lost key has neither the browser's answer nor an element", () => {
-  const loss = (describe(w("t", 1000, 2000), [lost(1200)], null).json.lostEvents as { byResolution?: unknown; elements?: unknown }[])[0];
+  const loss = (describe(w("t", 1000, 2000), [lost(1200)], null).json.lostEvents as ManifestWithRepository[])[0];
   assert.deepEqual([loss.byResolution, loss.elements], [undefined, undefined]);
 });
 
 test("a focus move that is no stop of the predicted walk says which one, and not that what came after it is missing (A11-623)", () => {
   const out = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "silent" }), lost(1210, { event: "focusin", cause: "same-node" }), lost(1220, { event: "focusin", cause: "same-node" })], null);
-  assert.deepEqual((out.json.lostEvents as { cause: string; count: number }[]).map((l) => [l.cause, l.count]), [["silent", 1], ["same-node", 2]]);
+  assert.deepEqual((out.json.lostEvents as WithCauseCount[]).map((l) => [l.cause, l.count]), [["silent", 1], ["same-node", 2]]);
   assert.match(out.text, /1 event of this test was not told \(1 focus move\): NVDA said nothing when the focus moved to it\. It is not among the predicted stops\.\n/);
   assert.match(out.text, /2 events of this test were not told \(2 focus moves\): the element that took the focus was the one that already had it\. They are not among the predicted stops\.\n/);
   assert.doesNotMatch(out.text, /missing what came after/);
@@ -323,7 +327,7 @@ test("a focus move on an element the browser leaves out of its tree is said to b
   const hidden = (t: number, url: string, reasons: string[]) => lost(t, { event: "focusin", cause: "ignored", url, reasons });
   const records = [hidden(1200, "http://x/", ["notRendered"]), hidden(1210, "http://x/", ["notRendered", "uninteresting"]), hidden(1300, "http://y/", ["inertElement", "notRendered"])];
   const out = describe(w("t", 1000, 2000), records, null);
-  assert.deepEqual((out.json.lostEvents as { reasons?: string[] }[]).map((l) => l.reasons), [["notRendered", "uninteresting"], ["inertElement", "notRendered"]]);
+  assert.deepEqual((out.json.lostEvents as WithReasons[]).map((l) => l.reasons), [["notRendered", "uninteresting"], ["inertElement", "notRendered"]]);
   assert.match(out.text, /3 events of this test were not told \(3 focus moves\): the browser leaves the element that took the focus out of the accessibility tree \(notRendered, uninteresting, inertElement\)\./);
 });
 
@@ -334,7 +338,7 @@ test("a hidden element with no reason given is said with no brackets", () => {
 
 test("speech told from an earlier tree says which, and speech told from the newest says nothing of it", () => {
   const out = describe(w("t", 1000, 2000), [{ ...speech(1100, 1, "Save, button"), treeAt: 1050 }, speech(1200, 1, "Open, button")], null);
-  assert.deepEqual((out.json.predictedSpeech as { treeAtMs?: number }[]).map((s) => s.treeAtMs), [50, undefined]);
+  assert.deepEqual((out.json.predictedSpeech as WithTreeAtMs[]).map((s) => s.treeAtMs), [50, undefined]);
 });
 
 test("a test that lost nothing says nothing of loss", () => {
@@ -372,7 +376,7 @@ test("a sweep that was not made stands among the sweeps in time order", () => {
 test("a sweep that was cut short says which kinds may be incomplete, and why (A11-611)", () => {
   const stops = { heading: ["exhausted", "silent"], link: ["exhausted", "deadline"], list: ["deadline", "deadline"], frame: ["error", "exhausted"] };
   const out = describe(w("t", 1000, 2000), [swept(1100, stops)], null);
-  assert.deepEqual((out.json.sweeps as { cutShort?: unknown }[])[0]!.cutShort, [{ reason: "the sweep's time ran out", kinds: ["links", "lists"] }, { reason: "a key of the sweep failed", kinds: ["frames"] }]);
+  assert.deepEqual((out.json.sweeps as WithCutShort[])[0]!.cutShort, [{ reason: "the sweep's time ran out", kinds: ["links", "lists"] }, { reason: "a key of the sweep failed", kinds: ["frames"] }]);
   assert.match(out.text, /^ {4}cut short, so these may be incomplete: links, lists \(the sweep's time ran out\)$/m);
   assert.match(out.text, /^ {4}cut short, so these may be incomplete: frames \(a key of the sweep failed\)$/m);
 });
@@ -387,7 +391,7 @@ test("a test of a runtime that did not reach the end of the run says its sweeps 
   assert.match(describe(w("t", 0, 1), [], null, { runtimeFailure: "the runtime exited 1" }).text, /Sweeps of its pages may be missing too\./);
 });
 
-// ---- a sweep that found next to nothing, and the trees a sweep was made from (A11-606) -------------------------------------------------------------------------------------
+// ---- a sweep that found next to nothing, and the trees a sweep was made from (A11-606)
 
 const tree = (nodes: number, seq: number, t: number) => ({ nodes, content: nodes - 2, seq, t, docLoaded: true, why: ["mutation"] });
 
@@ -395,7 +399,7 @@ test("a sweep that found next to nothing on a page with content says so under it
   const record = { ...swept(1100), nearlyEmpty: { treeNodes: 412 } };
   const out = describe(w("t", 1000, 2000), [record], null);
   assert.match(out.text, /^\+0\.10s {2}sweep \(load\) http:\/\/x\/: nothing found\n {4}almost nothing found on a page whose tree had 412 nodes: this page's lists are not a prediction of it$/m);
-  assert.deepEqual((out.json.sweeps as { nearlyEmpty?: unknown }[])[0]!.nearlyEmpty, { treeNodes: 412 });
+  assert.deepEqual((out.json.sweeps as WithNearlyEmpty[])[0]!.nearlyEmpty, { treeNodes: 412 });
 });
 
 test("a load of a page that was only a modal dialog says so, neutrally, and is not told to be nearly empty (A11-614)", () => {
@@ -404,7 +408,7 @@ test("a load of a page that was only a modal dialog says so, neutrally, and is n
   assert.match(out.text, /^ {4}the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed$/m);
   assert.doesNotMatch(out.text, /almost nothing found|not a prediction/);
   const row = (out.json.sweeps as Record<string, unknown>[])[0]!;
-  assert.equal((row.tree as { dialogOnly?: boolean }).dialogOnly, true);
+  assert.equal((row.tree as WithDialogOnly).dialogOnly, true);
   assert.ok(!("nearlyEmpty" in row));
 });
 
@@ -412,7 +416,7 @@ test("a load of a page whose notice opened after it says how long after, to a te
   const record = { ...swept(1100), tree: { ...tree(20, 1, 1050), dialogOnly: true }, noticeAfterMs: 2349 };
   const out = describe(w("t", 1000, 2000), [record], null);
   assert.match(out.text, /^ {4}the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed \(it opened 2\.3 s after the page\)$/m);
-  assert.equal((out.json.sweeps as { noticeAfterMs?: number }[])[0]!.noticeAfterMs, 2349);
+  assert.equal((out.json.sweeps as WithNoticeAfterMs[])[0]!.noticeAfterMs, 2349);
 });
 
 test("the note of a modal dialog is of a load only, and a tree that is not a dialog alone has none", () => {
@@ -440,7 +444,7 @@ test("the row of a sweep says which trees it was made from, with the times of th
   assert.deepEqual(row.tree, { nodes: 80, content: 78, seq: 1, docLoaded: true, why: ["mutation"], atMs: 50 });
   assert.deepEqual(row.last, { nodes: 17, content: 15, seq: 3, docLoaded: true, why: ["mutation"], atMs: 900 });
   assert.deepEqual([row.trees, row.endedBy, row.retried], [3, "quiet", { sweptNodes: 15, treeNodes: 78 }]);
-  assert.equal((row.fullest as { seq: number }).seq, 1);
+  assert.equal((row.fullest as WithSeq).seq, 1);
 });
 
 test("the row of a sweep with no such fields has none", () => {
@@ -452,7 +456,7 @@ test("a load that was swept again after its page changed says so, in the text an
   const record = { ...swept(1100), late: { quietNodes: 612 } };
   const out = describe(w("t", 1000, 2000), [record], null);
   assert.match(out.text, /^ {4}the page changed after its load went quiet \(it had 612 nodes then\): this is its load swept again, and the one before it is of the page as it was$/m);
-  assert.deepEqual((out.json.sweeps as { late?: unknown }[])[0]!.late, { quietNodes: 612 });
+  assert.deepEqual((out.json.sweeps as WithLate[])[0]!.late, { quietNodes: 612 });
 });
 
 test("a sweep that was not made again says nothing of it", () => {
@@ -492,7 +496,7 @@ test("a sweep's row says how the reading of the page before it ended, and a reco
 test("what a load swept from a dialog says of the choice reaches its row (A11-1064)", () => {
   const rooted = { seenBeforeKeys: false, outside: { headings: 2, landmarks: 1, links: 3, formFields: 0, lists: 1, graphics: 4 } };
   const sweep: RuntimeRecord = { kind: "sweep", t: 1100, page: 1, url: "http://x/", trigger: "load", lists: {}, counts: {}, census: {}, keys: 0, notDelivered: 0, ms: 1, tree: { t: 1100, dialogOnly: true, rooted } };
-  const [row] = describe(w("t", 1000, 2000), [sweep], null).json.sweeps as { tree: unknown }[];
+  const [row] = describe(w("t", 1000, 2000), [sweep], null).json.sweeps as WithTree[];
   assert.deepEqual(row!.tree, { dialogOnly: true, rooted, atMs: 100 });
 });
 

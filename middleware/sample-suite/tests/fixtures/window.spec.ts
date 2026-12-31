@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { runCheckConfig } from "./child-run.ts";
 
 // The window a corpus page with no recorded size is read at (A11-764): every record of the fleet at 1920x1080 says innerWidth 1904 x innerHeight 1041.

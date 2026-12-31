@@ -1,21 +1,12 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { doctor } from "./doctor.ts";
-import type { PlaywrightChromium } from "./playwright-chromium.ts";
-import type { SupportedVersions } from "./supported.ts";
+import { test } from "node:test";
 
-/** A bundle that `findBundle` finds and whose Python starts. */
-function bundle(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ae-doctor-"));
-  mkdirSync(join(dir, "python", "bin"), { recursive: true });
-  writeFileSync(join(dir, "python", "bin", "python3"), "#!/bin/sh\necho 3.13.16\n");
-  chmodSync(join(dir, "python", "bin", "python3"), 0o755);
-  writeFileSync(join(dir, "bundle.json"), JSON.stringify({ name: "b", platform: "linux-x64", nvda: { release: "release-2026.3.2", commit: "4bdd1e4c" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }));
-  return dir;
-}
+import { doctor } from "./doctor.ts";
+import type { PlaywrightChromium } from "./playwright-chromium.types.ts";
+import type { SupportedVersions } from "./supported.types.ts";
 
 const pw = (over: Partial<PlaywrightChromium> = {}): PlaywrightChromium => ({
   version: "1.63.0", chromium: { revision: "1243", build: "153.0.8010.12" }, headlessShell: { revision: "1243", build: "153.0.8010.12" }, executablePath: "/x/chromium-1243/chrome", fullInstalled: true, shellInstalled: true, ...over,
@@ -26,6 +17,16 @@ function run(over: Parameters<typeof doctor>[0] = {}) {
   const lines: string[] = [];
   const code = doctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle() }, playwright: pw(), supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), log: (l) => lines.push(l), ...over });
   return { code, text: lines.join("\n") };
+}
+
+/** A bundle that `findBundle` finds and whose Python starts. */
+function bundle(): string {
+  const directory = mkdtempSync(join(tmpdir(), "ae-doctor-"));
+  mkdirSync(join(directory, "python", "bin"), { recursive: true });
+  writeFileSync(join(directory, "python", "bin", "python3"), "#!/bin/sh\necho 3.13.16\n");
+  chmodSync(join(directory, "python", "bin", "python3"), 0o755);
+  writeFileSync(join(directory, "bundle.json"), JSON.stringify({ name: "b", platform: "linux-x64", nvda: { release: "release-2026.3.2", commit: "4bdd1e4c" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }));
+  return directory;
 }
 
 test("doctor prints the team's Playwright and Chromium, which of the browser and the headless shell are installed, and that a listed build is on the list with its figures", () => {

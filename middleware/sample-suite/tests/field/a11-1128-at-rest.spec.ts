@@ -1,40 +1,43 @@
 import { readFileSync } from "node:fs";
-import { test, expect, type Frame, type Page } from "@playwright/test";
-import { noteFocusTimers } from "../corpus/focus-timers.ts";
-import { reachField, walkField } from "../corpus/field.ts";
-import { tabThrough } from "../corpus/walk.ts";
 
-// A11-1128: a stop is read once the work its focus began has ended: a timer set since the key, and a finite animation or transition of the element or around it.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-1128
-// The words NVDA's code says of the pages are in middleware/runtime/test_a11_1128_at_rest.py. The reading is the runtime's own page script, with what it sends kept in the page.
+import { expect, type Frame, type Page, test } from "@playwright/test";
+
+import { reachField, walkField } from "../corpus/field.ts";
+import { noteFocusTimers } from "../corpus/focus-timers.ts";
+import { tabThrough } from "../corpus/walk.ts";
+import type { ManifestWithRepository, Reading, TabAndReadFrame, WithGot, WithSaid, WithSent } from "./a11-1128-at-rest.types.ts";
+
+/**
+ * A11-1128: a stop is read once the work its focus began has ended: a timer set since the key, and a finite animation or transition of the element or around it.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-1128
+ * The words NVDA's code says of the pages are in middleware/runtime/test_a11_1128_at_rest.py. The reading is the runtime's own page script, with what it sends kept in the page.
+ */
 const pageScript = readFileSync(new URL("../../../runtime/page_script.py", import.meta.url), "utf8");
 const LISTENER = /LISTENER = r"""(.*?)"""/s.exec(pageScript)![1]!;
 const COLLECT = `window.sent = []; window.__ae ??= (said) => window.sent.push(JSON.parse(said));\n${LISTENER}`;
 
-type Reading = { e: string; ended: string; waitedMs: number; waitedFor?: string[]; elements: { box: number[] | null }[] };
-
-/** The noting is put in first, so that the listener meets the wrapped `setTimeout` from its start, as the harder order of the two. */
-async function prepare(page: Page, made: Record<string, string> = {}): Promise<void> {
-  await noteFocusTimers(page);
-  await page.addInitScript({ content: COLLECT });
-  await page.route("**/a11-1128/made*.html", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><body style="margin: 0">${made[new URL(route.request().url()).pathname.split("/").pop()!]}` }));
-}
-
-const readingsOf = (frame: Page | Frame) => frame.evaluate(() => (window as unknown as { sent: Reading[] }).sent.filter((said) => said.e === "reading"));
-
-/** The reading of the stop one Tab reaches, waited for with no key pressed. */
-async function tabAndRead(page: Page, frame: () => Page | Frame = () => page): Promise<Reading> {
-  const before = (await readingsOf(frame())).length;
-  await page.keyboard.press("Tab");
-  await expect.poll(async () => (await readingsOf(frame())).length, { timeout: 3000 }).toBeGreaterThan(before);
-  return (await readingsOf(frame())).at(-1)!;
-}
+const readingsOf = (frame: Page | Frame) => frame.evaluate(() => (globalThis as unknown as WithSent).sent.filter((said) => said.e === "reading"));
 
 async function readMade(page: Page, html: string): Promise<Reading> {
   await prepare(page, { "made.html": html });
   await page.goto("/a11-1128/made.html");
   await page.waitForTimeout(200);      // past the listener's own notes of the load, or the key's are taken for a chain of them
   return tabAndRead(page);
+}
+
+/** The reading of the stop one Tab reaches, waited for with no key pressed. */
+async function tabAndRead(page: Page, frame: TabAndReadFrame = () => page): Promise<Reading> {
+  const before = (await readingsOf(frame())).length;
+  await page.keyboard.press("Tab");
+  await expect.poll(async () => (await readingsOf(frame())).length, { timeout: 3000 }).toBeGreaterThan(before);
+  return (await readingsOf(frame())).at(-1)!;
+}
+
+/** The noting is put in first, so that the listener meets the wrapped `setTimeout` from its start, as the harder order of the two. */
+async function prepare(page: Page, made: Record<string, string> = {}): Promise<void> {
+  await noteFocusTimers(page);
+  await page.addInitScript({ content: COLLECT });
+  await page.route("**/a11-1128/made*.html", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><body style="margin: 0">${made[new URL(route.request().url()).pathname.split("/").pop()!]}` }));
 }
 
 /** Whether the box the reading has of the stop meets the window. */
@@ -71,7 +74,7 @@ test("a skip link whose transition waits out a delay is read on the screen", asy
   expect(reading).toMatchObject({ ended: "still", waitedFor: ["animation"] });
 });
 
-// What a page does that is no reason to wait: each is read as soon as a still page, by the same bound.
+/** What a page does that is no reason to wait: each is read as soon as a still page, by the same bound. */
 const AT_ONCE = 300;
 const LINK = '<a id="stop" href="#x">A link</a>';
 const onFocus = (body: string) => `${LINK}<script>document.getElementById("stop").addEventListener("focus", () => { ${body} });</script>`;
@@ -127,7 +130,7 @@ test("a timer set by a timer's callback with another delay is waited for too", a
 
 test("the page's timers are given what they were given", async ({ page }) => {
   await readMade(page, onFocus("setTimeout(function (a, b) { window.got = [a, b, this === window]; }, 10, 'a', 'b'); setTimeout('window.said = 1', 10);"));
-  await expect.poll(() => page.evaluate(() => [(window as { got?: unknown }).got, (window as { said?: unknown }).said])).toEqual([["a", "b", true], 1]);
+  await expect.poll(() => page.evaluate(() => [(globalThis as WithGot).got, (globalThis as WithSaid).said])).toEqual([["a", "b", true], 1]);
 });
 
 test("a finite animation around the stop is waited for", async ({ page }) => {
@@ -136,7 +139,7 @@ test("a finite animation around the stop is waited for", async ({ page }) => {
   expect(reading.waitedMs).toBeGreaterThanOrEqual(450);
 });
 
-// A still page is read where it was when the page moves or drops the focus during the wait, ahead of what is told of the next focus.
+/** A still page is read where it was when the page moves or drops the focus during the wait, ahead of what is told of the next focus. */
 const OTHER = '<a id="other" href="#y">Another</a>';
 const LEFT: [string, string][] = [
   ["moves the focus on by a timer", `${onFocus('setTimeout(() => document.getElementById("other").focus(), 300);')}${OTHER}`],
@@ -151,7 +154,7 @@ for (const [what, html] of LEFT) {
     await page.goto("/a11-1128/made.html");
     await page.keyboard.press("Tab");
     await page.waitForTimeout(700);      // told as the focus leaves, well before the reading's limit
-    const told = await page.evaluate(() => (window as unknown as { sent: { e: string; stop?: string }[] }).sent.filter((said) => said.e === "focusin" || said.e === "reading"));
+    const told = await page.evaluate(() => (globalThis as unknown as ManifestWithRepository).sent.filter((said) => said.e === "focusin" || said.e === "reading"));
     expect(told.slice(0, 2).map((said) => said.e)).toEqual(["focusin", "reading"]);
     expect(told[1]!.stop).toBe(told[0]!.stop);
     expect(told[1]).toMatchObject({ ended: "still" });

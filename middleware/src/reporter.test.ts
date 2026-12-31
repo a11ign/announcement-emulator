@@ -1,36 +1,37 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { FullConfig } from "@playwright/test/reporter";
-import AnnouncementsReporter, { NOTHING_ASKED } from "./reporter.ts";
-import { RUN_ENV } from "./run.ts";
-import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
+import { test } from "node:test";
 
-interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number; byKey?: Record<string, number> }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[]; opened?: boolean }
+import type { FullConfig } from "@playwright/test/reporter";
+
+import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
+import AnnouncementsReporter, { NOTHING_ASKED } from "./reporter.ts";
+import type { Annotation, Attachment, EndOfRunOptions, Run, WithFailure, WithLostEvents, WithRuntimes, WithSkippedSweeps, Worker } from "./reporter.types.ts";
+import { RUN_ENV } from "./run.ts";
 
 /** `n` steps of Playwright's own form of a press. */
 const pressSteps = (n: number) => Array.from({ length: n }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
 
 /** Ends a run of tests for each runtime (one, unless `tests` says more), each runtime answering its drain with `lost` events and, where it failed, why, and with what it heard where it says. Each test's window is 0 to 1 ms and the next one's after it. */
-async function endOfRun(workers: Worker[], options: { scrollAsNvda?: boolean } = {}) {
+async function endOfRun(workers: Worker[], options: EndOfRunOptions = {}) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle", ...options });
-  const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
-  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard ? { heard: worker.heard } : {}) }), stop: async () => {} }));
-  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as { type: string; description: string }[] }, result: { attachments: [] as { name: string; body: Buffer }[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0)] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100000, end: i * 100000 + 1 } })));
-  Object.assign(reporter, { dir, runtimes, seen });
+  const directory = mkdtempSync(join(tmpdir(), "ae-reporter-"));
+  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard && { heard: worker.heard }) }), stop: async () => {} }));
+  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as Annotation[] }, result: { attachments: [] as Attachment[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0)] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100_000, end: i * 100_000 + 1 } })));
+  Object.assign(reporter, { dir: directory, runtimes, seen });
   const said: string[] = [], log = console.log, error = console.error;
   console.log = console.error = (line: string) => { said.push(line); };
   try { await reporter.onEnd(); } finally { console.log = log; console.error = error; }
   const texts = seen.map((s) => s.result.attachments.find((a) => a.name === ATTACH_TEXT)!.body.toString());
   const jsons = seen.map((s) => JSON.parse(s.result.attachments.find((a) => a.name === ATTACH_JSON)!.body.toString()));
-  return { run: JSON.parse(readFileSync(join(dir, "run.json"), "utf8")), said: said.join("\n"), texts, jsons, annotations: seen.map((s) => s.test.annotations) };
+  return { run: JSON.parse(readFileSync(join(directory, "run.json"), "utf8")), said: said.join("\n"), texts, jsons, annotations: seen.map((s) => s.test.annotations) };
 }
 
 test("the run's summary and its last line say how many events were not told (A11-591)", async () => {
   const { run, said } = await endOfRun([{ lost: 3 }, { lost: 2 }]);
-  assert.deepEqual([run.lostEvents, run.workers.map((x: { lostEvents: number }) => x.lostEvents)], [5, [3, 2]]);
+  assert.deepEqual([run.lostEvents, run.workers.map((x: WithLostEvents) => x.lostEvents)], [5, [3, 2]]);
   assert.match(said, /2 tests, 0 flags, 5 events not told \(see run\.json\); the runtime waited/);
 });
 
@@ -52,7 +53,7 @@ test("the run's last line says how many sweeps were not made, with what else is 
 test("the run's last line counts the sweeps the bound refused with those that failed (A11-611)", async () => {
   const { run, said } = await endOfRun([{ lost: 0, skippedSweeps: 2, failedSweeps: 1 }, { lost: 0, skippedSweeps: 1 }]);
   assert.match(said, /0 flags, 4 sweeps not made \(see run\.json\); the runtime waited/);
-  assert.deepEqual(run.workers.map((x: { skippedSweeps: number }) => x.skippedSweeps), [2, 1]);
+  assert.deepEqual(run.workers.map((x: WithSkippedSweeps) => x.skippedSweeps), [2, 1]);
 });
 
 test("a runtime that never ran is said not to have run", async () => {
@@ -64,7 +65,7 @@ test("the tests of a runtime that did not reach the end of the run say so, and t
   const { run, said, texts } = await endOfRun([{ lost: 0, failure: "the runtime exited 1" }, { lost: 0 }]);
   assert.match(texts[0]!, /did not reach the end of the run \(the runtime exited 1\)/);
   assert.doesNotMatch(texts[1]!, /did not reach the end/);
-  assert.deepEqual(run.workers.map((x: { failure?: string }) => x.failure), ["the runtime exited 1", undefined]);
+  assert.deepEqual(run.workers.map((x: WithFailure) => x.failure), ["the runtime exited 1", undefined]);
   assert.match(said, /runtime 0 did not reach the end of the run \(the runtime exited 1\)/);
 });
 
@@ -122,9 +123,9 @@ test("a test the runtime never reached is not judged", async () => {
 });
 
 test("the terminal names at most 5 tests that are nearly silent and then counts the rest", async () => {
-  const { run, said } = await endOfRun([{ ...deaf, tests: 7, heard: Array.from({ length: 7 }, (_, i) => ({ page: i + 1, t: i * 100000 + 10, url: "http://x/", keys: 0, focusMoves: 0 })) }]);
+  const { run, said } = await endOfRun([{ ...deaf, tests: 7, heard: Array.from({ length: 7 }, (_, i) => ({ page: i + 1, t: i * 100_000 + 10, url: "http://x/", keys: 0, focusMoves: 0 })) }]);
   assert.equal(run.nearlySilentTests, 7);
-  assert.equal(said.split("\n").filter((line) => /^foresay: "t0/.test(line)).length, 5);
+  assert.equal(said.split("\n").filter((line) => line.startsWith('foresay: "t0')).length, 5);
   assert.match(said, /foresay: and 2 more tests are nearly silent/);
   assert.match(said, /7 tests, 0 flags, 7 tests nearly silent \(see run\.json\)/);
 });
@@ -155,7 +156,7 @@ test("a test of a runtime that failed is not said to have an unreached browser: 
 
 test("the terminal names at most 5 tests with no browser reached and then counts the rest", async () => {
   const { said } = await endOfRun([{ opened: true, records: [], tests: 7 }]);
-  assert.equal(said.split("\n").filter((line) => /^foresay: "t0/.test(line)).length, 5);
+  assert.equal(said.split("\n").filter((line) => line.startsWith('foresay: "t0')).length, 5);
   assert.match(said, /foresay: and 2 more tests did not reach their browser/);
 });
 
@@ -167,8 +168,8 @@ test("each worker slot of a run has a mark of its own, two runs share none, and 
   const published = async () => {
     const reporter = new AnnouncementsReporter({ bundle });
     await reporter.onBegin({ rootDir: mkdtempSync(join(tmpdir(), "ae-reporter-run-")), workers: 2 } as FullConfig);
-    const run = JSON.parse(process.env[RUN_ENV]!) as { marks: string[] };
-    await Promise.all((reporter as unknown as { runtimes: { ready: Promise<number>; stop(): Promise<void> }[] }).runtimes.map(async (r) => { await r.ready; await r.stop(); }));
+    const run = JSON.parse(process.env[RUN_ENV]!) as Run;
+    await Promise.all((reporter as unknown as WithRuntimes).runtimes.map(async (r) => { await r.ready; await r.stop(); }));
     return run;
   };
   try {
@@ -218,7 +219,7 @@ test("two tests that share a page claim nothing of each other (A11-1162)", async
 });
 
 test("a key one test heard beyond its own presses is claimed for no test of the worker (A11-1162)", async () => {
-  const pages: NonNullable<Worker["heard"]> = [{ page: 1, t: 0, url: "http://x/", keys: 6, focusMoves: 0, byKey: { Tab: 6 } }, { page: 2, t: 100000, url: "http://y/", keys: 0, focusMoves: 0, byKey: {} }];
+  const pages: NonNullable<Worker["heard"]> = [{ page: 1, t: 0, url: "http://x/", keys: 6, focusMoves: 0, byKey: { Tab: 6 } }, { page: 2, t: 100_000, url: "http://y/", keys: 0, focusMoves: 0, byKey: {} }];
   const { run, jsons } = await endOfRun([{ lost: 0, tests: 2, pressed: 3, heard: pages }]);
   assert.equal(run.unheardKeys, 0);
   assert.deepEqual(jsons.map((j) => j.lostEvents), [[], []]);

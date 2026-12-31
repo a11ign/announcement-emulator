@@ -1,32 +1,39 @@
 import process from "node:process";
-import type { Frame, Page, Request, Response } from "@playwright/test";
-import { sentElements } from "./settle.ts";
-import { watchForLeaving } from "./left.ts";
-import { pageOpened } from "./browser-end.ts";
-import { kernelEnd } from "./memory.ts";
 
-// Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
-// So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's,
-// a tab the kernel ended at the copy's limit among them (memory.ts).
+import type { Frame, Page, Request, Response } from "@playwright/test";
+
+import { pageOpened } from "./browser-end.ts";
+import { watchForLeaving } from "./left.ts";
+import { kernelEnd } from "./memory.ts";
+import type { Bounds, OpenPageResult, PageWithListener,WaitForRestRestedMs, WatchNavigationsResult } from "./open.types.ts";
+import { sentElements } from "./settle.ts";
+
+/**
+ * Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
+ * So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's,
+ * a tab the kernel ended at the copy's limit among them (memory.ts).
+ */
 export const MAX_OPENS = 3;
 const CRASHED = /page\.goto: Page crashed/;
 
-// A page may go to another address just after its load (18505, about 5 ms after): what the walk does next would meet the page as it leaves, or a document with no root yet (A11-902). So the walk goes on once
-// the main frame has no navigation under way, has made none for REST_MS and holds a loaded document with a root. A page that never rests is returned at REST_CAP_MS, and that is said in the run's output.
+/**
+ * A page may go to another address just after its load (18505, about 5 ms after): what the walk does next would meet the page as it leaves, or a document with no root yet (A11-902). So the walk goes on once
+ * the main frame has no navigation under way, has made none for REST_MS and holds a loaded document with a root. A page that never rests is returned at REST_CAP_MS, and that is said in the run's output.
+ */
 export const REST_MS = 500;
 export const REST_CAP_MS = 10_000;
 const REST_POLL_MS = 50;
 
-// Foresay's runtime reaches the browser over a connection of its own, after a worker's first test has begun. A document made before it did has the listener only after its own scripts, behind every listener they added to
-// the window: the walk's key guard among them (start.ts), which then stops `Control+Home` and the Tab after it before Foresay hears either (A11-1162). So a run with Foresay opens no address until the document it is about
-// to leave has the listener. The runtime asks the browser to run it in each new document before it runs it in the one there (frame_listening.py `_install`), so the next document has it ahead of its own scripts.
+/**
+ * Foresay's runtime reaches the browser over a connection of its own, after a worker's first test has begun. A document made before it did has the listener only after its own scripts, behind every listener they added to
+ * the window: the walk's key guard among them (start.ts), which then stops `Control+Home` and the Tab after it before Foresay hears either (A11-1162). So a run with Foresay opens no address until the document it is about
+ * to leave has the listener. The runtime asks the browser to run it in each new document before it runs it in the one there (frame_listening.py `_install`), so the next document has it ahead of its own scripts.
+ */
 export const LISTENER_CAP_MS = 10_000;
 /** Whether this is an agreement run that has Foresay: its reporter tells each worker of itself in `ANNOUNCEMENT_EMULATOR_RUN` (src/run.ts). Any other run has no listener to wait for. */
-export const foresayListens = (env: Record<string, string | undefined> = process.env) => !!env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS && !!env.ANNOUNCEMENT_EMULATOR_RUN;
-type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number };
-
+export const foresayListens = (environment: Record<string, string | undefined> = process.env) => !!environment.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS && !!environment.ANNOUNCEMENT_EMULATOR_RUN;
 /** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. */
-export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS }: Bounds = {}): Promise<{ page: Page; opens: number }> {
+export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS }: Bounds = {}): Promise<OpenPageResult> {
   const context = page.context();
   const viewport = page.viewportSize();      // of the test (a page of its own size, corpus.spec.ts): a new page has the project's
   let current = page;
@@ -38,7 +45,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
-      pageOpened();      // a crash on an open before this one cost nothing (browser-end.ts, A11-1191)
+      pageOpened();
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;
@@ -55,25 +62,29 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
  * then not heard is counted as lost (`unheard`, src/silence.ts). */
 async function listenerIn(page: Page, address: string, capMs: number): Promise<void> {
   try {
-    await page.waitForFunction(() => (window as { __aeKeys?: boolean }).__aeKeys === true, undefined, { polling: REST_POLL_MS, timeout: capMs });
+    await page.waitForFunction(() => (globalThis as PageWithListener).__aeKeys === true, undefined, { polling: REST_POLL_MS, timeout: capMs });
   } catch (error) {
-    console.warn(`openPage: Foresay's listener was not there before ${address} was opened (${capMs} ms at most), and keys of its walk may not be heard: ${String(error).split("\n")[0]}`);
+    console.warn(`openPage: Foresay's listener was not there before ${address} was opened (${capMs} ms at most), and keys of its walk may not be heard: ${String(error).split("\n", 1)[0]}`);
   }
 }
 
 /** Watches the main frame's navigations: how long it has had none, with none under way, and the response of the last document it was given. Started before the `goto`, which a page may leave before it returns. */
-function watchNavigations(page: Page): { restedMs: () => number; lastResponse: () => Response | undefined; stop: () => void } {
+function watchNavigations(page: Page): WatchNavigationsResult {
   let at = Date.now();
   let lastDocument: Response | undefined;
   const underWay = new Set<Request>();      // asked for, and not yet answered in full: a slow server leaves the old page standing
   const isMains = (request: Request) => request.isNavigationRequest() && request.frame() === page.mainFrame();
   const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = Date.now(); };
-  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = Date.now(); } };
+  const asked = (request: Request) => {
+    if (!isMains(request)) return;
+    underWay.add(request);
+    at = Date.now();
+  };
   const ended = (request: Request) => { if (underWay.delete(request)) at = Date.now(); };
   const answered = (response: Response) => { if (isMains(response.request()) && becomesDocument(response)) lastDocument = response; };
   page.on("framenavigated", moved).on("request", asked).on("requestfinished", ended).on("requestfailed", ended).on("response", answered);
   return {
-    restedMs: () => (underWay.size ? 0 : Date.now() - at),
+    restedMs: () => (underWay.size > 0 ? 0 : Date.now() - at),
     lastResponse: () => lastDocument,
     stop: () => { page.off("framenavigated", moved).off("request", asked).off("requestfinished", ended).off("requestfailed", ended).off("response", answered); },
   };
@@ -86,7 +97,7 @@ function becomesDocument(response: Response): boolean {
   return !/^\s*attachment/i.test(response.headers()["content-disposition"] ?? "");
 }
 
-async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Pick<Bounds, "restMs" | "restCapMs">>): Promise<void> {
+async function waitForRest(page: Page, restedMs: WaitForRestRestedMs, { restMs, restCapMs }: Required<Pick<Bounds, "restMs" | "restCapMs">>): Promise<void> {
   const deadline = Date.now() + restCapMs;
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);

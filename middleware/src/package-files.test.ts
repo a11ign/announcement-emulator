@@ -1,19 +1,21 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { doctor } from "./doctor.ts";
+import type { Manifest, WithFiles } from "./package-files.types.ts";
 import { Runtime } from "./runtime.ts";
 
 // A11-353: the package is Apache-2.0 and holds no file of the GPL-3.0-or-later runtime it starts. The runtime is a separate download (A11-232); this reads what `npm pack` would publish.
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
-const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as { name: string; license: string; files: string[] };
+const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as Manifest;
 
 /** Every file git tracks under `directories`, relative to the repository: not a venv or a capture a development machine has left beside them. */
 function trackedFilesUnder(directories: string[]): string[] {
@@ -29,7 +31,7 @@ function packed(): string[] {
   const cache = mkdtempSync(join(tmpdir(), "ae-pack-"));
   const done = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: PACKAGE, encoding: "utf8", env: { ...process.env, npm_config_cache: cache } });
   assert.equal(done.status, 0, done.stderr);
-  return (JSON.parse(done.stdout) as { files: { path: string }[] }[])[0]!.files.map((file) => file.path);
+  return (JSON.parse(done.stdout) as WithFiles[])[0]!.files.map((file) => file.path);
 }
 
 /** The runtime: its Python, the emulator and the probes, the bundle's build and its notices. Not the package's own TypeScript. */
@@ -139,7 +141,7 @@ test("running the package against a bundle changes no file of the bundle and lea
   doctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, playwright: { version: "1.63.0", chromium: { revision: "1", build: "153.0.8010.12" }, headlessShell: { revision: "1", build: "153.0.8010.12" }, executablePath: "/x/chrome", fullInstalled: true, shellInstalled: true }, supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), log: (line) => lines.push(line) });
 
   assert.deepEqual(snapshot(bundle), before, "a file of the bundle was written, rewritten or removed");
-  const bundleContents = new Set([...before.values()].map((value) => value.split(" ")[0]));
-  const written = [...snapshot(project).entries()].filter(([, value]) => bundleContents.has(value.split(" ")[0]!));
+  const bundleContents = new Set([...before.values()].map((value) => value.split(" ", 1)[0]));
+  const written = [...snapshot(project)].filter(([, value]) => bundleContents.has(value.split(" ", 1)[0]!));
   assert.deepEqual(written, [], "a file of the bundle was copied into the project");
 });

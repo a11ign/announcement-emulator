@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("a name typed key by key is kept", async ({ page }) => {
   await page.goto("/signup.html");

@@ -1,7 +1,9 @@
-import { createServer, type Server } from "node:net";
 import { spawnSync } from "node:child_process";
+import { createServer, type Server } from "node:net";
 import { fileURLToPath } from "node:url";
+
 import { afterEach, expect, test } from "@rstest/core";
+
 import { COUNT, FIRST, freePort } from "../sample-suite/tests/free-port.mjs";
 
 const servers: Server[] = [];

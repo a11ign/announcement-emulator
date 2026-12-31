@@ -2,8 +2,9 @@
   "extends": "@a11ign/toolchain/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "allowJs": false,
     "paths": { "@a11ign/foresay": ["./src/index.ts"] }
   },
-  "include": ["src/**/*.ts", "agreement/**/*.ts", "test-setup/**/*.ts", "test-setup/**/*.d.mts", "rslib.config.ts", "sample-suite/**/*.ts"]
+  "include": ["src/**/*.ts", "agreement/**/*.ts", "test-setup/**/*.ts", "test-setup/**/*.d.mts", "rslib.config.ts", "eslint.config.ts", "sample-suite/**/*.ts"]
 }

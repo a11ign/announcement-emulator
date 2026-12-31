@@ -11,9 +11,9 @@ try {
   await page.goto(address, { waitUntil: "load", timeout: 60_000 });
   await page.waitForTimeout(2500);
   const read = await page.evaluate(() => {
-    const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const visible = (element) => { const r = element.getBoundingClientRect(); const s = getComputedStyle(element); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     const all = (selector) => [...document.querySelectorAll(selector)];
-    const fields = all('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea').filter((el) => !el.disabled && visible(el));
+    const fields = all('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea').filter((element) => !element.disabled && visible(element));
     const items = (list) => [...list.children].filter((child) => child.matches('li, [role="listitem"]')).length;
     const has = {
       tables: all("table").some((table) => table.querySelector('th, [role="columnheader"], [role="rowheader"]')),
@@ -25,7 +25,7 @@ try {
     // The nearest blocks around a button, short enough to be a notice and not the page: a footer's "Cookies" link does not make the page a consent banner.
     const names = /cookie|consent/i;
     const notice = (button) => {
-      for (let el = button, depth = 0; el && el !== document.body && depth < 6; el = el.parentElement, depth += 1) if (names.test(el.textContent ?? "") && (el.textContent ?? "").length <= 1500 && visible(el)) return true;
+      for (let element = button, depth = 0; element && element !== document.body && depth < 6; element = element.parentElement, depth += 1) if (names.test(element.textContent ?? "") && (element.textContent ?? "").length <= 1500 && visible(element)) return true;
       return false;
     };
     const consent = all('button, [role="button"], input[type="button"], input[type="submit"]').filter(visible).some(notice);

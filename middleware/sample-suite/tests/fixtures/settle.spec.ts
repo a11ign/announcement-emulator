@@ -1,6 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
-import { censusShape, scrollThrough, waitForSettle, type AXNode } from "../corpus/settle.ts";
+import { expect, type Page, test } from "@playwright/test";
+
 import { openPage } from "../corpus/open.ts";
+import { censusShape, scrollThrough, waitForSettle } from "../corpus/settle.ts";
+import type { AXNode } from "../corpus/settle.types.ts";
 
 // The scroll pass before the walk (A11-761): a page that draws its lower part on scroll is drawn when the pass is done, and the page is back at the top.
 test("the scroll pass draws a page that renders on scroll, and puts it back at the top", async ({ page }) => {
@@ -13,7 +15,7 @@ test("the scroll pass draws a page that renders on scroll, and puts it back at t
   expect(steps).toBeLessThan(40);
 });
 
-// The wait for a page that is drawn again after it emptied what it was sent with (A11-875).
+/** The wait for a page that is drawn again after it emptied what it was sent with (A11-875). */
 const elements = () => document.getElementsByTagName("*").length;
 
 test("the scroll pass waits for a page that emptied itself to be drawn again", async ({ page }) => {
@@ -41,7 +43,7 @@ test("a page that holds what it was sent with is not waited for, though a noscri
   expect(Date.now() - began).toBeLessThan(10_000);
 });
 
-// The wait before the page is calmed, the worker's (A11-1129).
+/** The wait before the page is calmed, the worker's (A11-1129). */
 const addingHeadings = (every: number, times: number) => `<!doctype html><title>Adding</title><body><script>let n = 0; const add = setInterval(() => { document.body.insertAdjacentHTML("beforeend", "<h2>more</h2>"); if (++n === ${times}) clearInterval(add); }, ${every});</script>`;
 const serve = async (page: Page, html: string) => {
   await page.route("**/settling.html", (route) => route.fulfill({ contentType: "text/html", body: html }));

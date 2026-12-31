@@ -1,10 +1,12 @@
 import { fileURLToPath } from "node:url";
-import { test, expect } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
 import { reachField } from "../corpus/field.ts";
 
-// A11-647: the walk's test types into the first text field of a page, and a real page's field may lie where no pointer reaches it. It is focused, never clicked (A11-1113). npx playwright test --config playwright.plain.config.ts --project=field
+/** A11-647: the walk's test types into the first text field of a page, and a real page's field may lie where no pointer reaches it. It is focused, never clicked (A11-1113). npx playwright test --config playwright.plain.config.ts --project=field */
 const TYPED = "123456";
-const SLACK_MS = 2_000;
+const SLACK_MS = 2000;
 
 // served from disk by the test itself: the config reuses whatever already listens on its port, which on a host that is reading pages is another copy of the suite
 test.beforeEach(async ({ page }) => {

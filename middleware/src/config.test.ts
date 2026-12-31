@@ -1,25 +1,15 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
+
 import type { PlaywrightTestConfig } from "@playwright/test";
+
 import { withAnnouncements as announce } from "./config.ts";
+import type { WithEnvironmentBody } from "./config.types.ts";
 import { readPins } from "./pins.ts";
 import { RUN_ENV } from "./run.ts";
-
-/** A bundle as `findBundle` knows one: a directory with the manifest. */
-function fakeBundle(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ae-bundle-"));
-  writeFileSync(join(dir, "bundle.json"), "{}");
-  return dir;
-}
-
-function withEnv<T>(env: Record<string, string | undefined>, body: () => T): T {
-  const before = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
-  for (const [k, v] of Object.entries(env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-  try { return body(); } finally { for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
-}
 
 /** `withAnnouncements` keeps the type of the config it is given; these tests look inside the result, so they ask for the general one. */
 const withAnnouncements = (config: PlaywrightTestConfig) => announce(config);
@@ -27,14 +17,14 @@ const withAnnouncements = (config: PlaywrightTestConfig) => announce(config);
 const run = (bundle: string) => JSON.stringify({ bundle, dir: "/tmp/x", marks: ["mark-of-slot-0"], verify: false, sweeps: true });
 
 test("without a bundle the one line says what to run", () => {
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: join(tmpdir(), "no-such-bundle") }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: join(tmpdir(), "no-such-bundle") }, () => {
     assert.throws(() => withAnnouncements({}), /npx foresay install/);
   });
 });
 
 test("the config gets a reporter first, and keeps the reporters it had", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
     const config = withAnnouncements({ reporter: [["html", { open: "never" }], ["json"]] });
     const reporters = config.reporter as unknown as [string, unknown?][];
     assert.match(reporters[0]![0], /reporter\.mjs$/);
@@ -44,11 +34,11 @@ test("the config gets a reporter first, and keeps the reporters it had", () => {
 
 test("a config with no reporter keeps the one Playwright would have used", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, CI: undefined }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, CI: undefined }, () => {
     const reporters = withAnnouncements({}).reporter as unknown as [string][];
     assert.deepEqual(reporters.slice(1), [["list"]]);
   });
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, CI: "1" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, CI: "1" }, () => {
     const reporters = withAnnouncements({}).reporter as unknown as [string][];
     assert.deepEqual(reporters.slice(1), [["dot"]]);
   });
@@ -56,7 +46,7 @@ test("a config with no reporter keeps the one Playwright would have used", () =>
 
 test("a single reporter given as a name or as a pair is kept", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
     assert.deepEqual((withAnnouncements({ reporter: "dot" }).reporter as unknown as unknown[]).slice(1), [["dot"]]);
     assert.deepEqual((withAnnouncements({ reporter: ["html", { open: "never" }] } as unknown as PlaywrightTestConfig).reporter as unknown as unknown[]).slice(1), [["html", { open: "never" }]]);
   });
@@ -64,7 +54,7 @@ test("a single reporter given as a name or as a pair is kept", () => {
 
 test("the reporter is given the bundle and the options, and nothing about an extension", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
     const options = ((announce({}, { sweeps: false, verify: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
     assert.deepEqual(options, { bundle, sweeps: false, verify: true });
     const following = ((announce({}, { followNvdaFocus: true }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
@@ -76,7 +66,7 @@ test("the reporter is given the bundle and the options, and nothing about an ext
 
 test("in a worker a chromium project is launched with its slot's mark, a port of its own choosing and the accessibility flag, and nothing else is added: no extension, no channel", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     const config = withAnnouncements({ use: { launchOptions: { args: ["--mine"] } }, projects: [{ name: "a", use: { browserName: "chromium" } }] });
     const launch = config.use!.launchOptions!;
     assert.deepEqual(launch.args, ["--mine", "--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0", "--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty"]);
@@ -90,7 +80,7 @@ test("in a worker a chromium project is launched with its slot's mark, a port of
 
 test("the browser is Playwright's: no launch option names an executablePath or a library path, and the team's own env is kept as it was", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     const use = withAnnouncements({ use: { launchOptions: { env: { MINE: "1" } } } }).use!;
     assert.equal(use.launchOptions!.executablePath, undefined);
     assert.deepEqual(use.launchOptions!.env, { MINE: "1" });
@@ -102,7 +92,20 @@ test("the browser is Playwright's: no launch option names an executablePath or a
 /** The `use` a config with the given `use` comes out with in a worker. */
 function inWorker(use: NonNullable<PlaywrightTestConfig["use"]>, projects?: PlaywrightTestConfig["projects"]) {
   const bundle = fakeBundle();
-  return withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => withAnnouncements({ use, projects }));
+  return withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => withAnnouncements({ use, projects }));
+}
+
+function withEnvironment<T>(environment: Record<string, string | undefined>, body: WithEnvironmentBody<T>): T {
+  const before = Object.fromEntries(Object.keys(environment).map((k) => [k, process.env[k]]));
+  for (const [k, v] of Object.entries(environment)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  try { return body(); } finally { for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+}
+
+/** A bundle as `findBundle` knows one: a directory with the manifest. */
+function fakeBundle(): string {
+  const directory = mkdtempSync(join(tmpdir(), "ae-bundle-"));
+  writeFileSync(join(directory, "bundle.json"), "{}");
+  return directory;
 }
 
 test("a launch is left to the browser the team chose: a headless launch left to Playwright keeps the headless shell, a headed one and a channel or an executablePath are not changed", () => {
@@ -133,7 +136,7 @@ test("a chromium project is given the flags whether or not it shares the config'
 test("a config with no `use`, and a project with none in it, are given the flags: without them nothing is predicted and nothing says so", () => {
   const bundle = fakeBundle();
   const flags = ["--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0", "--disable-blink-features=AccessibilityWhitespaceOnlyAltIsEmpty"];
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     assert.deepEqual(withAnnouncements({}).use!.launchOptions!.args, flags);
     const config = withAnnouncements({ projects: [{ name: "plain" }, { name: "ff", use: { browserName: "firefox" } }] });
     assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, flags);
@@ -144,7 +147,7 @@ test("a config with no `use`, and a project with none in it, are given the flags
 
 test("firefox and webkit projects are left as they were", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     const config = withAnnouncements({ projects: [{ name: "ff", use: { browserName: "firefox" } }, { name: "wk", use: { browserName: "webkit" } }] });
     assert.deepEqual(config.projects!.map((p) => p.use), [{ browserName: "firefox" }, { browserName: "webkit" }]);
   });
@@ -159,7 +162,7 @@ test("a project made of a firefox or webkit device is left alone: it is given no
 
 test("outside a worker the launch options are not touched", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: undefined, TEST_PARALLEL_INDEX: undefined }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: undefined, TEST_PARALLEL_INDEX: undefined }, () => {
     const use = { baseURL: "http://x" };
     assert.deepEqual(withAnnouncements({ use }).use, use);
   });
@@ -191,7 +194,7 @@ test("a config with no projects is given the fleet's window on its `use`", () =>
 
 test("the window is the one asked for, and `null` leaves Playwright's own", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     const asked = announce({ projects: [{ name: "a" }] } as PlaywrightTestConfig, { viewport: { width: 1280, height: 720 } });
     assert.deepEqual(asked.projects![0]!.use!.viewport, { width: 1280, height: 720 });
     const none = announce({ projects: [{ name: "a" }] } as PlaywrightTestConfig, { viewport: null });
@@ -230,7 +233,7 @@ test("firefox and webkit projects get no window, and nor does a project that inh
 
 test("outside a worker no window is set either", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: undefined, TEST_PARALLEL_INDEX: undefined }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: undefined, TEST_PARALLEL_INDEX: undefined }, () => {
     const config = withAnnouncements({ use: { baseURL: "http://x" }, projects: [{ name: "a" }, { name: "b", use: {} }] });
     assert.deepEqual(config.use, { baseURL: "http://x" });
     assert.deepEqual(config.projects!.map((p) => p.use), [undefined, {}]);
@@ -239,7 +242,7 @@ test("outside a worker no window is set either", () => {
 
 test("a window that is not a size is refused when the config is wrapped, and the viewport is not passed to the reporter", () => {
   const bundle = fakeBundle();
-  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
+  withEnvironment({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
     assert.throws(() => announce({}, { viewport: { width: 0, height: 5 } }), /is not a window size/);
     const options = ((announce({}, { viewport: { width: 1280, height: 720 }, sweeps: false }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
     assert.deepEqual(options, { bundle, sweeps: false });

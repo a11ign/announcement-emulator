@@ -1,7 +1,10 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describe, dialogLine, dialogMarksIn, evidenceFieldsIn, type Window } from "./format.ts";
-import type { RuntimeRecord } from "./runtime.ts";
+import { test } from "node:test";
+
+import { describe, dialogLine, dialogMarksIn, evidenceFieldsIn } from "./format.ts";
+import type { Window } from "./format.types.ts";
+import type { Row } from "./late-dialog.types.ts";
+import type { RuntimeRecord } from "./runtime.types.ts";
 
 const w: Window = { title: "late dialog", start: 10_000, end: 20_000 };
 const speech = (t: number, text: string): RuntimeRecord => ({ kind: "speech", t, page: 1, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });
@@ -29,7 +32,7 @@ test("a dialog in a frame says so, and a native box is its own mark with its ste
 
 test("the JSON report carries the marks at the test's own time, and no evidence field", () => {
   const out = describe(w, [dialogs([event({})])], null);
-  const rows = out.json.dialogs as { atMs: number; scope: string; event: string; step: number }[];
+  const rows = out.json.dialogs as Row[];
   assert.deepEqual(rows.map((r) => [r.atMs, r.scope, r.event, r.step]), [[1500, "page", "opened", 3]]);
   assert.deepEqual(evidenceFieldsIn(out.json), []);
 });

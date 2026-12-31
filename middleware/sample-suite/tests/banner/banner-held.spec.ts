@@ -1,10 +1,13 @@
-import { test, expect } from "@playwright/test";
-import { tabThrough } from "../corpus/walk.ts";
+import { expect, test } from "@playwright/test";
+
 import { reachField } from "../corpus/field.ts";
+import { tabThrough } from "../corpus/walk.ts";
 import { pages } from "./pages.ts";
 
-// A11-583: the keyboard walk of ../corpus/corpus.spec.ts on a page whose banner the team's test has already dismissed (./dismiss.setup.ts), so that the passive browser and the fleet's hold the banner in the same state.
-// The Tab walk is the corpus project's (../corpus/walk.ts), so that the two cannot differ.
+/**
+ * A11-583: the keyboard walk of ../corpus/corpus.spec.ts on a page whose banner the team's test has already dismissed (./dismiss.setup.ts), so that the passive browser and the fleet's hold the banner in the same state.
+ * The Tab walk is the corpus project's (../corpus/walk.ts), so that the two cannot differ.
+ */
 const TYPED = "123456";
 const TEXT_FIELD = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], textarea';
 
@@ -28,9 +31,11 @@ for (const { address, button } of pages) {
     const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
     const reach = await reachField(field);
     await testInfo.attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
-    if (reach.reached !== "none") {
-      await page.keyboard.type(TYPED);
-      await expect(field).toHaveValue(new RegExp(TYPED));
+    if (reach.reached === "none") {
+      return;
     }
+
+    await page.keyboard.type(TYPED);
+    await expect(field).toHaveValue(new RegExp(TYPED));
   });
 }

@@ -1,15 +1,18 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ADVISORY, edgeVersions, pinValue, readNotesInput, renderNotes, SECTION, withNotes, type NotesInput } from "./release-notes.ts";
-import type { Figure, SupportedVersions } from "./supported.ts";
+
+import { ADVISORY, edgeVersions, pinValue, readNotesInput, renderNotes, SECTION, withNotes } from "./release-notes.ts";
+import type { NotesInput } from "./release-notes.types.ts";
+import type { Figure } from "./supported.ts";
+import type { SupportedVersions } from "./supported.types.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
-const RELEASE_NOTES = fileURLToPath(new URL("./release-notes.ts", import.meta.url));
+const RELEASE_NOTES = fileURLToPath(new URL("release-notes.ts", import.meta.url));
 
 const figure = (agreement: number, units: number, key: string, more: Partial<Figure> = {}): Figure =>
   ({ agreement, units, date: "2026-10-26", figure: `middleware/results/round/156.0.8078.4/${key}/`, ...more });

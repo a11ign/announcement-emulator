@@ -1,22 +1,26 @@
-import { test, type Page } from "@playwright/test";
-import { tabThrough } from "../corpus/walk.ts";
+import { test } from "@playwright/test";
+
 import { asCaptured } from "../corpus/as-captured.ts";
+import { reachField, typeInto, walkField } from "../corpus/field.ts";
+import { openPage } from "../corpus/open.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
-import { openPage } from "../corpus/open.ts";
-import { reachField, typeInto, walkField } from "../corpus/field.ts";
+import { tabThrough } from "../corpus/walk.ts";
+import type { LoadAgain, ReadSideways, StartWhereBoxDid } from "./large.types.ts";
 import pages from "./pages.json" with { type: "json" };
 
-const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
-const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
-const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
+const readSideways: ReadSideways = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
+const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
+const loadAgain: LoadAgain = async (page) => page;      // nor loads a feed again (A11-991)
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
-// The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
-// for which the middleware predicted nothing. The walk stops at MAX_STOPS, so that a page of 1,770 tab stops is walked as far as one of 160 is. A test holds the body equal to the corpus test's.
-// A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
-// The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
-// results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+/**
+ * The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
+ * for which the middleware predicted nothing. The walk stops at MAX_STOPS, so that a page of 1,770 tab stops is walked as far as one of 160 is. A test holds the body equal to the corpus test's.
+ * A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
+ * The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
+ * results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+ */
 const TYPED = "123456";
 
 for (const { address } of pages) {
@@ -34,9 +38,9 @@ for (const { address } of pages) {
     const { stops, ended } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
-    const noStop = !stops.some(Boolean);
-    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
-    if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
+    const hasNoStop = !stops.some(Boolean);
+    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop: hasNoStop }), contentType: "application/json" });
+    if (hasNoStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");

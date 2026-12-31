@@ -4,7 +4,6 @@
 //
 // `asked` is {url, runs: [{name, startMs, actions: [{atMs, control, key}]}]}: each run loads the page in a context of its own, and each action is a bare Control where `control`, then `key` where it is not null,
 // at `startMs + atMs` after the load. `answered` is {browser, runs: [{name, steps: [{action, key, focus}]}]}.
-/* global document */      // inside page.evaluate
 import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -26,13 +25,25 @@ const focused = () => {
     element = inner;
   }
   if (!element || element === element.ownerDocument.body || element === element.ownerDocument.documentElement) return null;
-  return { tag: element.tagName.toLowerCase(), id: element.id || null, role: element.getAttribute("role"), name: (element.getAttribute("aria-label") || element.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60), href: element.getAttribute("href") };
+  return { tag: element.tagName.toLowerCase(), id: element.id || null, role: element.getAttribute("role"), name: (element.getAttribute("aria-label") || element.textContent || "").trim().replaceAll(/\s+/g, " ").slice(0, 60), href: element.getAttribute("href") };
 };
 
-async function read(page) {
-  try { return await page.evaluate(focused); } catch {      // the key sent the page somewhere else: read where it arrived
-    await page.waitForLoadState("load", { timeout: LOAD_TIMEOUT_MS });
-    return page.evaluate(focused);
+async function pressed(browser, url, { startMs, actions }) {
+  const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block" });
+  try {
+    const page = await context.newPage();
+    page.on("dialog", (dialog) => { (dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss()).catch(() => {}); });
+    await holdToServer(context, page, url);
+    await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
+    const loaded = Date.now();
+    const steps = [];
+    for (const [action, asked] of actions.entries()) {
+      await sleep(Math.max(0, loaded + startMs + asked.atMs - Date.now()));
+      steps.push(...(await act(page, action, asked)));
+    }
+    return steps;
+  } finally {
+    await context.close();
   }
 }
 
@@ -47,22 +58,10 @@ async function act(page, action, { control, key }) {
   return steps;
 }
 
-async function pressed(browser, url, { startMs, actions }) {
-  const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block" });
-  try {
-    const page = await context.newPage();
-    page.on("dialog", (dialog) => { (dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss()).catch(() => {}); });
-    await holdToServer(context, page, url);
-    await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
-    const loaded = Date.now();
-    const steps = [];
-    for (const [action, asked] of actions.entries()) {
-      await sleep(Math.max(0, loaded + startMs + asked.atMs - Date.now()));
-      steps.push(...await act(page, action, asked));
-    }
-    return steps;
-  } finally {
-    await context.close();
+async function read(page) {
+  try { return await page.evaluate(focused); } catch {      // the key sent the page somewhere else: read where it arrived
+    await page.waitForLoadState("load", { timeout: LOAD_TIMEOUT_MS });
+    return page.evaluate(focused);
   }
 }
 

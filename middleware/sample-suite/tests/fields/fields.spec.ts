@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-229, step 1: two small pages that carry every field the DevTools tree source was found to lack (results/tree-source-structure/comparison.txt): table indices and header cells, positions in a set,
 // `clickable`, a field's typed value and the description words. The runtime's recordings of these tests (middleware/runtime/fixtures/structure) are what test_axtree.py holds the DevTools conversion to.

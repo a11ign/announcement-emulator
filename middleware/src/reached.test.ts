@@ -1,15 +1,17 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { LAG_MS } from "./format.ts";
 import { notReached, openedBrowser, type Ran } from "./reached.ts";
+import type { MissedTitlesRecord, RanMore } from "./reached.types.ts";
 
 const PAGE = [{ title: "Before Hooks", steps: [{ title: 'Fixture "page"' }] }];
 
-function ran(workerIndex: number, start: number, more: { steps?: Ran["result"]["steps"]; use?: object } = {}): Ran {
+function ran(workerIndex: number, start: number, more: RanMore = {}): Ran {
   return { test: { parent: { project: () => ({ use: more.use ?? {} }) } }, result: { workerIndex, steps: more.steps ?? PAGE }, window: { title: `t${start}`, start, end: start + 100 } };
 }
 const reachedAt = (t: number) => ({ kind: "start", what: "tree-source", t });
-const missedTitles = (tests: Ran[], records: { kind: string; t: number }[]) => { const missed = notReached(tests, records); return tests.filter((r) => missed.has(r.result)).map((r) => r.window.title); };
+const missedTitles = (tests: Ran[], records: MissedTitlesRecord[]) => { const missed = notReached(tests, records); return tests.filter((r) => missed.has(r.result)).map((r) => r.window.title); };
 
 test("each title Playwright gives an opened browser or page is known, at any depth", () => {
   for (const title of ["Launch browser", "Launch persistent context", "Create page", 'Fixture "page"', "fixture: page", "browserType.launch", "browserType.launchPersistentContext", "browser.newPage", "browserContext.newPage"]) {

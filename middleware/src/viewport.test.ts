@@ -1,5 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { checkViewport, FLEET_VIEWPORT, parseViewport } from "./viewport.ts";
 
 test("the default is the viewport the fleet recorded for its 1920x1080 window, not the window's own size", () => {
@@ -20,7 +21,7 @@ test("anything else is refused, with the value and the form that is expected", (
 
 test("a size given to the API is whole numbers above 0, and is returned as it was", () => {
   assert.deepEqual(checkViewport({ width: 1920, height: 1009 }), { width: 1920, height: 1009 });
-  for (const bad of [{ width: 0, height: 5 }, { width: 5, height: -1 }, { width: 1.5, height: 5 }, { width: Number.NaN, height: 5 }, { width: 5, height: Number.POSITIVE_INFINITY }]) {
+  for (const bad of [{ width: 0, height: 5 }, { width: 5, height: -1 }, { width: 1.5, height: 5 }, { width: NaN, height: 5 }, { width: 5, height: Infinity }]) {
     assert.throws(() => checkViewport(bad), /is not a window size/, JSON.stringify(bad));
   }
 });

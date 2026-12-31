@@ -1,5 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
 import { waitForTurning, watchTimers } from "../corpus/turning.ts";
+import type { AfterEachWaitThen, Evaluate, WithTurns } from "./a11-935-turning.types.ts";
 
 // The wait for a page that turns (A11-935): the walk reads it where it rests, and a page with no repeating timer is not waited for.
 test.beforeEach(({ context }) => watchTimers(context));
@@ -17,9 +19,9 @@ test("a slider that stops is waited for until it has", async ({ page }) => {
 
 test("a chain of timeouts is a repeating timer from its first turn", async ({ page }) => {
   await open(page, "chain");
-  await page.waitForFunction(() => (window as unknown as { turns: () => number }).turns() > 0);
+  await page.waitForFunction(() => (globalThis as unknown as WithTurns).turns() > 0);
   const { capped } = await waitForTurning(page);
-  expect(await page.evaluate(() => (window as unknown as { turns: () => number }).turns())).toBe(4);
+  expect(await page.evaluate(() => (globalThis as unknown as WithTurns).turns())).toBe(4);
   expect(capped).toBe(false);
 });
 
@@ -72,8 +74,8 @@ test("the page's timers read as the browser's own", async ({ page }) => {
   expect(await page.evaluate(() => [String(setTimeout), String(setInterval)].every((text) => text.includes("[native code]")))).toBe(true);
 });
 
-// A page that loads itself again can meet every look with another document that shows the same thing (A11-1063). The loads are placed between the looks, so that no run depends on how fast the host is.
-function afterEachWait(page: Page, then: (waits: number) => Promise<unknown>): void {
+/** A page that loads itself again can meet every look with another document that shows the same thing (A11-1063). The loads are placed between the looks, so that no run depends on how fast the host is. */
+function afterEachWait(page: Page, then: AfterEachWaitThen): void {
   const wait = page.waitForTimeout.bind(page);      // how `waitForTurning` waits between two looks
   let waits = 0;
   page.waitForTimeout = async (ms) => {
@@ -103,7 +105,7 @@ test("a new address in the same document is not a new document", async ({ page }
 
 test("a look that met no document is not one that met the same thing", async ({ page }) => {
   await open(page, "idle");
-  const evaluate = page.evaluate.bind(page) as (...passed: unknown[]) => Promise<unknown>;
+  const evaluate = page.evaluate.bind(page) as Evaluate;
   let looks = 0;
   page.evaluate = (async (...passed: unknown[]) => {
     if ((looks += 1) > 1) throw new Error("Execution context was destroyed, most likely because of a navigation");
