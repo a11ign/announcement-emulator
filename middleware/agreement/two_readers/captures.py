@@ -60,6 +60,12 @@ class Sides:
 def instant(text): return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
 
 
+def reader_of(body, records):
+    """The reader a job asked for, or where it named none, the one its captures say read them: which reader the worker takes by itself changed with worker 0.46.0. A job that says neither is as old as the first reader."""
+    said = (((record or {}).get('capture') or {}).get('environment') or {} for record in records)
+    return body.get('screenReaderBackend') or next((of['screenReaderBackend'] for of in said if of.get('screenReaderBackend')), GUIDEPUP)
+
+
 def load_job(folder, ports=None):
     """The job's captures; with `ports`, only those pages' records are opened."""
     with open(os.path.join(folder, 'manifest.json'), encoding='utf-8') as f: manifest = json.load(f)
@@ -74,8 +80,10 @@ def load_job(folder, ports=None):
         if entry.get('file') and os.path.exists(os.path.join(folder, entry['file'])):
             with open(os.path.join(folder, entry['file']), encoding='utf-8') as f: record = json.load(f)
         found.append(Capture(job=manifest['job'], port=url.port, path=url.path + (f'?{url.query}' if url.query else ''), box=entry.get('box'), number=entry['pass'],
-                             reader=body.get('screenReaderBackend') or GUIDEPUP, body=body, edge=edge, started=entry.get('startedAt'), finished=entry.get('finishedAt'), record=record,
+                             reader=None, body=body, edge=edge, started=entry.get('startedAt'), finished=entry.get('finishedAt'), record=record,
                              status=entry.get('status'), http_status=entry.get('httpStatus'), error=entry.get('error')))
+    reader = reader_of(body, [capture.record for capture in found])
+    for capture in found: capture.reader = reader
     return found
 
 

@@ -42,6 +42,27 @@ def classes(by_reader, channel='links'):
     return {(u['number'], compare.classify(u)) for u in compare.page_units(by_reader) if u['channel'] == channel}
 
 
+class WhichReader(unittest.TestCase):
+    def read(self, body, *records):
+        """The readers of a fetched job whose captures left these records; None left none."""
+        with tempfile.TemporaryDirectory() as folder:
+            entries = []
+            for number, record in enumerate(records):
+                name = f'{number}.json'
+                if record:
+                    with open(os.path.join(folder, name), 'w', encoding='utf-8') as f: json.dump(record, f)
+                entries.append({'page': f'http://192.0.2.1:{18100 + number}/', 'pass': 1, 'box': 'w1', 'status': 'done' if record else 'failed', 'file': name if record else None})
+            with open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8') as f: json.dump({'job': 'fj-1', 'body': body, 'captures': entries}, f)
+            return [capture.reader for capture in captures.load([folder])]
+
+    def test_a_job_that_names_none_is_of_the_reader_its_captures_name_a_failed_one_among_them(self):
+        self.assertEqual(self.read({}, None, a_record(OWN)), [OWN, OWN])
+        self.assertEqual(self.read({}, a_record(GUIDEPUP)), [GUIDEPUP])
+
+    def test_the_reader_a_job_names_is_its_reader_whatever_a_record_says(self):
+        self.assertEqual(self.read({'screenReaderBackend': GUIDEPUP}, a_record(OWN)), [GUIDEPUP])
+
+
 class Design(unittest.TestCase):
     def pages(self):
         ports = sorted({*design.PILOT, 18129, 18149, *design.FROZEN_PAGE_PORTS, *range(18200, 18222)})
