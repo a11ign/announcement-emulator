@@ -20,7 +20,7 @@ const browser = { version: () => version, newContext: async (use) => {
   return { close: async () => {}, newPage: async () => ({ waitForTimeout: async () => {}, evaluate: async () => after[at], goto: (address) => { at = address; opened.push([address, use.viewport ?? null]); } }) };
 } };
 const none = async () => {};
-const suite = { holdKeysFromThePage: none, asCaptured: none, scrollThrough: none, SETTLE_MS: 0, placeAfterProbes: (page) => page.evaluate(),
+const suite = { newPage: (context) => context.newPage(), holdKeysFromThePage: none, asCaptured: none, scrollThrough: none, SETTLE_MS: 0, placeAfterProbes: (page) => page.evaluate(),
   openPage: async (page, address) => { if (kill) writeFileSync(kill, "oom 1\\noom_kill 1\\n"); if (!(address in after)) throw new Error("no page"); page.goto(address); return { page }; } };
 const found = await measure(pages, { browser, suite, use: {}, code, cacheDir, snapshotOf: snapshotsOf(serve) }, 2);
 console.log(JSON.stringify({ ...found, opened }));
