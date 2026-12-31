@@ -240,7 +240,7 @@ class Compare(Case):
         self.set_of([a_record(links=['Offer, link'])] * 3, [a_record()] * 3)
         counted = {PORT: {reader: [c for _, c in explain.kept(self.jobs, {PORT}) if c.reader == reader] for reader in (GUIDEPUP, OWN)}}
         out, detail = os.path.join(self.folder, 'report.json'), os.path.join(self.folder, 'compared', 'words.json')
-        os.makedirs(os.path.dirname(detail))
+        os.makedirs(os.path.dirname(detail), exist_ok=True)
         errors = io.StringIO()
         with mock.patch.object(records, 'current', return_value={}), mock.patch.object(__main__, 'counted_of', return_value=(counted, [], [])), mock.patch.object(check, 'edge_notice_count', return_value={}), \
              mock.patch.object(__main__.design, 'design', return_value={'compared': [PORT], 'apart': []}), mock.patch.object(__main__.design, 'development_pages'), \
