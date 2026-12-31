@@ -1,0 +1,4 @@
+# The image of a copy in a container (copy_pod.py): what a browser and Foresay's runtime need of the system. No code, page or browser is in it: they are the caller's, mounted at their own paths.
+#   podman build -t localhost/foresay-copy:3 middleware/agreement/copy-image && podman save localhost/foresay-copy:3 | sudo k3s ctr images import -
+FROM docker.io/library/ubuntu:26.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates python3 fonts-dejavu-core fonts-dejavu-mono fontconfig libnss3 libasound2t64 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libgbm1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxkbcommon0 libcups2t64 && rm -rf /var/lib/apt/lists/*
