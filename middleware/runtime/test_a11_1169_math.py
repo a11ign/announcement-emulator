@@ -5,7 +5,7 @@ each of those pages (`results/dev-loop/a11-1169/snapshot_pages.py`), converted a
 import gzip, json, pathlib, re, subprocess, sys, tempfile, types, unittest
 from unittest import mock
 
-import axtree, page_dom
+import axtree, focus_tree, node_facts, page_dom
 from test_replay import DOWNLOADS, HAVE, HERE, PYTHON, ROOT, replay_file
 
 sys.path.insert(0, str(ROOT / 'emu'))
@@ -145,6 +145,25 @@ class AFormulaThePageChanges(unittest.TestCase):
         def change(dom, number): dom.get(dom.get(number)['children'][0])['text'] = '7'
         before, after = self.patched(change)
         self.assertEqual(after, before.replace('<mn>1</mn>', '<mn>7</mn>'))
+
+
+class AFormulaInTheListThatHoldsTheFocus(unittest.TestCase):
+    """The part of the tree taken as the focus reaches a link (`focus_tree.capture`, A11-663) is made from `DOM.describeNode` and not from a snapshot: a formula beside the link has its MathML there too."""
+
+    def test_its_mathml_is_made_of_what_the_browser_described(self):
+        def element(backend, name, *children, kind=1, value=''):
+            return {'backendNodeId': backend, 'nodeName': name, 'nodeType': kind, 'nodeValue': value, 'attributes': [], 'children': list(children)}
+
+        def node(backend, role, *children, parent=None):
+            number = next(n for n, name in node_facts.ROLES.items() if name == role)
+            return {'nodeId': str(backend), 'ignored': False, 'chromeRole': {'value': number}, 'backendDOMNodeId': backend, 'name': {'value': ''}, 'childIds': [str(c) for c in children], **({'parentId': str(parent)} if parent else {})}
+
+        formula = element(15, 'math', element(18, '#comment', kind=8, value=' c '), element(16, 'mn', element(17, '#text', kind=3, value='7')))
+        described = {'node': element(10, 'UL', element(11, 'LI', element(12, 'A')), element(14, 'LI', formula))}
+        above = {'nodes': [node(1, 'rootWebArea', 10), node(10, 'list', 11, 14, parent=1)]}
+        subtree = {'nodes': [node(10, 'list', 11, 14, parent=1), node(11, 'listItem', 12, parent=10), node(12, 'link', parent=11), node(14, 'listItem', 15, parent=10), node(15, 'mathMLMath', parent=14)]}
+        taken = focus_tree.capture(12, above, subtree, described)
+        self.assertEqual([n['mathContent'] for n in taken['nodes'] if 'mathContent' in n], ['<!-- c --><mn>7</mn>'])
 
 
 class AStartWithNoLibrary(unittest.TestCase):

@@ -28,7 +28,7 @@ def menu_root_expression(seq, listener='window.__aeFocused'):
 
 
 class Described(page_dom.Dom):
-    """The elements of a `DOM.describeNode` answer (depth -1) by backend id, shaped as `page_dom.Dom` gives them: tag, attributes, parent and children, and no box or style."""
+    """The elements of a `DOM.describeNode` answer (depth -1) by backend id, shaped as `page_dom.Dom` gives them: tag, attributes, parent and children, the words of its texts, and no box or style."""
     partial = True
     def __init__(self, described):
         self.by_backend = {}; self.frame_of_owner = {}; self.elements = []; self.shadowed = False
@@ -39,7 +39,9 @@ class Described(page_dom.Dom):
         attributes = dict(zip(attrs[0::2], attrs[1::2]))
         lang = attributes.get('lang') or lang      # the nearest lang attribute above that is not empty, as `Dom` reads it
         backend = node.get('backendNodeId')
-        self.by_backend[backend] = {'backend': backend, 'tag': (node.get('nodeName') or '').lower(), 'type': node.get('nodeType'), 'attrs': attributes, 'parent': -1, 'up': up, 'lang': None, 'base': '', 'clickable': False,
+        kind = node.get('nodeType')
+        words = {{3: 'text', 8: 'comment'}[kind]: node.get('nodeValue') or ''} if kind in (3, 8) else {}      # what a formula's inner HTML is made of
+        self.by_backend[backend] = {**words, 'backend': backend, 'name': node.get('nodeName') or '', 'tag': (node.get('nodeName') or '').lower(), 'type': kind, 'attrs': attributes, 'parent': -1, 'up': up, 'lang': None, 'base': '', 'clickable': False,
                                     'language': lang, 'form': form, 'children': [child.get('backendNodeId') for child in node.get('children') or []]}      # form: the nearest <form> above, as far as the subtree holds one (those over it are the same for all of it)
         if self.by_backend[backend]['tag'] == 'form': form = backend
         for child in node.get('children') or []: self.add(child, backend, lang, form)
