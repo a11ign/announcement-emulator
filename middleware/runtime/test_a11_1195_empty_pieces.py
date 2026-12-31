@@ -77,7 +77,7 @@ class TheWords(unittest.TestCase):
 
     def test_where_words_hold_the_line_break_or_it_is_alone_there_is_no_empty_piece(self):
         for name, words in (('followed', 'Name the, ' + BUTTON + ', of the boat'), ('words', 'Name the boat'), ('only', 'blank')):
-            self.assertEqual(self.one_stop(name), (FIELD + words, FOCUSED + words), name)
+            with self.subTest(name): self.assertEqual(self.one_stop(name), (FIELD + words, FOCUSED + words))
 
 
 # The sequences NVDA makes of A11-1169's pages, each written down by `phrase`: the read-through, and NVDA+Tab on each control that takes the focus.
