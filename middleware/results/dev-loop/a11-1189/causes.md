@@ -6,6 +6,8 @@ NVDA below is our own reader's capture (the units table of the owner's last full
 
 **The server scores against other captures.** Its NVDA captures of these pages are older (22 December), taken by guidepup, not by our own reader. At 18151 and 18660 they say what Foresay says and our own reader's don't, and at 18654 they have no dialog stop. So the server's counts can't show these places. They were compared by aligning Foresay's words from the server's reports with our own reader's stops on this host; that alignment is not the measure.
 
+The ticket's Decision (2026-12-31) says 18151, 18166 and 18660 need not agree, and that their causes need not be found on this ticket.
+
 | Place | On `main` now | With the change |
 |---|---|---|
 | 18654 stops 1 | dialog stop missing | agrees |
