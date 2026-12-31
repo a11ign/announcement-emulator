@@ -7,6 +7,9 @@ The block below runs the pure tests of `phrase`, of the history match and of the
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -B -m unittest test_a11_1195_empty_pieces.ThePhrase test_pure test_a11_934_words test_a11_1137_history.TheWordsSpoken)
-(cd middleware/agreement && python3 -B -m unittest test_why.TheEmptyPieces)
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1195_empty_pieces.py' -k ThePhrase
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_pure.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_934_words.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1137_history.py' -k TheWordsSpoken
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_why.py' -k TheEmptyPieces
 ```
