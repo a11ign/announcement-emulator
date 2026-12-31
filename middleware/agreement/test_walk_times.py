@@ -31,6 +31,12 @@ class TheTimes(unittest.TestCase):
         found = walk_times.walk_times([snap(9, 100, 'mutation', 9.1), *rows])[18100]
         self.assertEqual((found['unanswered'], found['read']), (1, 1))
 
+    def test_the_scrolls_of_one_list_are_each_timed_from_the_one_before_and_read_for_once(self):
+        rows = [page(10, 'asked-lists'), swept(11), page(12, 'asked-scrolled', moved=True, more=True), page(13, 'asked-scrolled', moved=True, more=True),
+                page(14, 'asked-scrolled', moved=True), snap(14, 1000, 'asked-scrolled', 15)]
+        found = walk_times.walk_times(rows)[18100]
+        self.assertEqual((found['stillScroll'], found['sweeperAfterStill'], found['movedScroll'], found['moved'], found['scrolls']), (2, 0, 1, 1, 3))
+
     def test_the_recordings_of_a_pass_are_read_by_build_and_the_ticks_passed_over(self):
         with tempfile.TemporaryDirectory() as folder:
             batch = pathlib.Path(folder, '160.0.1', 'batches', 'pages-000'); batch.mkdir(parents=True)
