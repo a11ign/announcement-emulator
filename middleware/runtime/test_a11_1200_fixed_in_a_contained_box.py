@@ -27,6 +27,10 @@ HELD = {
     'filter-on-an-inline-box': {'css': 'filter: blur(0)', 'as': 'span'},
     'transform-on-a-row': {'css': 'transform: scale(1)', 'as': 'row'},
     'foreign-object': {'as': 'svg'},
+    'will-change-transform-style': {'css': 'will-change: transform-style'},
+    'will-change-prefixed-transform-style': {'css': 'will-change: -webkit-transform-style'},
+    'transform-on-an-inline-fieldset': {'css': 'display: inline; transform: scale(1)', 'as': 'fieldset'},
+    'containment-on-an-inline-button': {'css': 'display: inline; contain: layout', 'as': 'control'},
 }
 # nothing holds it: it is fixed to the window, which no scroll of the page moves
 FIXED_TO_THE_WINDOW = {
@@ -38,6 +42,8 @@ FIXED_TO_THE_WINDOW = {
     'a-box-of-no-box': {'css': 'display: contents; filter: blur(0); contain: layout'},
     'filter-on-the-root': {'css': 'filter: blur(0)', 'as': 'root'},
     'will-change-another-property': {'css': 'will-change: background-position'},
+    'content-visibility-on-an-inline-list-item': {'css': 'display: inline list-item; content-visibility: auto', 'as': 'span'},
+    'containment-on-ruby-text': {'css': 'contain: layout', 'as': 'rt'},
 }
 # an absolute button: the box that says it will be positioned holds it, so the scroller around that box is scrolled (:2093)
 ABSOLUTE = {'absolute-in-will-change-position': {'css': 'will-change: position', 'as': 'scroller', 'position': 'absolute'}}
@@ -59,7 +65,7 @@ const [middleware, cases] = process.argv.slice(1);
   const cdp = await page.context().newCDPSession(page);
   const scrolled = async (of, scroll) => {
     await page.goto('https://pages.test/?' + new URLSearchParams(of));
-    await scroll(await page.$('button'));
+    await scroll(await page.$('#target'));
     return page.evaluate(() => [scrollY, document.getElementById('scroller')?.scrollTop ?? 0]);
   };
   const got = {};
@@ -67,7 +73,7 @@ const [middleware, cases] = process.argv.slice(1);
     got[name] = {
       ours: await scrolled(of, (button) => scrollToAsNvda(button)),
       chromium: await scrolled(of, async () => {
-        const {result} = await cdp.send('Runtime.evaluate', {expression: 'document.querySelector("button")'});
+        const {result} = await cdp.send('Runtime.evaluate', {expression: 'document.querySelector("#target")'});
         await cdp.send('DOM.scrollIntoViewIfNeeded', {objectId: result.objectId});
       }),
     };

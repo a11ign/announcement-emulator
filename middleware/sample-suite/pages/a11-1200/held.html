@@ -7,7 +7,7 @@
   body { margin: 0; font: 16px sans-serif }
   .gap { height: 3000px }
   .after { height: 900px }
-  button { left: 0; top: 0 }
+  #target { left: 0; top: 900px }      /* below the window: fixed to the window, no scroll brings it in; held by a box, the page scrolls to it */
 </style>
 <div class="gap"></div>
 <div id="around"></div>
@@ -15,10 +15,13 @@
 <script>
   const asked = new URLSearchParams(location.search);
   const [as, css, position] = [asked.get('as') || 'div', asked.get('css') || '', asked.get('position') || 'fixed'];
-  const button = '<button style="position: ' + position + (position === 'absolute' ? '; top: 600px' : '') + '">Back to top</button>';
+  const button = '<button id="target" style="position: ' + position + (position === 'absolute' ? '; top: 600px' : '') + '">Back to top</button>';
   const held = (tag, inside) => '<' + tag + ' id="holder" style="' + css + '">' + inside + '</' + tag + '>';
   document.getElementById('around').innerHTML = {
     div: held('div', 'Footer ' + button),
+    fieldset: held('fieldset', button),
+    control: held('button', button.replace(/button/g, 'b')),
+    rt: '<ruby>Footer' + held('rt', button) + '</ruby>',
     span: held('span', 'Footer ' + button),
     row: '<table><tbody><tr id="holder" style="' + css + '"><td>Footer ' + button + '</td></tr></tbody></table>',
     group: '<table><tbody id="holder" style="' + css + '"><tr><td>Footer ' + button + '</td></tr></tbody></table>',
