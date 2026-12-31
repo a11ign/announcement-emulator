@@ -492,7 +492,7 @@ class TwoAtOnce(Holders):
 # the board with a queue: the n-th lease `$READER` asks for is given when `grant.$READER.n` is there. A status in that file ends the ask with it, 77 after the run has left the line, as a run with a slot has
 QUEUE = """echo "$READER" >> "$HOME/order"
 grant="$HOME/grant.$READER.$(grep -cx "$READER" "$HOME/order")"
-while [ ! -f "$grant" ]; do sleep 0.05; done
+while [ -d "$HOME" ] && [ ! -f "$grant" ]; do sleep 0.05; done      # a test that has gone leaves no loop behind
 status=$(cat "$grant")
 [ "$status" != 77 ] || rm -f "$DEV_LOOP_PLACE"
 [ -z "$status" ] || exit "$status"
@@ -511,7 +511,7 @@ class Line(Holders):
         del self.atomaut_env['FROZEN_HOME']
         self.stand_in_python()
         # the first thing a run with its turn removes is its unfinished out dir: it says that it reads, stays, and ends there
-        write_fake(self.bin, 'rm', 'case "$2" in *.unfinished) touch "$HOME/reading.$READER"; while [ ! -f "$HOME/end.$READER" ]; do sleep 0.05; done; exit 3 ;; esac\nexec /bin/rm "$@"')
+        write_fake(self.bin, 'rm', 'case "$2" in *.unfinished) touch "$HOME/reading.$READER"; while [ -d "$HOME" ] && [ ! -f "$HOME/end.$READER" ]; do sleep 0.05; done; status="$(cat "$HOME/end.$READER")"; exit "${status:-3}" ;; esac\nexec /bin/rm "$@"')
         self.readings = []
         self.addCleanup(self.end_all)
 
@@ -625,6 +625,29 @@ class Line(Holders):
         self.release(holder)
         self.asks('A', 'A')
 
+    def test_one_already_past_the_line_takes_one_slot_before_a_reading_that_must_be_alone_and_no_later_one_does(self):
+        """The exception the ticket allows (Decisions, 2026-12-31), and its bound."""
+        self.reading('A')
+        self.asks('A')
+        self.grant('A')
+        self.reads('A')
+        self.reading('B')
+        self.asks('A', 'B')      # B has left the line for its lease
+        self.touch('end.A', str(reading_turn.NEEDS_ALONE))
+        self.asks('A', 'B', 'A')
+        os.remove(self.path('end.A')); os.remove(self.path('reading.A'))
+        self.grant('B')
+        self.reads('B')      # the exception: B takes its slot first
+        self.reading('C')
+        self.waits('C')
+        self.assertIn("behind A's reading", self.said('C'))
+        self.assertEqual(self.places()[0], 1)      # A's old number
+        self.grant('A', 2, status=str(reading_turn.LOST_TURN))      # A's run finds the slot taken
+        self.until(lambda: "B's reading" in self.said('A'), 'A waiting for B')
+        self.touch('end.B')
+        self.asks('A', 'B', 'A', 'A')      # A is next, and C has asked for nothing
+        self.assertNotIn('took the turn first', self.said('C'))
+
     def test_a_waiter_that_is_ended_or_killed_does_not_hold_up_the_next(self):
         for number, (sig, waiting_for) in enumerate((sig, what) for sig in (signal.SIGTERM, signal.SIGKILL) for what in ('turn', 'lease')):
             first, later = f'first{number}', f'later{number}'
@@ -650,7 +673,7 @@ class Line(Holders):
 
     def test_the_first_reading_is_not_passed_over_while_its_own_run_has_its_home_and_not_yet_a_slot(self):
         # the run of A stays where it has taken its home and counts its copies, before it takes a slot
-        self.stand_in_python('*/reading_turn.py\\ copies) [ "$READER" != A ] || { touch "$HOME/counting"; while [ ! -f "$HOME/counted" ]; do sleep 0.05; done; } ;; ')
+        self.stand_in_python('*/reading_turn.py\\ copies) [ "$READER" != A ] || { touch "$HOME/counting"; while [ -d "$HOME" ] && [ ! -f "$HOME/counted" ]; do sleep 0.05; done; } ;; ')
         self.reading('A')
         self.asks('A')
         self.grant('A')
