@@ -4,5 +4,5 @@ Acceptance:
 
 ```bash
 python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1187_order_of_a_line.py'
-(cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts tests/field/a11-1187-left-the-page.spec.ts)
+cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts tests/field/a11-1187-left-the-page.spec.ts
 ```
