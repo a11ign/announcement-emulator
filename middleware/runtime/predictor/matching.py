@@ -3,6 +3,7 @@ import focus_tree
 from .trees import focus_node, holds_dom_nodes, trees_around, node_of_element, trees_since, tree_in_force, is_invisible
 from .names import normal, squashed
 from .as_at_focus import focused_on
+from .control_note import indexed_with
 
 UNANSWERED = ('timeout', 'no-element')      # how cdp.py's question of which element took the focus ended (`resolution`) where the browser was too busy to answer it (A11-959)
 
@@ -28,13 +29,21 @@ def says_the_document(key, doc):
     return (key.get('at') or {}).get('tag') == 'BODY' and key.get('doc') is not None and key['doc'] == doc
 
 
+def with_live_title(snap, title):
+    """`snap` with its document named `title`, the page's as the key was pressed: NVDA+Tab reads the name of what has the focus live, and the tree can be from before a script gave the page another title. A document its title does
+    not name keeps its name, and so does one with no title now."""
+    document = snap['nodes'][0]
+    if not title or document.get('name') != document.get('docTitle') or title == document['name']: return snap
+    return indexed_with(snap, document, dict(document, name=title, docTitle=title))
+
+
 def document_the_key_says(trees, tab, key):
     """Where `key`, the `keydown` that ended the wait for the Tab `tab`, says the document has the focus (`says_the_document`), the newest of `trees` whose read had ended by then, as a copy with the focus on the
     document. Else None."""
     if not says_the_document(key, tab['doc']): return None
     snap = tree_in_force(trees, key['t'])
     if snap is None or of_another_document(key, snap): return None
-    return focused_on(snap, snap['nodes'][0])
+    return with_live_title(focused_on(snap, snap['nodes'][0]), key['at'].get('title'))
 
 
 CONTROL_ROLES = frozenset(('link', 'button', 'popUpButton', 'toggleButton', 'checkBox', 'radioButton', 'comboBoxSelect', 'textField', 'textFieldWithComboBox', 'searchBox', 'listBox', 'slider', 'spinButton',

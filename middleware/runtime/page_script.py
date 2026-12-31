@@ -16,7 +16,7 @@ LISTENER = r"""(() => {
     return out.filter(([, text]) => words(text));
   };
   const names = el => nameSources(el).map(([, text]) => words(text));      // the runtime matches one of them to the tree's node
-  const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
+  const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)), ...(a === document.body ? {title: document.title} : {})} : null; };      // `title`: the document has the focus, and NVDA+Tab reads its name live (predictor/matching.py)
   const newId = () => Math.random().toString(36).slice(2);
   let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
   const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)

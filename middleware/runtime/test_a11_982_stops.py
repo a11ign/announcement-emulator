@@ -5,7 +5,7 @@ Step 1: a Tab that no `focusin` answered and no tree was read after is answered 
 Step 2: a stop whose focus the page dropped before the next key is repeated (NVDA+Tab) as the document.
 
 No NVDA: the stand-ins of `test_a11_909_silent_tab.py`."""
-import unittest
+import json, pathlib, re, shutil, subprocess, unittest
 
 from predictor import off_screen as predictor_off_screen
 from predictor import page as predictor_page
@@ -16,7 +16,7 @@ from test_node_loss import node
 
 def of(doc, t, focused=0): return dict(tree(t, focused), doc=doc)
 def tab(t, doc='one'): return key(t, name='Tab', doc=doc)
-def next_key(t, tag='BODY', doc='one'): return key(t, name='Tab', doc=doc, at={'tag': tag})
+def next_key(t, tag='BODY', doc='one', **at): return key(t, name='Tab', doc=doc, at={'tag': tag, **at})
 
 
 class TheNextKeyAnswers(Telling):
@@ -53,6 +53,26 @@ class TheNextKeyAnswers(Telling):
         next_document = dict(of('one', 29), ms=100)      # it has the document, where the next Tab moved the focus
         self.assertEqual(self.told(of('one', 1), dict(field(5), doc='one'), of('one', 6, focused=3), tab(10), next_document, next_key(30, tag='INPUT'), of('one', 140)), ([], 1))
 
+    def named_document(self, name, title, now):
+        """What names the document as NVDA+Tab is answered, where the tree has `name` for it and `title` for the page's title, and the page's is `now` at the next key."""
+        seen = of('one', 6, focused=3); seen['nodes'][0].update(name=name, docTitle=title)
+        self.predictor.repeat_focus = lambda *_: self.predictor.doc.s.snap['nodes'][0]['name']
+        stops, _ = self.told(of('one', 1), dict(field(5), doc='one'), seen, tab(10), next_key(30, **now), of('one', 40))
+        self.assertEqual(seen['nodes'][0]['name'], name)      # the page's own tree is not changed
+        return stops[0][3]
+
+    def test_the_document_has_the_title_the_page_has_at_the_key(self):
+        self.assertEqual(self.named_document('Books | Shop', 'Books | Shop', {'title': 'Shop'}), 'Shop')
+
+    def test_a_document_keeps_its_name_where_the_key_brings_no_title(self):
+        self.assertEqual(self.named_document('Books | Shop', 'Books | Shop', {}), 'Books | Shop')
+
+    def test_a_document_keeps_its_name_where_the_page_has_no_title_now(self):
+        self.assertEqual(self.named_document('Books | Shop', 'Books | Shop', {'title': ''}), 'Books | Shop')
+
+    def test_a_document_its_title_does_not_name_keeps_its_name(self):
+        self.assertEqual(self.named_document('Named by the author', 'Books | Shop', {'title': 'Shop'}), 'Named by the author')
+
     def test_another_tag_leaves_it_untold(self):
         self.assertEqual(self.told(of('one', 1), tab(10), next_key(30, tag='INPUT'), of('one', 40)), ([], 1))
 
@@ -68,6 +88,22 @@ class TheNextKeyAnswers(Telling):
     def test_a_late_focusin_is_still_the_only_stop(self):
         self.assertEqual(self.told(of('one', 1), tab(10), dict(field(12), doc='one'), next_key(30), of('one', 40, focused=3))[1], 0)
         self.assertNotIn((10, 0, [], 'what NVDA+Tab says'), self.stops())
+
+
+class WhatTheKeySays(unittest.TestCase):
+    """The page script's own `where`, run in Node over a document made for it."""
+    def at(self, has_focus):
+        node = shutil.which('node')
+        if node is None: self.skipTest('needs node')
+        where = re.search(r'^ *const where = .*$', (pathlib.Path(__file__).parent / 'page_script.py').read_text(encoding='utf-8'), re.M).group(0)
+        program = f"const body = {{tagName: 'BODY'}}, link = {{tagName: 'A'}}, document = {{title: 'Shop', body, activeElement: {has_focus}}};\n{where}\nconsole.log(JSON.stringify(where()));"
+        return json.loads(subprocess.run([node, '-e', program], capture_output=True, text=True, check=True, timeout=20).stdout)
+
+    def test_a_key_on_the_document_brings_the_pages_title(self):
+        self.assertEqual(self.at('body'), {'tag': 'BODY', 'type': None, 'editable': False, 'title': 'Shop'})
+
+    def test_a_key_on_an_element_brings_none(self):
+        self.assertEqual(self.at('link'), {'tag': 'A', 'type': None, 'editable': False})
 
 
 class AStopThePageDropped(Telling):
