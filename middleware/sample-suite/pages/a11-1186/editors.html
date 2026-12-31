@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Editing hosts (A11-1186)</title>
+<!-- One field for each `?case=`: an editor of each kind of editing with a button in a part that is not editable (named by its `aria-label`, and in `named` by its words), and the fields whose words must not change. -->
+<h1>Editors</h1>
+<main></main>
+<script>
+const inner = '<span contenteditable="false">Name the <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Pick a colour: teal">teal</button> of the boat</span>';
+const host = (editable) => '<div role="textbox" aria-multiline="true" aria-label="Notes" tabindex="0"' + editable + '>' + inner + '</div>';
+const cases = {
+  named: host(' contenteditable="plaintext-only"').replace(' aria-label="Pick a colour: teal"', ''),
+  rich: host(' contenteditable="true"'),
+  plaintext: host(' contenteditable="plaintext-only"'),
+  empty: host(' contenteditable=""'),
+  aria: host(''),
+  bare: '<div contenteditable="plaintext-only" aria-label="Notes">' + inner + '</div>',
+  nobutton: '<div role="textbox" aria-multiline="true" aria-label="Notes" contenteditable="plaintext-only">Name the of the boat</div>',
+  placeholder: '<div role="textbox" aria-label="Notes" aria-placeholder="Write here" contenteditable="plaintext-only"></div>',
+  input: '<input aria-label="Notes" value="Name the of the boat">',
+  editableinput: '<input aria-label="Notes" contenteditable="true" value="Name the of the boat">',
+  textarea: '<textarea aria-label="Notes">Name the of the boat</textarea>',
+};
+document.querySelector('main').innerHTML = cases[new URLSearchParams(location.search).get('case')] || '';
+</script>

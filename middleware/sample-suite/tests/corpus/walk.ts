@@ -35,14 +35,17 @@ const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.
 export async function tabThrough(page: Page, { waitForReading = agreementRun, tabs = MAX_STOPS } = {}): Promise<Walk> {
   const stops: string[] = [];
   let hasCycled = false;
+  let hasLeft = false;
   tabWalk.state = "under way";
   for (let i = 0; i < tabs; i += 1) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(TAB_PACE_MS);
     if (waitForReading) await readingEnded(page);
-    stops.push(await page.evaluate(() => { const element = document.activeElement; return element && element !== document.body ? `${element.tagName}#${element.id}:${(element.textContent ?? "").trim().slice(0, 30)}` : ""; }));
+    const { stop, isHeld } = await page.evaluate(() => { const element = document.activeElement; return { stop: element && element !== document.body ? `${element.tagName}#${element.id}:${(element.textContent ?? "").trim().slice(0, 30)}` : "", isHeld: document.hasFocus() }; });
+    stops.push(stop);
+    hasLeft ||= !isHeld && i < FLEET_CAP;
     hasCycled ||= cycled(stops);
   }
   tabWalk.state = "done";
-  return { stops, ended: hasCycled ? "cycled" : "cap" };
+  return { stops, ended: hasCycled ? "cycled" : "cap", hasLeft };
 }
