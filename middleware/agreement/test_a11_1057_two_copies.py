@@ -5,7 +5,8 @@ the other reads still pages. The growing page is reported as not read, the page 
 since the page is read like any other.
 
 Needs a user service manager and the middleware's Playwright with its Chromium (pnpm install, playwright install chromium); skipped without, and failed there where PASS_SCOPE_REQUIRED=1 is set."""
-import base64, json, os, shutil, socket, subprocess, sys, tempfile, unittest
+import base64, io, json, os, shutil, signal, socket, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -60,6 +61,23 @@ def read_copy(project, done, seconds=240):
     return report, logged, text_of(project, 'output')
 
 
+READ_AGAIN = 'read again without it'
+KILLED = 128 + signal.SIGKILL      # as copy_limit.sh hands it on
+TRIES = 3
+def read_where_one_was_ended(start, more_were_ended):
+    """`read_copy` of the copy `start(<name's ending>)` gives. The kernel may end a second process before the first one's memory is back, and which one no test can choose: only such a copy is started again, TRIES times
+    at most in all. It is one that ended with KILLED and no report, where the second was copy_limit.py itself, or one of which `more_were_ended(logged, output)` says so. A copy that hangs, or that is told wrongly, is so every time."""
+    for attempt in range(1, TRIES + 1):
+        copy = start(f'-{attempt}')
+        try:
+            report, logged, output = read_copy(*copy)
+            if attempt == TRIES or not more_were_ended(logged, output): return report, logged, output
+        except AssertionError:
+            if attempt == TRIES or copy[1].returncode != KILLED: raise
+            logged = f'the copy itself, status {KILLED}'
+        print(f'more than one process was ended, read once more: {logged}', file=sys.stderr)
+
+
 def how_it_ended(project, ending, error=''):
     return f'{ending}. {error}\n--- output ---\n{text_of(project, "output")}\n--- copies.log ---\n{text_of(project, "copies.log")}'
 
@@ -69,6 +87,40 @@ def text_of(project, name):
         with open(os.path.join(project, name), encoding='utf-8', errors='replace') as f: return f.read()
     except FileNotFoundError:
         return f'(no {name})'
+
+
+class ReadOnceMore(unittest.TestCase):
+    """Which copies are started again, over copies that ended as given: no scope and no browser, so it is never skipped."""
+    def read(self, *copies):
+        """(the count of kills of the copy that was read, or how it failed; how many were started). A copy is given as its count of kills, or as the status it ended with and no report."""
+        started = []
+        def start(ending): started.append(ending); return left.pop(0)
+        def ended(kills=0, status=0): return {'kills': kills}, mock.Mock(returncode=status)
+        left = [ended(**each) for each in copies]
+        def read_copy_that_ended(logged, done):
+            if done.returncode: raise AssertionError(f'exit code {done.returncode}')
+            return 'a report', logged, ''
+        with mock.patch(f'{__name__}.read_copy', read_copy_that_ended), mock.patch('sys.stderr', new_callable=io.StringIO):
+            try: result = read_where_one_was_ended(start, lambda logged, _: logged['kills'] > 1)[1]['kills']
+            except AssertionError as failed: result = str(failed)
+        self.assertEqual(len(set(started)), len(started), 'each has a folder of its own')
+        return result, len(started)
+
+    def test_one_that_was_ended_as_expected_is_read_once(self):
+        self.assertEqual(self.read({'kills': 1}), (1, 1))
+
+    def test_one_of_which_more_were_ended_is_started_again(self):
+        self.assertEqual(self.read({'kills': 2}, {'kills': 1}), (1, 2))
+
+    def test_one_the_kernel_ended_whole_is_started_again(self):
+        self.assertEqual(self.read({'status': KILLED}, {'kills': 1}), (1, 2))
+
+    def test_none_is_started_again_for_ever(self):
+        self.assertEqual(self.read(*[{'kills': 2}] * TRIES), (2, TRIES))
+        self.assertEqual(self.read(*[{'status': KILLED}] * TRIES), ('exit code 137', TRIES))
+
+    def test_one_that_ended_otherwise_with_no_report_fails_at_once(self):
+        self.assertEqual(self.read({'status': 1}), ('exit code 1', 1))
 
 
 class HowACopyEnded(unittest.TestCase):
@@ -164,11 +216,13 @@ while not any('slow.html' in open(p).read() for p in glob.glob(os.path.join(os.e
 held = []
 while len(held) < 150: held.append(bytearray(b'x') * (10 * 1024 * 1024)); time.sleep(0.02)
 ''')
-        report, logged, output = read_copy(*self.start('runtime', ['slow.html', 'still.html'], beside=f'"{sys.executable}" "{stand_in}" &'))
+        def start(ending): return self.start(f'runtime{ending}', ['slow.html', 'still.html'], beside=f'"{sys.executable}" "{stand_in}" &')
+        # with the tab as the second, both are laid to its page, and there is nothing to read again
+        report, logged, output = read_where_one_was_ended(start, lambda logged, output: READ_AGAIN not in output and logged['kills'] > 1)
         [slow, still] = walked(report)
         self.assertEqual((slow[:2], slow[2] and slow[2]['mb']), (('slow.html', 'failed'), LIMIT_MIB), output)
         self.assertEqual(still[1:], ('passed', None), output)
-        self.assertIn('was open: read again without it', output)
+        self.assertIn(f'was open: {READ_AGAIN}', output, logged)
         self.assertEqual([page.rsplit('/', 1)[1] for page in logged['overLimit']], ['slow.html'])
 
 

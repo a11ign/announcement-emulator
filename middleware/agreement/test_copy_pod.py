@@ -18,11 +18,13 @@ if words[0] == 'create':
     if how == 'refuses': sys.exit('admission denied')
     job = json.load(sys.stdin); json.dump(job, open(at('job'), 'w'))
     [container] = job['spec']['template']['spec']['containers']
-    if how == 'runs':
+    if how == 'folder goes': os.rmdir(os.environ['WORK'])
+    if how in ('runs', 'folder goes'):
+        os.makedirs(container['workingDir'], exist_ok=True)      # as a real cluster does, and as root
         hold = subprocess.Popen([sys.executable, *container['command'][1:]], cwd=container['workingDir'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         open(at('pid'), 'w').write(str(hold.pid))
 elif words[:2] == ['get', 'pods']:
-    states = {'runs': ('Running', {'running': {}}), 'no image': ('Pending', {'waiting': {'reason': 'ErrImageNeverPull', 'message': 'image is not present'}}),
+    states = {'runs': ('Running', {'running': {}}), 'folder goes': ('Failed', {'terminated': {'reason': 'Error'}}), 'no image': ('Pending', {'waiting': {'reason': 'ErrImageNeverPull', 'message': 'image is not present'}}),
               'waits': ('Pending', {'waiting': {'reason': 'ContainerCreating'}}), 'dies': ('Failed', {'terminated': {'reason': 'StartError', 'message': 'python3 not found'}})}
     if how == 'gone': print(json.dumps({'items': []})); sys.exit()
     phase, state = states[how]
@@ -76,6 +78,17 @@ class Ran(Cluster):
         self.env['AE_RECORD'] = 'a name'
         _, out, _ = self.run_copy(sys.executable, '-c', "import os; print(os.environ['AE_RECORD'], os.environ['LANG'], os.environ.get('LC_TIME'))")
         self.assertEqual(out, 'a name C.UTF-8 None\n')
+
+    def test_the_command_runs_in_the_folder_the_caller_is_in(self):
+        work = os.path.join(self.home, 'work'); os.mkdir(work); os.chdir(work)
+        self.assertEqual(self.run_copy('pwd'), (0, f'{work}\n', ''))
+
+    def test_a_working_folder_that_goes_before_the_container_starts_ends_the_copy_and_is_not_made_anew(self):
+        work = os.path.join(self.home, 'work'); os.mkdir(work); os.chdir(work)
+        self.env['WORK'] = work
+        status, _, said = self.run_copy('true', how='folder goes')
+        self.assertEqual((status, os.path.exists(work)), (1, False))
+        self.assertIn('the container ended and gave no status', said)
 
     def test_the_environment_is_in_a_file_of_the_callers_alone_and_not_in_the_job(self):
         self.env['A_TOKEN'] = 'not for the cluster'

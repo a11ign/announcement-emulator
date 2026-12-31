@@ -40,8 +40,9 @@ def job(name, limit, folder, command, env, cwd):
         if os.path.commonpath([home, os.path.realpath(path)]) != home: sys.exit(f'copy_pod.py: {path} is not under {home}, which is all the container sees')
     labels = {'app': 'foresay-copy', **({'kueue.x-k8s.io/queue-name': env['FORESAY_COPY_QUEUE']} if env.get('FORESAY_COPY_QUEUE') else {})}
     container = {
-        'name': 'copy', 'image': env['FORESAY_COPY_IMAGE'], 'imagePullPolicy': 'IfNotPresent', 'workingDir': cwd,
-        'command': ['python3', os.path.abspath(__file__), 'hold', folder, '--', *command],
+        'name': 'copy', 'image': env['FORESAY_COPY_IMAGE'], 'imagePullPolicy': 'IfNotPresent',
+        'workingDir': home,      # and not `cwd`: a working folder that is gone by now is made anew by the cluster, as root, and no later reading could remove it
+        'command': ['python3', os.path.abspath(__file__), 'hold', folder, cwd, '--', *command],
         # no limit of the processors: the kernel would stop a copy for the rest of each tenth of a second, and its timings with it
         'resources': {'requests': {'cpu': BOOKED_CPU, 'memory': str(min(BOOKED_MEMORY, limit))}, 'limits': {'memory': str(limit)}},
         'securityContext': {'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']}},      # it is the caller, and can become nobody else
@@ -122,12 +123,12 @@ def end_with_the_caller(folder):
         os._exit(CALLER_GONE)
 
 
-def hold(folder, command):
-    """Runs the command and says how it ended. What the command leaves running ends with the container, which is over with this process."""
+def hold(folder, cwd, command):
+    """Runs the command in `cwd` and says how it ended. What the command leaves running ends with the container, which is over with this process."""
     with open(os.path.join(folder, 'env.json'), encoding='utf-8') as f: env = json.load(f)
     threading.Thread(target=end_with_the_caller, args=(folder,), daemon=True).start()
     open(os.path.join(folder, 'began'), 'w', encoding='utf-8').close()
-    with open(os.path.join(folder, 'output'), 'ab') as output: child = subprocess.Popen(command, env=env, stdout=output, stderr=output, stdin=subprocess.DEVNULL)
+    with open(os.path.join(folder, 'output'), 'ab') as output: child = subprocess.Popen(command, cwd=cwd, env=env, stdout=output, stderr=output, stdin=subprocess.DEVNULL)
     code = child.wait()
     whole = os.path.join(folder, 'ended')
     with open(f'{whole}.part', 'w', encoding='utf-8') as f: f.write(str(code if code >= 0 else 128 - code))
@@ -136,5 +137,5 @@ def hold(folder, command):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] != ['hold'] or sys.argv[3:4] != ['--']: sys.exit('copy_pod.py: hold <folder> -- <command>...')
-    sys.exit(hold(sys.argv[2], sys.argv[4:]))
+    if sys.argv[1:2] != ['hold'] or sys.argv[4:5] != ['--']: sys.exit('copy_pod.py: hold <folder> <working folder> -- <command>...')
+    sys.exit(hold(sys.argv[2], sys.argv[3], sys.argv[5:]))
