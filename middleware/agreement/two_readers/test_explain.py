@@ -2,7 +2,7 @@
 import contextlib, io, json, os, tempfile, unittest
 from unittest import mock
 
-from two_readers import __main__, check, explain, moments, page_code, records
+from two_readers import __main__, check, compare, explain, moments, page_code, records
 from two_readers.design import GUIDEPUP, OWN
 
 PORT, ADDRESS, EPOCH = 18900, 'https://made-up.example/', 1_800_000_000_000
@@ -235,7 +235,7 @@ class Sets(Case):
 
 
 class Compare(Case):
-    def compare(self):
+    def compare(self, *flags):
         """`two_readers compare` over the set, every capture of it counted."""
         self.set_of([a_record(links=['Offer, link'])] * 3, [a_record()] * 3)
         counted = {PORT: {reader: [c for _, c in explain.kept(self.jobs, {PORT}) if c.reader == reader] for reader in (GUIDEPUP, OWN)}}
@@ -245,7 +245,7 @@ class Compare(Case):
         with mock.patch.object(records, 'current', return_value={}), mock.patch.object(__main__, 'counted_of', return_value=(counted, [], [])), mock.patch.object(check, 'edge_notice_count', return_value={}), \
              mock.patch.object(__main__.design, 'design', return_value={'compared': [PORT], 'apart': []}), mock.patch.object(__main__.design, 'development_pages'), \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
-            __main__.main(['compare', self.jobs, '--code', 'c', '--homes', home(self.folder), '--out', out, '--detail', detail, '--records', self.records])
+            __main__.main(['compare', self.jobs, '--code', 'c', '--homes', home(self.folder), '--out', out, '--detail', detail, '--records', self.records, *flags])
         return out, os.path.join(self.folder, 'compared', 'explain', str(PORT)), errors.getvalue()
 
     def test_every_unit_that_separates_the_readers_is_explained_beside_the_detail(self):
@@ -253,6 +253,12 @@ class Compare(Case):
         with open(os.path.join(folder, 'links-0.json'), encoding='utf-8') as f: result = json.load(f)
         self.assertEqual([(u['channel'], u['number'], u['phrase']) for u in result['units']], [('links', 0, 'Offer, link')])
         self.assertEqual(errors, '')
+
+    def test_keys_asks_the_comparison_and_explain_to_press_and_without_it_neither_does(self):
+        for flags, asked in (((), set()), (('--keys',), {'compare', 'explain'})):
+            with self.subTest(flags=flags), mock.patch.object(compare, 'compare', wraps=compare.compare) as compared, mock.patch.object(explain, 'explain', wraps=explain.explain) as explained:
+                self.compare(*flags)
+                self.assertEqual({name for name, call in (('compare', compared), ('explain', explained)) if call.call_args.kwargs['pressed']}, asked)
 
     def test_a_unit_explain_fails_on_is_named_and_the_report_is_still_written(self):
         with mock.patch.object(explain, 'explain_unit', side_effect=KeyError('gone')): out, _, errors = self.compare()

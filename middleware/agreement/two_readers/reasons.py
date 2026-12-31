@@ -196,20 +196,20 @@ def own_keys(unit, by_side, sides, read, pressed):
     """(reason, None) where the sides' own keys leave the focus on different elements at or before the unit's key, else (None, what was checked). `pressed` is a keys.Keys, or None without `--keys`."""
     if not keys_apply(unit, sides): return None, None
     if pressed is None: return None, NOT_TRIED
-    from two_readers import keys, moments      # as above
+    from two_readers import keys      # as above
     tried = keys.of_unit(pressed.tried(unit['channel'], by_side, sides), unit, by_side, read)
     if 'missing' in tried or tried['unit key'] is None: return None, NOT_PRESSED
     at = tried['parts at']
-    if at is None or not tried['of the keys'] or at > tried['unit key']: return None, NOT_PARTED
+    if at is None or at > tried['unit key']:      # nothing is ruled out of a key that was not compared
+        return None, NOT_PARTED if tried['unit key'] < tried['keys compared'] else NOT_PRESSED
+    if not tried['of the keys']: return None, NOT_PARTED
     found = tried['sides']
     presses = ' and '.join(f"{side}'s keys (Control before {sum(a['control'] for a in one['actions'][:at + 1])} of the first {at + 1})" for side, one in found.items())
-    by_name = {capture.name: capture for captures in by_side.values() for capture in captures}
-    def age(one):
-        capture = by_name[one['capture']].capture
-        presses_at = moments.tab_presses(capture) if unit['channel'] == 'stops' else []
-        return moments.age_of(capture, presses_at[at]) if at < len(presses_at) else one['start age s']
+    def when(one):
+        age = one['actions'][at]['age s']
+        return f"its part started at page age {one['start age s']} s" if age is None else f'page age {age} s'
     return {'by': TOOL, 'why': f"{KEYS}: in plain Chromium {tried['browser']} with no reader, {presses} leave the focus on different elements after key {at + 1} of the part",
-            'evidence': [{'capture': one['capture'], 'step': f'key {at + 1}', 'time': f'page age {age(one)} s'} for one in found.values()]}, None
+            'evidence': [{'capture': one['capture'], 'step': f'key {at + 1}', 'time': when(one)} for one in found.values()]}, None
 
 
 def checks_run(unit, by_side):

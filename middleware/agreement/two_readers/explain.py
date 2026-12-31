@@ -420,7 +420,7 @@ def keys_text(unit, words):
             number = None if step['focus'] is None else numbers.setdefault(keys.element(step['focus']), len(numbers) + 1)
             out.append(f"    key {step['action'] + 1} {step['key']}: {focus_text(step['focus'], number, words)}")
     at = tried['parts at']
-    if at is None: out.append('  the sides do not part: after each key the focus is on the same element')
+    if at is None: out.append(f"  the sides do not part: after each of the {tried['keys compared']} keys compared the focus is on the same element")
     else: out.append(f"  the sides part first after key {at + 1}" + ('' if tried['of the keys'] else "; the same keys at the other side's times part too, so it is not put down to the keys"))
     if tried['unit key'] is None: out.append('  which key the unit follows cannot be told')
     return out

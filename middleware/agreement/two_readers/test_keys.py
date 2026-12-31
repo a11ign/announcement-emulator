@@ -63,6 +63,48 @@ class TheKeysOfEachReader(Walked):
         self.assertEqual(([a['key'] for a in theirs], [a['control'] for a in theirs]), ([a['key'] for a in own], [True] * 8))
 
 
+class WhatWasNotCompared(Walked):
+    """Nothing is ruled out of a key that was not pressed on both sides, and the report is written whatever a home holds."""
+    def reasons_with(self, unit_key, compared):
+        side = {'actions': [{'control': False, 'age s': 1}], 'start age s': 1, 'capture': 'x'}
+        tried = {'browser': '1', 'keys compared': compared, 'sides': {GUIDEPUP: side, OWN: side}, 'parts at': None, 'of the keys': False, 'unit key': unit_key}
+        self.both()
+        with mock.patch.object(keys, 'of_unit', return_value=tried):
+            return self.reasons_of(self.compared_with(mock.Mock()), 'stops')
+
+    def test_a_unit_past_the_keys_compared_could_not_be_tried(self):
+        for reason in self.reasons_with(unit_key=2, compared=2): self.assertEqual(reason['checked'][-1], reasons.NOT_PRESSED)
+
+    def test_a_unit_inside_them_was_tried_and_did_not_part(self):
+        for reason in self.reasons_with(unit_key=1, compared=2): self.assertEqual(reason['checked'][-1], reasons.NOT_PARTED)
+
+    def test_keys_past_the_bound_are_not_pressed_and_still_counted(self):
+        self.set_of([a_record(start=1, presses=(100, 70_000))] * 3, [a_record(start=1, presses=(100, 400))] * 3)
+        found = keys.side_keys('stops', GUIDEPUP, self.loaded()[18900], captures.Sides())
+        self.assertEqual((len(found['actions']), found['keys in all']), (1, 2))
+
+    def test_a_home_that_cannot_be_read_is_missing_and_not_an_error(self):
+        by_side = self.both()
+        with mock.patch.object(keys.page_code, 'find_snapshot', side_effect=ValueError('broken')):
+            tried = keys.Keys(['x']).tried('stops', by_side, captures.Sides())
+        self.assertEqual((tried['missing'], tried['why']), (keys.NO_SAVED_PAGE, 'ValueError: broken'))
+
+
+class PartKeys(Sets):
+    def test_the_presses_start_with_the_part_and_a_keys_age_is_the_captures(self):
+        def part(steps_):
+            record = a_record()
+            record['capture']['diagnostics'] += [mark('routeChange', 9100, activating=True), mark('routeChange', 20000), mark('walkPresses', 20500, walkEndedAtMs=EPOCH + START + 20500, pressTimes=[])]
+            if steps_: record['capture']['diagnostics'].append(mark('ownNvdaRecord', 21000, steps=steps((14100, 'enter', 'activation', 'browse'), (15100, 'tab', 'tab', 'browse'))))
+            return record
+        self.set_of([part(False)] * 3, [part(True)] * 3)
+        by_side = self.loaded()[18900]
+        own, theirs = (keys.side_keys('routeChange', side, by_side, captures.Sides()) for side in (OWN, GUIDEPUP))
+        self.assertEqual([a['atMs'] for a in own['actions']], [0, 1000])
+        self.assertEqual([round(a['age s'] - own['start age s'], 1) for a in own['actions']], [5.0, 6.0])
+        self.assertEqual([a['age s'] for a in theirs['actions']], [None, None])
+
+
 class NoBrowser(Walked):
     def test_a_browser_that_cannot_start_is_missing_with_its_reason_and_the_rest_is_printed(self):
         self.both()

@@ -43,22 +43,28 @@ def recorded(capture, channel):
     return out
 
 
+def keys_of(capture, channel, reader, by_side):
+    """([{at, key, activation}] of one capture's part, the capture they were read from, the capture-clock time its part started); no keys where nothing kept says when they went."""
+    if channel == 'stops':      # the Tab walk, whose presses every reader's capture times
+        presses = moments.tab_presses(capture.capture)
+        return [{'at': t, 'key': 'Tab', 'activation': False} for t in presses], capture, presses[0] if presses else None
+    # guidepup keeps no record of its keys: they are the actions of ours, started where its own part started
+    others = [capture] if reader != GUIDEPUP else [c for captures in by_side.values() for c in sorted(captures, key=lambda c: c.name)]
+    source = next((c for c in others if recorded(c.capture, channel)), None)
+    return recorded(source.capture, channel) if source else [], source, moments.part_of_answer(capture.capture, channel)[0]
+
+
 def side_keys(channel, side, by_side, sides):
-    """{capture, key capture, start age s, actions: [{atMs, control, key}]} of one side, or None where nothing kept says when its keys went."""
+    """{capture, key capture, start age s, keys in all, actions: [{atMs, control, key, age s}]} of one side, from its first capture by name that has them, or None. The presses start where the part did and keep
+    the keys' spacing; `age s` is the page's age at the key in that capture, None where the keys were read from another. Keys past the wait's bound are not pressed, and `keys in all` still counts them."""
     reader = sides.reader_of(side)
     for capture in sorted(by_side[side], key=lambda c: c.name):
-        if channel == 'stops':
-            presses = moments.tab_presses(capture.capture)
-            keys, start, source = [{'at': t, 'key': 'Tab', 'activation': False} for t in presses], presses[0] if presses else None, capture
-        else:
-            # guidepup keeps no record of its keys: they are the actions of ours, started where its own part started
-            source = next((c for name in ([side] if reader != GUIDEPUP else by_side) for c in sorted(by_side[name], key=lambda c: c.name) if recorded(c.capture, channel)), None)
-            keys = recorded(source.capture, channel) if source else []
-            start = moments.part_of_answer(capture.capture, channel)[0]
+        keys, source, start = keys_of(capture, channel, reader, by_side)
         age = None if start is None else moments.age_of(capture.capture, start)
         if not keys or age is None: continue
-        actions = [{'atMs': round(k['at'] - keys[0]['at']), 'control': reader == GUIDEPUP or k['activation'], 'key': k['key']} for k in keys]
-        return {'capture': capture.name, 'key capture': source.name, 'start age s': age, 'actions': [a for a in actions if a['atMs'] <= MOST_MS]}
+        actions = [{'atMs': round(k['at'] - keys[0]['at']), 'control': reader == GUIDEPUP or k['activation'], 'key': k['key'],
+                    'age s': moments.age_of(capture.capture, k['at']) if source is capture else None} for k in keys]
+        return {'capture': capture.name, 'key capture': source.name, 'start age s': age, 'keys in all': len(actions), 'actions': [a for a in actions if a['atMs'] <= MOST_MS]}
     return None
 
 
@@ -136,8 +142,9 @@ class Keys:
         """{browser, sides: {side: {capture, key capture, start age s, actions, steps}}, parts at, of the keys} for the part that reads `channel`, or {missing, why}: `why` can name the host's paths."""
         found = {side: side_keys(channel, side, by_side, sides) for side in sides.names}
         if not all(found.values()): return {'missing': NO_KEYS}
-        any_ = next(c for captures in by_side.values() for c in captures)
-        directory = page_code.find_snapshot(any_.port, any_.path, self.homes)
+        first = next(c for captures in by_side.values() for c in captures)      # every capture of a page has its port and path
+        try: directory = page_code.find_snapshot(first.port, first.path, self.homes)
+        except Exception as e: return {'missing': NO_SAVED_PAGE, 'why': f'{type(e).__name__}: {e}'}      # a home that cannot be read loses no report
         if not directory: return {'missing': NO_SAVED_PAGE}
         runs = runs_of(found)
         asked = json.dumps([directory, runs])
@@ -149,12 +156,13 @@ class Keys:
         at, of_the_keys = parting(found, answered['runs'])
         steps = {run['name']: run['steps'] for run in answered['runs']}
         started = {run['name']: run['startMs'] for run in runs}
-        return {'browser': answered['browser'], 'sides': {side: {**found[side], 'startMs': started[side], 'steps': steps[side]} for side in found}, 'parts at': at, 'of the keys': of_the_keys}
+        compared = min(len(side['actions']) for side in found.values())
+        return {'browser': answered['browser'], 'keys compared': compared, 'sides': {side: {**found[side], 'startMs': started[side], 'steps': steps[side]} for side in found}, 'parts at': at, 'of the keys': of_the_keys}
 
 
 def key_of_unit(unit, tried, place, walked):
     """The action, from 0, the unit follows: its own press of the Tab walk, or the last key of a part, whose words are not one key's. None where it cannot be told."""
-    if unit['channel'] != 'stops': return min(len(side['actions']) for side in tried['sides'].values()) - 1
+    if unit['channel'] != 'stops': return min(side['keys in all'] for side in tried['sides'].values()) - 1
     from two_readers import explain      # explain reads this module
     return explain.reference_stop(unit, place, walked)
 
