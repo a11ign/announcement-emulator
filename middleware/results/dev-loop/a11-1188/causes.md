@@ -51,7 +51,7 @@ On the compute server, `--only`, base `0d64fb81` (`a11-1188-base2`) against the 
 | 18630 | 124 | 124 → 124 |
 | 18686 | 321 | 321 → 321 |
 
-* **18112 is not checked after the change.** It was 347 of 347 before, and in `change2` neither build's reading was kept: the page went over the 2304 MB a copy may hold. A reading of it alone was handed in and had not run when the pull request opened.
+* **18112 is left out: it is compared in neither build.** It was 347 of 347 before, and in `change2` its reading after the change was lost in both builds (`not read, over its memory limit` of 2304 MB). Whether the second load is what took it over the limit is not established. The ticket's Decisions (Owner (Claude, delegated by the chairman), 2026-12-31) leave it out here: the owner checks it in the first full pass after the merge.
 * **18170 (a carousel) and 18634 (an animated counter) are left out:** their content changes with time, which the ticket puts outside it. In the one reading they moved (18170 up on 160 and down on 159, 18634 down one unit on 160), and no second reading says whether the load is part of that.
 * Guard page 18609, which the change does not load twice, lost two units on 160 in the same reading.
 
