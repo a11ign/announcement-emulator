@@ -9,7 +9,7 @@
 # The bundle is lean (A11-231): the full layout is built first, which is what a run could read, and lean.py then keeps of it only what keep/<platform>.txt lists, the files a trace of the runtime read
 # (trace.sh). --full-dir also writes that full layout, unpruned, to <dir> (what trace.sh traces, and what compare_bundles.py compares the lean bundle to); --layout-only stops there, with no archive.
 #
-# Needs: git, curl, tar, python3, base64, a C++ compiler, xz or zstd for the format, and sha256sum or shasum.
+# Needs: git, curl, tar, python3, base64, a C++ compiler, cargo (not for linux-x64: mathcat/install.sh), xz or zstd for the format, and sha256sum or shasum.
 set -eu
 PLATFORM="${1:?platform: linux-x64, linux-arm64 or darwin-arm64}"
 OUT="${2:?output directory}"
@@ -83,6 +83,8 @@ rm -rf "${B:?}/$LIB/site-packages/pip" "${B:?}/$LIB/site-packages/README.txt"
 # the console scripts pip wrote name the interpreter by the path it was built at, and the records of what pip installed hold their hashes; neither is used
 find "$B/python/bin" -type f ! -name 'python*' -delete
 find "$B/python/lib" -path '*-info/RECORD' -delete
+# MathCAT, NVDA's math provider (A11-1169): beside NVDA's appDir, which in the lean bundle is nvda-src/source. The library is built or taken for this Python
+sh "$HERE/mathcat/install.sh" "$PLATFORM" "$B/nvda-src/include/nvda-mathcat/assets" "$B/python/bin/python3"
 # 5. this repository's runtime: the emulator, the sweep it runs, and the middleware's runtime process (the tree comes through the browser's DevTools port: no extension is carried, A11-229). emu/langnames is the table of Windows language names and nothing that makes or checks it
 cd "$REPO"
 git ls-files --cached --others --exclude-standard -- 'emu/*.py' emu/tables.json emu/langnames/language-names.json q2/stubs.py q3/sweep.py q3/livepage.py q3/shapes.py q3/nvda-fleet.ini middleware/runtime LICENSE \
@@ -107,12 +109,16 @@ JSON
 # the full layout: everything a run could read. The standard library is compiled here, with the bundle's own Python while all of it is there, so that the lean bundle can ship bytecode alone. Each .pyc
 # records the path of its source, which is made relative to the build directory (-s), or two builds in two directories would differ
 "$B/python/bin/python3" -I -m compileall -q -b -j 1 -s "$B" --invalidation-mode unchecked-hash -x '/(site-packages|idlelib|turtledemo|tkinter|ensurepip|config-[^/]*)/' "$B/$LIB" >/dev/null
-if [ -n "$FULL_DIR" ]; then rm -rf "${FULL_DIR:?}"; mkdir -p "$FULL_DIR"; cp -R "$B/." "$FULL_DIR"; fi
+if [ -n "$FULL_DIR" ]; then
+  rm -rf "${FULL_DIR:?}"; mkdir -p "$FULL_DIR"; cp -R "$B/." "$FULL_DIR"
+  cp -R "$B/nvda-src/include" "$FULL_DIR/include"      # the full layout's appDir is nvda-appdir, so NVDA looks for MathCAT at the root
+fi
 [ -z "$LAYOUT_ONLY" ] || exit 0
 # 6. the lean bundle: one copy of NVDA, with the pinned names in place of its own, and only what the trace read
 KEEP="$HERE/keep/$PLATFORM.txt"
 [ -f "$KEEP" ] || { echo "no $KEEP: run middleware/bundle/trace.sh $PLATFORM" >&2; exit 1; }
 python3 "$HERE/lean.py" "$B" "$KEEP"
+"$B/python/bin/python3" -I -B "$HERE/mathcat/check.py" "$B/nvda-src/include/nvda-mathcat/assets" "$MATHCAT"      # a MathCAT that does not speak is a failed build
 # 7. the archive
 FILE="announcement-emulator-bundle-$PLATFORM.tar.$FORMAT"
 python3 "$HERE/check_no_browser.py" "$B"      # a browser or a browser library in the bundle is a failed build

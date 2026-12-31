@@ -6,7 +6,7 @@ Makes the runtime bundle lean (A11-231), in place: the full layout in, and out o
     Python        the interpreter; the standard library's modules and extension modules the list names, as bytecode alone (build.sh compiled the standard library, so a module with a .pyc beside its
                   .py is shipped as the .pyc); the whole `encodings` package (a page's charset picks a codec at run time, which a run does not exhaust); the licence; and each site-packages
                   distribution that has a listed file, whole, with its dist-info and so its licence. No tests, idle, tkinter, ensurepip, pydoc data, headers, static libraries or caches
-    NVDA          one tree, nvda-src/source: the listed files, locale/en, and NVDA's licence. The pinned CLDR names are copied over NVDA's own file in place; there is no second tree (nvda-appdir),
+    NVDA          one tree, nvda-src/source: the listed files, locale/en, MathCAT's library with the English rules (include/nvda-mathcat/assets), and NVDA's licence. The pinned CLDR names are copied over NVDA's own file in place; there is no second tree (nvda-appdir),
                   no cldr-src and no chromium-src
     the rest      this repository's runtime (emu, q1, q2, q3, middleware), bundle.json, the licence and the notices, as they are
 
@@ -19,6 +19,9 @@ ALWAYS = [re.compile(p) for p in (
     r'^(bundle\.json|LICENSE|NOTICES|nvda-src/copying\.txt)$',
     r'^python/bin/python3(\.\d+)?$',
     r'^python/lib/python3\.\d+/(LICENSE\.txt|encodings/.*)$',
+    # MathCAT (A11-1169), whatever the trace says, because the trace cannot see it: MathCAT opens its files from Rust, and import_trace.py sees only Python's. The library, the rules' top-level files and
+    # intents, English speech (NVDA's [math][[speech]] language is en by default, and the fleet's settings keep it), and the two braille codes: Nemeth, which MathCAT opens at start, and UEB, which NVDA sets for English
+    r'^nvda-src/include/nvda-mathcat/assets/(libmathcat_py\.so|Rules/[^/]+|Rules/(Intent|Languages/en|Braille/(Nemeth|UEB))/.*|Rules/Braille/[^/]+)$',
     r'^nvda-src/source/locale/en/.*',
     r'^nvda-src/source/locale/[^/]+/symbols\.dic$',      # NVDA speaks a page's symbols in the page's language (A11-809: a German page's "." is "Punkt"): every language NVDA ships, about 175 KB of the archive
 )]
