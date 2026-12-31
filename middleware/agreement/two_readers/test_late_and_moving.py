@@ -92,6 +92,11 @@ class LateWords(Sets):
                 self.assertEqual([late['words'] for late in moments.late_answers(record['capture'], channel)], ['inside'])
         self.assertEqual(moments.late_answers(answering()['capture'], 'routeChange'), [])      # no record of our keys
 
+    def test_a_route_changes_part_starts_where_the_activation_is_marked(self):
+        capture = answering()['capture']
+        capture['diagnostics'].insert(-2, mark('routeChange', 11000))
+        self.assertEqual(moments.channel_span(capture, 'routeChange'), (START + 9100, START + 12000))
+
     def test_a_capture_with_no_walk_is_tied_by_when_it_was_captured(self):
         record = late_record()
         capture = record['capture']
@@ -151,13 +156,20 @@ class Moving(Sets):
         self.assertTrue(self.reasons_of(self.compared(), 'transcript')[0]['why'].startswith('the page: own differs from itself'))
 
     def test_a_stop_of_guidepups_is_dated_by_its_tab_press(self):
-        def walked(start, item, pressed):
-            record = a_record(start=start, stops=[ITEMS[item]], presses=(pressed,))
-            return record
-        # both walks start early; guidepup reaches the stop late in its walk, after ours
-        self.set_of([walked(5, 0, 100), walked(5, 0, 200), walked(6, 1, 30000)], [walked(20, 1, 100), walked(21, 1, 200), walked(36, 2, 100)])
-        why = self.reasons_of(self.compared(), 'stops')[0]['why']
-        self.assertIn('a moving part: 3 items', why)
+        def walked(start, item, pressed=100): return a_record(start=start, stops=[ITEMS[item]], presses=(pressed,))
+        # guidepup's third walk starts early and reaches its stop late: by the walk's start the two items would not stand apart
+        self.set_of([walked(5, 0), walked(6, 0), walked(5, 1, 30000)], [walked(20, 0), walked(50, 1), walked(51, 1)])
+        self.assertIn('a moving part: 2 items', self.reasons_of(self.compared(), 'stops')[0]['why'])
+
+    def test_one_age_cannot_hold_two_items(self):
+        self.assertFalse(moments.in_blocks([(1, 'a'), (1, 'b'), (2, 'b')]))
+        self.assertTrue(moments.in_blocks([(1, 'a'), (1, 'a'), (2, 'b')]))
+
+    def test_a_place_that_held_one_thing_has_no_line(self):
+        self.set_of([reading(7, 0)] * 3, [a_record(start=17, transcript=['A page', 'The end'])] * 3)
+        result, _, summary = self.run_explain('transcript', '1')
+        self.assertEqual(result['units'][0]['items'], [])
+        self.assertNotIn('over time', summary)
 
     def test_the_typed_words_have_the_fields_part(self):
         record = answering()
