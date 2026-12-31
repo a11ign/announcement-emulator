@@ -65,6 +65,10 @@ class NamedWhileEmpty(unittest.TestCase):
         loading = panel(words(10)); loading['nodes'][0]['docLoaded'] = False
         self.assertEqual(marked(loading, panel(words(10), bare(20))), set())
 
+    def test_nor_is_one_whose_document_loads_again(self):
+        going = panel(words(10), bare(20)); going['nodes'][0]['docLoaded'] = False
+        self.assertEqual(marked(panel(words(10)), going), set())
+
 
 @unittest.skipUnless(HAVE, 'needs NVDA')
 class TheBoxesPage(unittest.TestCase):

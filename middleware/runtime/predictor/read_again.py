@@ -113,7 +113,7 @@ def keep_named_while_empty(before, snap):
     """Mark each named node of `snap`, the tree read after `before` of the same document, that NVDA's buffer holds with its name written before its content (`NAMED_WHILE_EMPTY`, rules.md `named-while-empty`).
     A section with no useful content has its name written in it (`gecko_ia2.cpp:1291`), and as NVDA renders a node again, a child it reuses is a reference with no text yet (`addReferenceNodeToBuffer`,
     `nodeHasUsefulContent`). So a section of which all that has text is reused is named, and the reused content follows. It stays so until the node is rendered again with something in it that is not reused."""
-    if is_loading(before): return
+    if is_loading(before) or is_loading(snap): return
     named = {identity(node) for node, kids in platform_children(snap) if node.get('name') and kids}
     if not named: return
     old, fresh = by_identity(before), rendered_again(before, snap)
