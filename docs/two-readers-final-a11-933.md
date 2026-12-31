@@ -1,12 +1,12 @@
 # Our reader and guidepup, the last comparison before a switch (A11-933)
 
-Taken 2026-12-29 to 2026-12-31 on a11y-worker-6 to 16, with NVDA 2026.3.2 and Edge 156.0.4314.42. It asks one thing: does our reader make NVDA say something else than guidepup does, on any development page?
+Taken 2026-12-29 to 2026-12-31 on a11y-worker-6 to 16, with NVDA 2026.3.2 and Edge 156.0.4314.42. It asks one thing: does our reader make NVDA say something else than guidepup does, on any development page that can be compared?
 
 **No difference found is shown to be our reader's.** 42 announcements on 11 pages still separate the two readers after at least six captures by each. All have an answer: 37 rest on earlier runs' captures and 5 are inferences, named below.
 
 ## What was compared
 
-* **Pages:** all 129 development pages. 127 are compared. 18129 and 18149 are left out, as the two readers began in different states of the page.
+* **Pages:** 127 of the 129 development pages. 18129 and 18149 are left out, as the two readers began in different states of the page.
 * **Captures:** 1,148. Ours are 426, all with worker 0.45.0 and the add-on with the freeze fix. guidepup's are 722, with workers 0.39.12, 0.41.0 and 0.45.0. 42 of guidepup's and none of ours do not count, because they read Edge's toolbar notice.
 * **Rule:** `two_readers` as in [A11-1050](two-readers-a11-1050.md). A unit that separates the readers in three captures each is read three more times by each, and is `caused by a reader` only if it still does.
 
