@@ -9,26 +9,37 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ANNOTATION, ATTACH_JSON } from "../src/label.ts";
+
 import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
+import { ANNOTATION, ATTACH_JSON } from "../src/label.ts";
 import { unheardRecords } from "../src/silence.ts";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** What of a runtime's totals is the predictor's: the replay's answer replaces them, and what the browser's side counted (`treeReads`, `bootMs`, `startup`) stays. */
 export const PREDICTOR_STATS = ["snapshots", "speechMs", "sweepMs", "keys", "focusEvents", "unresolvedFocus", "earlierTreeFocus", "skippedSweeps", "lostEvents", "failedSweeps", "drawnUnread", "untoldTabs", "lostSnapshots"];
 
-/** Every test result of a Playwright report, with the test it belongs to. */
-export function* resultsOf(report) {
-  function* inSuite(suite) {
-    for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) for (const result of test.results ?? []) yield { test, result };
-    for (const child of suite.suites ?? []) yield* inSuite(child);
-  }
-  for (const suite of report.suites ?? []) yield* inSuite(suite);
-}
-
 const bodyOf = (result, name) => result.attachments?.find((a) => a.name === name)?.body;
 const jsonOf = (result) => { const body = bodyOf(result, ATTACH_JSON); return body === undefined ? null : JSON.parse(Buffer.from(body, "base64").toString("utf8")); };
 const asAttachment = (made) => ({ name: made.name, contentType: made.contentType, body: made.body.toString("base64") });
+
+function main([batch, replayed, out]) {
+  const records = (i) => { const path = join(replayed, `records-${i}.json`); return existsSync(path) ? readJson(path) : []; };
+  const stats = (i) => { const path = join(replayed, `stats-${i}.json`); return existsSync(path) ? readJson(path) : null; };
+  const { report, flagged, unassigned } = rebuildReport(readJson(join(batch, "report.json")), records);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "report.json"), JSON.stringify(report));
+  writeFileSync(join(out, "run.json"), JSON.stringify(rebuildRun(readJson(join(batch, "run.json")), flagged, unassigned, stats), null, 2));
+}
+
+/** The run summary with each worker's predictor totals from the replay, and the sums the reporter makes of them (`write`). */
+export function rebuildRun(run, flagged, unassigned, statsOf) {
+  const workers = run.workers.map((worker, i) => {
+    const stats = statsOf(i);
+    return stats ? { ...worker, ...Object.fromEntries(PREDICTOR_STATS.filter((key) => key in stats).map((key) => [key, stats[key]])) } : worker;
+  });
+  const lostEvents = workers.reduce((sum, w) => sum + (w.lostEvents ?? 0), 0);
+  return { ...run, workers, flags: flagged, lostEvents, recordsOutsideAnyTest: unassigned };
+}
 
 /**
  * The report with the middleware's output of each test made from `recordsOf(worker)`. A test is the reporter's: its window is its start, its duration and 50 ms (`onTestEnd`), on the worker (`parallelIndex`) that ran
@@ -43,7 +54,7 @@ export function rebuildReport(report, recordsOf) {
     const owned = assign(recordsOf(worker).filter((rec) => rec.kind !== "start"), windows);
     unassigned += owned.unassigned;
     entries.forEach(({ test, result, was }, n) => {
-      const note = { ...(was.agreement ? { agreement: was.agreement } : {}), ...(was.runtimeFailure ? { runtimeFailure: was.runtimeFailure } : {}) };
+      const note = { ...(was.agreement && { agreement: was.agreement }), ...(was.runtimeFailure && { runtimeFailure: was.runtimeFailure }) };
       // a replay has no steps of the test to count its presses by, and the runtime's records hold nothing of a key that never came: the live report's own entries are made records again (A11-1162)
       const unheard = (was.lostEvents ?? []).filter((loss) => loss.cause === "unheard").flatMap((loss) => unheardRecords(loss.byKey, windows[n].start + loss.atMs, loss.url));
       const output = describe(windows[n], [...(owned.byWindow.get(windows[n]) ?? []), ...unheard], was.emulator, note);
@@ -56,23 +67,13 @@ export function rebuildReport(report, recordsOf) {
   return { report: out, flagged, unassigned };
 }
 
-/** The run summary with each worker's predictor totals from the replay, and the sums the reporter makes of them (`write`). */
-export function rebuildRun(run, flagged, unassigned, statsOf) {
-  const workers = run.workers.map((worker, i) => {
-    const stats = statsOf(i);
-    return stats ? { ...worker, ...Object.fromEntries(PREDICTOR_STATS.filter((key) => key in stats).map((key) => [key, stats[key]])) } : worker;
-  });
-  const lostEvents = workers.reduce((sum, w) => sum + (w.lostEvents ?? 0), 0);
-  return { ...run, workers, flags: flagged, lostEvents, recordsOutsideAnyTest: unassigned };
-}
-
-function main([batch, replayed, out]) {
-  const records = (i) => { const path = join(replayed, `records-${i}.json`); return existsSync(path) ? readJson(path) : []; };
-  const stats = (i) => { const path = join(replayed, `stats-${i}.json`); return existsSync(path) ? readJson(path) : null; };
-  const { report, flagged, unassigned } = rebuildReport(readJson(join(batch, "report.json")), records);
-  mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "report.json"), JSON.stringify(report));
-  writeFileSync(join(out, "run.json"), JSON.stringify(rebuildRun(readJson(join(batch, "run.json")), flagged, unassigned, stats), null, 2));
+/** Every test result of a Playwright report, with the test it belongs to. */
+export function* resultsOf(report) {
+  function* inSuite(suite) {
+    for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) for (const result of test.results ?? []) yield { test, result };
+    for (const child of suite.suites ?? []) yield* inSuite(child);
+  }
+  for (const suite of report.suites ?? []) yield* inSuite(suite);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

@@ -1,32 +1,32 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browsersRoot, readPlaywright } from "./playwright-chromium.ts";
+import { test } from "node:test";
 
-interface Fake { version: string; chromium: [string, string]; shell: [string, string] | null; install: "both" | "shell" | "none" }
+import { browsersRoot, readPlaywright } from "./playwright-chromium.ts";
+import type { Fake } from "./playwright-chromium.types.ts";
 
 /** A project directory with the `node_modules` layout of a Playwright: `@playwright/test` needs `playwright`, which needs `playwright-core`, whose `browsers.json` names the Chromium and whose `chromium.executablePath()` says where it is. */
 function project(fake: Fake): string {
-  const dir = mkdtempSync(join(tmpdir(), "ae-pw-"));
-  const put = (path: string, text: string) => { mkdirSync(join(dir, path, ".."), { recursive: true }); writeFileSync(join(dir, path), text); };
+  const directory = mkdtempSync(join(tmpdir(), "ae-pw-"));
+  const put = (path: string, text: string) => { mkdirSync(join(directory, path, ".."), { recursive: true }); writeFileSync(join(directory, path), text); };
   put("node_modules/@playwright/test/package.json", JSON.stringify({ name: "@playwright/test", version: fake.version }));
   put("node_modules/playwright/package.json", JSON.stringify({ name: "playwright", version: fake.version }));
   put("node_modules/playwright-core/package.json", JSON.stringify({ name: "playwright-core", version: fake.version, main: "index.js" }));
   const browsers = [{ name: "chromium", revision: fake.chromium[0], browserVersion: fake.chromium[1] }, ...(fake.shell ? [{ name: "chromium-headless-shell", revision: fake.shell[0], browserVersion: fake.shell[1] }] : [])];
   put("node_modules/playwright-core/browsers.json", JSON.stringify({ browsers }));
-  const executable = join(dir, "browsers", `chromium-${fake.chromium[0]}`, "chrome-linux64", "chrome");
+  const executable = join(directory, "browsers", `chromium-${fake.chromium[0]}`, "chrome-linux64", "chrome");
   put("node_modules/playwright-core/executable.json", JSON.stringify(executable));
   put("node_modules/playwright-core/index.js", `const executable = require("./executable.json");\nexports.chromium = { executablePath: () => executable };`);
   if (fake.install === "both") put(`browsers/chromium-${fake.chromium[0]}/chrome-linux64/chrome`, "");
   if (fake.shell && fake.install !== "none") put(`browsers/chromium_headless_shell-${fake.shell[0]}/chrome-linux/headless_shell`, "");
-  return dir;
+  return directory;
 }
 
 test("the team's Playwright version, the Chromium build its browsers.json names and what is installed are read from the team's project", () => {
-  const dir = project({ version: "1.63.0", chromium: ["1243", "153.0.8010.12"], shell: ["1243", "153.0.8010.12"], install: "both" });
-  const pw = readPlaywright(dir)!;
+  const directory = project({ version: "1.63.0", chromium: ["1243", "153.0.8010.12"], shell: ["1243", "153.0.8010.12"], install: "both" });
+  const pw = readPlaywright(directory)!;
   assert.equal(pw.version, "1.63.0");
   assert.deepEqual(pw.chromium, { revision: "1243", build: "153.0.8010.12" });
   assert.deepEqual(pw.headlessShell, { revision: "1243", build: "153.0.8010.12" });

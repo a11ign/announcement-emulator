@@ -2,15 +2,19 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { test, expect, type Page } from "@playwright/test";
-import { copyLimitOf, kernelEnd, watchMemory, type CopyLimit } from "../corpus/memory.ts";
+
+import { expect, type Page, test } from "@playwright/test";
+
+import { copyLimitOf, kernelEnd, watchMemory } from "../corpus/memory.ts";
+import type { CopyLimit } from "../corpus/memory.types.ts";
 import { openPage } from "../corpus/open.ts";
 import { waitForSettle } from "../corpus/settle.ts";
+import type { AttachedResult, CopyResult } from "./a11-1057-copy-limit.types.ts";
 
 // The corpus walk in a copy the kernel holds to a limit (A11-1057, ../corpus/memory.ts; agreement/copy_limit.py). The kernel's side is a file here: its count of kills is what a test writes into it, and a tab is
 // ended by the browser's own `Page.crash`. The real limit is agreement/test_a11_1057_two_copies.py's.
 
-function copy(over: string[] = []): CopyLimit & { kill: () => void; note: () => unknown } {
+function copy(over: string[] = []): CopyLimit & CopyResult {
   const notes = mkdtempSync(join(tmpdir(), "notes-"));
   const events = join(notes, "memory.events");
   let kills = 2;      // what was killed before this test is not its own
@@ -21,7 +25,7 @@ function copy(over: string[] = []): CopyLimit & { kill: () => void; note: () => 
 }
 
 const watched = (page: Page, held: CopyLimit, extra = {}) => watchMemory({ browser: page.context().browser()!, context: page.context(), info: test.info(), address: "a page", copy: held, everyMs: 50, ...extra });
-const attached = () => JSON.parse(test.info().attachments.filter((a) => a.name === "test-memory.json").at(-1)!.body!.toString()) as { overLimit?: { mb: number } };
+const attached = () => JSON.parse(test.info().attachments.findLast((a) => a.name === "test-memory.json")!.body!.toString()) as AttachedResult;
 const crash = async (page: Page) => {
   const crashed = page.waitForEvent("crash");
   // never answered: the tab that would answer it is the one that ends
@@ -30,9 +34,9 @@ const crash = async (page: Page) => {
 };
 
 test("the copy's limit is read from what copy_limit.py sets, and there is none without it", () => {
-  const env = { COPY_LIMIT_MB: "700", COPY_LIMIT_EVENTS: "/e", COPY_LIMIT_NOTES: "/n", COPY_LIMIT_OVER: '["a"]' };
-  expect(copyLimitOf(env)).toEqual({ limitMb: 700, events: "/e", notes: "/n", over: ["a"] });
-  expect(copyLimitOf({ ...env, COPY_LIMIT_MB: undefined })).toBeUndefined();
+  const environment = { COPY_LIMIT_MB: "700", COPY_LIMIT_EVENTS: "/e", COPY_LIMIT_NOTES: "/n", COPY_LIMIT_OVER: '["a"]' };
+  expect(copyLimitOf(environment)).toEqual({ limitMb: 700, events: "/e", notes: "/n", over: ["a"] });
+  expect(copyLimitOf({ ...environment, COPY_LIMIT_MB: undefined })).toBeUndefined();
 });
 
 test("a page is noted while it is open, and the note goes where nothing was killed", async ({ page }) => {

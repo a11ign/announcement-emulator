@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-234: links to the page's own address. NVDA says "same page" for a link whose address is the document's, ignoring the fragment (nvda `utils/urlUtils.py` isSamePageURL).
 test("the links to this page can be tabbed through", async ({ page }) => {

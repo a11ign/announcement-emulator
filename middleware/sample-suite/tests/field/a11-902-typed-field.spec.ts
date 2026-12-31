@@ -4,13 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { test, expect, type Page } from "@playwright/test";
+
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import { openPage, REST_MS } from "../corpus/open.ts";
 import { sentElements } from "../corpus/settle.ts";
+import type { Line, WithName } from "./a11-902-typed-field.types.ts";
 
-// A11-902: which field the walk types into, what it expects of it, and that neither a walk with no Tab stop nor a page that moves on ends it early.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-902
+/**
+ * A11-902: which field the walk types into, what it expects of it, and that neither a walk with no Tab stop nor a page that moves on ends it early.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-902
+ */
 const TYPED = "123456";
 
 test.beforeEach(async ({ page }) => {
@@ -100,13 +105,13 @@ test("a page that never rests is returned at the bound, and the run says so", as
   console.warn = (line: string) => { said.push(line); };
   const started = Date.now();
   try {
-    await openPage(page, "/a11-902/never-rests.html", { restCapMs: 2_000 });
+    await openPage(page, "/a11-902/never-rests.html", { restCapMs: 2000 });
   } finally {
     console.warn = warn;
   }
 
-  expect(Date.now() - started).toBeGreaterThanOrEqual(2_000);
-  expect(Date.now() - started).toBeLessThan(6_000);
+  expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
+  expect(Date.now() - started).toBeLessThan(6000);
   expect(said).toEqual([expect.stringContaining("did not come to rest in 2000 ms")]);
 });
 
@@ -120,17 +125,17 @@ test("a walk in which no Tab moves the focus goes on to type, and says so", asyn
     await writeFile(pages, JSON.stringify([{ address }]));
     const suite = fileURLToPath(new URL("../..", import.meta.url));
     // a run of its own, with a server on a port of its own
-    const env = { ...process.env, CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
+    const environment = { ...process.env, CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
     const cli = fileURLToPath(import.meta.resolve("@playwright/test/cli"));
 
-    const { stdout } = await promisify(execFile)(process.execPath, [cli, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--reporter=json", `--output=${join(folder, "results")}`], { cwd: suite, env, maxBuffer: 1 << 26 }).catch((error) => { throw new Error(`${error.stdout.slice(-4000)}\n${error.stderr}`); });
+    const { stdout } = await promisify(execFile)(process.execPath, [cli, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--reporter=json", `--output=${join(folder, "results")}`], { cwd: suite, env: environment, maxBuffer: 1 << 26 }).catch((error) => { throw new Error(`${error.stdout.slice(-4000)}\n${error.stderr}`); });
 
     const [result] = JSON.parse(stdout).suites[0].specs[0].tests[0].results;
-    const attached = (name: string) => JSON.parse(Buffer.from(result.attachments.find((a: { name: string }) => a.name === name).body, "base64").toString());
+    const attached = (name: string) => JSON.parse(Buffer.from(result.attachments.find((a: WithName) => a.name === name).body, "base64").toString());
     expect(result.status).toBe("passed");
     expect(attached("test-walk.json")).toMatchObject({ noStop: true });
     expect(attached("test-field.json")).toMatchObject({ reached: "focused" });
-    expect(result.stderr.map((line: { text: string }) => line.text).join("")).toContain(`keyboard walk of ${address}: no Tab moved the focus`);
+    expect(result.stderr.map((line: Line) => line.text).join("")).toContain(`keyboard walk of ${address}: no Tab moved the focus`);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

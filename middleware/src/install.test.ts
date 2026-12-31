@@ -1,14 +1,16 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
+
 import { bundleName, findBundle } from "./bundle.ts";
 import { bundleSource, install, releaseBaseUrl, repositoryUrl } from "./install.ts";
-import type { Pins } from "./pins.ts";
+import type { WithPort, WithRepository } from "./install.types.ts";
+import type { Pins } from "./pins.types.ts";
 
 const PLATFORM = "linux-x64";
 
@@ -47,19 +49,19 @@ async function served(tamper = false, format: Format = FORMATS[0]) {
     res.end(tamper ? Buffer.concat([bytes, Buffer.from("x")]) : bytes);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const origin = `http://127.0.0.1:${(server.address() as WithPort).port}`;
   const pins: Pins = { version: VERSION, bundles: { [PLATFORM]: { file, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length } } };
-  const env = { ANNOUNCEMENT_EMULATOR_PATH: join(work, "cache") };
-  return { pins, env, server, origin, requests, releaseBase: `${origin}/v${VERSION}/`, cache: join(work, "cache") };
+  const environment = { ANNOUNCEMENT_EMULATOR_PATH: join(work, "cache") };
+  return { pins, env: environment, server, origin, requests, releaseBase: `${origin}/v${VERSION}/`, cache: join(work, "cache") };
 }
 
 test("install from a fixture release: the bundle is downloaded from the version's Release path, checked against the pin and unpacked where the middleware looks", async () => {
   const { pins, env, server, cache, releaseBase, requests } = await served();
   try {
-    const dir = await install(pins, { env, platform: PLATFORM, releaseBase });
-    assert.equal(dir, join(cache, bundleName(VERSION, PLATFORM)));
-    assert.ok(existsSync(join(dir, "python", "marker")));
-    assert.equal(findBundle(VERSION, env), dir);
+    const directory = await install(pins, { env, platform: PLATFORM, releaseBase });
+    assert.equal(directory, join(cache, bundleName(VERSION, PLATFORM)));
+    assert.ok(existsSync(join(directory, "python", "marker")));
+    assert.equal(findBundle(VERSION, env), directory);
     assert.deepEqual(requests, [`/v${VERSION}/${pins.bundles[PLATFORM]!.file}`]);
   } finally { server.close(); }
 });
@@ -69,9 +71,9 @@ for (const format of FORMATS) {
     const { pins, env, server, releaseBase } = await served(false, format);
     try {
       assert.ok(pins.bundles[PLATFORM]!.file.endsWith(`.tar.${format.extension}`));
-      const dir = await install(pins, { env, platform: PLATFORM, releaseBase });
-      assert.ok(existsSync(join(dir, "python", "marker")));
-      assert.equal(readFileSync(join(dir, "bundle.json"), "utf8"), JSON.stringify({ name: "x" }));
+      const directory = await install(pins, { env, platform: PLATFORM, releaseBase });
+      assert.ok(existsSync(join(directory, "python", "marker")));
+      assert.equal(readFileSync(join(directory, "bundle.json"), "utf8"), JSON.stringify({ name: "x" }));
     } finally { server.close(); }
   });
 }
@@ -91,9 +93,9 @@ test("the mirror variable replaces the Release: the bundle comes from <host>/v<v
   const mirror = await served(), release = await served();
   try {
     for (const host of [mirror.origin, `${mirror.origin}/`]) {
-      const env = { ...mirror.env, ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST: host };
-      const dir = await install(mirror.pins, { env, platform: PLATFORM, releaseBase: release.releaseBase });
-      assert.ok(existsSync(join(dir, "python", "marker")));
+      const environment = { ...mirror.env, ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST: host };
+      const directory = await install(mirror.pins, { env: environment, platform: PLATFORM, releaseBase: release.releaseBase });
+      assert.ok(existsSync(join(directory, "python", "marker")));
       rmSync(mirror.cache, { recursive: true, force: true });
     }
     assert.deepEqual(mirror.requests, [`/v${VERSION}/${mirror.pins.bundles[PLATFORM]!.file}`, `/v${VERSION}/${mirror.pins.bundles[PLATFORM]!.file}`]);
@@ -104,8 +106,8 @@ test("the mirror variable replaces the Release: the bundle comes from <host>/v<v
 test("a mirror cannot change what is pinned: a mirrored bundle with another sha256 is refused, naming the mirror", async () => {
   const mirror = await served(true);
   try {
-    const env = { ...mirror.env, ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST: mirror.origin };
-    await assert.rejects(install(mirror.pins, { env, platform: PLATFORM }), /the mirror ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST\) has sha256/);
+    const environment = { ...mirror.env, ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST: mirror.origin };
+    await assert.rejects(install(mirror.pins, { env: environment, platform: PLATFORM }), /the mirror ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST\) has sha256/);
     assert.ok(!existsSync(join(mirror.cache, bundleName(VERSION, PLATFORM))));
   } finally { mirror.server.close(); }
 });
@@ -124,7 +126,7 @@ test("a second install finds the first and downloads nothing", async () => {
 const PINS: Pins = { version: "1.2.3", bundles: { [PLATFORM]: { file: "f.tar.xz", sha256: "0", bytes: 1 } } };
 
 test("the bundle's source is the Release of the package's version, from the repository field, unless the mirror variable is set", () => {
-  const repository = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { repository: unknown }).repository;
+  const repository = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as WithRepository).repository;
   const release = bundleSource(PINS, PLATFORM, {});
   assert.equal(release.url, `${repositoryUrl(repository)}/releases/download/v1.2.3/f.tar.xz`);
   assert.match(release.url, /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/v1\.2\.3\/f\.tar\.xz$/);

@@ -1,9 +1,13 @@
 import { fileURLToPath } from "node:url";
-import { test, expect, type Page } from "@playwright/test";
+
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 
-// A11-1070: a key whose `keydown` or `keypress` the page cancels enters no text, whoever presses it, so the walk's test does not expect it in the field.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-1070
+/**
+ * A11-1070: a key whose `keydown` or `keypress` the page cancels enters no text, whoever presses it, so the walk's test does not expect it in the field.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-1070
+ */
 const TYPED = "123456";
 
 test.beforeEach(async ({ page }) => {

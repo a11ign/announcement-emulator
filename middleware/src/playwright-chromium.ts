@@ -3,24 +3,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** A browser build Playwright ships: the revision it downloads and the Chromium build that revision is. */
-export interface ShippedBrowser { revision: string; build: string }
-
-/** What the team's own Playwright says about the Chromium it installs, read once and shared by the config, the reporter and `doctor`. */
-export interface PlaywrightChromium {
-  /** `@playwright/test`'s version. */
-  version: string;
-  /** The full Chromium (`npx playwright install chromium`), from `playwright-core/browsers.json`. */
-  chromium: ShippedBrowser;
-  /** The headless shell, which Playwright 1.49 and later runs for a headless launch with no channel; null where `browsers.json` has none. */
-  headlessShell: ShippedBrowser | null;
-  /** Where the full Chromium is looked for (`chromium.executablePath()`), and whether it and the headless shell are there. */
-  executablePath: string | null;
-  fullInstalled: boolean;
-  shellInstalled: boolean;
-}
-
-interface BrowsersJson { browsers: { name: string; revision: string; browserVersion?: string }[] }
+import type { BrowsersJson, ExecutablePathOfCore, InstalledAtResult, LocatePlaywrightResult, PlaywrightChromium, ShippedBrowser, WithVersion } from "./playwright-chromium.types.ts";
 
 const shipped = (browsers: BrowsersJson["browsers"], name: string): ShippedBrowser | null => {
   const entry = browsers.find((b) => b.name === name);
@@ -33,8 +16,8 @@ const shipped = (browsers: BrowsersJson["browsers"], name: string): ShippedBrows
  * `@playwright/test` installs. Null when none can be read; nothing here may break a run.
  */
 export function readPlaywright(...from: string[]): PlaywrightChromium | null {
-  for (const dir of from.length ? from : [process.cwd(), dirname(fileURLToPath(import.meta.url))]) {
-    const found = readPlaywrightFrom(dir);
+  for (const directory of from.length > 0 ? from : [process.cwd(), dirname(fileURLToPath(import.meta.url))]) {
+    const found = readPlaywrightFrom(directory);
     if (found) return found;
   }
   return null;
@@ -55,14 +38,14 @@ function readPlaywrightFrom(from: string): PlaywrightChromium | null {
 }
 
 /** The team's `@playwright/test` and the `playwright-core` it brings, found by the way Node would resolve them from the team's directory. */
-function locatePlaywright(from: string): { version: string; corePackage: string } {
+function locatePlaywright(from: string): LocatePlaywrightResult {
   const testPackage = createRequire(join(from, "noop.js")).resolve("@playwright/test/package.json");
-  const version = (JSON.parse(readFileSync(testPackage, "utf8")) as { version: string }).version;
+  const version = (JSON.parse(readFileSync(testPackage, "utf8")) as WithVersion).version;
   const corePackage = createRequire(createRequire(testPackage).resolve("playwright/package.json")).resolve("playwright-core/package.json");
   return { version, corePackage };
 }
 
-function installedAt(executablePath: string | null, headlessShell: ShippedBrowser | null): { fullInstalled: boolean; shellInstalled: boolean } {
+function installedAt(executablePath: string | null, headlessShell: ShippedBrowser | null): InstalledAtResult {
   const root = executablePath ? browsersRoot(executablePath) : null;
   return {
     fullInstalled: !!executablePath && existsSync(executablePath),
@@ -70,16 +53,16 @@ function installedAt(executablePath: string | null, headlessShell: ShippedBrowse
   };
 }
 
-function executablePathOf(core: { chromium?: { executablePath?: () => string } }): string | null {
+function executablePathOf(core: ExecutablePathOfCore): string | null {
   try { return core.chromium?.executablePath?.() || null; } catch { return null; }
 }
 
 /** The directory Playwright keeps its browsers in: the parent of the `chromium-<revision>` directory the full Chromium's path runs through. */
 export function browsersRoot(executablePath: string): string | null {
-  let dir = dirname(executablePath);
-  while (dirname(dir) !== dir) {
-    if (/^chromium-\d+$/.test(basename(dir))) return dirname(dir);
-    dir = dirname(dir);
+  let directory = dirname(executablePath);
+  while (dirname(directory) !== directory) {
+    if (/^chromium-\d+$/.test(basename(directory))) return dirname(directory);
+    directory = dirname(directory);
   }
   return null;
 }

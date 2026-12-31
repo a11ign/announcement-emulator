@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { scrollThrough } from "../corpus/settle.ts";
 
 // The way back up of the scroll pass (A11-902): it is made in steps, so a page that hides its header on a scroll down and shows it on a scroll up has it again when the walk starts.

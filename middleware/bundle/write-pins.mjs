@@ -4,11 +4,11 @@
 // beside cannot name different sums. A pin the file lacks, or has with another sum, is an error and nothing is printed.
 import { readFileSync } from "node:fs";
 
-const args = process.argv.slice(2);
-const sumsAt = args.indexOf("--sums");
-const sumsFile = sumsAt >= 0 ? args.splice(sumsAt, 2)[1] : undefined;
-const [version, ...files] = args;
-if (!version || !files.length || (sumsAt >= 0 && !sumsFile)) throw new Error("usage: write-pins.mjs <version> [--sums <SHA256SUMS>] <pin file>...");
+const commandLine = process.argv.slice(2);
+const sumsAt = commandLine.indexOf("--sums");
+const sumsFile = sumsAt === -1 ? undefined : commandLine.splice(sumsAt, 2)[1];
+const [version, ...files] = commandLine;
+if (!version || files.length === 0 || (sumsAt !== -1 && !sumsFile)) throw new Error("usage: write-pins.mjs <version> [--sums <SHA256SUMS>] <pin file>...");
 
 /** The sum of each file in a `sha256sum` listing (a `*` before the name marks binary mode). */
 const sumsOf = (text) => new Map(text.split("\n").flatMap((line) => { const m = /^([0-9a-f]{64}) [ *](.+)$/.exec(line); return m ? [[m[2], m[1]]] : []; }));

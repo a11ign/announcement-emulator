@@ -1,13 +1,13 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { githubApi, sweep, WAITS, type Api, type Comment, type Job, type Pull, type Run } from "./rerun-no-runner.ts";
 
-type Recorded = { run: Run; jobs: Job[]; annotations: Record<string, { message: string }[]>; pulls: Pull[] };
-type Fixtures = { noRunner: Recorded; realFailure: Recorded; mixed: Recorded; cancelledByNewerRun: { job: Job; annotations: { message: string }[] } };
-const fixtures = JSON.parse(readFileSync(new URL("./rerun-no-runner.fixtures.json", import.meta.url), "utf8")) as Fixtures;
+import { type Api, githubApi, sweep, WAITS } from "./rerun-no-runner.ts";
+import type { Fake, FakeOver, Fixtures, Recorded, WithBody } from "./rerun-no-runner.types.ts";
+
+const fixtures = JSON.parse(readFileSync(new URL("rerun-no-runner.fixtures.json", import.meta.url), "utf8")) as Fixtures;
 const recorded = (name: "noRunner" | "realFailure" | "mixed"): Recorded => structuredClone(fixtures[name]);
 
 /** When the job without a runner was given up on, in run 51062588657's first attempt. */
@@ -15,17 +15,15 @@ const GIVEN_UP = Date.parse("2026-12-22T13:09:27Z");
 const after = (minutes: number) => new Date(GIVEN_UP + minutes * 60_000);
 const LATER = after(120);
 
-type Fake = { api: Api; reads: string[]; writes: { path: string; body?: unknown }[]; comments: Comment[] };
-
 /** GitHub as far as a sweep asks it, answering from recorded runs. Every write is kept, and a posted comment is there for the next read. */
-function fake(runs: Recorded[], over: { comments?: Comment[]; current?: Partial<Run>; broken?: number; later?: Partial<Run>[] } = {}): Fake {
+function fake(runs: Recorded[], over: FakeOver = {}): Fake {
   const reads: string[] = [], writes: Fake["writes"] = [], comments = [...(over.comments ?? [])];
   const byId = (id: string) => runs.find((r) => String(r.run.id) === id) ?? assert.fail(`no run ${id}`);
   const answer = (path: string): unknown => {
     const [route, query = ""] = path.split("?") as [string, string?];
-    let at: RegExpExecArray | null;
     if (/^\/actions\/workflows\/\d+\/runs$/.test(route)) return { workflow_runs: [...(over.later ?? []), ...runs.map((r) => r.run)] };
     if (route === "/actions/runs") return { workflow_runs: runs.map((r) => r.run) };
+    let at: RegExpExecArray | null;
     if ((at = /^\/actions\/runs\/(\d+)$/.exec(route))) return { ...byId(at[1]!).run, ...over.current };
     if ((at = /^\/actions\/runs\/(\d+)\/attempts\/\d+\/jobs$/.exec(route))) {
       if (Number(at[1]) === over.broken) throw new Error("GET jobs: 502");
@@ -43,7 +41,7 @@ function fake(runs: Recorded[], over: { comments?: Comment[]; current?: Partial<
     get: async (path) => { reads.push(path); return answer(path); },
     post: async (path, body) => {
       writes.push({ path, body });
-      if (path.endsWith("/comments")) comments.push({ body: (body as { body: string }).body, user: { login: "github-actions[bot]" } });
+      if (path.endsWith("/comments")) comments.push({ body: (body as WithBody).body, user: { login: "github-actions[bot]" } });
     },
   };
   return { api, reads, writes, comments };
@@ -55,7 +53,7 @@ const atAttempt = (attempt: number) => {
   return one;
 };
 const RERUN = "/actions/runs/51062588657/rerun-failed-jobs";
-const said = (github: Fake) => github.writes.map((w) => (w.body as { body: string }).body);
+const said = (github: Fake) => github.writes.map((w) => (w.body as WithBody).body);
 
 test("no runner: the failed jobs of run 51062588657 are rerun at once, and nothing is said", async () => {
   const github = fake([recorded("noRunner")]);
@@ -251,7 +249,7 @@ test("a marker in somebody else's comment does not count as said", async () => {
 });
 
 test("one run's API error is reported and does not stop the next", async () => {
-  const github = fake([recorded("mixed"), recorded("noRunner")], { broken: 50926347603 });
+  const github = fake([recorded("mixed"), recorded("noRunner")], { broken: 50_926_347_603 });
   const result = await sweep(github.api, LATER);
   assert.equal(result.failed, true);
   assert.match(result.lines[0]!, /ERROR GET jobs: 502/);
@@ -280,6 +278,6 @@ test("the API client sends the token to the repository's path, and an answer tha
 });
 
 test("run as a script, it refuses to start without a repository and a token", () => {
-  const script = fileURLToPath(new URL("./rerun-no-runner.ts", import.meta.url));
+  const script = fileURLToPath(new URL("rerun-no-runner.ts", import.meta.url));
   assert.throws(() => execFileSync(process.execPath, [script], { env: {}, stdio: "pipe" }), /GITHUB_REPOSITORY and GITHUB_TOKEN are needed/);
 });

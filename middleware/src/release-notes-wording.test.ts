@@ -1,9 +1,10 @@
-// The release's public notes are read by people outside the team, so they say what was measured in a reader's words (A11-847).
-import { test } from "node:test";
+/** The release's public notes are read by people outside the team, so they say what was measured in a reader's words (A11-847). */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { readNotesInput, renderNotes } from "./release-notes.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));

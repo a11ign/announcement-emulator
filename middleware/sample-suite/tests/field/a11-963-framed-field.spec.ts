@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 
-// A11-963: NVDA's edit-field key goes into frames, so the walk's field may be a frame's.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-963
+/**
+ * A11-963: NVDA's edit-field key goes into frames, so the walk's field may be a frame's.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-963
+ */
 const TYPED = "123456";
 const FRAMED = '<iframe title="search" srcdoc="<input id=framed>"></iframe>';
 

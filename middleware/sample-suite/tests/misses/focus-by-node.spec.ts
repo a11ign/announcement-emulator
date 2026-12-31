@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-234: links whose accessible name is longer than their text: a visually hidden span written with no space before it (as Companies House writes it), and text that CSS generates (as GOV.UK's
 // external links do). The page's own listener can only guess a name from the element's attributes and text, so the runtime has to find the link in the tree by the DOM node the browser says has the focus.

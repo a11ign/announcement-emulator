@@ -1,24 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { BundleMissing, findBundle, layout, platformId, readManifest } from "./bundle.ts";
-import { readPins } from "./pins.ts";
-import { readPlaywright, type PlaywrightChromium } from "./playwright-chromium.ts";
-import { agreementFor, buildFor, loadSupported, percent, SOURCE_KEYS, type SupportedVersions } from "./supported.ts";
 
-export interface DoctorOptions {
-  /** Where the team's `@playwright/test` is resolved from: the directory the command is run in. */
-  from?: string;
-  env?: NodeJS.ProcessEnv;
-  /** The host a run would be on: it says which of the listed readings speaks for it. */
-  platform?: string;
-  arch?: string;
-  playwright?: PlaywrightChromium | null;
-  /** Starts a browser to ask its version; the tests give it a made-up one. */
-  version?: (executable: string) => { status: number | null; out: string };
-  supported?: SupportedVersions;
-  /** Where the list is read from when `supported` is not given (the package's own, unless a test says otherwise). */
-  supportedUrl?: URL;
-  log?: (line: string) => void;
-}
+import { BundleMissing, findBundle, layout, platformId, readManifest } from "./bundle.ts";
+import type { BrowserVersionResult, CheckStartsVersion, DoctorOptions, Log, Where } from "./doctor.types.ts";
+import { readPins } from "./pins.ts";
+import { readPlaywright } from "./playwright-chromium.ts";
+import type { PlaywrightChromium } from "./playwright-chromium.types.ts";
+import { agreementFor, buildFor, loadSupported, percent, SOURCE_KEYS } from "./supported.ts";
+import type { SupportedVersions } from "./supported.types.ts";
 
 /**
  * Says what the middleware will run in, and whether that is measured: the team's Playwright, the Chromium its `browsers.json` names and whether it is installed, whether that build is on the
@@ -35,8 +23,6 @@ export function doctor(options: DoctorOptions = {}): number {
   checkBundle(findBundle(pins.version, options.env ?? process.env), pins.version, log, fail);
   return failed ? 1 : 0;
 }
-
-type Log = (line: string) => void;
 
 function checkPlaywright(options: DoctorOptions, log: Log, fail: Log): void {
   const playwright = options.playwright === undefined ? readPlaywright(...(options.from ? [options.from] : [])) : options.playwright;
@@ -59,21 +45,19 @@ function checkBundle(bundle: string | null, version: string, log: Log, fail: Log
   const manifest = readManifest(bundle);
   log(`bundle ${bundle}\nNVDA ${manifest.nvda.release} (${manifest.nvda.commit})  Chromium ${manifest.chromiumTables} mapping tables  Python ${manifest.python}  commit ${manifest.commit}`);
   const out = spawnSync(layout(bundle).python, ["-I", "-c", "import sys; print(sys.version.split()[0])"], { encoding: "utf8" });
-  if (out.status === 0) log(`ok   python: ${out.stdout.trim()}`); else fail(`python: ${(out.stdout || out.stderr || String(out.error)).trim().split("\n")[0]}`);
+  if (out.status === 0) log(`ok   python: ${out.stdout.trim()}`); else fail(`python: ${(out.stdout || out.stderr || String(out.error)).trim().split("\n", 1)[0]}`);
 }
 
-function browserVersion(executable: string): { status: number | null; out: string } {
+function browserVersion(executable: string): BrowserVersionResult {
   const run = spawnSync(executable, ["--version"], { encoding: "utf8" });
-  return { status: run.status, out: (run.stdout || run.stderr || String(run.error ?? "")).trim().split("\n")[0] ?? "" };
+  return { status: run.status, out: (run.stdout || run.stderr || String(run.error ?? "")).trim().split("\n", 1)[0] ?? "" };
 }
 
 /** The browser Playwright installed starts: a minimal host without the libraries it needs is found here, and not by every test failing at launch (Playwright's `--with-deps` installs them). */
-function checkStarts(executable: string, version: (executable: string) => { status: number | null; out: string }, log: Log, fail: Log): void {
+function checkStarts(executable: string, version: CheckStartsVersion, log: Log, fail: Log): void {
   const { status, out } = version(executable);
   if (status === 0) log(`ok   chromium starts: ${out}`); else fail(`chromium does not start: ${out}. On Linux, npx playwright install --with-deps chromium installs the libraries it needs`);
 }
-
-interface Where { log: Log; fail: Log }
 
 function reportPlaywright(pw: PlaywrightChromium, supported: SupportedVersions, { log, fail }: Where): void {
   log(`Playwright ${pw.version}`);

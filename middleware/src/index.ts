@@ -1,4 +1,6 @@
-export { withAnnouncements, type Options } from "./config.ts";
-export { readListsAsNvda } from "./lists-as-nvda.ts";
+export { withAnnouncements } from "./config.ts";
+export type { Options } from "./config.types.ts";
 export { LABEL } from "./label.ts";
-export { FLEET_VIEWPORT, type Viewport } from "./viewport.ts";
+export { readListsAsNvda } from "./lists-as-nvda.ts";
+export { FLEET_VIEWPORT } from "./viewport.ts";
+export type { Viewport } from "./viewport.types.ts";

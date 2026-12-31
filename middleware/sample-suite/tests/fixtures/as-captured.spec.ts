@@ -1,7 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
 import { asCaptured, CALM_STYLE_ID } from "../corpus/as-captured.ts";
 
-// The state the walk reads a page in (A11-865): what the fleet does to it before it reads.
+/** The state the walk reads a page in (A11-865): what the fleet does to it before it reads. */
 const open = async (page: Page) => { await page.goto("/as-captured.html"); };
 
 test("a submenu that fades out on blur does not take the next Tab", async ({ page }) => {

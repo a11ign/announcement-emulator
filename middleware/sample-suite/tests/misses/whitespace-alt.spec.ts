@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-1053: Chromium 160 leaves an image with a white-space `alt` out of its tree, and the fleet's browser does not: the middleware launches the browser with that rule switched off (src/launch.ts).
 test("images with a white-space alt in links, a button, headings, a list and landmarks", async ({ page }) => {

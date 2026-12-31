@@ -10,12 +10,12 @@ import { parseArgs } from "node:util";
 
 import { DuckDBInstance } from "@duckdb/node-api";
 
-const columns = JSON.parse(readFileSync(new URL("./columns.json", import.meta.url), "utf8"));
+const columns = JSON.parse(readFileSync(new URL("columns.json", import.meta.url), "utf8"));
 
 const literal = (text) => `'${text.replaceAll("'", "''")}'`;
 
 const savedQueries = () => {
-  const [, ...blocks] = readFileSync(new URL("./queries.sql", import.meta.url), "utf8").split(/^-- name: /m);
+  const [, ...blocks] = readFileSync(new URL("queries.sql", import.meta.url), "utf8").split(/^-- name: /m);
   return new Map(blocks.map((block) => {
     const [name, ...lines] = block.split("\n");
     return [name.trim(), lines.filter((line) => !line.startsWith("--")).join("\n").trim()];
@@ -23,13 +23,13 @@ const savedQueries = () => {
 };
 
 // A saved query by its name, else the text as SQL; `@a` and `@b` replaced by the columns given, each a column of the table.
-const sqlOf = (wanted, given) => (savedQueries().get(wanted) ?? wanted).replace(/@([ab])\b/g, (_, letter) => {
+const sqlOf = (wanted, given) => (savedQueries().get(wanted) ?? wanted).replaceAll(/@([ab])\b/g, (_, letter) => {
   const column = given[letter];
   if (!Object.hasOwn(columns, column ?? "")) throw new Error(`--${letter} names a column of the table, one of: ${Object.keys(columns).join(", ")}`);
   return `"${column}"`;
 });
 
-const shown = (value) => (value === null ? "null" : String(value).replace(/\p{Cc}/gu, " ")); // a third party's words write nothing to the terminal but text
+const shown = (value) => (value === null ? "null" : String(value).replaceAll(/\p{Cc}/gu, " ")); // a third party's words write nothing to the terminal but text
 
 const printed = (names, rows) => {
   const cells = [names, ...rows.map((row) => row.map(shown))];

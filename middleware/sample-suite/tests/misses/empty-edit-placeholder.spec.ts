@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-671: Tab through every empty edit of the page, with a pause after each so that a placeholder a script clears after the focus is gone by the next key. The page's shapes, and what NVDA said of each on the fleet,
 // are in results/dev-loop/pass-a11-671-placeholder.md.

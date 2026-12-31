@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
-import { chromium, test, expect } from "@playwright/test";
+
+import { chromium, expect, test } from "@playwright/test";
+
 import { config } from "../../base.config.ts";
 import { boxFontsConfig, FONTS_FOLDER, HOME_FOLDER } from "../corpus/box-fonts.mjs";
 
@@ -9,9 +11,9 @@ import { boxFontsConfig, FONTS_FOLDER, HOME_FOLDER } from "../corpus/box-fonts.m
 test.describe("the corpus project's browser", () => {
   test.skip(process.platform !== "linux", "the boxes' fonts and scrollbars are given to a Linux reading");
 
-  async function corpusPage(env?: Record<string, string>) {
+  async function corpusPage(environment?: Record<string, string>) {
     const launchOptions = config.projects?.find((p) => p.name === "corpus")?.use?.launchOptions;
-    const browser = await chromium.launch({ ...launchOptions, ...(env ? { env } : {}) });
+    const browser = await chromium.launch({ ...launchOptions, ...(environment && { env: environment }) });
     return { browser, page: await browser.newPage({ viewport: { width: 1000, height: 600 } }) };
   }
 
@@ -23,9 +25,9 @@ test.describe("the corpus project's browser", () => {
   });
 
   test("draws Helvetica, Arial and sans-serif with Liberation Sans's widths", async () => {
-    const env = { ...(process.env as Record<string, string>), FONTCONFIG_FILE: await boxFontsConfig() };
+    const environment = { ...(process.env as Record<string, string>), FONTCONFIG_FILE: await boxFontsConfig() };
     const regular = readFileSync(join(HOME_FOLDER, FONTS_FOLDER, "LiberationSans-Regular.ttf")).toString("base64");
-    const { browser, page } = await corpusPage(env);
+    const { browser, page } = await corpusPage(environment);
     const text = "Electrical Engineering and Computer Science";
     const spans = ["TheFile", "&apos;Liberation Sans&apos;", "Helvetica", "Arial", "sans-serif"].map((family) => `<span style="font: 16px ${family}; white-space: nowrap">${text}</span><br>`);
     await page.setContent(`<!doctype html><style>@font-face { font-family: TheFile; src: url(data:font/ttf;base64,${regular}); }</style>${spans.join("")}`);

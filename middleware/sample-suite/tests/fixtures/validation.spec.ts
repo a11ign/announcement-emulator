@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("an empty email is refused and the field is focused", async ({ page }) => {
   await page.goto("/validation-focus.html");
