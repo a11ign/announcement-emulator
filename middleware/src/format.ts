@@ -1,5 +1,5 @@
 import type { BundleManifest } from "./bundle.types.ts";
-import type { AssignResult, CutShort, DialogEvent, DialogMark, FollowedNode, Loss, NamedElement, Output, RunNote, SideTree, TabDifference, TabFinding, TabTarget, TimedTree, Window, WithQuietNodes, WithTreeNodes } from "./format.types.ts";
+import type { AssignResult, CutShort, DialogEvent, DialogMark, FollowedNode, Loss, NamedElement, Output, OwnerSearch, RunNote, SideTree, TabDifference, TabFinding, TabTarget, TimedTree, Window, WithQuietNodes, WithTreeNodes } from "./format.types.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL } from "./label.ts";
 import type { RuntimeRecord } from "./runtime.types.ts";
 import { percent, shapeRateFor } from "./supported.ts";
@@ -22,16 +22,38 @@ export const LAG_MS = 1000;
  */
 export function assign(records: RuntimeRecord[], windows: Window[]): AssignResult {
   const byWindow = new Map<Window, RuntimeRecord[]>(windows.map((w) => [w, []]));
-  const first = new Map<number, number>();
-  for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
+  const first = firstTimes(records);
+  const ownerAt = ownerOncePerPage(windows);
   let unassigned = 0;
   for (const r of records) {
     // A `lost` or `error` record with no page has a time of its own, on the same clock as the windows.
     const t = typeof r.page === "number" ? first.get(r.page)! : (r.kind === "lost" || r.kind === "error" ? r.t : NaN);
-    const owner = windows.filter((w) => t >= w.start && t <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
+    const owner = ownerAt(r.page, t);
     if (owner) byWindow.get(owner)!.push(r); else unassigned += 1;
   }
   return { byWindow, unassigned };
+}
+
+/** The earliest time of each page of `records`: they arrive in no order of time. */
+function firstTimes(records: RuntimeRecord[]): Map<number, number> {
+  const first = new Map<number, number>();
+  for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
+  return first;
+}
+
+/** `ownerOf` among `windows` for one call of `assign`: a page's records have one owner, "none" included, so it is looked for once a page and kept. A record with no page is looked for each time. */
+function ownerOncePerPage(windows: Window[]): OwnerSearch {
+  const owners = new Map<number, Window | undefined>();
+  return (page, time) => {
+    if (typeof page !== "number") return ownerOf(windows, time);
+    if (!owners.has(page)) owners.set(page, ownerOf(windows, time));
+    return owners.get(page);
+  };
+}
+
+/** Of `windows`, the one that holds the time `time`, with the lag after it: of several, the latest to start, and of equal starts the first in the list. A `time` of NaN is in none. */
+function ownerOf(windows: Window[], time: number): Window | undefined {
+  return windows.filter((w) => time >= w.start && time <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
 }
 
 /** Field names an a11ign evidence record uses (the fleet's capture, `screenreader-worker/src/capture-core.mjs`). A prediction never carries one (ADR 0047, Decision 2). */
