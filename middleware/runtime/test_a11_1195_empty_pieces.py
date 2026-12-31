@@ -3,7 +3,7 @@ fleet's record keeps it as an empty piece, with its comma: Remote Access takes o
 
 Pure tests of `phrase`, then the words of the runtime with real NVDA over the generated page sample-suite/pages/a11-1195, then the words the boxes said of A11-1169's pages, commas included. The browser tests skip where
 node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names another Chromium to run."""
-import json, os, pathlib, shutil, subprocess, sys, unittest
+import json, pathlib, subprocess, sys, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
@@ -12,6 +12,7 @@ import sweep
 from predictor import nvda
 from test_a11_1110_typed import HAVE, NODE, PYTHON, driven
 from test_a11_1169_math import BOXES, DOWNLOADS, PAGES
+from test_a11_1186_editing_hosts import DRIVE
 
 PAGE = RUNTIME.parent / 'sample-suite' / 'pages' / 'a11-1195' / 'pieces.html'
 CASES = ('break', 'wrapped', 'group', 'placeholder', 'followed', 'words', 'only', 'links')
@@ -42,52 +43,6 @@ class ThePhrase(unittest.TestCase):
         self.assertEqual(sweep.phrase_of([said]), ', one, , two, ')
         self.assertEqual(nvda.phrase(said), sweep.phrase_of([said]).strip())
 
-
-DRIVE = r"""
-const {chromium} = require('@playwright/test');
-const {spawn} = require('node:child_process');
-const {createInterface} = require('node:readline');
-const {readFileSync} = require('node:fs');
-const net = require('node:net');
-const [python, main, file, cases] = process.argv.slice(1);
-const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
-
-(async () => {
-  const port = await freePort();
-  let browser;
-  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
-  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
-  const got = {};
-  for (const name of JSON.parse(cases)) {
-    const runtime = spawn(python, ['-I', main, '--cdp', String(port), '--report-focus'], {stdio: ['pipe', 'pipe', 'inherit']});
-    const records = [];
-    let heard = () => {};
-    createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
-    const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
-    await until((m) => m.type === 'ready');
-    const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    await attached;
-    await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
-    const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
-    await page.goto(`https://pages.test/?case=${name}`);
-    await loaded;
-    await page.waitForTimeout(1000);      // the load has gone quiet
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(1000);
-    const drained = until((m) => m.type === 'drained');
-    runtime.stdin.write('{"cmd": "drain", "id": 1}\n');
-    await drained;
-    runtime.stdin.end('{"cmd": "quit"}\n');
-    await context.close();
-    got[name] = {load: records.filter((r) => r.kind === 'speech' && r.cause !== 'focus').map((r) => r.text), moves: records.filter((r) => r.kind === 'speech' && r.cause === 'focus').map((r) => r.text), focus: records.filter((r) => r.kind === 'speech' && r.cause === 'focus').map((r) => r.repeatFocus), fields: records.filter((r) => r.kind === 'sweep').at(-1)?.lists.formFields,
-                 errors: records.filter((r) => r.kind === 'error').map((r) => r.message)};
-  }
-  await browser.close();
-  console.log(JSON.stringify(got));
-})();
-"""
 
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
 class TheWords(unittest.TestCase):
