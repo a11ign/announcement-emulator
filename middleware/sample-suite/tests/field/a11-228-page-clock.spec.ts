@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Browser } from "@playwright/test";
+import { withOneBlinkSettings } from "../corpus/blink-settings.ts";
 import { DRAWN_BY_THE_WALK, drawnPage, during, gotoHeld, letGo, now } from "../corpus/page-clock.ts";
 
 // A page read with its clock in the walk's hand (tests/corpus/page-clock.ts) is the same page however long the computer and the network take (A11-228). It counts its timers and its drawn frames, notes
@@ -239,8 +240,9 @@ test("a font that a field asks for as it takes the focus, and that is not there,
   }
 });
 
+const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=1,availablePointerTypes=1";      // as base.config.ts gives it to a reading
 test("an animated image stands still, as the frame asked for while its next picture is drawn may never be answered", async ({ playwright }) => {
-  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const browser = await playwright.chromium.launch({ args: withOneBlinkSettings([...DRAWN_BY_THE_WALK, NO_MOUSE]) });
   // two pictures of one pixel, a black and a white one, each shown for 100 ms, for ever
   const picture = (index: number) => [0x21, 0xf9, 4, 0, 10, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, index ? 0x4c : 0x44, 1, 0];
   const gif = Buffer.from([...Buffer.from("GIF89a"), 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255, 0x21, 0xff, 11, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0, ...picture(0), ...picture(1), 0x3b]);
@@ -261,6 +263,7 @@ test("an animated image stands still, as the frame asked for while its next pict
       seen.add((await shot).data);
     }
     expect(seen.size).toBe(1);
+    expect(await page.evaluate(() => matchMedia("(hover: none) and (pointer: none)").matches)).toBe(true);      // the setting given beside it holds too
     await letGo(context);
   } finally {
     await browser.close();

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import { STATE } from "./tests/banner/state.ts";
+import { withOneBlinkSettings } from "./tests/corpus/blink-settings.ts";
 import { DRAWN_BY_THE_WALK, pageClockHeld } from "./tests/corpus/page-clock.ts";
 
 // Each run serves its pages on a port of its own (A11-654): SAMPLE_SUITE_PORT where a person pins one, else a free loopback port that `tests/free-port.mjs` finds. The runner writes it to the environment while it loads this file,
@@ -18,7 +19,7 @@ const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,prim
 // All three are a Linux reading's: a macOS one, which has Arial, is read as it was.
 function boxesLaunch(args: string[]) {
   if (process.platform !== "linux") return { args };
-  const boxes = { args: [...args, NO_MOUSE], ignoreDefaultArgs: ["--hide-scrollbars"] };
+  const boxes = { args: withOneBlinkSettings([...args, NO_MOUSE]), ignoreDefaultArgs: ["--hide-scrollbars"] };
   if (!process.env.CORPUS_PAGES) return boxes;
   process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("./tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
   return { ...boxes, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
