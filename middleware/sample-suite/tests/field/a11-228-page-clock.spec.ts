@@ -1,0 +1,67 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, test, type Browser } from "@playwright/test";
+import { DRAWN_BY_THE_WALK, drawnPage, gotoHeld, letGo } from "../corpus/page-clock.ts";
+
+// A page read with its clock in the walk's hand (tests/corpus/page-clock.ts) is the same page however long the computer and the network take (A11-228). It counts its timers and its drawn frames, notes
+// which of its files ran first, and asks for one more a while after it has loaded.
+const PAGE = `<!doctype html><title>clock</title><body style="height:4000px"><main></main>
+<script>
+  window.ran = []; window.ticks = 0; window.frames = 0;
+  setInterval(() => { window.ticks += 1; }, 20);
+  requestAnimationFrame(function frame() { window.frames += 1; requestAnimationFrame(frame); });
+  addEventListener("load", () => setTimeout(() => { const late = document.createElement("script"); late.src = "late.js"; document.body.append(late); }, 200));
+</script>
+<script async src="first.js"></script><script async src="second.js"></script><script async src="moved.js"></script></body>`;
+
+type Delays = Record<string, number>;
+async function serve(delays: Delays): Promise<Server> {
+  const server = createServer((request, response) => {
+    const name = request.url!.slice(1);
+    setTimeout(() => {
+      if (name === "moved.js") return response.writeHead(302, { location: "/third.js" }).end();
+      const isScript = name.endsWith(".js");
+      response.writeHead(200, { "content-type": isScript ? "text/javascript" : "text/html" }).end(isScript ? `window.ran.push([${JSON.stringify(name)}, Math.round(performance.now())])` : PAGE);
+    }, delays[name] ?? 0);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return server;
+}
+
+/** What the page is after the same waits, with its files answered after `delays` and the walk itself held up for `heldUpMs` between two waits. */
+async function read(browser: Browser, delays: Delays, heldUpMs: number) {
+  const server = await serve(delays);
+  const context = await browser.newContext();
+  try {
+    const page = await drawnPage(context);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    const seen: unknown[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      await page.waitForTimeout(300);
+      await new Promise((resolve) => setTimeout(resolve, heldUpMs));
+      seen.push(await page.evaluate(() => { const { ran, ticks, frames } = window as unknown as Record<string, unknown>; return { ran: JSON.stringify(ran), ticks, frames, at: Math.round(performance.now()) }; }));
+    }
+    return seen as { ran: string; ticks: number; frames: number; at: number }[];
+  } finally {
+    await letGo();
+    await context.close();
+    server.close();
+  }
+}
+
+test.skip(process.platform === "darwin", "Chromium lets nobody else draw its frames on macOS");
+test("a page is the same whichever of its files is slow and however long the walk is held up", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  try {
+    const quiet = await read(browser, {}, 0);
+    const last = quiet.at(-1)!;
+    expect((JSON.parse(last.ran) as [string][]).map(([name]) => name)).toEqual(["first.js", "second.js", "third.js", "late.js"]);
+    expect(last.at - quiet[0]!.at).toBe(600);
+    expect(last.ticks - quiet[0]!.ticks).toBe(30);
+    expect(last.frames - quiet[0]!.frames).toBe(12);
+    expect(await read(browser, { "first.js": 400, "moved.js": 200, "late.js": 300 }, 150)).toEqual(quiet);
+    expect(await read(browser, { "": 300, "second.js": 250 }, 0)).toEqual(quiet);
+  } finally {
+    await browser.close();
+  }
+});

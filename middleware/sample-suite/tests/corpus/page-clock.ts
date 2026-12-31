@@ -19,8 +19,7 @@ let held: { page: Page; cdp: CDPSession; began: number; now: number; policy: Pol
 export const now = (): number => held?.now ?? Date.now();
 
 /** A page whose frames are drawn when they are asked for: only a target made for it can be, and Playwright makes none. */
-export async function newPage(context: BrowserContext): Promise<Page> {
-  if (!pageClockHeld) return context.newPage();
+export async function drawnPage(context: BrowserContext): Promise<Page> {
   const browser = await context.browser()!.newBrowserCDPSession();
   const { browserContextIds } = await browser.send("Target.getBrowserContexts");
   const made = context.waitForEvent("page");
@@ -29,7 +28,8 @@ export async function newPage(context: BrowserContext): Promise<Page> {
   await browser.detach();
   return page;
 }
-export const test = pageClockHeld ? base.extend({ page: async ({ context }, use) => { await use(await newPage(context)); } }) : base;
+export const newPage = (context: BrowserContext): Promise<Page> => (pageClockHeld ? drawnPage(context) : context.newPage());
+export const test = pageClockHeld ? base.extend({ page: async ({ context }, use) => { await use(await drawnPage(context)); } }) : base;
 
 type Foresay = { tell: (now: number | null) => Promise<void>; end: () => void };
 function reachForesay(mark: string): Promise<Foresay> {
