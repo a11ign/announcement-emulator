@@ -5,13 +5,14 @@ Run it, and every mutation check, in a scope of its own as above: a stand-in tha
 A11-874: a pass leaves nothing running however it ends, and what a failed one wrote is never where a finished one's results are. The scopes here are real, made by the repository's own scripts as a pass makes them; the
 projects, the browser's side and the scoring are stand-ins. They need a user service manager: without one they are skipped, or fail where PASS_SCOPE_REQUIRED=1 is set. No test uses this host's home, its reading lock or
 its ports, and each clears only the scopes it made: `clear_scopes` kills no group that `why_not_clear` names a reason for, and fails the test instead."""
-import fcntl, json, os, shutil, signal, subprocess, sys, tempfile, time, unittest
+import json, os, shutil, signal, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
 import pass_scope
+import reading_turn
 
 SUPERVISOR = os.path.join(HERE, 'pass_scope.py')
 os.environ.setdefault('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')
@@ -126,10 +127,33 @@ class Scoped(unittest.TestCase):
         self.wait_for('end of every process of the pass', lambda: not any(map(alive, started)), 10)
         self.wait_for('end of the scope', lambda: not any(os.path.exists('/sys/fs/cgroup' + s) for s in lines(self.scopes)), 10)
 
+    def assert_the_lock_is_free(self, seconds=10):
+        """The reading's lock is let go within the time its processes have to end. A process that keeps it is named: what it was is all that tells a slow end from one that was left."""
+        path = os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock')
+        try: self.wait_for('release of the reading lock', lambda: not reading_turn.is_held(path), seconds)
+        except AssertionError as late:
+            holder = reading_turn.holder_pid(path)
+            raise AssertionError(f'the reading lock is still held by {reading_turn.describe(holder) if holder else "a process that is not seen"}: {late}') from None
+
     def supervised(self, body, *words):
         """The start of a pass as the scripts make it, over a body of shell."""
         script = write(os.path.join(self.home, 'body.sh'), body)
         return ['sh', '-c', f'HERE="{HERE}"; . "$HERE/pass_scope.sh"; exec_in_pass_scope "" sh "{script}" "$@"', 'pass', *words]
+
+
+class TheReadingLock(Scoped):
+    def hold(self, seconds):
+        lock = write(os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'), '')
+        self.start(['flock', '--no-fork', lock, 'sh', '-c', f'touch "{self.home}/held"; exec sleep {seconds}'])
+        self.wait_for('hold of the lock', lambda: os.path.exists(os.path.join(self.home, 'held')))
+
+    def test_one_let_go_a_moment_after_the_end_is_waited_for(self):
+        self.hold(1)
+        self.assert_the_lock_is_free()
+
+    def test_one_that_is_kept_fails_and_names_its_holder(self):
+        self.hold(300)
+        with self.assertRaisesRegex(AssertionError, r'still held by .*PID \d+, sleep 300'): self.assert_the_lock_is_free(seconds=0.2)
 
 
 class Alive(unittest.TestCase):
@@ -377,9 +401,6 @@ class Exam(Scoped):
         base = {'HOME': self.home, 'FROZEN_HOME': self.exam, 'EXAM': 'production-exam-3', 'EXAM_RESULTS': self.results, 'DEV_LOOP_BUILDS': '160=1', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'SHARDS': '1',
                 'PATH': f'{self.bin}:{os.environ["PATH"]}', 'PASS_SCOPE_MAIN': ''}
         return self.start(['sh', EXAM, *args], {**base, **env})
-
-    def assert_the_lock_is_free(self):
-        with open(os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'), 'a') as lock: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def stop_a_reading(self, **env):
         for sig, status in ENDINGS[:2]:
