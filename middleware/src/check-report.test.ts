@@ -1,35 +1,37 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
+
+import type { CheckRatesR, ReportTest, Shaped } from "./check-report.types.ts";
 
 const script = join(import.meta.dirname, "..", "sample-suite", "check-report.mjs");
 const b64 = (text: string) => Buffer.from(text).toString("base64");
 
 const LABEL = "predicted NVDA speech: advisory, not a reading of NVDA, never evidence";
 
+/** What a run that read no tree produces: nothing predicted. */
+const noTreeRun = (snapshots: number) => report([{ title: "a page that loads", data: {} }], snapshots);
+
 /** A report of tests that have the two labelled attachments, with the run summary of a worker that read `snapshots` trees and ran in `chromium`. */
-function report(tests: { title: string; data: Record<string, unknown>; text?: string }[], snapshots = 0, chromium: string | null = null) {
-  const dir = mkdtempSync(join(tmpdir(), "ae-check-"));
-  const specs = tests.map(({ title, data, text }) => ({
+function report(tests: ReportTest[], snapshots = 0, chromium: string | null = null) {
+  const directory = mkdtempSync(join(tmpdir(), "ae-check-"));
+  const specs = tests.map(({ title, data, text = "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n" }) => ({
     title,
     tests: [{ results: [{ parallelIndex: 0, startTime: "2026-10-24T00:00:00.000Z", attachments: [
-      { name: "predicted NVDA speech", body: b64(text ?? "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n") },
+      { name: "predicted NVDA speech", body: b64(text) },
       { name: "predicted-nvda-speech.json", body: b64(JSON.stringify({ label: LABEL, predictedSpeech: [], sweeps: [], flags: [], ...data })) },
     ] }] }],
   }));
-  const reportPath = join(dir, "report.json"), run = join(dir, "run.json");
+  const reportPath = join(directory, "report.json"), run = join(directory, "run.json");
   writeFileSync(reportPath, JSON.stringify({ suites: [{ specs }] }));
   writeFileSync(run, JSON.stringify({ workers: [{ snapshots, startup: { chromium } }] }));
   return { report: reportPath, run };
 }
 
-/** What a run that read no tree produces: nothing predicted. */
-const noTreeRun = (snapshots: number) => report([{ title: "a page that loads", data: {} }], snapshots);
-
-const check = (...args: string[]) => spawnSync("node", [script, ...args], { encoding: "utf8" });
+const check = (...commandLine: string[]) => spawnSync("node", [script, ...commandLine], { encoding: "utf8" });
 
 test("a run that read no tree fails the report check: macOS gives a tree through the DevTools port too, so there is no platform that predicts nothing", () => {
   const { report, run } = noTreeRun(0);
@@ -111,7 +113,7 @@ test("a run in which most tests have no page load fails", () => {
 
 const PREDICTION = "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n";
 const devtoolsData = { treeSource: "devtools", predictedSpeech: speech, sweeps: sweep };
-const devtoolsRun = (agreement: string, chromium: string | null = "156.0.8078.4", line?: string) => report([{ title: "the cookie panel opens", data: { ...devtoolsData, flags: [{ flag: "silent-dialog" }], agreement: { line: line ?? agreement } },
+const devtoolsRun = (agreement: string, chromium: string | null = "156.0.8078.4", line: string = agreement) => report([{ title: "the cookie panel opens", data: { ...devtoolsData, flags: [{ flag: "silent-dialog" }], agreement: { line: line } },
   text: `${PREDICTION}${agreement}\n` }], 5, chromium);
 
 test("with --expect-unmeasured a run in a build that is not listed passes when every test says exactly so, and the worker ran in that build", () => {
@@ -157,14 +159,12 @@ test("with --expect-measured the sentence a round's figure makes, with its popul
   assert.match(result.stdout, /Chromium 156\.0\.8078\.4, agreement measured/);
 });
 
-/** A run of one test whose one utterance has the rate the figure gives its shape; `text` is the utterance's line, as the report writes it. */
-interface Shaped { rate?: Record<string, unknown>; text: string; line?: string; row?: Record<string, unknown>; measured?: boolean }
 function shaped({ rate, text, line = ROUND_LINE, row = {}, measured = true }: Shaped) {
-  const utterance = { cause: "load", text: "Save, button", ...(rate ? { shapeRate: rate } : {}), ...row };
+  const utterance = { cause: "load", text: "Save, button", ...(rate && { shapeRate: rate }), ...row };
   return report([{ title: "the cookie panel opens", data: { ...devtoolsData, flags: [{ flag: "silent-dialog" }], predictedSpeech: [utterance], agreement: { line, measured, shapes: measured ? { "NAME + ROLE": {} } : undefined } },
     text: `${PREDICTION}${line}\n\n${text}\n` }], 5, "156.0.8078.4");
 }
-const checkRates = (r: { report: string; run: string }) => check("--expect-shape-rates", r.report, r.run);
+const checkRates = (r: CheckRatesR) => check("--expect-shape-rates", r.report, r.run);
 const NOT_MEASURED = "agreement not measured for Chromium 156.0.8078.4";
 
 test("with --expect-shape-rates an utterance that carries its shape's rate in the text and in the json passes, weak or not measured as well", () => {
@@ -213,7 +213,7 @@ test("a test that opens a context of its own is held to the speech of both its p
 
 test("an option that takes a build and is given none is refused, and does not turn the build check off", () => {
   const { report: path, run } = noTreeRun(0);
-  const last = check("--expect-measured", ...[]);
+  const last = check("--expect-measured", );
   assert.equal(last.status, 2); assert.match(last.stderr, /--expect-measured needs a value/);
   const swallowed = check("--expect-unmeasured", "--expect-shape-rates", path, run);
   assert.equal(swallowed.status, 2); assert.match(swallowed.stderr, /--expect-unmeasured needs a value/);

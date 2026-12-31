@@ -1,12 +1,13 @@
-import { defineConfig } from "@rslib/core";
 import { libraryPreset } from "@a11ign/toolchain/rslib-presets";
-import pkg from "./package.json" with { type: "json" };
+import { defineConfig } from "@rslib/core";
 
-const [library] = libraryPreset(pkg, { dir: import.meta.dirname }).lib;
+import manifest from "./package.json" with { type: "json" };
 
-// `cli` is built beside the `exports` entries because `bin` names it and is not an `exports` key, so the preset cannot see it.
+const [library] = libraryPreset(manifest, { dir: import.meta.dirname }).lib;
+
+/** `cli` is built beside the `exports` entries because `bin` names it and is not an `exports` key, so the preset cannot see it. */
 export default defineConfig({
   lib: [{ ...library, source: { tsconfigPath: "./tsconfig.build.json", entry: { ...library.source.entry, cli: "./src/cli.ts" } } }],
-  // named chunks, so that what the entries share (`bundle`, `pins`) reads as itself in `dist` and not as `6.mjs`
+  /** named chunks, so that what the entries share (`bundle`, `pins`) reads as itself in `dist` and not as `6.mjs` */
   tools: { rspack: { optimization: { chunkIds: "named" } } },
 });

@@ -1,8 +1,9 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { isModalOpen } from "./as-captured.ts";
 
-type HeldKeys = Record<"keydown" | "keyup", Set<(event: KeyboardEvent) => void>>;
-declare global { interface Window { __heldFromThePage?: HeldKeys } }
+import { isModalOpen } from "./as-captured.ts";
+import type { HeldKeys } from "./start.types.ts";
+
+declare global { var __heldFromThePage: HeldKeys | undefined; }
 
 /**
  * Called before the page is opened: a listener that does nothing until `startAtDocumentStart` arms it, ahead of every listener of the page. NVDA keeps its keys from the whole page, a capture listener on `window`
@@ -12,7 +13,7 @@ declare global { interface Window { __heldFromThePage?: HeldKeys } }
 export async function holdKeysFromThePage(target: BrowserContext | Page): Promise<void> {
   await target.addInitScript(() => {
     const held: HeldKeys = { keydown: new Set(), keyup: new Set() };
-    window.__heldFromThePage = held;
+    globalThis.__heldFromThePage = held;
     const listen = () => {
       // a copy, so that a listener armed by another at this key waits for the next one, as `addEventListener` would have it
       for (const type of ["keydown", "keyup"] as const) addEventListener(type, (event) => { for (const hear of [...held[type]]) hear(event); }, true);
@@ -32,7 +33,7 @@ export async function holdKeysFromThePage(target: BrowserContext | Page): Promis
  * The Tab that follows is NVDA's too (A11-1113, `keepNextTabFromThePage`).
  */
 export async function startAtDocumentStart(page: Page): Promise<void> {
-  if (!await page.evaluate(() => !!window.__heldFromThePage)) throw new Error("call holdKeysFromThePage(page) before the page is opened: without it the page hears the keys NVDA keeps");
+  if (!await page.evaluate(() => !!globalThis.__heldFromThePage)) throw new Error("call holdKeysFromThePage(page) before the page is opened: without it the page hears the keys NVDA keeps");
   await nvdasEscape(page);
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -59,14 +60,14 @@ export async function startAtDocumentStart(page: Page): Promise<void> {
  */
 async function keepNextTabFromThePage(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const keys = window.__heldFromThePage!;
+    const keys = globalThis.__heldFromThePage!;
     const down = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       event.stopImmediatePropagation();
       keys.keydown.delete(down);
       const arrived = (focused: FocusEvent) => {
         const field = focused.composedPath()[0];
-        if (field === window) return;
+        if (field === globalThis) return;
         removeEventListener("focus", arrived, true);
         // a number or email field has no selection to take back
         if (field instanceof HTMLInputElement && field.selectionStart !== null) field.setSelectionRange(0, 0);
@@ -77,7 +78,7 @@ async function keepNextTabFromThePage(page: Page): Promise<void> {
         stop();
       };
       // the capture of `blur` on the window also hears every element's own
-      const left = (blurred: FocusEvent) => { if (blurred.target === window) stop(); };
+      const left = (blurred: FocusEvent) => { if (blurred.target === globalThis) stop(); };
       const stop = () => {
         keys.keyup.delete(up);
         keys.keydown.delete(stop);
@@ -116,8 +117,7 @@ async function focusTakesTyping(page: Page): Promise<boolean> {
     }
     if (!element) return false;
     const tag = element.tagName.toLowerCase();
-    if (element.isContentEditable || tag === "textarea" || tag === "select") return true;
-    if (["textbox", "searchbox", "combobox", "spinbutton", "slider", "application"].includes(element.getAttribute("role") ?? "")) return true;
+    if (element.isContentEditable || tag === "textarea" || tag === "select" || ["textbox", "searchbox", "combobox", "spinbutton", "slider", "application"].includes(element.getAttribute("role") ?? "")) return true;
     return tag === "input" && ["text", "search", "email", "url", "tel", "password", "number"].includes((element as HTMLInputElement).type);
   });
 }
@@ -125,7 +125,7 @@ async function focusTakesTyping(page: Page): Promise<boolean> {
 /** The next press of `key` is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
 async function keepFromThePage(page: Page, key: string): Promise<void> {
   await page.evaluate((kept) => {
-    const keys = window.__heldFromThePage!;
+    const keys = globalThis.__heldFromThePage!;
     const taken = (event: KeyboardEvent) => {
       if (event.key !== kept) return;
       event.preventDefault();

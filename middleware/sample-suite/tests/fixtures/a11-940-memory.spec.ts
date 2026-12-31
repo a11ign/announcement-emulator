@@ -2,28 +2,20 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { test, expect, type Page } from "@playwright/test";
-import { readSample, watchMemory, type Watch } from "../corpus/memory.ts";
+
+import { expect, type Page, test } from "@playwright/test";
+
+import { readSample, watchMemory } from "../corpus/memory.ts";
+import type { Watch } from "../corpus/memory.types.ts";
+import type { Peak, WatchedDuring } from "./a11-940-memory.types.ts";
 
 // What the corpus walk reads of each page's memory, and the limit on a tab (A11-940, ../corpus/memory.ts).
 
-/** A /proc of its own: `[pid, ppid, name, PssKb, SwapPssKb, VmRssKb]` for each process. */
-function fakeProc(processes: [number, number, string, number, number, number][]): string {
-  const root = mkdtempSync(join(tmpdir(), "proc-"));
-  for (const [pid, ppid, name, pss, swap, rss] of processes) {
-    mkdirSync(join(root, String(pid)));
-    writeFileSync(join(root, String(pid), "stat"), `${pid} (${name}) S ${ppid} 1 1 0\n`);
-    writeFileSync(join(root, String(pid), "smaps_rollup"), `Rss: 9999999 kB\nPss: ${pss} kB\nSwapPss: ${swap} kB\n`);
-    writeFileSync(join(root, String(pid), "status"), `Name:\t${name}\nVmRSS:\t${rss} kB\n`);
-  }
-  return root;
-}
-
-async function watched(page: Page, options: Partial<Watch>, during: () => Promise<unknown>): Promise<Record<string, unknown>> {
+async function watched(page: Page, options: Partial<Watch>, during: WatchedDuring): Promise<Record<string, unknown>> {
   const watch = await watchMemory({ browser: page.context().browser()!, context: page.context(), info: test.info(), address: "a page", ...options });
   await during();
   await watch.finish();
-  return JSON.parse(test.info().attachments.filter((a) => a.name === "test-memory.json").at(-1)!.body!.toString()) as Record<string, unknown>;
+  return JSON.parse(test.info().attachments.findLast((a) => a.name === "test-memory.json")!.body!.toString()) as Record<string, unknown>;
 }
 
 test("a reading sums the browser and the copy, and takes the largest renderer", () => {
@@ -40,7 +32,7 @@ test("a reading sums the browser and the copy, and takes the largest renderer", 
 test("a page that does not grow has its peaks attached and is not closed", async ({ page }) => {
   test.skip(process.platform !== "linux", "memory is read from /proc");
   const report = await watched(page, { everyMs: 100 }, async () => { await page.goto("/a11-940/still.html"); await page.waitForTimeout(500); });
-  const peak = report.peak as Record<"renderer" | "browser" | "copy", { mb: number; phase: string }>;
+  const peak = report.peak as Record<"renderer" | "browser" | "copy", Peak>;
   expect(report.samples).toBeGreaterThan(1);
   expect(report.failedSamples).toBe(0);
   expect(peak.renderer.mb).toBeGreaterThan(0);
@@ -77,6 +69,18 @@ async function watchedUnderTheWalksLimit(page: Page, heldMb: number) {
   const { processInfo } = await (await browser.newBrowserCDPSession()).send("SystemInfo.getProcessInfo");
   const root = fakeProc(processInfo.filter((p) => p.type === "renderer").map(({ id }) => [id, 1, "renderer", heldMb * 1024, 0, 0]));
   return watchMemory({ browser, context: page.context(), info: test.info(), address: "a page", root, everyMs: 100 });
+}
+
+/** A /proc of its own: `[pid, ppid, name, PssKb, SwapPssKb, VmRssKb]` for each process. */
+function fakeProc(processes: [number, number, string, number, number, number][]): string {
+  const root = mkdtempSync(join(tmpdir(), "proc-"));
+  for (const [pid, ppid, name, pss, swap, rss] of processes) {
+    mkdirSync(join(root, String(pid)));
+    writeFileSync(join(root, String(pid), "stat"), `${pid} (${name}) S ${ppid} 1 1 0\n`);
+    writeFileSync(join(root, String(pid), "smaps_rollup"), `Rss: 9999999 kB\nPss: ${pss} kB\nSwapPss: ${swap} kB\n`);
+    writeFileSync(join(root, String(pid), "status"), `Name:\t${name}\nVmRSS:\t${rss} kB\n`);
+  }
+  return root;
 }
 
 test("a tab that holds 1200 MB is left open under the walk's own limit", async ({ page }) => {

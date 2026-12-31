@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { tabThrough } from "../corpus/walk.ts";
 
 // The corpus walk, on a made-up page whose submenu opens 200 ms after its link takes the focus (A11-875): a walk that tabs on sooner passes the menu by.

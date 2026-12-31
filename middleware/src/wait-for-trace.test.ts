@@ -1,28 +1,27 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { COMPARE_STEP, waitForTrace, type TraceJob } from "./wait-for-trace.ts";
+
 import type { Api, Run } from "./rerun-no-runner.ts";
+import { COMPARE_STEP, type TraceJob, waitForTrace } from "./wait-for-trace.ts";
+import type { Row, Seen } from "./wait-for-trace.types.ts";
 
 const SHA = "a".repeat(40);
 const RUN_URL = "https://github.com/o/r/actions/runs/7";
 
-type Row = "passed" | "stale" | "broken" | "running" | "norunner" | "cancelled" | "skipped" | "nolayout";
 const NAMES = { "linux-x64": "trace (linux-x64, ubuntu-latest, --with-deps)", "linux-arm64": "trace (linux-arm64, ubuntu-24.04-arm, --with-deps)", "darwin-arm64": "trace (darwin-arm64, macos-latest)" };
 const CONCLUSION: Record<Row, string | null> = { passed: "success", stale: "failure", broken: "failure", running: null, norunner: "cancelled", cancelled: "cancelled", skipped: "skipped", nolayout: "success" };
 
 let ids = 0;
+
+const traces = (linux: Row, arm: Row, darwin: Row) => [job(NAMES["linux-x64"], linux), job(NAMES["linux-arm64"], arm), job(NAMES["darwin-arm64"], darwin)];
+
 function job(name: string, row: Row): TraceJob {
   const steps = [{ name: "Run middleware/bundle/trace.sh", conclusion: row === "broken" ? "failure" : "success" }, { name: COMPARE_STEP, conclusion: row === "broken" ? "skipped" : row === "stale" ? "failure" : row === "nolayout" ? "skipped" : "success" }];
   return { id: ++ids, name, conclusion: CONCLUSION[row], runner_id: row === "norunner" || row === "skipped" ? 0 : 5, labels: [name.includes("darwin") ? "macos-latest" : "ubuntu-latest"], completed_at: "", html_url: `${RUN_URL}/job/${ids}`, steps };
 }
-
-const traces = (linux: Row, arm: Row, darwin: Row) => [job(NAMES["linux-x64"], linux), job(NAMES["linux-arm64"], arm), job(NAMES["darwin-arm64"], darwin)];
 const run = (over: Partial<Run> = {}): Run => ({ id: 7, status: "completed", conclusion: "failure", run_attempt: 1, html_url: RUN_URL, ...over }) as Run;
-
-/** One look at GitHub: the head's runs and the newest one's jobs. An error is thrown by every request of that look. */
-type Seen = { runs?: Run[]; jobs?: TraceJob[] } | Error;
 
 /** GitHub as far as the wait asks it, one `Seen` for each look, the last one for ever, and a clock that only the wait's own sleep moves. */
 async function wait(...seen: Seen[]) {
@@ -63,7 +62,7 @@ test("it waits for a trace that is still running, a minute at a time", async () 
 test("a stale list: it fails and names each list, its artifact, the run and the refresh command", async () => {
   const result = await wait({ jobs: traces("passed", "stale", "stale") });
   assert.equal(result.state, "fail");
-  for (const platform of ["linux-arm64", "darwin-arm64"]) assert.match(result.reason, new RegExp(`keep/${platform}\\.txt is out of date: commit it from the artifact keep-${platform}`));
+  for (const platform of ["linux-arm64", "darwin-arm64"]) assert.match(result.reason, new RegExp(String.raw`keep/${platform}\.txt is out of date: commit it from the artifact keep-${platform}`));
   assert.doesNotMatch(result.reason, /keep-linux-x64/);
   assert.ok(result.reason.split("\n").includes(`Run: ${RUN_URL}`));
   assert.match(result.reason, /middleware\/bundle\/refresh-keep\.sh 7$/);
@@ -129,7 +128,7 @@ test("no run for the head, or a draft's skipped run only: it fails after 10 minu
   for (const runs of [[], [run({ conclusion: "skipped" })]]) {
     const result = await wait({ runs });
     assert.equal(result.state, "fail");
-    assert.match(result.reason, new RegExp(`no middleware-spike\\.yml run for ${SHA}`));
+    assert.match(result.reason, new RegExp(String.raw`no middleware-spike\.yml run for ${SHA}`));
     assert.equal(result.minutes, 10);
   }
 });
@@ -153,6 +152,6 @@ test("an API error is retried, and five in a row end the wait", async () => {
 });
 
 test("run as a script, it refuses to start without a repository, a token and a head", () => {
-  const script = fileURLToPath(new URL("./wait-for-trace.ts", import.meta.url));
+  const script = fileURLToPath(new URL("wait-for-trace.ts", import.meta.url));
   assert.throws(() => execFileSync(process.execPath, [script], { env: {}, stdio: "pipe" }), /GITHUB_REPOSITORY, GITHUB_TOKEN and HEAD_SHA are needed/);
 });

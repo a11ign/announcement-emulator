@@ -10,9 +10,9 @@ try {
   await page.goto(address, { waitUntil: "load", timeout: 60_000 });
   await page.waitForTimeout(2500);
   const counts = await page.evaluate(() => {
-    const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
-    const stops = [...document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]')].filter((el) => !el.disabled && !(el.tabIndex < 0) && visible(el));
-    const fields = [...document.querySelectorAll('input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], textarea, [contenteditable="true"]')].filter((el) => !el.disabled && !el.readOnly && visible(el));
+    const visible = (element) => { const r = element.getBoundingClientRect(); const s = getComputedStyle(element); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const stops = [...document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]')].filter((element) => !element.disabled && !(element.tabIndex < 0) && visible(element));
+    const fields = [...document.querySelectorAll('input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], textarea, [contenteditable="true"]')].filter((element) => !element.disabled && !element.readOnly && visible(element));
     return { tabStops: stops.length, textFields: fields.length, title: document.title };
   });
   console.log(JSON.stringify({ address, ...counts }));

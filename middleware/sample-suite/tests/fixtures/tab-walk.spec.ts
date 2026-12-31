@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { tabThrough } from "../corpus/walk.ts";
 
 // The corpus walk, on a made-up page that does nothing with a Tab pressed within 80 ms of the one before (A11-623).

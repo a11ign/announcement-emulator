@@ -1,11 +1,13 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignHeard, judge, keysPressed, namedPresses, heardElsewhere, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, type Heard, type Judgement, type StepLike } from "./silence.ts";
-import type { RuntimeRecord } from "./runtime.ts";
-import type { Output, Window } from "./format.ts";
-import { ANNOTATION } from "./label.ts";
+import { test } from "node:test";
 
-const window: Window = { title: "walk > page", start: 1000, end: 61000 };
+import type { Output, Window } from "./format.types.ts";
+import { ANNOTATION } from "./label.ts";
+import type { RuntimeRecord } from "./runtime.types.ts";
+import { assignHeard, heardElsewhere, judge, keysPressed, namedPresses, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent } from "./silence.ts";
+import type { Heard, Judgement, StepLike } from "./silence.types.ts";
+
+const window: Window = { title: "walk > page", start: 1000, end: 61_000 };
 const press = (key: string): StepLike => ({ category: "pw:api", title: `Press "${key}"`, params: { key } });
 const presses = (n: number): StepLike[] => Array.from({ length: n }, () => press("Tab"));
 const heard = (keys: number, focusMoves: number, t = 1200): Heard => ({ page: 1, t, url: "http://x/", keys, focusMoves });
@@ -66,7 +68,7 @@ test("the keys and moves of every page of the test are added up", () => {
 
 test("a test is not judged when the runtime never reached a page during it", () => {
   assert.equal(judged({ heard: [], records: [], workerRecords: [] }), null);
-  assert.equal(judged({ heard: [], records: [], workerRecords: [{ kind: "start", what: "devtools", t: 90000 }] }), null);
+  assert.equal(judged({ heard: [], records: [], workerRecords: [{ kind: "start", what: "devtools", t: 90_000 }] }), null);
   assert.equal(judged({ heard: [], records: [], workerRecords: [{ kind: "start", what: "tree-source", t: 1100 }] }), null);
 });
 
@@ -142,7 +144,7 @@ test("the annotation is of the flags' type and says it is nearly silent", () => 
   assert.deepEqual(nearlySilentAnnotation(n), { type: ANNOTATION, description: `nearly-silent: ${nearlySilentMessage(n)}` });
 });
 
-// A11-1162: a named key the test pressed and no page told of is lost, however many others were heard.
+/** A11-1162: a named key the test pressed and no page told of is lost, however many others were heard. */
 const step = (key: string, more: Partial<StepLike> = {}): StepLike => ({ title: `Press "${key}"`, params: { key }, ...more });
 const walk = [step("Control+Home"), ...presses(160)];
 const named = (byKey: Record<string, number>, t = 1200): Heard => ({ ...heard(0, 0, t), byKey });
@@ -172,7 +174,7 @@ test("a modifier the test held down is in the name that was heard, and loses not
   assert.deepEqual(lost([step("Tab"), step("Tab"), step("Tab")], [named({ "Shift+Tab": 2 })]), { Tab: 1 });
 });
 
-// three tests of one worker, one after another
+/** three tests of one worker, one after another */
 const windows = [0, 1, 2].map((n) => ({ title: `t${n}`, start: 1000 + n * 100_000, end: 5000 + n * 100_000 }));
 const threeTests = windows.map((each) => ({ window: each, steps: presses(3) }));
 

@@ -53,10 +53,10 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await page.goto(address);
     await swept;
     await page.waitForTimeout(1000);      // the load has gone quiet
-    let walk = {left: false}, walked = page;
+    let walk = {hasLeft: false}, walked = page;
     if (name === 'menu-copy' || name === 'trap') {
       walk = await tabThrough(page, {waitForReading: false, tabs: 6});
-      if (walk.left) walked = await loadAgainWhereTheWalkLeft(page, address);
+      if (walk.hasLeft) walked = await loadAgainWhereTheWalkLeft(page, address);
     }
     await walked.waitForTimeout(1000);
     if (name !== 'current') {
@@ -71,7 +71,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await context.close();
     const focus = records.filter((r) => r.kind === 'speech' && r.cause === 'focus');
     got[name] = {
-      left: walk.left,
+      left: walk.hasLeft,
       field: focus.length ? focus[focus.length - 1].repeatFocus : null,
       lists: records.filter((r) => r.kind === 'sweep' && r.url.startsWith('https://pages.test/')).pop().lists.lists,
       errors: records.filter((r) => r.kind === 'error').map((r) => r.message),

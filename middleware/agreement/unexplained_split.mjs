@@ -2,7 +2,6 @@
 // only the pressing shows are written as the proof, {port: [name, ...]}.
 //
 //     FROZEN_BIND=<address> node unexplained_split.mjs <a dev-loop project's package.json> <serve.json> <job.json> <proof.json>
-/* global document -- in what is handed to the page */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -14,24 +13,11 @@ const shownNames = (page) => page.evaluate(() => [...document.querySelectorAll("
   .filter((element) => element.checkVisibility({ visibilityProperty: true }) && element.getClientRects().length)
   .map((element) => element.getAttribute("aria-label") || [...(element.labels || [])].map((label) => label.textContent).join(" ") || element.innerText || element.value || element.title || element.placeholder || ""));
 
-const key = (text) => (text || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = (text) => (text || "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 // A doubt counts against the proof. What may be there at load is looked for loosely, a part of a longer text too; what pressing brought, closely: the whole text, or for a name long enough to tell, its start.
 const loosely = (shown, name) => shown.some((text) => { const each = key(text); return each && (each.startsWith(name.slice(0, 16)) || each.includes(name)); });
 const closely = (shown, name) => shown.some((text) => { const each = key(text); return each === name || (name.length >= 8 && each.startsWith(name)); });
-const addressOf = (page) => page.url().split("#")[0];
-
-async function press(page, name) {
-  for (const role of ["button", "link"]) {
-    const control = page.getByRole(role, { name, exact: false }).filter({ visible: true }).first();
-    if (await control.count()) return control.click({ timeout: 3000, noWaitAfter: true }).then(() => true, () => false);
-  }
-  return page.evaluate((wanted) => {      // a control the browser gives another role, or names by more than the fleet said
-    const plain = (text) => (text || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const control = [...document.querySelectorAll("button,summary,[aria-expanded],[role=button]")].find((element) => element.checkVisibility() && plain(element.getAttribute("aria-label") || element.textContent).startsWith(plain(wanted)));
-    control?.click();
-    return Boolean(control);
-  }, name).catch(() => false);
-}
+const addressOf = (page) => page.url().split("#", 1)[0];
 
 /** Which of `names` are shown on the page only once one of `controls` has been pressed, and how many of those could be. */
 async function shownOnPressing(page, controls, names) {
@@ -46,7 +32,7 @@ async function shownOnPressing(page, controls, names) {
     pressed++;
     await page.waitForTimeout(700);
     if (addressOf(page) !== address) {      // a link that went elsewhere: what is shown there proves nothing
-      await page.goto(address, { waitUntil: "load", timeout: 30000 });
+      await page.goto(address, { waitUntil: "load", timeout: 30_000 });
       continue;
     }
     const now = await shownNames(page).catch(() => []);
@@ -55,11 +41,24 @@ async function shownOnPressing(page, controls, names) {
   return { found: [...found], pressed };
 }
 
+async function press(page, name) {
+  for (const role of ["button", "link"]) {
+    const control = page.getByRole(role, { name, exact: false }).filter({ visible: true }).first();
+    if (await control.count()) return control.click({ timeout: 3000, noWaitAfter: true }).then(() => true, () => false);
+  }
+  return page.evaluate((wanted) => {      // a control the browser gives another role, or names by more than the fleet said
+    const plain = (text) => (text || "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
+    const control = [...document.querySelectorAll("button,summary,[aria-expanded],[role=button]")].find((element) => element.checkVisibility() && plain(element.getAttribute("aria-label") || element.textContent).startsWith(plain(wanted)));
+    control?.click();
+    return Boolean(control);
+  }, name).catch(() => false);
+}
+
 const browser = await chromium.launch();
 const proof = {};
 for (const [port, { press: controls, names }] of Object.entries(JSON.parse(readFileSync(jobFile, "utf8")))) {
   const page = await browser.newPage({ viewport: { width: 1008, height: 729 } });      // the fleet's window
-  const loaded = await page.goto(`http://${process.env.FROZEN_BIND}:${port}${paths[port]}`, { waitUntil: "load", timeout: 30000 }).then(() => true, () => false);
+  const loaded = await page.goto(`http://${process.env.FROZEN_BIND}:${port}${paths[port]}`, { waitUntil: "load", timeout: 30_000 }).then(() => true, () => false);
   if (!loaded) {      // a page half there would make everything that arrives look pressed open
     console.log(`port ${port}: did not load, nothing proven`);
     await page.close();

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-778: Tab through the fields of the page, a pause after each that is longer than the longest delay (320 ms) before a field clears its placeholder, so that the page has done what it will by the next key.
 // What NVDA said of each on the fleet is in results/dev-loop/pass-a11-778.md.

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-991: the focus on the third card scrolls the page, and three more cards arrive a moment later. NVDA says the third card as the set was at its focus ("3 of 3"), and the fourth with the set it is in by then ("4 of 6").
 test("the Tab stops of a feed that loads more as it scrolls", async ({ page }) => {

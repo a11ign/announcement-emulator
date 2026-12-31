@@ -1,22 +1,26 @@
-import { test, type Page } from "@playwright/test";
-import { tabThrough } from "../corpus/walk.ts";
+import { test } from "@playwright/test";
+
 import { asCaptured } from "../corpus/as-captured.ts";
+import { reachField, typeInto, walkField } from "../corpus/field.ts";
+import { openPage } from "../corpus/open.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
-import { openPage } from "../corpus/open.ts";
-import { reachField, typeInto, walkField } from "../corpus/field.ts";
+import { tabThrough } from "../corpus/walk.ts";
 import pages from "./pages.json" with { type: "json" };
+import type { LoadAgain, LoadAgainIfLeft, ReadSideways, StartWhereBoxDid } from "./structure.types.ts";
 
-const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
-const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
-const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
-const loadAgainIfLeft: (page: Page, address: string, left: boolean) => Promise<Page> = async (page) => page;      // nor one its Tabs left (A11-1187)
+const readSideways: ReadSideways = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
+const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
+const loadAgain: LoadAgain = async (page) => page;      // nor loads a feed again (A11-991)
+const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
-// The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
-// A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
-// The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
-// results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+/**
+ * The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
+ * A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
+ * The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
+ * results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+ */
 const TYPED = "123456";
 
 for (const { address } of pages) {
@@ -31,14 +35,14 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended, left } = await tabThrough(page);
+    const { stops, ended, hasLeft } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
-    const noStop = !stops.some(Boolean);
-    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
-    if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
+    const hasNoStop = !stops.some(Boolean);
+    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop: hasNoStop }), contentType: "application/json" });
+    if (hasNoStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    const probed = await loadAgainIfLeft(page, address, left);      // where the box did (walk-start.ts, A11-1187)
+    const probed = await loadAgainIfLeft(page, address, { hasLeft });
     await probed.keyboard.press("Escape");
     await probed.keyboard.press("Escape");
 

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-671: a focused element is never said `invisible` (NVDA drops it for the focus object), whatever its ancestors' visibility. The panels here are hidden until the focus is in them, and close as it leaves, so a tree read after the keys have moved on holds the stop in a hidden panel. The keys are pressed with no pause, as a test does.
 test("the stops that move through hidden panels say no `invisible`", async ({ page }) => {

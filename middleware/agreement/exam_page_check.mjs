@@ -8,6 +8,7 @@
 //
 // Prints {address: {status, title, reasons: [...], ...}}. A page with no reasons passes. Only counts, a title and a verdict are written: no page text is kept (ADR 0047).
 import { readFileSync, rmSync } from "node:fs";
+
 import { pooled } from "./frozen_record.mjs";
 import { pagesAtOnce, saveAnswers, savedAnswers } from "./page_answers.mjs";
 
@@ -22,29 +23,6 @@ export const CHALLENGE_FRAMES = [/challenges\.cloudflare\.com/i, /\/cdn-cgi\/cha
 
 export const isChallengeTitle = (title) => CHALLENGE_TITLES.some((re) => re.test(String(title ?? "").trim()));
 export const challengeFrames = (frameAddresses) => frameAddresses.filter((a) => CHALLENGE_FRAMES.some((re) => re.test(a)));
-
-/**
- * Whether a consent layer is a wall. `layer` is `{ width, height }` of the largest consent layer shown in the window (none when there is not one), `locksScroll` whether the page cannot scroll while it is there,
- * `stopsOutside` how many tab stops are outside it.
- */
-export function consentWall({ layer, locksScroll, stopsOutside }, window = WINDOW) {
-  if (!layer) return false;
-  const cover = (Math.min(layer.width, window.width) * Math.min(layer.height, window.height)) / (window.width * window.height);
-  return cover >= WALL_COVER && (Boolean(locksScroll) || stopsOutside < MIN_STOPS_OUTSIDE);
-}
-
-/** Why a page is dropped, in the order the rule lists them; empty when it passes. */
-export function reasonsFor({ status, title, frames = [], consent }) {
-  const reasons = [];
-  if (status !== 200) reasons.push(`the document answers ${status ?? "nothing"}, not 200`);
-  if (isChallengeTitle(title)) reasons.push(`a bot check: the title is "${title}"`);
-  const challenge = challengeFrames(frames);
-  // a challenge widget in a form (a captcha or a Turnstile frame) leaves the page usable: it is a bot check only when fewer than ten tab stops are left outside the layer
-  const leftUsable = consent && consent.stopsOutside >= MIN_STOPS_OUTSIDE;
-  if (challenge.length && !leftUsable) reasons.push(`a bot check: a challenge frame (${new URL(challenge[0]).host})`);
-  if (consent && consentWall(consent)) reasons.push("a consent wall: a layer covers at least half the window and leaves no usable page");
-  return reasons;
-}
 
 /** In the page: the largest consent-like layer in the window, whether scrolling is locked, and the tab stops outside the layer. Counts only. */
 export const PAGE_EXPRESSION = `(() => {
@@ -65,26 +43,6 @@ export const PAGE_EXPRESSION = `(() => {
 })()`;
 
 const NOT_LOADED = "the page did not load";
-
-async function checkOne(browser, address) {
-  const context = await browser.newContext({ viewport: WINDOW });
-  const page = await context.newPage();
-  const seen = { status: null, frames: [] };
-  page.on("framenavigated", (frame) => { if (frame !== page.mainFrame()) seen.frames.push(frame.url()); });
-  try {
-    const response = await page.goto(address, { waitUntil: "load", timeout: 45000 });
-    seen.status = response ? response.status() : null;
-    await page.waitForTimeout(3000);
-    const title = await page.title();
-    const consent = await page.evaluate(PAGE_EXPRESSION);
-    const frames = [...seen.frames, ...page.frames().map((f) => f.url())];
-    return { status: seen.status, title, consent, reasons: reasonsFor({ status: seen.status, title, frames, consent }) };
-  } catch (error) {
-    return { status: seen.status, reasons: [`${NOT_LOADED}: ${String(error.message).split("\n")[0].slice(0, 120)}`] };
-  } finally {
-    await context.close();
-  }
-}
 
 async function main(argv) {
   const { chromium } = await import("@playwright/test");
@@ -108,6 +66,49 @@ async function main(argv) {
   await browser.close();
   process.stdout.write(JSON.stringify(Object.fromEntries(addresses.map((address) => [address, found[address]])), null, 1) + "\n");
   if (answers) rmSync(answers, { force: true });      // the run is whole: the next one loads every page again
+}
+
+async function checkOne(browser, address) {
+  const context = await browser.newContext({ viewport: WINDOW });
+  const page = await context.newPage();
+  const seen = { status: null, frames: [] };
+  page.on("framenavigated", (frame) => { if (frame !== page.mainFrame()) seen.frames.push(frame.url()); });
+  try {
+    const response = await page.goto(address, { waitUntil: "load", timeout: 45_000 });
+    seen.status = response ? response.status() : null;
+    await page.waitForTimeout(3000);
+    const title = await page.title();
+    const consent = await page.evaluate(PAGE_EXPRESSION);
+    const frames = [...seen.frames, ...page.frames().map((f) => f.url())];
+    return { status: seen.status, title, consent, reasons: reasonsFor({ status: seen.status, title, frames, consent }) };
+  } catch (error) {
+    return { status: seen.status, reasons: [`${NOT_LOADED}: ${String(error.message).split("\n", 1)[0].slice(0, 120)}`] };
+  } finally {
+    await context.close();
+  }
+}
+
+/** Why a page is dropped, in the order the rule lists them; empty when it passes. */
+export function reasonsFor({ status, title, frames = [], consent }) {
+  const reasons = [];
+  if (status !== 200) reasons.push(`the document answers ${status ?? "nothing"}, not 200`);
+  if (isChallengeTitle(title)) reasons.push(`a bot check: the title is "${title}"`);
+  const challenge = challengeFrames(frames);
+  // a challenge widget in a form (a captcha or a Turnstile frame) leaves the page usable: it is a bot check only when fewer than ten tab stops are left outside the layer
+  const leftUsable = consent && consent.stopsOutside >= MIN_STOPS_OUTSIDE;
+  if (challenge.length > 0 && !leftUsable) reasons.push(`a bot check: a challenge frame (${new URL(challenge[0]).host})`);
+  if (consent && consentWall(consent)) reasons.push("a consent wall: a layer covers at least half the window and leaves no usable page");
+  return reasons;
+}
+
+/**
+ * Whether a consent layer is a wall. `layer` is `{ width, height }` of the largest consent layer shown in the window (none when there is not one), `locksScroll` whether the page cannot scroll while it is there,
+ * `stopsOutside` how many tab stops are outside it.
+ */
+export function consentWall({ layer, locksScroll, stopsOutside }, window = WINDOW) {
+  if (!layer) return false;
+  const cover = (Math.min(layer.width, window.width) * Math.min(layer.height, window.height)) / (window.width * window.height);
+  return cover >= WALL_COVER && (Boolean(locksScroll) || stopsOutside < MIN_STOPS_OUTSIDE);
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) await main(process.argv.slice(2));

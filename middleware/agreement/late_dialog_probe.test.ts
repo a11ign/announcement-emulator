@@ -1,11 +1,13 @@
-// A11-742: the pure parts of the late-dialog probe. The browser part is run by hand and its counts are committed (results/late-dialog-a11-742).
-import { test } from "node:test";
+/** A11-742: the pure parts of the late-dialog probe. The browser part is run by hand and its counts are committed (results/late-dialog-a11-742). */
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 // @ts-expect-error the probe is a plain module with no types
 import { readFrame, scopeOf, siteOf, summarise, triggerOf } from "./late_dialog_probe.mjs";
+import type { SampleAt } from "./late_dialog_probe.types.ts";
 
 const dialog = (over = {}) => ({ role: "dialog", modal: true, ariaModal: "true", focusInside: true, focusables: 9, ...over });
-const sample = (at: { tMs: number; step: number; scope: string }, dialogs: object[] = [], over = {}) => ({ ...at, dialogs, focusInFrame: false, ...over });
+const sample = (at: SampleAt, dialogs: object[] = [], over = {}) => ({ ...at, dialogs, focusInFrame: false, ...over });
 const at = (tMs: number, step: number, scope: string) => ({ tMs, step, scope });
 
 test("a site is the registrable part of a host", () => {

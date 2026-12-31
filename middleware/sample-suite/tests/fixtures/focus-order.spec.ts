@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the sign-up form can be tabbed through", async ({ page }) => {
   await page.goto("/signup.html");

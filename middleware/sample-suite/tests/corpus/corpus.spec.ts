@@ -1,33 +1,34 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
-import { test, type Page as BrowserPage } from "@playwright/test";
-import { tabThrough as pressTabs } from "./walk.ts";
-import { asCaptured } from "./as-captured.ts";
-import { scrollThrough } from "./settle.ts";
-import { readThrough } from "./read-through.ts";
-import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
-import { noteFocusTimers } from "./focus-timers.ts";
-import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
-import { openPage } from "./open.ts";
-import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
-import { reachField, typeInto, walkField } from "./field.ts";
-import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
-import { stopWatching, takeNotes } from "./left.ts";
 
-// The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
-// A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
-// Its `walkStart` is where the box's walk started from (walk-start.ts, A11-971): a page that carries none is walked from the top.
-type Page = { address: string; viewport?: { width: number; height: number }; walkStart?: WalkStart };
-const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as Page[] | { sample: Page[] };
+import { type Page as BrowserPage, test } from "@playwright/test";
+
+import { asCaptured } from "./as-captured.ts";
+import type { Listed, Page } from "./corpus.types.ts";
+import { reachField, typeInto, walkField } from "./field.ts";
+import { noteFocusTimers } from "./focus-timers.ts";
+import { stopWatching, takeNotes } from "./left.ts";
+import { TAB_LIMIT_MB, watchMemory } from "./memory.ts";
+import type { MemoryProbe } from "./memory.types.ts";
+import { openPage } from "./open.ts";
+import { readThrough } from "./read-through.ts";
+import { scrollThrough } from "./settle.ts";
+import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
+import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
+import { tabThrough as pressTabs } from "./walk.ts";
+import type { Walk } from "./walk.types.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, walkedAsSwept } from "./walk-start.ts";
+
+const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("pages.json", import.meta.url), "utf8")) as Page[] | Listed;
 const pages = Array.isArray(listed) ? listed : listed.sample;
-// The size is set before the test body, which stays the walk the structure and large projects take unchanged.
+/** The size is set before the test body, which stays the walk the structure and large projects take unchanged. */
 const viewports = new Map<string, NonNullable<Page["viewport"]>>(pages.flatMap((p) => (p.viewport ? [[`keyboard walk of ${p.address}`, p.viewport] as const] : [])));
 test.beforeEach(async ({ page }, info) => {
   const viewport = viewports.get(info.title);
   if (viewport) await page.setViewportSize(viewport);
 });
 
-// What each page holds in memory is attached to its test, and a tab over the limit fails that test alone (memory.ts, A11-940). CORPUS_TAB_LIMIT_MB is for the check of it on a local page.
+/** What each page holds in memory is attached to its test, and a tab over the limit fails that test alone (memory.ts, A11-940). CORPUS_TAB_LIMIT_MB is for the check of it on a local page. */
 const TITLE = "keyboard walk of ";
 let memory: MemoryProbe | undefined;
 test.beforeEach(async ({ browser, context }, info) => {
@@ -39,7 +40,6 @@ test.afterEach(() => memory?.finish());
 
 // Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
 test.beforeEach(() => { takeNotes(); });
-// eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none
 test.afterEach(({}, info) => info.attach("test-left.json", { body: JSON.stringify(takeNotes()), contentType: "application/json" }));
 
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
@@ -54,7 +54,7 @@ const readSideways = async (page: BrowserPage) => {
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
   await waitForTurning(page);
 };
-// Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top.
+/** Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top. */
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
 const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
 // A feed the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991). Above the constants too: the structure and large projects load theirs once.
@@ -70,23 +70,28 @@ const loadAgain = async (page: BrowserPage, address: string) => {
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
 };
 
-// The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is.
+/** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
   const walk = await pressTabs(page);
   stopWatching();
   return walk;
 };
-// A walk that left the page has it loaded again before the probes, as the box does (A11-1187). A Linux reading's, as the other second load is. Above the constants too: the structure and large projects keep their walk.
-const loadAgainIfLeft = async (page: BrowserPage, address: string, left: boolean) => {
-  if (!left || process.platform !== "linux") return page;
-  const { timeout } = test.info();      // 0: none, and none is set
+/**
+ * Where the walk left the page (`hasLeft`), loads `address` again in `page` before the probes, as the box does (A11-1187), and gives the page that holds it. A Linux reading's, as the other second load is.
+ * Above the constants too: the structure and large projects keep their walk.
+ */
+const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
+  if (!hasLeft || process.platform !== "linux") return page;
+  const { timeout } = test.info();
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
   return loadAgainWhereTheWalkLeft(page, address);
 };
 
-// A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
-// The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
-// results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+/**
+ * A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
+ * The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
+ * results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
+ */
 const TYPED = "123456";
 
 for (const { address } of pages) {
@@ -101,14 +106,14 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended, left } = await tabThrough(page);
+    const { stops, ended, hasLeft } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
-    const noStop = !stops.some(Boolean);
-    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
-    if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
+    const hasNoStop = !stops.some(Boolean);
+    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop: hasNoStop }), contentType: "application/json" });
+    if (hasNoStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    const probed = await loadAgainIfLeft(page, address, left);      // where the box did (walk-start.ts, A11-1187)
+    const probed = await loadAgainIfLeft(page, address, { hasLeft });
     await probed.keyboard.press("Escape");
     await probed.keyboard.press("Escape");
 
