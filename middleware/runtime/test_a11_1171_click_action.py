@@ -47,6 +47,14 @@ class TheFlagWhereItDoesNotSayWhatThePageListensFor(unittest.TestCase):
         self.assertEqual([Dom.of({'dom': page, 'page': {}, 'listeners': [], 'deaf': [101]}).get(n)['clickable'] for n in (100, 101)], [True, False])
 
 
+class TheAnswerOfAPageThatWritesArraysItsOwnWay(unittest.TestCase):
+    def test_the_list_written_as_a_string_is_read(self):
+        page = snapshot(('object', -1, {}))
+        answer = lambda told: page_raw.page_listeners({'result': {'value': json.dumps(told)}}, page)
+        self.assertEqual(answer({'count': 1, 'asked': '[[0, 1]]'}), ([100], []))
+        self.assertEqual(answer({'count': 1, 'asked': 'no list'}), ([], []), 'an answer that cannot be read is no answer, and the page is still read')
+
+
 class TheVerb(unittest.TestCase):
     def verb(self, role, tag, listens, attrs={}, **props):
         return axtree.Converter.action_verb(role, {'tag': tag, 'clickable': listens}, attrs, None, props)
@@ -66,12 +74,14 @@ class TheVerb(unittest.TestCase):
 class TheQuestionAsked(unittest.TestCase):
     """LISTENERS_JS as a browser runs it, over stand-ins for the document and the console's `getEventListeners`."""
     def test_it_asks_the_native_controls_the_plug_ins_and_what_is_editable(self):
-        script = """const make = (localName, on = {}, isContentEditable = false) => ({localName, on, isContentEditable});
-const all = [make('html'), make('a', {click: [1]}), make('object'), make('embed', {mousedown: [1]}), make('div', {click: [1]}), make('p', {}, true), make('input', {keydown: [1]}), make('label', {DOMActivate: [1]}), make('button', {mouseup: [1]})];
+        script = """const make = (localName, on = {}, isContentEditable = false, more = {}) => ({localName, on, isContentEditable, parentElement: null, hasAttribute: () => false, ...more});
+const editor = make('div', {}, true), svg = make('svg', {click: [1]}, false, {isContentEditable: undefined, parentElement: editor});      // only an HTML element has `isContentEditable`
+const path = make('path', {}, false, {isContentEditable: undefined, parentElement: svg}), marked = make('svg', {click: [1]}, false, {isContentEditable: undefined, hasAttribute: name => name === 'contenteditable'});
+const all = [make('html'), make('a', {click: [1]}), make('object'), make('embed', {mousedown: [1]}), make('div', {click: [1]}), make('p', {}, true), make('input', {keydown: [1]}), make('label', {DOMActivate: [1]}), make('button', {mouseup: [1]}), editor, svg, path, marked];
 globalThis.document = {querySelectorAll: () => all}; globalThis.getEventListeners = element => element.on;
 console.log(eval(""" + json.dumps(page_raw.LISTENERS_JS) + '));'
         told = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
-        self.assertEqual(told, {'count': 9, 'asked': [[1, 1], [2, 0], [3, 1], [5, 0], [6, 0], [7, 1], [8, 1]]})
+        self.assertEqual(told, {'count': 13, 'asked': [[1, 1], [2, 0], [3, 1], [5, 0], [6, 0], [7, 1], [8, 1], [9, 0], [10, 1], [11, 0], [12, 1]]})
 
 
 if __name__ == '__main__':

@@ -64,7 +64,8 @@ ASKED_TAGS = NATIVE_CLICK_TAGS | {'object', 'embed'}
 # Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: of each element of the document that has one of those tags or is editable, by its place in `querySelectorAll('*')`,
 # whether the page listens for a click on it (`event_util::MouseButtonEventTypes`).
 LISTENERS_JS = """JSON.stringify((() => { const tags = new Set(%s), all = document.querySelectorAll('*'), asked = [];
-all.forEach((element, place) => { if (!tags.has(element.localName) && !element.isContentEditable) return; const on = getEventListeners(element); asked.push([place, ['click', 'mousedown', 'mouseup', 'DOMActivate'].some(type => (on[type] || []).length) ? 1 : 0]); });
+const editable = element => { while (element && element.isContentEditable === undefined) element = element.parentElement; return !!element && element.isContentEditable; };
+all.forEach((element, place) => { if (!tags.has(element.localName) && !element.hasAttribute('contenteditable') && !editable(element)) return; const on = getEventListeners(element); asked.push([place, ['click', 'mousedown', 'mouseup', 'DOMActivate'].some(type => (on[type] || []).length) ? 1 : 0]); });
 return {count: all.length, asked}; })())""" % json.dumps(sorted(ASKED_TAGS))
 
 
@@ -88,12 +89,13 @@ def document_elements(nodes):
 def page_listeners(answer, snapshot):
     """(listeners, deaf): the backend ids of the elements LISTENERS_JS asked about that the page listens for a click on, and of those it does not. `answer` is its result, which sees the main document outside any shadow
     root: its places are matched to the snapshot's elements by their order, and by nothing if the two do not count the same (a page that changed between the two questions)."""
-    try: told = json.loads(answer['result']['value']); count, asked = told['count'], told['asked']
-    except (KeyError, TypeError, ValueError): return [], []
-    if not snapshot['documents']: return [], []
-    elements = document_elements(snapshot['documents'][0]['nodes'])
-    if len(elements) != count: return [], []
-    return [elements[place] for place, listens in asked if listens], [elements[place] for place, listens in asked if not listens]
+    try:
+        told = json.loads(answer['result']['value']); count, asked = told['count'], told['asked']
+        if isinstance(asked, str): asked = json.loads(asked)      # a page that gives arrays a `toJSON` of their own (Prototype.js 1.6) has the list written as a string
+        elements = document_elements(snapshot['documents'][0]['nodes'])
+        if len(elements) != count: return [], []
+        return [elements[place] for place, listens in asked if listens], [elements[place] for place, listens in asked if not listens]
+    except (IndexError, KeyError, TypeError, ValueError): return [], []
 
 
 def remade(call_many):
