@@ -88,6 +88,12 @@ def name_from(sources):
     return 'none'
 
 
+def edge_words(name):
+    """The name the browser gives a control it makes for a video or an audio, in the words of the fleet's Edge: its mute button is `un-mute` where Chromium's is `unmute`. Measured on Edge 156 (A11-1157) over a page of the controls a
+    browser names itself (file, date and time fields, submit and reset, details, and what a video and an audio have): no other name differs."""
+    return 'un-mute' if name == 'unmute' else name
+
+
 LABEL_SOURCES = ('label', 'labelfor', 'labelwrapped')      # the protocol's `nativeSource` of a name taken from an element's <label>
 
 
