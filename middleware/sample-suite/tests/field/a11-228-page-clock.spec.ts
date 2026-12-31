@@ -270,3 +270,32 @@ test("an animated image stands still, as the frame asked for while its next pict
     server.close();
   }
 });
+
+test("a script that asks for the same thing again as soon as it has it gets one answer a step, the same number each time, and the page's time goes on", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  let asked = 0;
+  const server = createServer((request, response) => {
+    if (request.url?.startsWith("/basket.js")) { asked += 1; response.writeHead(200, { "content-type": "application/json" }).end("{}"); }
+    else response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>basket</title><script>let n = 0; const ask = () => fetch('/basket.js?n=' + (n += 1)).then((r) => r.text()).then(ask); ask()</script>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const counts: number[] = [];
+    for (let time = 0; time < 3; time += 1) {
+      const context = await browser.newContext();
+      const page = await drawnPage(context);
+      await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+      const before = asked;
+      const from = await page.evaluate(() => performance.now());
+      await page.waitForTimeout(1000);      // 20 steps
+      expect(await page.evaluate(() => performance.now()) - from).toBeCloseTo(1000, 0);
+      counts.push(asked - before);
+      await letGo(context);
+      await context.close();
+    }
+    expect(counts).toEqual([20, 20, 20]);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

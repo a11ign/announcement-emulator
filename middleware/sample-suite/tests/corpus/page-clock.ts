@@ -16,7 +16,7 @@ const STEP_GUARD_MS = 60_000;      // a step the browser never ends (a file that
 const LOAD_LIMIT_MS = 30_000;      // Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up
 type Policy = "advance" | "pauseIfNetworkFetchesPending";
 
-type Clock = { page: Page; cdp: CDPSession; began: number; ticks: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void>; files: () => string[] };
+type Clock = { page: Page; cdp: CDPSession; began: number; ticks: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void>; files: Files };
 const clocks = new WeakMap<BrowserContext, Clock>();      // one a context: earlier_probes.mjs reads many pages at once
 const clockOf = (page: Page) => clocks.get(page.context());
 /** The time the walk of `page` goes by: the page's where its clock is held. */
@@ -89,18 +89,30 @@ function reachForesay(mark: string): Promise<Foresay> {
 const ENDLESS = new Set(["EventSource", "Media", "WebSocket"]);
 const ANSWER_GUARD_MS = 90_000;      // a file that never comes whole holds up those after it no longer; after STEP_GUARD_MS, which tells of it
 const HEARD_MS = 500;      // how long the page's word that it has a file is waited for: of one that another process of the page's reads (a worker, a frame of its own), it never comes
-type Asked = { id: string; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
+/**
+ * `coming` tells the files that are still to come. A script that asks for the same thing again as soon as it has it (a shop's basket, 18540) would do so without end while the page's time stands:
+ * its second answer in one step is given in the next. `rests` is called when that holds the files up, and `nextStep` gives them.
+ */
+type Files = { coming: () => string[]; rests: () => void; nextStep: () => void };
+type Asked = { id: string; again: string | undefined; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
 
 /**
  * Has the page's files reach it one at a time, in the order it asked for them. Which of two comes first is otherwise the network's and the computer's to say, and a page's scripts run in that order.
  * A file is given once it has come whole, so that no more than its reading is left when its turn comes. Gives what tells the files that are still to come.
  */
-async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
+async function giveInOrder(cdp: CDPSession): Promise<Files> {
   let asked: Asked[] = [];
+  const answered = new Set<string>();      // in this step, of what scripts ask for
+  let isResting = false;
   const gone = new Set<string>();      // the frames the page has removed: what they asked for ends without a word, and may be heard of after them
   const next = () => {
     const [first] = asked;
-    if (!first?.give || first.given) return;
+    if (!first?.give || first.given || isResting) return;
+    if (first.again && answered.has(first.again)) {
+      isResting = true;
+      return files.rests();
+    }
+    if (first.again) answered.add(first.again);
     first.given = true;
     clearTimeout(first.guard);
     first.guard = setTimeout(() => over(first.id), HEARD_MS);
@@ -134,7 +146,7 @@ async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
       const left = asked.find((each) => each.isDocument && each.frame === frameId && each.id !== networkId);      // a frame goes to one document at a time: it has left this one, of whose end nothing is told
       if (resourceType === "Document" && left) over(left.id);
       if (known) Object.assign(known, { give: undefined, given: false });
-      else asked.push({ id: networkId, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
+      else asked.push({ id: networkId, again: ["XHR", "Fetch"].includes(resourceType) ? request.url.split(/[?#]/)[0] : undefined, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
       return goOn(requestId);
     }
     if (!known) return goOn(requestId);
@@ -147,7 +159,8 @@ async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
   await cdp.send("Page.enable");
   await cdp.send("Network.enable");
   await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
-  return () => asked.map(({ url, give, given }) => `${given ? "given" : give ? "here, waits for those before it" : "not here"}: ${url}`);
+  const files: Files = { coming: () => asked.map(({ url, give, given }) => `${given ? "given" : give ? "here, waits for those before it" : "not here"}: ${url}`), rests: () => {}, nextStep: () => { answered.clear(); isResting = false; next(); } };
+  return files;
 }
 
 let drawing: Promise<unknown> = Promise.resolve();
@@ -165,21 +178,22 @@ async function step(clock: Clock): Promise<void> {
   let guard: NodeJS.Timeout | undefined;
   let isOver = false;
   const ended = new Promise<boolean>((resolve) => { cdp.once("Emulation.virtualTimeBudgetExpired", () => resolve(true)); guard = setTimeout(() => resolve(false), STEP_GUARD_MS); }).finally(() => { isOver = true; });
-  const move = (how: Policy, budget: number) => cdp.send("Emulation.setVirtualTimePolicy", { policy: how, budget, maxVirtualTimeTaskStarvationCount: 100_000 });
-  await move(policy, STEP_MS);
-  const given = setInterval(async () => {      // the end of a file that failed is told only as the page's time goes on, which waits for it: with every file given and the page at rest, this step's does not
-    if (isOver || clock.files().length) return;
-    const { result } = await cdp.send("Runtime.evaluate", { expression: "performance.timeOrigin + performance.now()" }).catch(() => ({ result: { value: undefined } }));      // answered once the page's scripts have ended
-    if (isOver || clock.files().length || typeof result.value !== "number") return;
-    clearInterval(given);
-    await move("advance", Math.max(1, clock.now + STEP_MS - result.value)).catch(() => {});
-  }, HEARD_MS);
+  // Without a budget of its own, which would be a second one beside the step's: its end would then end the next step too early.
+  const goOn = async () => {      // the rest of this step, whatever the page still waits for
+    const answer = await cdp.send("Runtime.evaluate", { expression: "0" }).catch(() => undefined);      // answered once the page's scripts have ended
+    if (!isOver && answer) await cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }).catch(() => {});
+  };
+  clock.files.rests = () => void goOn();
+  await cdp.send("Emulation.setVirtualTimePolicy", { policy, budget: STEP_MS, maxVirtualTimeTaskStarvationCount: 100_000 });
+  clock.files.nextStep();
+  // the end of a file that failed is told only as the page's time goes on, which waits for it: with every file given and the page at rest, this step's does not
+  const given = setInterval(() => { if (!clock.files.coming().length) void goOn(); }, HEARD_MS);
   const done = await ended;
   clearInterval(given);
   clearTimeout(guard);
   if (!done) {
     clock.policy = "advance";
-    console.log(`page-clock: a step of ${clock.page.url()} did not end in ${STEP_GUARD_MS} ms, and its time goes on without the files it waits for:\n  ${clock.files().join("\n  ") || "none"}`);
+    console.log(`page-clock: a step of ${clock.page.url()} did not end in ${STEP_GUARD_MS} ms, and its time goes on without the files it waits for:\n  ${clock.files.coming().join("\n  ") || "none"}`);
   }
   clock.now += STEP_MS;
   await inTurn(() => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: clock.ticks + (clock.now - clock.began), interval: STEP_MS }));
@@ -205,7 +219,7 @@ async function hold(page: Page): Promise<Clock> {
   const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
   const foresay = earlier?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
   const start = Math.ceil(Math.max(Date.now(), earlier?.now ?? 0) / 1000) * 1000;      // a whole second: a fraction of one is rounded in the runtime's sums, and by which way it is could say whether a wait is over
-  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, ticks: 0, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: () => [] };
+  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, ticks: 0, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: { coming: () => [], rests: () => {}, nextStep: () => {} } };
   clocks.set(page.context(), clock);
   // a frame is dated on the page's own time: a script compares requestAnimationFrame's time with performance.now()
   clock.ticks = (await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 })).virtualTimeTicksBase;
