@@ -50,7 +50,7 @@ function argumentsOf(argv) {
   return { pagesFile: path.resolve(pagesFile), cacheDir: path.resolve(cacheDir), serve, size };
 }
 
-/** The corpus walk's own functions and configuration, from the project this runs in: one @playwright/test, the walk's. */
+/** The corpus walk's own functions and configuration, from the project in `directory`, which this runs in: one @playwright/test, the walk's. */
 async function projectAt(directory) {
   const corpus = (file) => path.join(directory, "tests", "corpus", file);
   const load = (file) => import(pathToFileURL(file).href);
@@ -64,7 +64,7 @@ async function projectAt(directory) {
   return { suite, use, launchOptions, chromium, code: code.digest("hex") };
 }
 
-/** `snapshotOf(address)` from the `serve.json` of each server of saved pages: what is served on the address's port (frozen_pages.py `served`). */
+/** `snapshotOf(address)` from `serveFiles`, the `serve.json` of each server of saved pages: what is served on the address's port (frozen_pages.py `served`). */
 export function snapshotsOf(serveFiles) {
   const served = new Map();
   for (const file of serveFiles.filter((f) => existsSync(f))) {
@@ -73,7 +73,7 @@ export function snapshotsOf(serveFiles) {
   return (address) => served.get(new URL(address).port);
 }
 
-/** `pages` with the walk start of each page that has `earlierTabs` measured (`found`: browser, suite, use, cacheDir, snapshotOf, code), and every other page as it was; and how many were measured, moved, cached and failed. */
+/** `pages` with the walk start of each page that has `earlierTabs` measured (`found`: browser, suite, use, cacheDir, snapshotOf, code), and every other page as it was; and how many were measured, moved, cached and failed. `size` pages are open at once. */
 export async function measure(pages, found, size = poolSize()) {
   const tally = { pages: pages.filter((p) => p.walkStart?.earlierTabs).length, moved: 0, cached: 0, failed: 0 };
   mkdirSync(found.cacheDir, { recursive: true });
@@ -103,14 +103,14 @@ async function walkStartOf(page, found, tally) {
   }
 }
 
-/** A11-1197: written beside and moved into place, since readings that run side by side share the cache: none may read half an answer. */
+/** A11-1197: `answer` is written beside `file` and moved into place, since readings that run side by side share the cache: none may read half an answer. */
 function keep(file, answer) {
   const part = `${file}.${randomUUID()}.part`;
   writeFileSync(part, JSON.stringify(answer));
   renameSync(part, file);
 }
 
-/** The cache file of one job, or nothing where no snapshot says which bytes the page is: it is then measured each time. */
+/** The cache file in `cacheDir` of one `job`, or nothing where `snapshotOf` names no snapshot for the page's bytes: it is then measured each time. The name also holds the version of `browser` and the hash of the `code`. */
 function cacheFile(job, { cacheDir, snapshotOf, code, browser }) {
   const snapshot = snapshotOf(job.address);
   if (!snapshot) return;
@@ -118,14 +118,14 @@ function cacheFile(job, { cacheDir, snapshotOf, code, browser }) {
   return path.join(cacheDir, `${createHash("sha256").update(key).digest("hex")}.json`);
 }
 
-/** Says to copy_limit.py that this page's own tab was what it ended, as the walk's test does (memory.ts): else it reads the whole measurement again with less memory, and then refuses the reading. */
+/** Says to copy_limit.py that the tab of the page at `address` was what it ended, where processes were killed since the count was `from`, as the walk's test does (memory.ts): else it reads the whole measurement again with less memory, and then refuses the reading. */
 function noteKill(address, from) {
   const to = killsSoFar();
   if (!process.env.COPY_LIMIT_NOTES || to === from) return;
   writeFileSync(path.join(process.env.COPY_LIMIT_NOTES, `${createHash("sha256").update(address).digest("hex")}.json`), JSON.stringify({ address, from, to, over: true }));
 }
 
-/** One page opened and prepared as the corpus walk prepares it, and measured. */
+/** The page of `job` opened in `browser` under `use` and prepared as the corpus walk prepares it, with the functions of `suite`, and measured. */
 async function measureOne(job, { browser, suite, use }) {
   const context = await browser.newContext({ ...use, ...(job.viewport && { viewport: job.viewport }) });
   let timer;

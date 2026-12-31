@@ -69,9 +69,6 @@
     "clean-code/error-handling-is-one-thing": {
       "count": 2
     },
-    "clean-code/jsdoc-names-every-parameter": {
-      "count": 14
-    },
     "clean-code/max-block-statements": {
       "count": 3
     },
