@@ -225,6 +225,62 @@ class Reading(unittest.TestCase):
         self.made.raw = lambda: answered
         self.assertWhole(self.read(), 'the shape of the tree changed')
 
+    def changed_answer(self, change):
+        """A read whose answer is what the made page holds, with `change` done to it: what a made page cannot say."""
+        made, answered = self.made, self.made.raw()
+        change(answered); made.raw = lambda: answered
+        try: return self.read()
+        finally: del made.raw
+
+    def test_a_remade_pseudo_element_image_and_a_refused_frame_are_converted_whole(self):
+        refused = {'nodeId': '1', 'ignored': False, **role('rootWebArea'), 'childIds': [], 'properties': [{'name': 'url', 'value': {'value': 'chrome-error://chromewebdata/'}}]}
+        self.reader.converter.remade = {self.button.backend}      # as a read after the image was made anew leaves it
+        self.assertWhole(self.read(), 'the image of a pseudo-element was made anew')
+        self.assertWhole(self.changed_answer(lambda raw: raw.update(frames={'f': [refused]})), 'a frame was refused')
+
+    def test_a_relation_that_changed_is_converted_whole(self):
+        def labelled(raw): next(n for n in raw['ax'] if n.get('backendDOMNodeId') == self.button.backend)['properties'].append({'name': 'labelledby', 'value': {'relatedNodes': [{'backendDOMNodeId': self.heading.backend}]}})
+        self.assertWhole(self.changed_answer(labelled), 'what names or details a node changed')
+
+    def test_an_element_the_tree_does_not_hold_that_came_is_converted_whole(self):
+        self.made.body.add(Element('script', box=None))
+        self.assertWhole(self.read(), 'the elements of the page are not the ones it had')
+
+    def test_white_space_with_no_box_that_became_a_word_is_converted_whole(self):
+        blank = words('\n ', box=None); self.made.body.add(blank); self.read()
+        blank.text = blank.name = 'Now'
+        self.assertWhole(self.read(), 'white space with no box came or went')
+
+    def test_a_stop_whose_holder_alone_moved_is_clipped_again(self):
+        self.drawer.box = [0, 100, 200, 10]
+        tree = self.read()
+        self.assertPart(tree, 0)
+        self.assertEqual(self.node(tree, self.inside)['clippedBy'], self.drawer.backend)
+
+    def test_a_link_to_the_top_beside_the_tree_is_made_again(self):
+        top = Element('a', attrs={'href': '#top', 'aria-label': 'Top'}, box=(0, 2000, 40, 40)).add(Element('svg', box=(0, 2000, 40, 40)))
+        self.made.body.add(top); self.read()
+        top.box = [300, 2000, 40, 40]
+        tree = self.read()
+        self.assertPart(tree, 0)
+        self.assertEqual(tree['topLinks'][0]['nodes'][0]['location']['left'], 300)
+
+    def test_a_name_beside_an_image_the_browser_names_is_converted_whole(self):
+        picture = Element('img', 'image', attrs={'src': 'p.png'}, box=(0, 220, 100, 100))
+        link = Element('a', 'link', attrs={'href': '/gallery'}, box=(0, 220, 100, 100)).add(picture)
+        for name, changed, why in (('the link that took the image\'s name', link, 'a pass over the tree wrote over what changed'), ('another node', self.button, 'a name changed where other names are made of names')):
+            with self.subTest(name):
+                link.name, self.button.name = '', 'Open'
+                self.made = Made(self.button, link); self.reader = incremental.Reader(); self.read()
+                changed.name = 'Gallery'
+                self.assertWhole(self.read(), why)
+
+    def test_after_a_read_converted_whole_the_answer_compared_with_is_that_reads(self):
+        self.read()
+        self.button.name = 'Close'; self.button.style['display'] = 'inline'; self.read()
+        self.button.name = 'Open'
+        self.assertPart(self.read(), 1)
+
     def test_with_the_check_on_each_whole_read_is_held_against_a_conversion_from_scratch(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'AE_CHECK_CONVERSION': os.path.join(folder, 'check.jsonl')}):
             self.reader = incremental.Reader(); self.read()
