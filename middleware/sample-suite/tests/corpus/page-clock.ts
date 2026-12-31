@@ -10,12 +10,12 @@ export const pageClockHeld = process.env.AE_PAGE_CLOCK === "1";
 /** What the browser is launched with where the walk draws the frames: base.config.ts. */
 export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-control", "--run-all-compositor-stages-before-draw"];
 export const STEP_MS = 50;
-const STEP_GUARD_MS = 20_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
+const STEP_GUARD_MS = 60_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
 const LOAD_LIMIT_MS = 30_000;      // Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up
 const FIRST_FRAME_MS = 1000;      // the compositor's clock as the page opens
 type Policy = "advance" | "pauseIfNetworkFetchesPending";
 
-type Clock = { page: Page; cdp: CDPSession; began: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void> };
+type Clock = { page: Page; cdp: CDPSession; began: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void>; files: () => string[] };
 const clocks = new WeakMap<BrowserContext, Clock>();      // one a context: earlier_probes.mjs reads many pages at once
 const clockOf = (page: Page) => clocks.get(page.context());
 /** The time the walk of `page` goes by: the page's where its clock is held. */
@@ -56,17 +56,24 @@ function reachForesay(mark: string): Promise<Foresay> {
 }
 
 // What may go on for as long as the page stands: nothing waits for its end.
-const ENDLESS = new Set(["EventSource", "Media", "WebSocket", "Ping"]);
-const ANSWER_GUARD_MS = 20_000;      // a file whose answer never comes holds up those after it no longer
-type Asked = { id: string; give?: () => void; given: boolean; guard: NodeJS.Timeout };
+const ENDLESS = new Set(["EventSource", "Media", "WebSocket"]);
+const ANSWER_GUARD_MS = 60_000;      // a file that never comes whole holds up those after it no longer
+const HEARD_MS = 500;      // how long the page's word that it has a file is waited for: of one that another process of the page's reads (a worker, a frame of its own), it never comes
+type Asked = { id: string; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
 
-/** Has the page's files reach it one at a time, in the order it asked for them. Which of two comes first is otherwise the network's and the computer's to say, and a page's scripts run in that order. */
-async function giveInOrder(cdp: CDPSession): Promise<void> {
+/**
+ * Has the page's files reach it one at a time, in the order it asked for them. Which of two comes first is otherwise the network's and the computer's to say, and a page's scripts run in that order.
+ * A file is given once it has come whole, so that no more than its reading is left when its turn comes. Gives what tells the files that are still to come.
+ */
+async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
   let asked: Asked[] = [];
+  const gone = new Set<string>();      // the frames the page has removed: what they asked for ends without a word, and may be heard of after them
   const next = () => {
     const [first] = asked;
     if (!first?.give || first.given) return;
     first.given = true;
+    clearTimeout(first.guard);
+    first.guard = setTimeout(() => over(first.id), HEARD_MS);
     first.give();
   };
   const over = (id: string) => {
@@ -75,23 +82,36 @@ async function giveInOrder(cdp: CDPSession): Promise<void> {
     next();
   };
   const goOn = (requestId: string) => void cdp.send("Fetch.continueRequest", { requestId }).catch(() => {});      // a request the page has given up is over by itself
+  cdp.on("Page.frameDetached", ({ frameId, reason }) => {
+    if (reason !== "remove") return;      // a frame that goes to another process ("swap") is still the page's
+    gone.add(frameId);
+    for (const each of asked.filter(({ frame }) => frame === frameId)) over(each.id);
+  });
   cdp.on("Network.loadingFinished", ({ requestId }) => over(requestId));
   cdp.on("Network.loadingFailed", ({ requestId }) => over(requestId));
-  cdp.on("Fetch.requestPaused", ({ requestId, networkId, resourceType, responseStatusCode, responseErrorReason }) => {
+  cdp.on("Fetch.requestPaused", async ({ requestId, networkId, resourceType, responseStatusCode, responseErrorReason, request, frameId }) => {
     const isAnswered = responseStatusCode !== undefined || responseErrorReason !== undefined;
+    if (resourceType === "Ping") return void cdp.send("Fetch.fulfillRequest", { requestId, responseCode: 204 }).catch(() => {});      // a beacon: no page is told how it was answered, and its time stands until it is
     if (!networkId || ENDLESS.has(resourceType)) return goOn(requestId);
     const known = asked.find((each) => each.id === networkId);
     if (!isAnswered) {      // asked for, or asked for again after a redirect, in its old place
+      if (gone.has(frameId)) return goOn(requestId);
+      const left = asked.find((each) => each.isDocument && each.frame === frameId && each.id !== networkId);      // a frame goes to one document at a time: it has left this one, of whose end nothing is told
+      if (resourceType === "Document" && left) over(left.id);
       if (known) Object.assign(known, { give: undefined, given: false });
-      else asked.push({ id: networkId, given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
+      else asked.push({ id: networkId, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
       return goOn(requestId);
     }
     if (!known) return goOn(requestId);
+    await cdp.send("Fetch.getResponseBody", { requestId }).catch(() => {});      // the browser holds it from here on; a redirect and an error have none
+    if (!asked.includes(known)) return goOn(requestId);
     known.give = () => goOn(requestId);
     next();
   });
+  await cdp.send("Page.enable");
   await cdp.send("Network.enable");
   await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
+  return () => asked.map(({ url, give, given }) => `${given ? "given" : give ? "here, waits for those before it" : "not here"}: ${url}`);
 }
 
 let drawing: Promise<unknown> = Promise.resolve();
@@ -111,7 +131,10 @@ async function step(clock: Clock): Promise<void> {
   await cdp.send("Emulation.setVirtualTimePolicy", { policy, budget: STEP_MS, maxVirtualTimeTaskStarvationCount: 100_000 });
   const done = await ended;
   clearTimeout(guard);
-  if (!done) clock.policy = "advance";
+  if (!done) {
+    clock.policy = "advance";
+    console.log(`page-clock: a step of ${clock.page.url()} did not end in ${STEP_GUARD_MS} ms, and its time goes on without the files it waits for:\n  ${clock.files().join("\n  ") || "none"}`);
+  }
   clock.now += STEP_MS;
   await inTurn(() => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: FIRST_FRAME_MS + (clock.now - clock.began), interval: STEP_MS }));
   const stepped = Date.now();
@@ -136,10 +159,10 @@ async function hold(page: Page): Promise<Clock> {
   const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
   const foresay = earlier?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
   const start = Math.ceil(Math.max(Date.now(), earlier?.now ?? 0) / 1000) * 1000;      // a whole second: a fraction of one is rounded in the runtime's sums, and by which way it is could say whether a wait is over
-  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set() };
+  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: () => [] };
   clocks.set(page.context(), clock);
   await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 });
-  await giveInOrder(clock.cdp);
+  clock.files = await giveInOrder(clock.cdp);
   page.waitForTimeout = (ms) => wait(clock, ms);
   return clock;
 }

@@ -35,7 +35,8 @@ async function read(browser: Browser, delays: Delays, heldUpMs: number) {
   try {
     const page = await drawnPage(context);
     await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
-    expect((now(page) - (await page.evaluate(() => performance.now()))) % 1000, "the clock starts on a whole second").toBeCloseTo(0, 0);
+    const start = now(page) - (await page.evaluate(() => performance.now()));
+    expect(start - Math.round(start / 1000) * 1000, "the clock starts on a whole second").toBeCloseTo(0, 0);
     const seen: unknown[] = [];
     for (let i = 0; i < 3; i += 1) {
       await page.waitForTimeout(300);
@@ -91,6 +92,48 @@ test("work that waits for the page has its time go on, and what fails in it fail
   } finally {
     await letGo(context);
     await browser.close();
+    server.close();
+  }
+});
+
+// Scripts of a worker and of a sandboxed frame, one script that several frames share, a frame that goes on to another document before its first is answered, one that is removed before that, and a beacon that never is answered: the page's own session is not told of the end of most of these.
+const ELSEWHERE = `<!doctype html><title>elsewhere</title><body>
+<script>
+  window.ran = [];
+  new Worker("worker.js").onmessage = () => window.ran.push("worker");
+  addEventListener("message", ({ data }) => window.ran.push(data));
+  navigator.sendBeacon("beacon");
+  addEventListener("DOMContentLoaded", () => { document.querySelector("[src=never]").src = "frame-3"; document.querySelector("[src=removed]").remove(); });
+</script>
+<iframe sandbox="allow-scripts" src="frame-1"></iframe><iframe sandbox="allow-scripts" src="frame-2"></iframe><iframe src="never"></iframe><iframe src="removed"></iframe>
+<script async src="after.js"></script></body>`;
+const ANSWERS: Record<string, [string, string]> = {
+  "": ["text/html", ELSEWHERE],
+  "worker.js": ["text/javascript", "postMessage(1)"],
+  "shared.js": ["text/javascript", "parent.postMessage('frame', '*')"],
+  "after.js": ["text/javascript", "window.ran.push('after')"],
+  ...Object.fromEntries([1, 2, 3].map((n) => [`frame-${n}`, ["text/html", "<script src='shared.js'></script>"]])),
+};
+
+test("a file whose end the page is never told of does not hold up the files after it", async ({ playwright }) => {
+  const server = createServer((request, response) => {
+    const answer = ANSWERS[request.url!.slice(1)];
+    if (answer) response.writeHead(200, { "content-type": answer[0] }).end(answer[1]);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const context = await browser.newContext();
+  try {
+    const page = await drawnPage(context);
+    const began = Date.now();
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => (window as unknown as { ran: string[] }).ran.sort())).toEqual(["after", "frame", "frame", "frame", "worker"]);
+    expect(Date.now() - began, "no step waited until the clock gave a file up").toBeLessThan(25_000);
+  } finally {
+    await letGo(context);
+    await browser.close();
+    server.closeAllConnections();
     server.close();
   }
 });
