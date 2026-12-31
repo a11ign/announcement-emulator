@@ -9,11 +9,15 @@ file, and its browser may be heard by another. The two have no more than SHARDS_
 for both slots; an exam holds both (A11-1177), and `production_exam.sh read` of a few pages takes one, as `dev_loop.sh --only` does. Two readings never share a loop or exam home: each holds `<home>/reading.lock` too.
 The run takes its slot itself (reading_turn.sh).
 
+A11-1197: where the cluster's queue is named, that queue is the only limit on how much is read at once. A queued reading (`queued_reading`, the one place of the rule) holds its home's lock, and slot 1 SHARED, so that any number read
+side by side and writes nothing there. It is neither alone nor lowered. It waits while slot 1 is held exclusively (code from before this, or what must be alone), slot 2 is held or somebody waits to be alone, and it stands in the line.
+
     python3 reading_turn.py holder <lock>...                                               who holds the locks, in words
     python3 reading_turn.py held <lock>...                                                 exit 0 when any of them is held
     python3 reading_turn.py mine <lock>                                                    exit 0 when the process $DEV_LOOP_TURN_HELD names holds both slots (A11-1057)
     python3 reading_turn.py beside <lock>                                                  prints the shards left for a second reading; exit 1 when none may start beside slot 1's holder
     python3 reading_turn.py promote <pid> <shards>                                         (slot 2's reading) waits for slot 1 on descriptor 9, writes <pid> <shards> there and lets slot 2 (descriptor 8) go
+    python3 reading_turn.py queued <script>                                                prints `queued` where <script>'s run is a queued reading (A11-1197)
     python3 reading_turn.py copies                                                         the most copies a reading takes (WORKERS, SHARDS, DEV_LOOP_COPIES)
     python3 reading_turn.py start <lock> --home <dir> --wait <seconds> --min-copies <n> --copy-mib <n> --copy-uses-mib <n> --copy-cores-percent <n> [--pages <n>] [--alone] -- <command>...
                                                                                           waits for a slot and the home to be free, then runs the command under a lease of its own:
@@ -50,6 +54,10 @@ TURN_HELD = 'DEV_LOOP_TURN_HELD'
 LOWERED = 'DEV_LOOP_LOWERED'
 # A11-1170: the file of the run's place in line, which the run removes once it has a slot (reading_turn.sh)
 PLACE = 'DEV_LOOP_PLACE'
+# A11-1197: the only script whose reading the cluster's queue can hold back alone; an exam keeps its turn
+QUEUED_SCRIPT = 'dev_loop.sh'
+# set for the run of a queued reading that found it must be alone after all (NEEDS_ALONE): it takes slot 1 as any other reading does
+NOT_QUEUED = 'DEV_LOOP_NOT_QUEUED'
 # what says that the caller holds a lease already (`atomaut budget run` sets the first two; the third is its older name's)
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
 LEASE_NAME = 'foresay-reading'      # one for every ticket: the board learns what a command takes by its name
@@ -71,6 +79,25 @@ def is_held(lock):
         try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError: return True
     return False
+
+
+def held_exclusively(lock):
+    """As `is_held`, but a shared hold, which queued readings have, is none."""
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    with open(lock, 'a') as f:
+        try: fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError: return True
+    return False
+
+
+def queued_reading(script):
+    """Whether the run of `script` is held back by the cluster's queue alone (A11-1197): its copies are containers that wait in a queue, it is a reading of dev_loop.sh and no measurement of copies, and the shared server
+    serves the saved pages. Without that server each reading starts its own on one port, so it waits to be alone."""
+    env = os.environ
+    if env.get('FORESAY_COPY_IN') != 'pod' or not env.get('FORESAY_COPY_QUEUE'): return False
+    if os.path.basename(script) != QUEUED_SCRIPT or env.get('DEV_LOOP_COPIES') or env.get(NOT_QUEUED): return False
+    serving = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frozen_pages.sh')
+    return subprocess.run(['sh', serving, 'serving'], capture_output=True, check=False).returncode == 0
 
 
 def read(path):
@@ -114,9 +141,12 @@ def room_beside(lock):
     return left if left >= FEWEST_BESIDE else 0
 
 
-def in_the_way(lock, home, alone=False):
-    """The held locks that keep a reading in `home` from starting now; none where it may start. `alone`: it may not read beside another."""
+def in_the_way(lock, home, alone=False, queued=False):
+    """The held locks that keep a reading in `home` from starting now; none where it may start. `alone`: it may not read beside another. `queued`: only its home and what must be alone keep it (A11-1197)."""
     home_lock = os.path.join(home, HOME_LOCK)
+    if queued:
+        looks = ((home_lock, is_held), (lock, held_exclusively), (second_of(lock), is_held), (wanted_of(lock), is_held))
+        return [path for path, held in looks if held(path)]
     held = [path for path in (home_lock, lock, second_of(lock)) if is_held(path)]
     if turn_held(lock): return [path for path in held if path == home_lock]
     if alone or home_lock in held: return held
@@ -141,13 +171,19 @@ def started_at(pid):
 
 def holder_pid(lock):
     """The oldest process that has the lock (what inherited it is younger), or None where none can be seen."""
+    pids = holder_pids(lock)
+    return pids[0] if pids else None
+
+
+def holder_pids(lock):
+    """Every process that has the lock and can be seen, the oldest first."""
     status = os.stat(lock)
     found = []
     for pid in filter(str.isdigit, os.listdir(PROC)):
         try:
             if holds(pid, (status.st_dev, status.st_ino)): found.append((started_at(pid), int(pid)))
         except OSError: continue      # it ended, or is another user's
-    return min(found)[1] if found else None
+    return [pid for _, pid in sorted(found)]
 
 
 def describe(pid):
@@ -189,13 +225,18 @@ def is_alone(words):
 
 def read_alone():
     """(the PID, the words) of the full pass, exam or measurement of copies that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
-    holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
+    holds nothing up. It never takes the lock exclusively, as `is_held` does for a moment: that could cost a reading its turn. Where the slot is held shared, by queued readings (A11-1197), every holder is looked at: the one
+    that reads alone elsewhere need not be the oldest."""
+    lock = os.path.expanduser(SHARED_LOCK)
     try:
-        pid = holder_pid(os.path.expanduser(SHARED_LOCK))
-        if not pid: return None
-        words = read(f'{PROC}/{pid}/cmdline').split('\0')
-        if is_alone(words): return pid, describe(pid)
-    except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
+        first = holder_pid(lock)
+        if not first: return None
+        pids = [first] if held_exclusively(lock) else [first, *holder_pids(lock)]
+    except OSError: return None      # no lock file
+    for pid in pids:
+        try:
+            if is_alone(read(f'{PROC}/{pid}/cmdline').split('\0')): return pid, describe(pid)
+        except (OSError, ValueError, IndexError): continue      # a holder that ended while it was looked at
     return None
 
 
@@ -321,10 +362,10 @@ def who_came_first(pid):
     return f'behind {words}, which came first'
 
 
-def look(lock, home, alone, place):
+def look(lock, home, alone, place, queued=False):
     """(the PID ahead in line or None, the held locks in the way). The line first, then the slots: a run takes its slot before it leaves the line."""
     ahead = ahead_of(place)
-    return ahead, in_the_way(lock, home, alone)
+    return ahead, in_the_way(lock, home, alone, queued)
 
 
 def wants_alone(lock):
@@ -335,14 +376,14 @@ def wants_alone(lock):
     return f
 
 
-def wait_for_turn(lock, home, limit, waited, alone, place):
+def wait_for_turn(lock, home, limit, waited, alone, place, queued=False):
     """Looks until a reading may start, and returns the seconds waited so far, `waited` among them. It ends the run where it may not wait, or has waited `limit` seconds."""
     told = None      # who was last named, by PID
     wanting = None      # held only with nobody ahead: it would keep an earlier reading from starting beside the one that runs
     began = time.monotonic() - waited
     try:
         while True:
-            ahead, blocking = look(lock, home, alone, place)
+            ahead, blocking = look(lock, home, alone, place, queued)
             if ahead is None and not blocking: return time.monotonic() - began
             if alone and ahead is None: wanting = wanting or wants_alone(lock)
             elif wanting:
@@ -405,6 +446,20 @@ def held_in_memory(copies, copy_mib, uses_mib):
     return max(1, min(copies, (room - copy_mib) // uses_mib + 1))
 
 
+def only_one_counted_from_a_commit(lock):
+    """Whether this process now holds, until it and what it becomes have ended, the one place of a queued full pass with `--since`. That option says no batch is read twice, which the turn saw to while full passes ran one
+    at a time (A11-1197)."""
+    path = f'{lock.removesuffix(".lock")}-since.lock'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT, 0o644)
+    try: fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(descriptor)
+        return False
+    os.set_inheritable(descriptor, True)      # kept by a command that takes this process's place (`hand_over`)
+    return True
+
+
 def end_with_parent():
     """In the child, before it runs: a SIGKILL of this script ends a lease that is still being waited for, and the pass."""
     ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
@@ -412,7 +467,7 @@ def end_with_parent():
 
 def inherited():
     """The environment, without what an earlier start said of its own copies and place."""
-    return {name: value for name, value in os.environ.items() if name not in (LOWERED, PLACE)}
+    return {name: value for name, value in os.environ.items() if name not in (LOWERED, PLACE, NOT_QUEUED)}
 
 
 def run_child(command, told):
@@ -452,9 +507,13 @@ def promote(pid, shards):
 def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, pages, command, alone=False):
     global speaking
     speaking = next((os.path.basename(word) for word in command if word.endswith('.sh')), speaking)
+    queued = queued_reading(speaking)
+    if queued and '--since' in command and not only_one_counted_from_a_commit(lock):
+        say('another full pass counted from a commit (`--since`) is being read: nothing is read')
+        return NOT_YOURS
     if any(os.environ.get(name) for name in IN_A_LEASE):
         with place_in_line(lock, home, alone) as place:
-            ahead, blocking = look(lock, home, alone, place)
+            ahead, blocking = look(lock, home, alone, place, queued)
             if ahead is not None or blocking:
                 words = f'is running: {holders(blocking)[1]}' if blocking else f'is waiting: {who_came_first(ahead)}'
                 say(f'another reading {words}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
@@ -466,14 +525,15 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
     copies = min(wanted, pages or wanted)      # no copy without a page
     shards = os.environ.get('SHARDS', '')
     if shards.isdigit() and int(shards) < 2: uses_mib = copy_mib      # the batch path (dev_loop.sh takes 0 for 1): its workers share one limit (budget.sh's shared_holds)
-    alone = alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
+    asked_alone = alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
+    alone = asked_alone and not queued      # a full pass too: the cluster's queue holds its copies back
     with place_in_line(lock, home, alone) as place:
-        waited = 0
+        waited, overruled = 0, {}
         while True:
-            waited = wait_for_turn(lock, home, wait, waited, alone, place)
+            waited = wait_for_turn(lock, home, wait, waited, alone, place, queued)
             if not atomaut and not wait: hand_over(command, place)      # CI, another host: no lease, and no second wait to stay for
             lowered = [f'lowered to the {copies} pages to read'] if copies < wanted else []
-            asked = min(copies, room_beside(lock)) if is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
+            asked = min(copies, room_beside(lock)) if not queued and is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
             if asked < copies: lowered.append(f'lowered to the {asked} shards the other reading leaves')
             if atomaut and not copies_asked() and (held := held_in_memory(asked, copy_mib, uses_mib)) < asked:      # DEV_LOOP_COPIES is never lowered
                 say(f'the memory free beside what the host keeps holds {held} of {asked} copies: the lease asks for those')
@@ -483,10 +543,16 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
             lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={cores}', f'--min-jobs={fewest}', f'--memory={memory_to_ask(asked, copy_mib, uses_mib)}M', '--'] if atomaut else []
             told = {LOWERED: f'{asked} {", ".join(lowered)}'} if lease and lowered else {}
             if place: told[PLACE] = place.path
+            told.update(overruled)
             status = run_child([*lease, *command], told)
             if status not in (LOST_TURN, NEEDS_ALONE): return status
             alone = alone or status == NEEDS_ALONE
-            if place and status == NEEDS_ALONE: place.stand_again_alone()
+            # A11-1197: no longer queued, where beside others it would end the same way again, or the shared page server stopped serving: it would be started again for ever
+            unqueued = queued and (status == NEEDS_ALONE or not queued_reading(speaking))
+            if unqueued:
+                queued, alone = False, alone or asked_alone
+                if status == NEEDS_ALONE: overruled = {NOT_QUEUED: '1'}
+            if place and alone and (unqueued or status == NEEDS_ALONE): place.stand_again_alone()
             say(('this reading cannot run beside the one that does' if status == NEEDS_ALONE else 'another reading took the turn first') + ': the lease is given back')
 
 
@@ -497,6 +563,7 @@ def main(argv):
     sub.add_parser('mine').add_argument('lock')
     m = sub.add_parser('promote'); m.add_argument('pid', type=int); m.add_argument('shards', type=int)
     sub.add_parser('copies')
+    sub.add_parser('queued').add_argument('script')
     sub.add_parser('wait').add_argument('who')
     s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--home', required=True); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-copies', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--copy-uses-mib', type=int, required=True); s.add_argument('--copy-cores-percent', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('--alone', action='store_true'); s.add_argument('command', nargs='+')
     a = ap.parse_args(argv)
@@ -516,6 +583,9 @@ def main(argv):
         signal.signal(signal.SIGINT, signal.SIG_DFL)
         end_with_parent()      # a kill of the script that waits leaves no wait behind
         return wait_while_alone(a.who)
+    if a.verb == 'queued':
+        if queued_reading(a.script): print('queued')
+        return 0
     if a.verb == 'copies':
         print(copies_to_read())
         return 0

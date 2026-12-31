@@ -4,11 +4,13 @@ import process from "node:process";
 import { type Page as BrowserPage, test } from "@playwright/test";
 
 import { asCaptured } from "./as-captured.ts";
+import { watchBrowserEnd } from "./browser-end.ts";
+import type { WatchedBrowser } from "./browser-end.types.ts";
 import type { Listed, Page } from "./corpus.types.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
-import { TAB_LIMIT_MB, watchMemory } from "./memory.ts";
+import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
 import type { MemoryProbe } from "./memory.types.ts";
 import { openPage } from "./open.ts";
 import { readThrough } from "./read-through.ts";
@@ -42,6 +44,15 @@ test.afterEach(() => memory?.finish());
 test.beforeEach(() => { takeNotes(); });
 test.afterEach(({}, info) => info.attach("test-left.json", { body: JSON.stringify(takeNotes()), contentType: "application/json" }));
 
+/** Whether the browser crashed under the test (browser-end.ts, A11-1191), attached also where the test threw: agreement/own_page.py reads the page again. An empty list says that it was watched and did not. */
+const browserEnd: WatchedBrowser = {};
+test.beforeEach(({ browser, context }, info) => { browserEnd.watch = watchBrowserEnd(browser, context, () => phaseNow(info)); });
+test.afterEach(async ({}, info) => {
+  const ends = browserEnd.watch?.take();
+  delete browserEnd.watch;
+  if (ends) await info.attach("test-browser-end.json", { body: JSON.stringify(ends), contentType: "application/json" });
+});
+
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.
 test.beforeEach(({ context }) => watchTimers(context));
@@ -57,8 +68,8 @@ const readSideways = async (page: BrowserPage) => {
 /** Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top. */
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
 const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
-// A feed the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991). Above the constants too: the structure and large projects load theirs once.
-// Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the feed is loaded again, on the page the box swept.
+// A page the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991, A11-1188). Above the constants too: the structure and large projects load theirs once.
+// Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the page is loaded again, on the page the box swept.
 const LISTS_CAP_MS = 1_800_000;      // two walks under a step plan, each within the runtime's own limit of 900 s
 const loadAgain = async (page: BrowserPage, address: string) => {
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {

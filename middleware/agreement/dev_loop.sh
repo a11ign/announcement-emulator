@@ -600,24 +600,43 @@ ran_in_build() {
 
 # A11-1064, A11-1153: the pages of the joined reading whose lists contradict their own page, or that lost part of it (own_page.py), are read once more, as one more batch with one worker, a browser and a runtime of its own. Each takes its first
 # reading's place, and the batch is kept under a name that sorts after the others, so that a replay, which takes a page's last test, uses it too.
+# A11-1191: a page whose browser crashed is read again after those, each alone in a batch of its own, at most twice.
+# one more batch, of the pages file `$1`; its folder is added to `kept` where it can be trusted, and is removed where not
+read_again() {
+  # a repeat that cannot be trusted is dropped, not the reading it was for: its pages keep their first, which the measure names as not read
+  if read_batch "$1" "$project" 1 "$OUT/read-$build.log" && python3 "$HERE/dev_loop.py" whole "${1%.json}/run.json" >&2 && ran_in_build "${1%.json}/run.json"; then
+    kept="$kept ${1%.json}"
+  else
+    echo "dev_loop.sh: the repeat in $build was not kept" >&2; rm -rf "${batches:?}/$(basename "${1%.json}")"
+  fi
+  (cd "$project" && rm -rf test-results playwright-report)
+}
 repeat_contradicted() {
   again="$batches/repeat.json"; joined="$batches/joined"; report="$project/test-results/report.json"; summary="$project/test-results/announcement-emulator/run.json"
   mkdir -p "$joined" || return 1
   # aside, since the repeat is a run in the same project
   [ ! -f "$report" ] || cp "$report" "$joined/report.json" || return 1
   [ ! -f "$summary" ] || cp "$summary" "$joined/run.json" || return 1
-  python3 "$HERE/own_page.py" again "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
+  python3 "$HERE/own_page.py" again --crashes "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
+  repeated=""
   if [ -f "$again" ]; then
     stamp "reading again in $build" | tee -a "$OUT/read-$build.log"
-    # a repeat that cannot be trusted is dropped, not the reading it was for: its pages keep their first, which the measure names as not read
-    if read_batch "$again" "$project" 1 "$OUT/read-$build.log" && python3 "$HERE/dev_loop.py" whole "${again%.json}/run.json" >&2 && ran_in_build "${again%.json}/run.json"; then
-      kept="$kept ${again%.json}"
-    else
-      echo "dev_loop.sh: the repeat in $build was not kept" >&2; rm -rf "${batches:?}/repeat"
-    fi
-    (cd "$project" && rm -rf test-results playwright-report)
+    repeated="${again%.json}"
+    read_again "$again"
   fi
-  python3 "$HERE/own_page.py" replace "$joined" "${again%.json}" || return 1
+  rounds="$(PYTHONPATH="$HERE" python3 -c 'import browser_crash; print(browser_crash.ROUNDS)')" || return 1
+  for round in $(seq 1 "$rounds"); do
+    reports="$joined/report.json"
+    for folder in $repeated; do reports="$reports $folder/report.json"; done
+    # shellcheck disable=SC2086
+    files="$(python3 "$HERE/own_page.py" crashed "$SERVED_PAGES" "$round" "$batches" $reports 2>> "$OUT/read-$build.log")" || return 1
+    [ -n "$files" ] || break
+    stamp "reading again in $build what the browser crashed on" | tee -a "$OUT/read-$build.log"
+    for file in $files; do repeated="$repeated ${file%.json}"; read_again "$file"; done
+  done
+  # shellcheck disable=SC2086
+  python3 "$HERE/own_page.py" replace --crashes "$joined" $repeated || return 1
+  [ "$SHARDS" -le 1 ] || python3 "$HERE/own_page.py" queued "$joined/repeated.json" "$queue" || return 1
   mkdir -p "${summary%/*}" || return 1
   [ ! -f "$joined/report.json" ] || cp "$joined/report.json" "$report" || return 1
   [ ! -f "$joined/run.json" ] || cp "$joined/run.json" "$summary"
@@ -641,6 +660,14 @@ keep_repeated() {
   [ -f "$HOME_DIR/batches/joined/repeated.json" ] || return 0
   if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$HOME_DIR/batches/joined/repeated.json" "$BIND" "$1"
   else cp "$HOME_DIR/batches/joined/repeated.json" "$1"; fi
+}
+
+# A11-1191: a page whose browser crashed in its last reading fails the pass, in whichever builds it did
+fail_crashed() {
+  crashed_files=""
+  for spec in $BUILDS; do [ ! -f "$READINGS/${spec%%=*}/repeated.json" ] || crashed_files="$crashed_files $READINGS/${spec%%=*}/repeated.json"; done
+  # shellcheck disable=SC2086
+  [ -z "$crashed_files" ] || python3 "$HERE/own_page.py" still-crashed $crashed_files
 }
 
 # what each build's reading says of its repeats, added to the file `$1` of the out dir
@@ -785,7 +812,8 @@ score() {
     scored_args="$scored_args $round=$OUT/scored/$round"
   done
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
+  # a figure that is not valid ends the pass here: its repeats are said first, so that the page it lost is named with why
+  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS || { figure_status=$?; [ -n "$linux_readings" ] || say_repeated "$OUT/dev-figure.txt"; exit "$figure_status"; }
   # readings made elsewhere are not the ones this loop asked the scrolled lists of
   [ "${READING:-$LINUX}" != "$LINUX" ] || ! read_with_the_option || score_scrolled || echo "dev_loop.sh: the list figure with scrollAsNvda on was not made" >&2
 }
@@ -829,6 +857,7 @@ read_and_score_pages() {
   nvda_to_score_by
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   say_repeated "$OUT/only-pages.txt"
+  fail_crashed || exit 1
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
   note_reading
@@ -861,6 +890,7 @@ stamp "scoring"
 score
 # readings made elsewhere were not read here, so they say nothing of repeats
 [ -n "$linux_readings" ] || say_repeated "$OUT/dev-figure.txt"
+[ -n "$linux_readings" ] || fail_crashed || exit 1
 wall=$(( $(date +%s) - START ))
 # readings made elsewhere leave the Linux pass's pass.json as it is: `--only` takes its BEFORE readings from it, and they are never another platform's
 [ -n "$linux_readings" ] || printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"

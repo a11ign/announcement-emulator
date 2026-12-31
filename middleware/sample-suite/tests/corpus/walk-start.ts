@@ -16,7 +16,7 @@ export const SETTLE_MS = 2500;
 /** what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling before it is calmed and after) */
 export const LOAD_AGAIN_CAP_MS = REST_CAP_MS + REDRAW_CAP_MS + SETTLE_CAP_MS + SETTLE_MS;
 
-/** Where the box loaded a feed again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
+/** Where the box loaded the page again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
  * browser crashed on the load). */
 export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStart?: WalkStart): Promise<Page> {
   if (!walkStart?.loadAgain) return page;
@@ -35,10 +35,12 @@ export async function loadAgainWhereTheWalkLeft(page: Page, address: string): Pr
   return loadAgain(page, address, { watch: () => {} });
 }
 
+/** Loads `address` in `page` again, with `bounds` for `openPage`, and attaches how many opens it took where that was more than one, so that the report names the page (agreement/own_page.py, A11-1191). */
 async function loadAgain(page: Page, address: string, bounds: Pick<Bounds, "watch"> = {}): Promise<Page> {
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
   if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
-  const { page: loaded } = await openPage(page, address, bounds);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
+  const { page: loaded, opens } = await openPage(page, address, { ...bounds, hasBeenRead: true });      // a navigation, as the worker's is, and not a reload, which would put the scroll back
+  if (opens > 1) await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await waitForSettle(loaded);
   await calmPage(loaded);

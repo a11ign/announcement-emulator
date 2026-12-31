@@ -228,6 +228,16 @@ A **retake** is the one repeat of it, the same one a page whose lists contradict
 
 `python3 middleware/agreement/own_page.py lost <report.json> ...` says which readings of reports already kept would be retaken.
 
+## A page whose browser crashed (A11-1191)
+
+A **crash** is what the browser itself says: the page's `crash` event, or the browser's `disconnected` event, noted for the whole of a page's test (`sample-suite/tests/corpus/browser-end.ts`, attached as `test-browser-end.json`). No error's words are read, and a tab the memory limit ended is not a crash.
+
+A page with that note is read again, whether or not it left a prediction, after the other repeats, each time alone with a browser and a runtime of its own, **at most twice**. A page that crashed in its last reading is named and **fails the pass**, also where both builds lost it (the pass ends with 1, or with the figure's 3, and is not finished).
+
+A failure that is not the browser's crash is not read again for this reason. The repeats decided before go on as they were: a reading that contradicts its page (A11-1064), one that lost part of its page (A11-1153) and a run that died, given to another copy (A11-1150).
+
+Beside the figure the pass names every page it read again and why, with how many readings a crashed page had, the runs that died, and the pages that `open.ts` had to open again after a crash on their load.
+
 ## More than 8 copies, measured (A11-1057)
 
 `DEV_LOOP_COPIES=<8 to 16> dev_loop.sh <out> --only ...` reads in that many shards, whatever the lease and the pass's `MemoryHigh` would lower them to. It waits to be the only reading, asks for the cores of each copy and for the memory the measured pages held (9.2, 13.0 or 16.7 GB up to 8, 12 and 16 copies), and each copy keeps its own limit. It is for measuring: its copies are never lowered, unlike those of `SHARDS`, and a reading is in at most 8 where neither is given.
@@ -680,3 +690,4 @@ The structure and large projects take the same start, because their bodies are h
 | A11-1007 | a link that appears as it takes the focus and stays off the screen is said `off screen`, and a Tab to an image map's area leaves NVDA's focus where it was. [`a11-1007/closing.md`](a11-1007/closing.md) | this pull request | 3 pages and guards, not the figure: 18511 stop 83 and 18125 stops 28 to 30 agree; 18125 143 of 143, 18511 225 of 226 | 18125 143 of 143, 18511 226 of 226 | 160: 0, 159: 0 | 2 `--only` readings of 12 min, 1 probe job |
 | A11-1003 | pictures a scroll draws and the page keeps are in the graphics list (18514). 18170's nine slide units differ between box captures. `landmarks` 0 of 18514 is open and unexplained. [`a11-1003/closing.md`](a11-1003/closing.md) | this pull request | 2 pages and guards, not the figure: 18514 `graphics` 12 to 14 agree, 145 of 147 | the same on 159 | 160: 0, 159: 1 once (18170 `stops` 2, the same on `main` by replay) | 2 `--only` readings, 9 and 10 min |
 | A11-1173 | the walk starts where the box's two earlier Tab probes left the page, measured with no Foresay attached, not where its sweeps did (rule `off-screen`: the moment of the reading is not the cause). It also says what the state is behind A11-1082's row of 11 header links. [`a11-1173/closing.md`](a11-1173/closing.md) | this pull request | 17 wide-set pages, not the figure: 3798 -> 3808 of 3885, the 8 header units agree | not read | none shown (19533's 5 units are also lost by a repeat of the old code); 18627, 18663 and the guards not read | 1 reading of 17 pages before and after, and 19533 again on both |
+| A11-1188 | a page every capture of the box loaded again is loaded again before the corpus walk, a feed or not, so a link to what the page wrote into its history as it was read is `visited` (18710: 2 stops). The corpus readings of those pages are not like for like with earlier ones. [`a11-1188/causes.md`](a11-1188/causes.md) | this pull request | 16 pages, not the figure: 18710 279 -> 281 of 282, the other 15 the same; 18112 (memory limit), 18170 and 18634 left out | the same on 159 | not counted | `--only` readings on the compute server |
