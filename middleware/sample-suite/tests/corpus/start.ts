@@ -122,25 +122,29 @@ async function focusTakesTyping(page: Page): Promise<boolean> {
   });
 }
 
-/** The next press of `key` is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
-async function keepFromThePage(page: Page, key: string): Promise<void> {
+/** The next press of `key`, with the `modifiers` held for it (let go after it, so the last one's `keyup` ends the keeping), is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
+async function keepFromThePage(page: Page, key: string, ...modifiers: string[]): Promise<void> {
   await page.evaluate((kept) => {
     const keys = globalThis.__heldFromThePage!;
     const taken = (event: KeyboardEvent) => {
-      if (event.key !== kept) return;
+      if (!kept.includes(event.key)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.type === "keyup") for (const type of ["keydown", "keyup"] as const) keys[type].delete(taken);
+      if (event.type === "keyup" && event.key === kept.at(-1)) for (const type of ["keydown", "keyup"] as const) keys[type].delete(taken);
     };
     for (const type of ["keydown", "keyup"] as const) keys[type].add(taken);
-  }, key);
+  }, [key, ...modifiers]);
 }
 
 const AFTER_SCROLL_MS = 500;
 
-/** NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
+/**
+ * NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. `Control` too (A11-1189): NVDA's words are
+ * our own reader's, which runs the command's script and sends no key (`inputCore.py` `emulateGesture`, 2026.3.2; agreement/two_readers/keys.py). A page's `keydown` listener of `{once: true}` is used up by any key,
+ * the bare `Control` included, and then does nothing on the Tab it was for (18654's consent dialog).
+ */
 async function nvdasControlHome(page: Page): Promise<void> {
-  await keepFromThePage(page, "Home");
+  await keepFromThePage(page, "Home", "Control");
   await page.keyboard.press("Control+Home");
   if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
 }
