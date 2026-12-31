@@ -50,12 +50,14 @@ def served(capture, served_logs):
 
 
 def reasons(capture, code, records, served_logs):
-    """Why this capture does not count, or [] where it does. `code` is the trial release's worker code, `records` the current records by port, `served_logs` the page server's logs."""
+    """Why this capture does not count, or [] where it does. `code` is the trial release's worker code, or the set of codes that count, `records` the current records by port, `served_logs` the page server's logs."""
     record, cap = capture.record, capture.capture
     if record is None and capture.status == 'done': return ["it did not succeed: its record is not in the fetched job"]
     if measure.fleet_channels(record) is None: return [f"it did not succeed: {cap.get('error') or (record or {}).get('error') or capture.error or 'no structure'}"]
     environment, out = cap.get('environment') or {}, []
-    for what, got, want in (('worker code', environment.get('workerCode'), code), ('NVDA', environment.get('screenReaderVersion'), NVDA), ('Edge', environment.get('browserVersion'), capture.edge),
+    codes = [code] if isinstance(code, str) else sorted(code)      # `in` on a plain string would take a part of a code
+    if environment.get('workerCode') not in codes: out.append(f"worker code {environment.get('workerCode')}, not {' or '.join(codes)}")
+    for what, got, want in (('NVDA', environment.get('screenReaderVersion'), NVDA), ('Edge', environment.get('browserVersion'), capture.edge),
                             ('reader', environment.get('screenReaderBackend') or GUIDEPUP, capture.reader)):
         if got != want: out.append(f'{what} {got}, not {want}')
     if heard_edge_notice(cap): out.append(EDGE_NOTICE_REASON)

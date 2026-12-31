@@ -5,7 +5,12 @@ import collections, re, statistics
 import measure
 
 from two_readers import pace
+from two_readers.design import GUIDEPUP, OWN
 
+# How long a reader listens for the first words after a key, in ms; None for no limit but the next key, and a reader that is not here has a limit nobody has read. guidepup's is
+# `CAPTURE_OPTIONS.captureOptions.initialTimeout` in screenreader-worker's src/capture-setup.ts: no capture records it, and ADR 0045 forbids reading it from the worker's checkout.
+LISTENS_MS = {GUIDEPUP: 500, OWN: None}
+ANSWERS_OF_A_KEY = ('routeChange', 'escape', 'field', 'typed', 'focusContext')
 START_MARKS = {'transcript': 'afterStart', 'stops': 'walkStartReload', 'focusContext': 'contextStartReload', 'escape': 'keyboardReturn', 'field': 'typingLanding'}
 NOISE = ('rendererMemory', 'boxMemory', 'sinceLastAnswer')
 NO_KEY_TIMES = 'missing: this capture holds no time for its keys'
@@ -30,10 +35,13 @@ def age_of(capture, at_ms):
 
 def channel_span(capture, channel):
     """(start, end) of the part that reads this channel, on the capture's clock; None for what no mark says."""
+    if channel == 'typed': channel = 'field'      # one probe types and reads both
     event, kind = pace.MARKS.get(channel, (None, None))
     end_at = max((i for i, m in enumerate(marks(capture)) if m.get('event') == event and (kind is None or m.get('type') == kind)), default=None)
     end = None if end_at is None else marks(capture)[end_at]
-    if event == 'sweep':
+    if channel == 'routeChange':      # from the mark that says what is being activated to the one that says what came of it
+        start = next((m['atMs'] for m in reversed(marks(capture)[:end_at]) if m.get('event') == event and m.get('activating')), None)
+    elif event == 'sweep':
         start = None if end is None or 'prevMs' not in end else end['atMs'] - end['prevMs'] - end.get('nextMs', 0)
     else:
         start = next((m['atMs'] for m in reversed(marks(capture)[:end_at]) if m.get('event') == START_MARKS.get(channel)), None)
@@ -57,6 +65,26 @@ def key_records(capture):
     record, offset = measure.last_mark(capture, 'ownNvdaRecord'), epoch_offset(capture)
     if record is None or offset is None: return []
     return [(s['sentAtEpochMs'] - offset, s['key'], [u.get('phrase') for u in s.get('utterances') or []]) for s in record.get('steps') or [] if 'sentAtEpochMs' in s]
+
+
+def part_of_answer(capture, channel):
+    """(start, end), on the capture's clock, of the keys whose answer the channel is; None for what no mark says."""
+    name = 'field' if channel == 'typed' else channel
+    start, end = channel_span(capture, name)
+    if name != 'routeChange' and end is not None:
+        start = next((m['atMs'] for m in reversed(marks(capture)) if m.get('event') in pace.PROBES[name] and m['atMs'] <= end), None)
+    return start, end
+
+
+def late_answers(capture, channel):
+    """[{number, words, ms, closedMs}] of the answers that came after their step had closed, of our keys in the channel's part; `number` is the key's in the record, `ms` is after the key.
+    [] for a capture with no record of our keys, or no mark for the part."""
+    start, end = part_of_answer(capture, channel)
+    tied = pace.tied(capture)
+    record, offset = measure.last_mark(tied, 'ownNvdaRecord'), epoch_offset(tied)
+    if record is None or offset is None or start is None or end is None: return []
+    return [{'number': n, 'words': s['lateAnswer'].get('phrase'), 'ms': s['lateAnswer'].get('ms'), 'closedMs': s.get('closedMs')}
+            for n, s in enumerate(record.get('steps') or []) if s.get('lateAnswer') and 'sentAtEpochMs' in s and start <= s['sentAtEpochMs'] - offset <= end]
 
 
 def focus_events(capture):
@@ -136,6 +164,14 @@ def fit(kind, rows):
         out['value'], (out['fit'], out['offset s']) = ('plus', plus) if plus[0] > less[0] else ('less', less)
     if out['fit'] == out['reader alone'] or max(ages) - min(ages) <= ALIKE_AGES: out['cannot tell time from the reader'] = True
     return out
+
+
+def in_blocks(rows):
+    """Whether the page's age fits every one of [(age, item)]: sorted by age, each item's captures stand together, and no one age holds two items."""
+    ordered = sorted(rows, key=lambda row: row[0])
+    if any(a == b and x != y for (a, x), (b, y) in zip(ordered, ordered[1:])): return False
+    runs = [item for i, (_, item) in enumerate(ordered) if i == 0 or ordered[i - 1][1] != item]
+    return len(runs) == len(set(runs))
 
 
 def fits(kind, rows):

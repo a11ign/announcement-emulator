@@ -3,7 +3,10 @@
     python3 -m two_readers.explain <page port> [<channel> <unit number>] [--jobs <dir>] [--records <dir>] [--homes <page home> ...] [--out <dir>] [--show] [--foresay <out dir>]
 
 Run from middleware/agreement. For each unit that separates the readers it puts side by side what every kept capture says, the page's age, whether what changes follows it, what happened around it, and the page's own
-code for the element. It prints evidence and never a verdict. The full text and the JSON hold page text and go under the records folder on the host; the terminal gets a summary without any (ADR 0047).
+code for the element; for a key's answer, the words that came after their step closed beside how long the other side listens; for a place that held different words, which item each capture met and when.
+It prints evidence and never a verdict. The full text and the JSON hold page text and go under the records folder on the host; the terminal gets a summary without any (ADR 0047).
+
+`--sides code --code <worker code> <worker code>` sets two versions of one reader against each other (A11-1178), and `--reader` names it where the kept captures of those versions are of both.
 
 `--foresay <out dir>` (A11-1137), off by default, adds what Foresay says at each unit and its history, by `why.py`: <out dir> is a pass whose readings were recorded. It replays the page once, which takes minutes."""
 import argparse, collections, json, os, sys, tempfile
@@ -23,7 +26,11 @@ SHOWN_FITS = 6
 SHOWN_PLACES = 30
 
 
-def group_of(capture): return PACED if 'ownPace' in capture.body else capture.reader
+def group_of(capture, sides):
+    """The side of the capture, `PACED` for one at guidepup's pace, or None for one that is on no side."""
+    if not sides.holds(capture): return None
+    if 'ownPace' not in capture.body: return sides.of(capture)
+    return PACED if sides.reader is None or capture.worker_code in sides.names else None      # a paced capture of a third version says nothing of these two
 
 
 def identity(capture): return (capture.job, capture.port, capture.path, capture.reader, capture.box, capture.number)
@@ -49,16 +56,16 @@ def set_of(folder):
     return above if os.path.basename(above) == 'jobs' else None
 
 
-def numbering_captures(found, jobs):
-    """(set folder, {reader: captures}) that the units and their numbers come from: `jobs`, else the newest set with three unpaced captures of each reader."""
-    sets = collections.defaultdict(lambda: {reader: [] for reader in READERS})
+def numbering_captures(found, jobs, sides=captures.Sides()):
+    """(set folder, {side: captures}) that the units and their numbers come from: `jobs`, else the newest set with three unpaced captures of each side."""
+    sets = collections.defaultdict(lambda: {side: [] for side in sides.names})
     for folder, capture in found:
         name = os.path.abspath(jobs) if jobs else set_of(folder)
         inside = not jobs or os.path.abspath(folder).startswith(name + os.sep) or os.path.abspath(folder) == name
-        if name and inside and succeeded(capture) and group_of(capture) != PACED and capture.reader in READERS: sets[name][capture.reader].append(capture)
+        if name and inside and succeeded(capture) and group_of(capture, sides) in sides.names: sets[name][group_of(capture, sides)].append(capture)
     need = 1 if jobs else compare.CAPTURES_A_SIDE
-    usable = {name: by_reader for name, by_reader in sets.items() if all(len(by_reader[reader]) >= need for reader in READERS)}
-    if not usable: raise ValueError(f'no set holds {need} unpaced captures of each reader for this page' + (f' under {jobs}' if jobs else ''))
+    usable = {name: by_reader for name, by_reader in sets.items() if all(len(by_reader[side]) >= need for side in sides.names)}
+    if not usable: raise ValueError(f"no set holds {need} unpaced captures of each {'reader' if sides.reader is None else 'worker code'} for this page" + (f' under {jobs}' if jobs else ''))
     name = max(usable, key=lambda n: max(c.job for found_ in usable[n].values() for c in found_))
     return name, usable[name]
 
@@ -71,7 +78,9 @@ def units_of(by_reader):
 
 class Page:
     """What is read once for all the units of one page."""
-    def __init__(self, port, numbering, evidence, homes):
+    def __init__(self, port, numbering, evidence, homes, sides):
+        self.sides = sides
+        evidence = [c for c in evidence if group_of(c, sides) is not None]
         seen = {}
         for capture in [*(c for found in numbering.values() for c in found), *evidence]: seen.setdefault(identity(capture), capture)
         self.port = port
@@ -119,15 +128,15 @@ def other_channels(unit, said, page):
     for capture in page.captures:
         for channel, words in page.read[identity(capture)].items():
             if channel == unit['channel']: continue
-            for phrase in {phrase for phrase, content in runs(words, RUN if channel == 'transcript' else 1) if content in wanted}: out[group_of(capture)][channel][phrase] += 1
+            for phrase in {phrase for phrase, content in runs(words, RUN if channel == 'transcript' else 1) if content in wanted}: out[group_of(capture, page.sides)][channel][phrase] += 1
     return {group: {channel: dict(found) for channel, found in by_channel.items()} for group, by_channel in out.items()}
 
 
-def reference_stop(unit, place, page):
-    """The press, from 0, of the Tab walk that reached the unit in a capture that has it, or None."""
+def reference_stop(unit, place, walked):
+    """The press, from 0, of the Tab walk that reached the unit in a capture that has it, or None. `walked` is [(capture, its stops)]."""
     if unit['channel'] != 'stops' or not place: return None
-    for capture in page.captures:
-        if page.read[identity(capture)]['stops'] == place[0]:
+    for capture, stops in walked:
+        if stops == place[0]:
             return measure.first_lap((capture.capture.get('interaction') or {}).get('focusOrder') or [])[0][place[1]][0]
     return None
 
@@ -158,12 +167,13 @@ def keys_near(capture, unit, words, listed, press):
     return steps[at][0], [(t, key) for t, key, _ in steps[max(0, at - 2):at + 3]]
 
 
-def row_of(capture, unit, words, listed, press):
+def row_of(capture, group, unit, words, listed, press):
     """What one capture shows for the unit."""
     channel = unit['channel']
     key_at, near = keys_near(capture.capture, unit, words, listed, press)
     start, _ = moments.channel_span(capture.capture, channel)
-    row = {'group': group_of(capture), 'capture': capture.name, 'worker code': (capture.capture.get('environment') or {}).get('workerCode'), 'said': words,
+    row = {'group': group, 'capture': capture.name, 'worker code': capture.worker_code, 'said': words,
+           'key age s': None if key_at is None else moments.age_of(capture.capture, key_at),
            'age at start s': None if start is None else moments.age_of(capture.capture, start), 'age at end s': pace.age_at(capture.capture, channel),
            'keys': [{'key': key, 'age s': moments.age_of(capture.capture, t)} for t, key in near] or moments.NO_KEY_TIMES}
     if row['group'] == PACED: row['pace'] = pace.pace_faults(capture.capture)
@@ -287,32 +297,62 @@ def foresay_lines(found, words):
     return out + [f"  {row['outcome']['outcome']}: " + ', '.join(f"{part['function']} {part['file']}:{part['line']}" for part in row['parts']) for row in found['rows']]
 
 
+def late_of(unit, said, page):
+    """[{capture, group, number, words, ms, closedMs}] of every late answer of the keys in the unit's part, over the captures that can say; None for a unit that is no key's answer."""
+    if unit['channel'] not in moments.ANSWERS_OF_A_KEY: return None
+    return [{'capture': capture.name, 'group': group_of(capture, page.sides), **late} for capture, _ in said for late in moments.late_answers(capture.capture, unit['channel'])]
+
+
+def listening(page):
+    """{side: how long it listens after a key}, in words."""
+    out = {}
+    for side in page.sides.names:
+        reader = page.sides.reader_of(side)
+        limit = moments.LISTENS_MS.get(reader)
+        out[side] = f'{side} listens {limit} ms' if limit else f"{side} listens {'until the next key' if reader in moments.LISTENS_MS else 'for a time that is missing'}"
+    return out
+
+
+def age_of_row(row): return row['key age s'] if row['key age s'] is not None else row['age at start s']
+
+
+def items_of(rows):
+    """[{words, met: [{capture, group, key age s, age at start s, age at end s}]}] of a place that held different words, one for each, in order of the page's age; [] where it held one."""
+    met = collections.defaultdict(list)
+    for row in sorted(rows, key=lambda row: (age_of_row(row) is None, age_of_row(row) or 0)):
+        if row['said'] is not None: met[row['said']].append({key: row[key] for key in ('capture', 'group', 'key age s', 'age at start s', 'age at end s')})
+    return [{'words': words, 'met': found} for words, found in met.items()] if len(met) > 1 else []
+
+
 def explain_unit(unit, page, foresay=None):
     place = place_of(unit, page)
     said = said_at(unit, place, page)
-    press = reference_stop(unit, place, page)
-    built = [row_of(capture, unit, words, page.read[identity(capture)][unit['channel']], press) for capture, words in said]
+    press = reference_stop(unit, place, [(c, page.read[identity(c)]['stops']) for c in page.captures])
+    built = [row_of(capture, group_of(capture, page.sides), unit, words, page.read[identity(capture)][unit['channel']], press) for capture, words in said]
     rows = [row for row, _ in built]
     kind, values = moments.changing_value([words for _, words in said]) if said else (None, [])
-    by_reader = {reader: [c.capture for c, _ in said if group_of(c) == reader] for reader in READERS}
+    by_reader = {side: [c.capture for c, _ in said if group_of(c, page.sides) == side] for side in page.sides.names}
     others = other_channels(unit, said, page)
     out = {'channel': unit['channel'], 'number': unit['number'], 'phrase': unit['phrase'], 'captures': rows, 'other channels': others, 'changes as': kind,
            'time': moments.fits(kind, [(row['group'], ages, value) for (row, ages), value in zip(built, values)]),
            'side by side': moments.side_by_side(by_reader, window_of(unit, press)), 'code': code_for(unit, said, kind, page)}
     out['readers disagree across channels'] = disagreement(others, rows)
+    out['items'] = items_of(rows)
+    late = late_of(unit, said, page)
+    if late is not None: out['late words'], out['listens'] = late, listening(page)
     out['missing'] = missing_of(out)
     if not found_something(out): out['found'] = NO_CAUSE
     if foresay: out['foresay'] = foresay.at(unit['channel'], place)
     return out
 
 
-def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None):
-    """{page, units} for the units `wanted` [(channel, number)], by default every one that separates the readers. A unit that fails is named with its error. `foresay_out` is a pass to say Foresay's side from."""
+def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None, sides=captures.Sides()):
+    """{page, units} for the units `wanted` [(channel, number)], by default every one that separates the sides. A unit that fails is named with its error. `foresay_out` is a pass to say Foresay's side from."""
     foresay = Foresay(foresay_out, port) if foresay_out else None
-    page = Page(port, numbering, evidence, homes)
+    page = Page(port, numbering, evidence, homes, sides)
     units = units_of(numbering)
     if wanted is None: wanted = [place for place, unit in units.items() if unit['class'] in DIFFERS]
-    out = {'page': port, 'captures': dict(collections.Counter(group_of(c) for c in page.captures)), 'captures that did not succeed': page.failed, 'units': []}
+    out = {'page': port, 'captures': dict(collections.Counter(group_of(c, sides) for c in page.captures)), 'captures that did not succeed': page.failed, 'units': []}
     if page.saved: out['saved page'] = {'clock': page.saved.clock, 'timers': page.saved.timers}
     for channel, number in wanted:
         try:
@@ -347,6 +387,41 @@ def place_line(place, words):
     return f"{out}{extra}\n        {place['excerpt']}"
 
 
+def span(values, unit='s'):
+    found = [v for v in values if v is not None]
+    return f'{min(found)} to {max(found)} {unit}' if found else 'missing'
+
+
+def items_text(items, words):
+    """One line an item, in order of age: which captures met it, and when: the key's age where the capture holds it, else the part's start and end. No point in time is guessed."""
+    out = ['7. What the place said over time'] if items else []
+    for n, item in enumerate(items, 1):
+        when = []
+        for group in dict.fromkeys(met['group'] for met in item['met']):
+            found = [met for met in item['met'] if met['group'] == group]
+            keyed, others = [m for m in found if m['key age s'] is not None], [m for m in found if m['key age s'] is None]
+            if keyed: when.append(f"{group} {len(keyed)}: key at {span(m['key age s'] for m in keyed)}")
+            if others: when.append(f"{group} {len(others)}: part started at {span(m['age at start s'] for m in others)} and ended at {span(m['age at end s'] for m in others)}")
+        out.append(f"  item {n}{' ' + repr(item['words']) if words else ''}: met in {len(item['met'])} captures; {'; '.join(when)}")
+        if words: out += [f"    {m['capture']}: " + (f"key at {m['key age s']} s" if m['key age s'] is not None else f"part {m['age at start s']} to {m['age at end s']} s") for m in item['met']]
+    return out
+
+
+def late_text(unit, words):
+    """For each side and each thing that came late: how long after the key, when the step had closed, and how long the other side listens."""
+    if 'late words' not in unit: return []
+    found = collections.defaultdict(list)
+    for late in unit['late words']: found[late['group'], late['words']].append(late)
+    out = ['8. Words that came after their step closed' if found else '8. No capture holds words that came after their step closed']
+    for n, ((group, said), late) in enumerate(found.items(), 1):
+        holding, captured = len({one['capture'] for one in late}), sum(row['group'] == group for row in unit['captures'])
+        others = '; '.join(line for side, line in unit['listens'].items() if side != group)
+        out.append(f"  {group} late answer {n}{' ' + repr(said) if words else ''}: {span((one['ms'] for one in late), 'ms')} after the key, in {holding} of {captured} captures; "
+                   f"the step closed at {span((one['closedMs'] for one in late), 'ms')}; {others}")
+        if words: out += [f"    {one['capture']} key {one['number']}: {one['ms']} ms, closed at {one['closedMs']} ms" for one in late]
+    return out
+
+
 def unit_text(unit, words):
     """The lines of one unit; without `words`, none that holds page text or an address."""
     head = f"== {unit['channel']} {unit['number']}"
@@ -373,6 +448,7 @@ def unit_text(unit, words):
     for title, found in (('names the element', code['places']), ('on the whole page, plays, pauses or moves the focus', code['on the whole page'])):
         out.append(f'  {title}: {len(found)}')
         out += [f'    {place_line(place, words)}' for place in found[:SHOWN_PLACES]]
+    out += items_text(unit['items'], words) + late_text(unit, words)
     out += [f'  missing: {what}' for what in (unit['missing'] if words else [])]
     if not words: out.append(f"  {len(unit['missing'])} things are missing, listed in the full output")
     if unit.get('found'): out.append(f"  {unit['found']}. Looked at: {', '.join(LOOKED_AT)}")
@@ -423,8 +499,8 @@ def write(result, out):
     return paths
 
 
-def of_comparison(rows, counted, jobs, root, homes, out):
-    """`compare`'s run of this: every unit it classes as separating the readers, on the captures it counted, into `<out>/<page>/`. Returns a line for each unit and page that could not be explained; none stops the others."""
+def of_comparison(rows, counted, jobs, root, homes, out, sides=captures.Sides()):
+    """`compare`'s run of this: every unit it classes as separating the sides, on the captures it counted, into `<out>/<page>/`. Returns a line for each unit and page that could not be explained; none stops the others."""
     wanted = collections.defaultdict(list)
     for row in rows:
         if row['class'] in DIFFERS: wanted[row['port']].append((row['channel'], row['number']))
@@ -432,7 +508,7 @@ def of_comparison(rows, counted, jobs, root, homes, out):
     evidence, failed = kept(root, set(wanted)), []
     for port, units in sorted(wanted.items()):
         try:
-            result = {'set': os.path.abspath(jobs), **explain(port, counted[port], [c for _, c in evidence if c.port == port], homes, units)}
+            result = {'set': os.path.abspath(jobs), **explain(port, counted[port], [c for _, c in evidence if c.port == port], homes, units, sides=sides)}
             write(result, os.path.join(out, str(port)))
         except Exception as e:      # the type alone: a message can quote the page (ADR 0047)
             failed += [f"{port} {channel} {number}: not explained, {type(e).__name__}" for channel, number in units]
@@ -441,20 +517,34 @@ def of_comparison(rows, counted, jobs, root, homes, out):
     return failed
 
 
+def sides_of(ap, a, found):
+    """What the arguments set against each other; `found` are the kept captures of the page."""
+    if a.sides == 'reader':
+        if a.code or a.reader: ap.error('--code and --reader go with --sides code')
+        return captures.Sides()
+    codes = set(a.code or ())
+    if len(codes) != 2: ap.error(f'--sides code takes exactly two codes, not {len(codes)}')
+    held = sorted({c.reader for c in found if c.worker_code in codes and succeeded(c)})
+    if not a.reader and len(held) != 1: ap.error(f"--sides code compares one reader, and the kept captures of these codes are of {' and '.join(held) or 'none'}: name one with --reader")
+    return captures.Sides(tuple(sorted(codes)), a.reader or held[0])
+
+
 def main(argv):
     ap = argparse.ArgumentParser(prog='two_readers.explain', description=__doc__.split('\n\n')[0])
     ap.add_argument('page', type=int); ap.add_argument('channel', nargs='?', choices=channels.CHANNELS); ap.add_argument('unit', nargs='?', type=int)
     ap.add_argument('--jobs'); ap.add_argument('--records', default=RECORDS); ap.add_argument('--homes', nargs='+'); ap.add_argument('--out'); ap.add_argument('--show', action='store_true'); ap.add_argument('--foresay', metavar='OUT_DIR')
+    ap.add_argument('--sides', choices=('reader', 'code'), default='reader'); ap.add_argument('--code', nargs='+', action='extend'); ap.add_argument('--reader', choices=READERS)
     a = ap.parse_args(argv)
     if (a.channel is None) != (a.unit is None): ap.error('a channel and a unit number go together')
     out = a.out or os.path.join(a.records, 'explain', str(a.page))
     if inside_checkout(out): sys.exit(f'two_readers.explain: {out} is inside a git checkout: the output holds page text and stays out of it (ADR 0047)')
     found = kept(a.records, {a.page})
     if a.jobs: found += [(folder, c) for folder in captures.job_folders(a.jobs) for c in captures.load_job(folder, {a.page})]
-    try: name, numbering = numbering_captures(found, a.jobs)
+    sides = sides_of(ap, a, [c for _, c in found])
+    try: name, numbering = numbering_captures(found, a.jobs, sides)
     except ValueError as e: sys.exit(f'two_readers.explain: {e}')
     homes = a.homes or page_code.known_homes()
-    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)], a.foresay)}
+    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)], a.foresay, sides)}
     paths = write(result, out)
     print(text(result, words=a.show), end='')
     print('\n'.join(paths))

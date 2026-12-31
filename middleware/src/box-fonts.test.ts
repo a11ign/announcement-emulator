@@ -18,18 +18,25 @@ function temporary(): string {
   return folder;
 }
 
-/** A server that answers every request with `bytes`, and an archive holding one "font". */
-async function archiveServer() {
+/** A server of an archive holding one "font". Its first answers are `answers` (a status, "drop" for a cut connection, or "hang" for none), then the archive. `askedAt` holds when each request came. */
+async function archiveServer(...answers: (number | "drop" | "hang")[]) {
   const source = temporary();
   mkdirSync(join(source, FONTS_FOLDER));
   writeFileSync(join(source, FONTS_FOLDER, "A.ttf"), "a font");
   execFileSync("tar", ["-czf", join(source, "a.tar.gz"), "-C", source, FONTS_FOLDER]);
   const bytes = readFileSync(join(source, "a.tar.gz"));
-  const server = createServer((_request, response) => response.end(bytes));
+  const askedAt: number[] = [];
+  const server = createServer((request, response) => {
+    const answer = answers[askedAt.push(Date.now()) - 1];
+    if (answer === "drop") return request.socket.destroy();
+    if (answer === "hang") return;
+    response.statusCode = answer ?? 200;
+    response.end(bytes);
+  });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
-  toClear.push(() => { server.close(); });
+  toClear.push(() => { server.closeAllConnections(); server.close(); });
   const { port } = server.address() as { port: number };
-  return { url: `http://127.0.0.1:${port}/a.tar.gz`, sha256: createHash("sha256").update(bytes).digest("hex") };
+  return { url: `http://127.0.0.1:${port}/a.tar.gz`, sha256: createHash("sha256").update(bytes).digest("hex"), askedAt, asked: () => askedAt.length };
 }
 
 test("the fonts are downloaded once, and the fontconfig file names them for what a box draws", async () => {
@@ -44,6 +51,43 @@ test("the fonts are downloaded once, and the fontconfig file names them for what
   }
   assert.deepEqual(readdirSync(folder).sort(), ["fonts.conf", FONTS_FOLDER]);
   assert.equal(await boxFontsConfig({ folder, url: "http://127.0.0.1:1/gone", sha256: "" }), config);      // nothing is downloaded again
+});
+
+const NO_WAITS = [0, 0];
+
+test("a download that fails in a way that may pass is tried again", async () => {
+  for (const first of [503, 429, "drop"] as const) {
+    const folder = temporary();
+    const { url, sha256, asked } = await archiveServer(first, first);
+    await boxFontsConfig({ folder, url, sha256, retryWaitsMs: NO_WAITS });
+    assert.equal(readFileSync(join(folder, FONTS_FOLDER, "A.ttf"), "utf8"), "a font", String(first));
+    assert.equal(asked(), 3, String(first));
+  }
+});
+
+test("after the third try the reading stops, and says how many tries were made", async () => {
+  const { url, sha256, asked } = await archiveServer(503, 503, 503);
+  await assert.rejects(boxFontsConfig({ folder: temporary(), url, sha256, retryWaitsMs: NO_WAITS }), /this corpus reading is not made: the server answered 503 \(tries: 3\)/);
+  assert.equal(asked(), 3);
+});
+
+test("an answer that will not change is asked for once", async () => {
+  const { url, sha256, asked } = await archiveServer(404);
+  await assert.rejects(boxFontsConfig({ folder: temporary(), url, sha256, retryWaitsMs: NO_WAITS }), /the server answered 404 \(tries: 1\)/);
+  assert.equal(asked(), 1);
+});
+
+test("the waits between the tries are one second and then three", async () => {
+  const { url, sha256, askedAt } = await archiveServer(503, 503);
+  await boxFontsConfig({ folder: temporary(), url, sha256 });
+  const [first, second] = [askedAt[1] - askedAt[0], askedAt[2] - askedAt[1]];
+  assert.ok(first >= 950 && second >= 2950 && first < second, `${first} ms, then ${second} ms`);
+});
+
+test("a try that gets no answer is given up and made again", async () => {
+  const { url, sha256, asked } = await archiveServer("hang");
+  await boxFontsConfig({ folder: temporary(), url, sha256, retryWaitsMs: NO_WAITS, tryTimeoutMs: 2000 });
+  assert.equal(asked(), 2);
 });
 
 test("an archive with another checksum stops the reading, and nothing is kept of it", async () => {

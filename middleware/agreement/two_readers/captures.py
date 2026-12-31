@@ -1,7 +1,7 @@
 """The captures of fetched fleet jobs (`fleet job fetch <id> --to <dir>`), one object a capture."""
 import dataclasses, datetime, json, os, urllib.parse
 
-from two_readers.design import GUIDEPUP
+from two_readers.design import GUIDEPUP, READERS
 
 
 @dataclasses.dataclass
@@ -25,10 +25,36 @@ class Capture:
     def capture(self): return (self.record or {}).get('capture') or {}
 
     @property
+    def worker_code(self): return (self.capture.get('environment') or {}).get('workerCode')
+
+    @property
     def seconds(self): return (instant(self.finished) - instant(self.started)).total_seconds()
 
     @property
     def name(self): return f'{self.job} {self.port} {self.reader} {self.box} pass {self.number}'
+
+
+@dataclasses.dataclass(frozen=True)
+class Sides:
+    """The two things a comparison sets against each other (A11-1178): the two readers, or, where `reader` is set, two worker versions of that reader, each side named by its worker code."""
+    names: tuple = READERS
+    reader: str = None
+
+    def holds(self, capture):
+        """Whether the capture is of a reader that is compared, whatever its version."""
+        return self.reader is None or capture.reader == self.reader
+
+    def of(self, capture):
+        """The name of the side the capture is on, or None where it is on neither."""
+        if self.reader is None: return capture.reader
+        return capture.worker_code if self.holds(capture) and capture.worker_code in self.names else None
+
+    def reader_of(self, name): return self.reader or name
+
+    def split(self, counted):
+        """check's {port: {reader: [capture]}} as {port: {side: [capture]}}."""
+        if self.reader is None: return counted
+        return {port: {name: [c for c in by_reader.get(self.reader, []) if self.of(c) == name] for name in self.names} for port, by_reader in counted.items()}
 
 
 def instant(text): return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))

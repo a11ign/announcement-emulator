@@ -16,6 +16,7 @@ from test_pass_scope import WHY_NOT, write       # noqa: E402
 MIDDLEWARE = os.path.dirname(HERE)
 SUITE = os.path.join(MIDDLEWARE, 'sample-suite')
 LIMIT_MIB = 800
+REPORT = 'import os; os.makedirs("test-results", exist_ok=True); open("test-results/report.json", "w").write(\'{"suites": []}\'); '
 
 
 def why_not():
@@ -45,6 +46,75 @@ def walked(report):
     return found
 
 
+def read_copy(project, done, seconds=240):
+    """(report, the log's one line, output) of a copy started in `project`. Where it cannot give them, the failure says how the copy ended: its exit code, its whole output and its log (A11-1179)."""
+    try:
+        done.wait(seconds)
+    except subprocess.TimeoutExpired:
+        raise AssertionError(how_it_ended(project, f'the copy had not ended after {seconds} s')) from None
+    try:
+        with open(os.path.join(project, 'test-results', 'report.json'), encoding='utf-8') as f: report = json.load(f)
+        with open(os.path.join(project, 'copies.log'), encoding='utf-8') as f: [logged] = [json.loads(line) for line in f]
+    except (OSError, ValueError) as error:
+        raise AssertionError(how_it_ended(project, f'the copy ended with exit code {done.returncode}', error)) from error
+    return report, logged, text_of(project, 'output')
+
+
+def how_it_ended(project, ending, error=''):
+    return f'{ending}. {error}\n--- output ---\n{text_of(project, "output")}\n--- copies.log ---\n{text_of(project, "copies.log")}'
+
+
+def text_of(project, name):
+    try:
+        with open(os.path.join(project, name), encoding='utf-8', errors='replace') as f: return f.read()
+    except FileNotFoundError:
+        return f'(no {name})'
+
+
+class HowACopyEnded(unittest.TestCase):
+    """`read_copy` on copies that end at once: no scope and no browser, so it is never skipped."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.project = folder.name
+
+    def copy(self, script):
+        with open(os.path.join(self.project, 'output'), 'w', encoding='utf-8') as output:
+            done = subprocess.Popen([sys.executable, '-c', script], cwd=self.project, stdout=output, stderr=output)
+        self.addCleanup(done.wait); self.addCleanup(done.kill)
+        return done
+
+    def failure(self, script, seconds=60):
+        with self.assertRaises(AssertionError) as failed:
+            read_copy(self.project, self.copy(script), seconds)
+        return str(failed.exception)
+
+    def test_no_report_and_no_log(self):
+        said = self.failure('print("what it said"); raise SystemExit(3)')
+        for part in ('exit code 3', 'what it said', '(no copies.log)', 'report.json'): self.assertIn(part, said)
+
+    def test_no_report_and_a_log(self):
+        said = self.failure('open("copies.log", "w").write(\'{"kills": 0}\\n\'); print("what it said"); raise SystemExit(1)')
+        for part in ('exit code 1', 'what it said', '{"kills": 0}', 'report.json'): self.assertIn(part, said)
+
+    def test_a_report_and_no_log(self):
+        said = self.failure(REPORT + 'print("what it said")')
+        for part in ('exit code 0', 'what it said', '(no copies.log)'): self.assertIn(part, said)
+
+    def test_a_log_with_no_line_or_two(self):
+        for lines in ([], ['{"kills": 1}', '{"kills": 2}']):
+            text = ''.join(f'{line}\n' for line in lines)
+            said = self.failure(REPORT + f'open("copies.log", "w").write({text!r}); print("what it said")')
+            for part in ('exit code 0', 'what it said', f'--- copies.log ---\n{text}'): self.assertIn(part, said)
+
+    def test_a_copy_that_has_not_ended(self):
+        said = self.failure('import time; print("what it said", flush=True); time.sleep(60)', seconds=5)
+        for part in ('had not ended after 5 s', 'what it said', '(no copies.log)'): self.assertIn(part, said)
+
+    def test_a_whole_copy_gives_its_report_its_line_and_its_output(self):
+        done = self.copy(REPORT + 'open("copies.log", "w").write(\'{"kills": 0}\\n\'); print("what it said")')
+        self.assertEqual(read_copy(self.project, done), ({'suites': []}, {'kills': 0}, 'what it said\n'))
+
+
 class TwoCopies(unittest.TestCase):
     def setUp(self):
         if why := why_not():
@@ -68,18 +138,11 @@ class TwoCopies(unittest.TestCase):
         self.addCleanup(done.wait); self.addCleanup(done.kill)
         return project, done
 
-    def finish(self, project, done):
-        done.wait(240)
-        with open(os.path.join(project, 'output'), encoding='utf-8') as f: output = f.read()
-        with open(os.path.join(project, 'test-results', 'report.json'), encoding='utf-8') as f: report = json.load(f)
-        with open(os.path.join(project, 'copies.log'), encoding='utf-8') as f: [logged] = [json.loads(line) for line in f]
-        return report, logged, output
-
     def test_the_growing_pages_copy_reads_on_the_copy_beside_it_finishes_and_the_report_names_the_page(self):
         growing = self.start('growing', ['grows.html', 'still.html'])
         beside = self.start('beside', ['still.html', 'slow.html'])
-        report, logged, output = self.finish(*growing)
-        other_report, other_logged, other_output = self.finish(*beside)
+        report, logged, output = read_copy(*growing)
+        other_report, other_logged, other_output = read_copy(*beside)
         [grows, still] = walked(report)
         self.assertEqual((grows[:2], grows[2] and grows[2]['mb']), (('grows.html', 'failed'), LIMIT_MIB), output)
         self.assertEqual(still, ('still.html', 'passed', None), output)
@@ -97,7 +160,7 @@ while not any('slow.html' in open(p).read() for p in glob.glob(os.path.join(os.e
 held = []
 while len(held) < 150: held.append(bytearray(b'x') * (10 * 1024 * 1024)); time.sleep(0.02)
 ''')
-        report, logged, output = self.finish(*self.start('runtime', ['slow.html', 'still.html'], beside=f'"{sys.executable}" "{stand_in}" &'))
+        report, logged, output = read_copy(*self.start('runtime', ['slow.html', 'still.html'], beside=f'"{sys.executable}" "{stand_in}" &'))
         [slow, still] = walked(report)
         self.assertEqual((slow[:2], slow[2] and slow[2]['mb']), (('slow.html', 'failed'), LIMIT_MIB), output)
         self.assertEqual(still[1:], ('passed', None), output)
