@@ -18,10 +18,10 @@ PAGE = RUNTIME.parent / 'sample-suite' / 'pages' / 'a11-1186' / 'editors.html'
 EDITORS = ('rich', 'plaintext', 'empty', 'bare')
 CASES = (*EDITORS, 'named', 'aria', 'nobutton', 'placeholder', 'input', 'editableinput', 'textarea')
 
-BUTTON = 'Change flavor: PCRE, menu button, collapsed, sub Menu'
-INSIDE = 'Insert your, menu button, collapsed, sub Menu, expression here'      # the role alone: its name is its `aria-label`, which is no text of it
-NAMED_BY_WORDS = 'Insert your, menu button, collapsed, sub Menu, PCRE, expression here'
-LISTED = [BUTTON, 'Insert your, ' + BUTTON + ', expression here']
+BUTTON = 'Pick a colour: teal, menu button, collapsed, sub Menu'
+INSIDE = 'Name the, menu button, collapsed, sub Menu, of the boat'      # the role alone: its name is its `aria-label`, which is no text of it
+NAMED_BY_WORDS = 'Name the, menu button, collapsed, sub Menu, teal, of the boat'
+LISTED = [BUTTON, 'Name the, ' + BUTTON + ', of the boat']
 
 
 def element(tag, **attrs): return {'type': 1, 'tag': tag, 'attrs': attrs}
@@ -60,14 +60,14 @@ class TheTextOfALeaf(unittest.TestCase):
     """AXComputedNodeData::ComputeTextContentUTF8 (ax_computed_node_data.cc:460-486)."""
     def text(self, name_from):
         nodes = [{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'popUpButton', 'state': {}, 'nameFrom': name_from, 'name': 'Flavor'},
-                 {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'PCRE'}]
+                 {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'teal'}]
         return standin.build_platform_tree(nodes).text_content()
 
     def test_a_leaf_named_by_what_it_does_not_draw_has_none(self):
         for name_from in ('attribute', 'attributeExplicitlyEmpty', 'relatedElement', 'title', 'caption'): self.assertEqual(self.text(name_from), '', name_from)
 
     def test_one_named_by_its_words_has_them(self):
-        for name_from in ('contents', 'value', 'placeholder'): self.assertEqual(self.text(name_from), 'PCRE', name_from)
+        for name_from in ('contents', 'value', 'placeholder'): self.assertEqual(self.text(name_from), 'teal', name_from)
 
 
 class TheNoteOfAFocus(unittest.TestCase):
@@ -153,13 +153,13 @@ class TheWords(unittest.TestCase):
 
     def test_an_aria_text_field_with_no_editing_has_its_button_too(self):
         focus, fields = self.said('aria')
-        self.assertEqual(focus, 'Notes, edit, focused, multi line, Insert your \ufffc expression here')      # IA2TextTextInfo: not editable, so NVDA says the object's own text
+        self.assertEqual(focus, 'Notes, edit, focused, multi line, Name the \ufffc of the boat')      # IA2TextTextInfo: not editable, so NVDA says the object's own text
         self.assertEqual(fields, [BUTTON])
 
     def test_the_words_of_the_other_fields_are_as_they_were(self):
-        for name, words in (('nobutton', 'Notes, edit, focused, multi line, Insert your expression here'), ('placeholder', 'Notes, edit, focused, multi line, blank'),
-                            ('input', 'Notes, edit, focused, selected Insert your expression here'),
- ('textarea', 'Notes, edit, focused, multi line, Insert your expression here')):
+        for name, words in (('nobutton', 'Notes, edit, focused, multi line, Name the of the boat'), ('placeholder', 'Notes, edit, focused, multi line, blank'),
+                            ('input', 'Notes, edit, focused, selected Name the of the boat'),
+ ('textarea', 'Notes, edit, focused, multi line, Name the of the boat')):
             self.assertEqual(self.said(name), (words, []), name)
 
 

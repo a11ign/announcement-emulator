@@ -5,20 +5,20 @@
 <h1>Editors</h1>
 <main></main>
 <script>
-const inner = '<span contenteditable="false">Insert your <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Change flavor: PCRE">PCRE</button> expression here</span>';
+const inner = '<span contenteditable="false">Name the <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Pick a colour: teal">teal</button> of the boat</span>';
 const host = (editable) => '<div role="textbox" aria-multiline="true" aria-label="Notes" tabindex="0"' + editable + '>' + inner + '</div>';
 const cases = {
-  named: host(' contenteditable="plaintext-only"').replace(' aria-label="Change flavor: PCRE"', ''),
+  named: host(' contenteditable="plaintext-only"').replace(' aria-label="Pick a colour: teal"', ''),
   rich: host(' contenteditable="true"'),
   plaintext: host(' contenteditable="plaintext-only"'),
   empty: host(' contenteditable=""'),
   aria: host(''),
   bare: '<div contenteditable="plaintext-only" aria-label="Notes">' + inner + '</div>',
-  nobutton: '<div role="textbox" aria-multiline="true" aria-label="Notes" contenteditable="plaintext-only">Insert your expression here</div>',
+  nobutton: '<div role="textbox" aria-multiline="true" aria-label="Notes" contenteditable="plaintext-only">Name the of the boat</div>',
   placeholder: '<div role="textbox" aria-label="Notes" aria-placeholder="Write here" contenteditable="plaintext-only"></div>',
-  input: '<input aria-label="Notes" value="Insert your expression here">',
-  editableinput: '<input aria-label="Notes" contenteditable="true" value="Insert your expression here">',
-  textarea: '<textarea aria-label="Notes">Insert your expression here</textarea>',
+  input: '<input aria-label="Notes" value="Name the of the boat">',
+  editableinput: '<input aria-label="Notes" contenteditable="true" value="Name the of the boat">',
+  textarea: '<textarea aria-label="Notes">Name the of the boat</textarea>',
 };
 document.querySelector('main').innerHTML = cases[new URLSearchParams(location.search).get('case')] || '';
 </script>
