@@ -14,6 +14,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp
+import incremental
 import page_raw
 import page_reader
 import page_script
@@ -55,7 +56,7 @@ class Connection:
 class Page:
     """One page of the fake browser. Its answers to reads are sent in order by a thread of its own, once `gate` is set."""
     def __init__(self, name):
-        self.name = name; self.browser = Browser(page_of(name)); self.open = True; self.asked = False
+        self.name = name; self.browser = Browser(page_of(name)); self.open = True
         self.gate = threading.Event(); self.gate.set(); self.answers = queue.Queue()
         self.once_read = None      # called once the last answer of a whole read has been sent
         threading.Thread(target=self._answer, daemon=True).start()
@@ -119,13 +120,9 @@ class FakeBrowser:
         if method == 'Runtime.runIfWaitingForDebugger': reply({}); return self._tick(connection, session)
         if method.endswith(('.enable', '.addBinding', '.addScriptToEvaluateOnNewDocument')) or params.get('expression') == page_script.LISTENER: return reply({})
         last = params.get('expression') == page_raw.LISTENERS_JS      # the last question of a whole read (page_raw.py `fetch`)
-        self._read(connection, page, {'id': message['id'], 'sessionId': session, 'result': page.browser.answer(method, params)}, last)
-
-    def _read(self, connection, page, answer, last):
-        first, page.asked = not page.asked, True
-        page.answers.put((connection, answer, last))
-        if first and self.fast_close and page.name == 'B':      # the small page's tree has been asked for: now the large one is answered; the small one waits to be told
-            self.pages['A'].gate.set()
+        page.answers.put((connection, {'id': message['id'], 'sessionId': session, 'result': page.browser.answer(method, params)}, last))
+        # Whoever reads the small page's tree has asked its first question, the probe: now the large one is answered. An earlier question of the runtime's would not do, or the hold could begin before the reader has been asked for that tree.
+        if self.fast_close and page.name == 'B' and params.get('expression', '').startswith(incremental.PROBE.split('%s')[0]): self.pages['A'].gate.set()
 
     def _tick(self, connection, session):
         connection.send({'method': 'Runtime.bindingCalled', 'sessionId': session, 'params': {'name': '__ae', 'payload': json.dumps({'e': 'tick', 'why': 'installed'})}})
