@@ -28,7 +28,7 @@ class TheClock(unittest.TestCase):
     def test_the_walk_is_answered_when_the_runtime_says_so_and_not_before(self):
         self.says(1000)
         self.walk.settimeout(0.2)
-        with self.assertRaises(TimeoutError): self.walk.recv(10)
+        with self.assertRaises(socket.timeout): self.walk.recv(10)
         self.asked[0]()
         self.assertEqual(self.walk.recv(10), b'{}\n')
 
