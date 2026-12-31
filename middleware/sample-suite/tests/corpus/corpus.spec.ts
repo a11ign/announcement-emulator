@@ -12,7 +12,7 @@ import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
-import { letGo, pageClockHeld, test } from "./page-clock.ts";
+import { during, letGo, pageClockHeld, test } from "./page-clock.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
@@ -67,7 +67,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
     const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
-    await readListsAsNvda(page, { leaveScrolled: walkedAsSwept(walkStarts.get(address)) });      // the box's sweeps put no strip back before its walk (A11-1149)
+    await during(readListsAsNvda(page, { leaveScrolled: walkedAsSwept(walkStarts.get(address)) }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
 };

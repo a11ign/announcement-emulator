@@ -4,6 +4,7 @@ import { startAtDocumentStart } from "./start.ts";
 import { TAB_PACE_MS } from "./walk.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
 import { stopWatching } from "./left.ts";
+import { during } from "./page-clock.ts";
 import { waitForRedraw, waitForSettle, REDRAW_CAP_MS, SETTLE_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from "./settle.ts";
 
 // Where a box's walk started from (A11-971). `agreement/capture_viewport.py` puts it on a page of the pages file where both passes of the fleet's records agree.
@@ -27,7 +28,7 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
-  if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
+  if (address.includes("#")) await during(page.goto("about:blank"));      // a `goto` of the address it is at, with a fragment, stays in the same document
   const { page: loaded } = await openPage(page, address);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await waitForSettle(loaded);

@@ -98,28 +98,48 @@ async function step(): Promise<void> {
   if (process.env.AE_CLOCK_LOG) console.log(`CLOCK ${policy} ${held!.now} step ${stepped - before} ms, Foresay ${Date.now() - stepped} ms`);
 }
 
+let isMoving = false;      // whether `during` moves the page's time: a wait of the work it is for then only waits for it
+const waits = new Set<() => void>();
+
 async function wait(ms: number): Promise<void> {
+  const until = held!.now + ms;
+  if (isMoving) return new Promise((resolve) => {
+    const look = () => { if (now() >= until) { waits.delete(look); resolve(); } };
+    waits.add(look);
+  });
   await held!.foresay?.tell(held!.now);      // what the walk did since its last wait (a key, a scroll) is heard and read before the page's time goes on
-  for (let left = ms; left > 0; left -= STEP_MS) await step();
+  while (held!.now < until) await step();
+}
+
+/** Holds the page's clock from now on, and has Foresay go by it. */
+async function hold(page: Page): Promise<void> {
+  if (held?.page === page) return;
+  const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
+  const foresay = held?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
+  const start = Math.max(Date.now(), held?.now ?? 0);
+  held = { page, cdp: await page.context().newCDPSession(page), began: start, now: start, policy: "pauseIfNetworkFetchesPending", foresay };
+  await held.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 });
+  await giveInOrder(held.cdp);
+  page.waitForTimeout = wait;
+}
+
+/** What `work` gives, with the page's time going on until it is done: for work that waits for the page. */
+export async function during<T>(work: Promise<T>): Promise<T> {
+  if (!held) return work;
+  let over = false;
+  const done = work.finally(() => { over = true; });
+  done.catch(() => {});      // thrown below, once the step it failed in has ended
+  await held.foresay?.tell(held.now);
+  isMoving = true;
+  try { while (!over) { await step(); for (const look of [...waits]) look(); } } finally { isMoving = false; waits.clear(); }
+  return done;
 }
 
 /** Opens `address` with the page's clock held from before its first byte. It goes on until the page has loaded. */
 export async function gotoHeld(page: Page, address: string): Promise<Response | null> {
-  const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
-  const foresay = held?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
-  const start = Math.max(Date.now(), held?.now ?? 0);
-  held = { page, cdp: await page.context().newCDPSession(page), began: held?.page === page ? held.began : start, now: start, policy: "pauseIfNetworkFetchesPending", foresay };
-  await held.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 });
-  await giveInOrder(held.cdp);
-  await foresay?.tell(start);
-  page.waitForTimeout = wait;
-  let failed: unknown;
-  let response: Response | null = null;
-  let over = false;
-  void page.goto(address, { waitUntil: "load" }).then((r) => { response = r; over = true; }, (error: unknown) => { failed = error; over = true; });
-  while (!over) await step();
-  if (failed) throw failed;
-  return response;
+  await hold(page);
+  held!.policy = "pauseIfNetworkFetchesPending";
+  return during(page.goto(address, { waitUntil: "load" }));
 }
 
 /** The real time again, for what comes after the test. */
