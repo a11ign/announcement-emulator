@@ -217,7 +217,9 @@ class Queues(unittest.TestCase):
         for _ in range(3):
             taken = self.take(paths, 1); self.blame(1, self.port(taken)); self.done(1, taken)
         self.assertEqual([read(path)['refused'] for path in paths], [True, False])
-        self.assertEqual(self.order(paths), [(self.OLDER, '5'), (self.OLDER, '6')])
+        for port in ('5', '6'):
+            taken = self.take(paths, 1); self.assertEqual((taken[0], self.port(taken)), (self.OLDER, port)); self.done(1, taken)
+        self.assertEqual(self.run_cli('reclaim', *paths), '')      # what the refused build has pending asks for no loop
 
     def test_one_more_loop_is_started_for_what_is_left_of_any_build_and_every_build_is_reclaimed(self):
         paths = self.init((1,), (2,), {})

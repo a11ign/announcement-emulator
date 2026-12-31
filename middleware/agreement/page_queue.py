@@ -66,14 +66,9 @@ def next_of(queue, copy):
     return next((f for f in queue['pending'] if queue['pages'][f]['diedOn'] != copy), None)
 
 
-def rank(page):
-    """What is taken first between queues: a page whose run died, then as within a queue (page_times.rank)."""
-    return page['diedOn'] is None, page_times.rank(page['known'])
-
-
 def take(queues, copy, now):
-    """(the place of the queue, the next page file) for this copy, or None. A tie goes to the queue named first."""
-    found = [(rank(queue['pages'][file]), place, file) for place, queue in enumerate(queues) if (file := next_of(queue, copy))]
+    """(the place of the queue, the next page file) for this copy, or None. A tie goes to the queue named first. A page that died is at the front of its queue and, having been taken before every page still pending, is the slowest of them all."""
+    found = [(page_times.rank(queue['pages'][file]['known']), place, file) for place, queue in enumerate(queues) if (file := next_of(queue, copy))]
     if not found: return None
     _, place, file = min(found)
     queue = queues[place]

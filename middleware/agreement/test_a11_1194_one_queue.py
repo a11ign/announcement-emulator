@@ -17,7 +17,7 @@ SLOW, OTHER = 'http://127.0.0.9:18540/', 'http://127.0.0.9:18515/'
 # how long the slow page waits for a page of the second build to start before the run is given up as failed: the last guard, reached only where the builds are read in turn
 LIMIT = 20
 
-# A run for one page. It notes the build, the pages, its project, its browser's cache and, as it starts and ends, itself. With $HOLD the slow page of the first build ends only once a page of the second has started.
+# A run for one page. It notes the build, the pages, its project, its browser's cache and, as it starts and ends, itself. With $HOLD the slow page of the first build ends only once both pages of the second have, each of which takes $HOLD seconds.
 # $DIES=<port> ends every run of that page of the second build with nothing left; $FAILS=<port> ends it with a failed runtime; $CRASHES=<port> has its browser crash in every reading of it in the second build.
 # It notes too which build measured the walk starts its pages file says (MEASURE, the stand-in for earlier_probes.mjs).
 NPX = '''import json, os, sys, time
@@ -32,10 +32,11 @@ def note(event):
     walks = [p.get('walkStart', {{}}).get('measuredIn') for p in listed]
     with open({log!r}, 'a') as f: f.write(json.dumps({{'event': event, 'build': build, 'pages': pages, 'cwd': os.getcwd(), 'cache': cache, 'walks': walks}}) + '\\n')
 note('start')
-def started(): return any(row['build'] == {second!r} and row['event'] == 'start' for row in map(json.loads, open({log!r})))
+def ended(): return sum(row['build'] == {second!r} and row['event'] == 'end' for row in map(json.loads, open({log!r})))
+if os.environ.get('HOLD') and build == {second!r}: time.sleep(float(os.environ['HOLD']))
 if os.environ.get('HOLD') and build == {first!r} and {slow!r} in pages:
     until = time.time() + {limit}
-    while not started():
+    while ended() < 2:
         if time.time() > until: note('gave up'); break
         time.sleep(0.05)
 if build == {second!r} and any(a.endswith(':%s/' % os.environ.get('DIES')) for a in pages): sys.exit(1)
@@ -91,7 +92,7 @@ class OneQueue(unittest.TestCase):
 
     def test_a_page_of_the_second_build_starts_while_the_slow_page_of_the_first_is_read_and_each_is_read_once_by_its_own(self):
         with tempfile.TemporaryDirectory() as d:
-            done, noted = self.a_pass(d, HOLD='1')
+            done, noted = self.a_pass(d, HOLD='2')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual([row for row in noted if row['event'] == 'gave up'], [], 'the second build waited for the first to end')
             (slow_ended,) = [i for i, row in enumerate(noted) if row['event'] == 'end' and row['build'] == A and SLOW in row['pages']]
@@ -106,6 +107,9 @@ class OneQueue(unittest.TestCase):
                 self.assertEqual(self.read_in(d, build), sorted(self.PAGES))
                 self.assertEqual({w['startup']['chromium'] for w in self.kept(d, build, 'run.json')['workers']}, {build})
             self.assertEqual(self.kept(d, A, 'times.json')['startedAt'], self.kept(d, B, 'times.json')['startedAt'])
+            with open(os.path.join(d, 'out', 'pass.json')) as f: idle = json.load(f)['idleCopyMinutes']
+            self.assertEqual(idle[B], 0.0, 'the idle figure is told of the build whose page ended last')
+            self.assertGreater(idle[A], 0.0)
 
     def assert_only_the_second_is_lost(self, d, done, why):
         self.assertEqual(done.returncode, 1, done.stderr)
@@ -141,6 +145,7 @@ class OneQueue(unittest.TestCase):
             done, noted = self.a_pass(d, NO_PAGES_OF=B)
             self.assert_only_the_second_is_lost(d, done, f'{B} could not be prepared: not read')
             self.assertEqual({row['build'] for row in noted}, {A})
+            self.assertIn('a reading was not kept, so the pass is not scored', done.stderr)
 
 
 if __name__ == '__main__': unittest.main()
