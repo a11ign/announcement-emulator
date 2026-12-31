@@ -47,7 +47,8 @@ class Unpatchable(Exception):
 MISSING = object()
 INTERNAL = ('_props', '_dom', '_submit')      # what `node` leaves for the passes after it, and they take away
 PATCHABLE = {'state', 'color', 'backgroundColor', 'fontFamily', 'fontSize', 'bold', 'italic', 'underline', 'lineThrough', 'textSelStart', 'textSelEnd', 'docLoaded', 'docLoadingProgress', 'docUrl', 'url',
-             'name', 'nameFrom', 'description', 'descriptionFrom'}      # what `patch` takes from a node made again
+             'name', 'nameFrom', 'description', 'descriptionFrom', 'mathContent'}      # what `patch` takes from a node made again
+MATH_ROLES = ('math', 'mathMLMath')      # Chromium serializes the inner HTML of these (ax_object.cc:2064)
 TEXTUAL = ('staticText', 'inlineTextBox', 'lineBreak')      # the name of these is the text of the page, and the text marks of every node above are made of it: a node of another role has a name that is no one's text
 
 
@@ -282,6 +283,11 @@ class Converter(TreeSets):
         if page['url'].partition('#')[0] != c.url.partition('#')[0]: raise Unpatchable('the page is at another address: which links go to the top of it is not what was found')
         dirty = {0, *(c.ix_of[i] for i in ids if i in c.ix_of), *(c.ix_of_backend[b] for b in backends if b in c.ix_of_backend)}
         if c.focus >= 0: dirty.add(c.focus)
+        for backend in backends:      # a formula's inner HTML holds what changed below it
+            while backend is not None:
+                i = c.ix_of_backend.get(backend)
+                if i is not None and c.roles[i] in MATH_ROLES: dirty.add(i)
+                backend = dom.get(backend).get('up')
         self.linked = set(c.linked)
         nodes = list(c.nodes); base = list(c.base)
         for i in sorted(dirty): nodes[i], base[i] = self.remake(c, i, nodes, base[i], ax, dom, page, viewport)
@@ -358,6 +364,7 @@ class Converter(TreeSets):
         if attrs.get('id'): out['htmlId'] = attrs['id']
         if attrs.get('role') and role in XML_ROLE_NODES: out['authorRole'] = attrs['role']      # the role attribute as written: Chromium's `xml-roles` is that string, whether or not NVDA knows a word of it (emu/standin.py `ia2_attrs`)
         if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predictor/matching.py `match_focus`)
+        if role in MATH_ROLES and backend is not None: out['mathContent'] = dom.inner_html(backend)
         if d.get('tag') == 'input': out['inputType'] = (attrs.get('type') or 'text').lower()
         if style.get('display') and d.get('type') == 1: out['display'] = style['display']
         out['language'] = (d['language'] if d.get('language') is not None else None) or (parent_lang if parent_lang is not None else page.get('lang') or '')
