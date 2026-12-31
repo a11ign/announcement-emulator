@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Named while empty</title></head><body>
+<main>
+<h1>Panels whose parts come and go</h1>
+<section aria-label="Untouched"><div tabindex="-1" aria-label="Panel one"><div>words of one</div></div></section>
+<section aria-label="Empty part comes"><div tabindex="-1" aria-label="Panel two" data-does="add-empty"><div>words of two</div></div></section>
+<section aria-label="Empty part goes"><div tabindex="-1" aria-label="Panel three" data-does="remove"><div>words of three</div><div data-part tabindex="-1"></div></div></section>
+<section aria-label="Part with words goes"><div tabindex="-1" aria-label="Panel four" data-does="remove"><div>words of four</div><div data-part>more of four</div></div></section>
+<section aria-label="Part with words comes"><div tabindex="-1" aria-label="Panel five" data-does="add-words"><div>words of five</div></div></section>
+<section aria-label="Holds text itself"><div tabindex="-1" aria-label="Panel six" data-does="add-empty">text of six<div>words of six</div></div></section>
+<section aria-label="Holds a link"><div tabindex="-1" aria-label="Panel seven" data-does="add-empty"><a href="#seven">link of seven</a><div>words of seven</div></div></section>
+<section aria-label="Has no name"><div tabindex="-1" data-does="add-empty"><div>words of eight</div></div></section>
+<section aria-label="Comes and goes and comes with words"><div tabindex="-1" aria-label="Panel nine" data-does="add-empty then add-words"><div>words of nine</div></div></section>
+<div style="height: 3000px"></div>
+<h2>The end</h2>
+</main>
+<script>
+// Once NVDA has scrolled down to the end, so that it has its buffer: each step tells the panel that a part of it came or went.
+const part = (words) => { const made = document.createElement('div'); made.tabIndex = -1; made.textContent = words; return made; };
+const does = {'add-empty': (panel) => panel.append(part('')), 'add-words': (panel) => panel.append(part('new words')), remove: (panel) => panel.querySelector('[data-part]').remove()};
+const step = (at) => { for (const panel of document.querySelectorAll('[data-does]')) does[panel.dataset.does.split(' then ')[at]]?.(panel); };
+const STEPS = [['first', () => step(0)], ['second', () => step(1)]];
+if (location.hash !== '#hold') addEventListener('scroll', () => { STEPS[0][1](); setTimeout(STEPS[1][1], 1500); }, {once: true});
+</script>
+</body></html>

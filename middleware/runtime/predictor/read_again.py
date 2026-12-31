@@ -1,6 +1,6 @@
 """The predictor (predictor.py): what NVDA's buffer keeps or reads again."""
 from .trees import scrolled_to, by_uid, index_children
-from node_facts import GRAPHIC_ROLES, REMADE, RENDERED_ALONE
+from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE
 
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
@@ -72,6 +72,7 @@ def keep_read_words(before, snap):
     a node's properties when it renders the node (`gecko_ia2.cpp` `fillVBuf`), so a list says each as it was then, until something has NVDA render the node again (`rendered_again`). A focus reads the object, and says it
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     keep_rendered_alone(before, snap)
+    keep_named_while_empty(before, snap)
     if is_loading(before): return
     old = by_identity(before)
     stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
@@ -103,9 +104,32 @@ def holding_unnamed_graphics(snap):
     return found
 
 
-def with_mark(node, alone):
-    if alone == bool(node.get(RENDERED_ALONE)): return node
-    return {**node, RENDERED_ALONE: True} if alone else {key: value for key, value in node.items() if key != RENDERED_ALONE}
+def with_mark(node, marked, mark=RENDERED_ALONE):
+    if marked == bool(node.get(mark)): return node
+    return {**node, mark: True} if marked else {key: value for key, value in node.items() if key != mark}
+
+
+def keep_named_while_empty(before, snap):
+    """Mark each named node of `snap`, the tree read after `before` of the same document, that NVDA's buffer holds with its name written before its content (`NAMED_WHILE_EMPTY`, rules.md `named-while-empty`).
+    A section with no useful content has its name written in it (`gecko_ia2.cpp:1291`), and as NVDA renders a node again, a child it reuses is a reference with no text yet (`addReferenceNodeToBuffer`,
+    `nodeHasUsefulContent`). So a section of which all that has text is reused is named, and the reused content follows. It stays so until the node is rendered again with something in it that is not reused."""
+    if is_loading(before) or is_loading(snap): return
+    named = {identity(node) for node, kids in platform_children(snap) if node.get('name') and kids}
+    if not named: return
+    old, fresh = by_identity(before), rendered_again(before, snap)
+    written, marked = set(), set()      # `written`: the nodes with text NVDA wrote in this render
+    for node, kids in reversed(list(platform_children(snap))):      # a node before the one that holds it
+        which = identity(node)
+        if any(says_text(kid) or (identity(kid) in fresh and identity(kid) in written) for kid in kids) or (not kids and says_text(node)): written.add(which)
+        elif which in named and which in old and which in fresh: marked.add(which); written.add(which)
+    marked |= {which for which in named - fresh if old.get(which, {}).get(NAMED_WHILE_EMPTY)}
+    nodes = [with_mark(node, identity(node) in marked, NAMED_WHILE_EMPTY) for node in snap['nodes']]
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): snap['nodes'] = nodes
+
+
+def says_text(node):
+    """Whether what NVDA writes of a node on its own, without what it holds, is more than space: its text, or the name of one it says by its name."""
+    return (node['role'] == 'staticText' or node['role'] in ALWAYS_RENDERED_AGAIN) and bool((node.get('name') or '').strip())
 
 
 def rendered_alone(before, snap):

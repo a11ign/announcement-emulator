@@ -917,7 +917,7 @@ class Builder:
                 elif 'IAccessible2::attribute_src' in a: previous = self.add_text(node, previous, _name_for_url(a['IAccessible2::attribute_src']))
         elif not name_is_content and value is not None:
             previous = self.add_text(node, previous, value)
-        if not is_editable and (name_is_content or role in (C['IA2_ROLE_SECTION'], C['IA2_ROLE_TEXT_FRAME'])) and not self._useful_content(node):
+        if not is_editable and (name_is_content or role in (C['IA2_ROLE_SECTION'], C['IA2_ROLE_TEXT_FRAME'])) and (pn.raw.get('namedWhileEmpty') or not self._useful_content(node)):      # the mark: NVDA had nothing else in it yet as it rendered it again (read_again.py `keep_named_while_empty`)
             if name is not None: self.add_text(node, None, name)
             elif role == C['ROLE_SYSTEM_LINK'] and value: self.add_text(node, None, _name_for_url(value))
         if role in (C['ROLE_SYSTEM_CELL'], C['ROLE_SYSTEM_ROWHEADER'], C['ROLE_SYSTEM_COLUMNHEADER'], C['IA2_ROLE_UNKNOWN']) and node.length == 0:

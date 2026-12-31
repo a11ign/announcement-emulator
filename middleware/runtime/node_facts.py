@@ -42,6 +42,7 @@ MAX_COLSPAN = 1000
 REMADE = 'remadeSinceLoad'      # a `::before` or `::after` whose image Chromium made anew between the load and the read
 GRAPHIC_ROLES = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot')      # the roles the platform gives NVDA as a graphic
 RENDERED_ALONE = 'renderedAlone'      # where a render of NVDA's began: nothing above the node told it to leave out an unlabelled graphic
+NAMED_WHILE_EMPTY = 'namedWhileEmpty'      # NVDA wrote the node's name before its content: it rendered the node again and reused all that has text in it (rules.md `named-while-empty`)
 TABLE_ROLES = {'table', 'grid', 'treeGrid'}
 SELECTING_CONTAINERS = ('comboBoxGrouping', 'comboBoxMenuButton', 'grid', 'listBox', 'listGrid', 'menu', 'menuBar', 'menuListPopup', 'radioGroup', 'tabList', 'toolbar', 'tree', 'treeGrid')      # `ui::IsContainerWithSelectableChildren`
 TEXT_FIELDS = ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton')
