@@ -23,7 +23,7 @@ in node_words.py, and tables and sets, a part of `Converter`, in tree_sets.py.
 """
 from urllib.parse import urljoin, urlsplit
 
-import media_notice
+import media_notice, refused_frame
 from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, name_from, px, role_of, title_under_empty_label
 from node_words import sentence_starts, word_bounds
 from page_dom import Dom, is_aria_hidden, is_required
@@ -127,6 +127,7 @@ class Converter(TreeSets):
         root = next((n for n in raw['ax'] if 'parentId' not in n), raw['ax'][0])
         frame_nodes, frame_root = prefix_frames(raw.get('frames'))      # a frame's id -> the root of its tree, whose node ids are made its own by a prefix
         ax.update(frame_nodes)
+        edge_blocks = refused_frame.fill(ax, frame_root, dom)
 
         row_group = {}      # a row's node id -> the node id of the row group (<thead>, <tbody>, <tfoot>) it was in: a row span ends there
         def unignored_children(n, group=None):
@@ -176,6 +177,8 @@ class Converter(TreeSets):
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
         self.title_refused_frames(nodes, order, parent_of, roles, dom, page)
+        for i, (n, _, _) in enumerate(order):
+            if n['nodeId'] in edge_blocks: nodes[i].update(htmlTag='div', display='block')      # as the page's own elements say it
         for i, nd in enumerate(nodes):
             backend = order[i][0].get('backendDOMNodeId')
             if nd['state'].get('offscreen') and dom.shown_by_children(nd, backend, [nodes[k] for k in kids.get(i, ())], viewport): del nd['state']['offscreen']
