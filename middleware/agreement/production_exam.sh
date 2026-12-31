@@ -213,6 +213,7 @@ read_batches() {
   [ "$side" != frozen ] || refuse_other_pages
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
+  sh "$HERE/earlier_probes.sh" "$project" "$pages" "$HOME_DIR/cache/earlier-probes" "$workers" "$HOME_DIR/serve.json"      # A11-1173
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
   # A11-941: what served the copies, before the first batch and after the last (served_by.py)
   [ "$side" != frozen ] || python3 "$HERE/served_by.py" identity "$work/served-before.json" "$HOME_DIR/serve.json"

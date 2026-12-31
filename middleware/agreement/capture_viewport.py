@@ -6,8 +6,10 @@ The old development set's records are not all one size: 107 of the 130 read 1008
     python3 capture_viewport.py pages <pages.json> <records dir> <out.json>      the pages file with `viewport` on each page whose records give one
 
 A page entry's `viewport` is `{ "width": W, "height": H }`: `corpus.spec.ts` sets it before the page is opened.
-Its `walkStart` is `{ "scrollY": N }`, where the box's Tab walk started from, where every pass says the same (A11-971, `sample-suite/tests/corpus/walk-start.ts`), with `"loadAgain": true` where every pass says the box loaded
-a feed again before that walk (A11-991), and with `"reloaded": true` where any pass says the box loaded the page again, a feed or not: what its sweeps had scrolled inside the page was not so for that walk (A11-1149)."""
+Its `walkStart` is `{ "scrollY": N }`, where the box's sweeps left the page, where every pass says the same (A11-971, `sample-suite/tests/corpus/walk-start.ts`), with `"loadAgain": true` where every pass says the box loaded
+a feed again before that walk (A11-991), and with `"reloaded": true` where any pass says the box loaded the page again, a feed or not: what its sweeps had scrolled inside the page was not so for that walk (A11-1149).
+`"earlierTabs": [8, 8]` says that probes of the box pressed Tab between those sweeps and its walk, which then started where those Tabs left the page: `earlier_probes.mjs` measures that place and writes it as `scrollY`
+before the pages are read (A11-1173)."""
 import argparse, collections, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +17,9 @@ sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3')) 
 import capture_fleet       # noqa: E402
 import fleet_capture as fc  # noqa: E402
 import round2_records as records  # noqa: E402
+
+
+CONTEXT_STOPS = 8      # screenreader-worker 0.30.7 `capture-probes.ts` FOCUS_CONTEXT_STOPS
 
 
 def recorded_viewport(record):
@@ -41,8 +46,22 @@ def is_feed_loaded_again(marks):
     return marks.get('walkStartReload', {}).get('reloaded') is True and isinstance(before, int) and isinstance(after, int) and after > before
 
 
+def recorded_earlier_tabs(marks):
+    """The Tabs each probe of the box pressed between its sweeps and its Tab walk, in order, such as `[8, 8]` (A11-1173; screenreader-worker 0.30.7 `capture-probes.ts`: `probeFocusContext`, then `probeFocusReveal`). They move
+    the page, and the walk starts from where they leave it. A mark after the last `focusOrder` mark is of a probe that ran after the walk (A11-1046), and counts for nothing, as a probe that pressed none does.
+    `focusReveal.tabs` counts its presses. `focusContext.stops` is the index of the Tab its loop ended at, so one more was pressed where it broke off before its eighth."""
+    events = [mark.get('event') for mark in marks]
+    if 'focusOrder' not in events: return []
+    walk = len(events) - 1 - events[::-1].index('focusOrder')
+    before = {mark.get('event'): mark for mark in marks[:walk]}
+    context, reveal = before.get('focusContext', {}), before.get('focusReveal', {})
+    stops = context.get('stops')
+    pressed = [min(stops + 1, CONTEXT_STOPS) if isinstance(stops, int) else 0, reveal.get('tabs')]
+    return [tabs for tabs in pressed if isinstance(tabs, int) and tabs > 0]
+
+
 def recorded_walk_start(record):
-    """`{scrollY}`, `reloaded` where the box loaded the page again, and `loadAgain` where that page was a feed (`is_feed_loaded_again`), of the page one record's Tab walk started from, or None where the record does not say: the top where the worker loaded the page again before the walk (`walkStartReload`), else where the sweeps before it left
+    """`{scrollY}`, `earlierTabs` where probes pressed Tab before the walk (`recorded_earlier_tabs`), `reloaded` where the box loaded the page again, and `loadAgain` where that page was a feed (`is_feed_loaded_again`), of the page one record's Tab walk started from, or None where the record does not say: the top where the worker loaded the page again before the walk (`walkStartReload`), else where the sweeps before it left
     the page (`sweepPageExtent.after`). The last mark of each counts: a retried capture adds a second."""
     marks = ((record or {}).get('capture') or {}).get('diagnostics') or []
     last = {mark.get('event'): mark for mark in marks}
@@ -50,16 +69,19 @@ def recorded_walk_start(record):
     if reloaded is True: return {'scrollY': 0, 'reloaded': True, **({'loadAgain': True} if is_feed_loaded_again(last) else {})}
     scroll_y = (last.get('sweepPageExtent', {}).get('after') or {}).get('scrollY')
     if reloaded is not False or not isinstance(scroll_y, (int, float)) or isinstance(scroll_y, bool) or scroll_y < 0: return None
-    return {'scrollY': scroll_y}
+    earlier = recorded_earlier_tabs(marks)
+    return {'scrollY': scroll_y, **({'earlierTabs': earlier} if earlier else {})}
 
 
 def walk_start_of(records):
     """The walk start every pass of a page recorded, or None where the passes differ, one does not say, or one is missing: neither of two that differ is known to be the right one. `loadAgain` only where every pass says it,
-    and passes that differ on it alone still give their `scrollY`."""
+    and passes that differ on it alone still give their `scrollY`.
+    `earlierTabs` only where every pass has the same: a pass that loaded the page again has none, since that load comes after the probes and wipes out where they left the page."""
     found = [recorded_walk_start(record) for record in records]
     if len(found) != capture_fleet.PASSES or None in found or len({start['scrollY'] for start in found}) != 1: return None
-    return {'scrollY': found[0]['scrollY'], **({'reloaded': True} if any(start.get('reloaded') for start in found) else {}),
-            **({'loadAgain': True} if all(start.get('loadAgain') for start in found) else {})}
+    earlier = found[0].get('earlierTabs')
+    return {'scrollY': found[0]['scrollY'], **({'reloaded': True} if any(start.get('reloaded') for start in found) else {}), **({'loadAgain': True} if all(start.get('loadAgain') for start in found) else {}),
+            **({'earlierTabs': earlier} if earlier and all(start.get('earlierTabs') == earlier for start in found) else {})}
 
 
 def with_viewports(pages, records_of):

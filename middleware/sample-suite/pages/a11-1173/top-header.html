@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A header that is pushed out of the window while the page is scrolled</title></head>
+<body style="margin: 0">
+  <header id="header" style="position: fixed; top: 0; width: 100%; height: 40px"><a href="#a">Home</a> <a href="#b">About</a> <a href="#c">Contact</a></header>
+  <main style="padding-top: 40px">
+    <p><a href="#1">One</a> <a href="#2">Two</a> <a href="#3">Three</a> <a href="#4">Four</a> <a href="#5">Five</a> <a href="#6">Six</a></p>
+    <div style="height: 8000px"></div>
+  </main>
+  <script>
+    addEventListener("scroll", () => { document.getElementById("header").style.top = scrollY > 100 ? "-60px" : "0"; });
+  </script>
+</body>
+</html>

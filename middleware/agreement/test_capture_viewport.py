@@ -100,6 +100,48 @@ class WalkStartOf(unittest.TestCase):
         self.assertEqual(found['sample'], [{'address': 'a', 'viewport': viewport, 'walkStart': {'scrollY': 5}}, {'address': 'b', 'viewport': viewport}])
 
 
+def probed(context=None, reveal=None, after=False, reloaded=False, scroll_y=1409):
+    """A record whose probes left these marks, before its walk, or `after` it."""
+    probes = [mark for mark in ({'event': 'focusContext', **context} if context is not None else None, {'event': 'focusReveal', **reveal} if reveal is not None else None) if mark]
+    walk = [{'event': 'focusOrder'}]
+    marks = [{'event': 'sweepPageExtent', 'after': {'scrollY': scroll_y}}, *(walk + probes if after else probes + walk), {'event': 'walkStartReload', 'reloaded': reloaded}]
+    return {'status': 200, 'capture': {'diagnostics': marks}}
+
+
+class EarlierTabs(unittest.TestCase):
+    """A11-1173: the box's probes pressed Tab between its sweeps and its walk."""
+
+    def start(self, *records_): return cv.walk_start_of(list(records_ if len(records_) > 1 else records_ * 2))
+
+    def test_probes_before_the_walk_give_their_counts_in_order(self):
+        self.assertEqual(self.start(probed({'focused': True, 'stops': 8}, {'tabs': 3})), {'scrollY': 1409, 'earlierTabs': [8, 3]})
+
+    def test_a_probe_that_broke_off_had_pressed_one_tab_more_than_its_stops(self):
+        for stops, tabs in ((0, 1), (7, 8), (8, 8)):
+            self.assertEqual(self.start(probed({'focused': True, 'stops': stops}))['earlierTabs'], [tabs], stops)
+
+    def test_probes_after_the_walk_give_none(self):
+        self.assertEqual(self.start(probed({'stops': 8}, {'tabs': 8}, after=True)), {'scrollY': 1409})
+
+    def test_a_record_with_no_walk_gives_none(self):
+        record_ = probed({'stops': 8}, {'tabs': 8})
+        record_['capture']['diagnostics'] = [m for m in record_['capture']['diagnostics'] if m['event'] != 'focusOrder']
+        self.assertEqual(self.start(record_), {'scrollY': 1409})
+
+    def test_a_null_or_0_count_gives_none(self):
+        self.assertEqual(self.start(probed({'skipped': 'deadline'}, {'tabs': 0})), {'scrollY': 1409})
+        self.assertEqual(self.start(probed({'focused': False}, {'tabs': None})), {'scrollY': 1409})
+        self.assertEqual(self.start(probed(reveal={'tabs': 8}))['earlierTabs'], [8])
+
+    def test_a_reloaded_page_gives_none(self):
+        self.assertEqual(self.start(probed({'stops': 8}, reloaded=True)), {'scrollY': 0, 'reloaded': True})
+        self.assertEqual(self.start(probed({'stops': 8}, scroll_y=0), probed({'stops': 8}, scroll_y=0, reloaded=True)), {'scrollY': 0, 'reloaded': True})
+
+    def test_passes_whose_counts_differ_keep_scroll_y_alone(self):
+        self.assertEqual(self.start(probed({'stops': 8}, {'tabs': 8}), probed({'stops': 8}, {'tabs': 7})), {'scrollY': 1409})
+        self.assertEqual(self.start(probed(), probed({'stops': 8})), {'scrollY': 1409})
+
+
 class Sources(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
