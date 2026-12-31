@@ -126,15 +126,15 @@ class LiveDoc:
         n = self.world.by_ix.get(self.focus_ix)
         return (n.role, n.raw.get('name'), n.raw.get('htmlTag')) if n is not None else None
 
-    def settle(self, moves_focus=False, acted=False):
+    def settle(self, moves_focus=False, acted=False, stayed=False):
         """Read the tree after an input and deliver what Chromium would have raised, in its order: a focus event if the focus moved (it did when
         the tree has a focus node, and the input was a focus request or the focused node is no longer the same one), then, if the input performed an action, a
         state-change event on each node that may have changed, which NVDAObject.event_stateChange speaks for the focus and its ancestors
-        as the difference from what was last spoken."""
+        as the difference from what was last spoken. `stayed`: the caller knows by the element itself that the focus is where it was announced. The tree read before may be older than that focus, so that it cannot tell."""
         old = globalVars.focusObject; before = self._focus_sig()
         self.refresh()
         after = self._focus_sig()      # None with no focus node: the focus chain is then treated as for a focus that stayed
-        moved = after is not None and (moves_focus or after != before)
+        moved = after is not None and not stayed and (moves_focus or after != before)
         if moved: self.gain_focus()
         if acted or not moved:
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
