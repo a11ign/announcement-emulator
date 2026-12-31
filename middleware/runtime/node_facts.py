@@ -88,13 +88,10 @@ def name_from(sources):
     return 'none'
 
 
-MUTE_BUTTON = '-webkit-media-controls-mute-button'      # the `pseudo` attribute of the mute button in the browser's own controls of a video or audio
-
-
-def edge_words(name, attrs):
-    """A name the browser gives a control of its own, in the words of the fleet's Edge: its mute button is `un-mute` where Chromium's is `unmute`. Measured on Edge 156 (A11-1157) over a page of the controls a browser names itself
-    (file, date and time fields, submit and reset, details, and what a video and an audio have): no other name differs."""
-    return 'un-mute' if name == 'unmute' and attrs.get('pseudo') == MUTE_BUTTON else name
+def edge_words(name):
+    """The name the browser gives a control it makes for a video or an audio, in the words of the fleet's Edge: its mute button is `un-mute` where Chromium's is `unmute`. Measured on Edge 156 (A11-1157) over a page of the controls a
+    browser names itself (file, date and time fields, submit and reset, details, and what a video and an audio have): no other name differs."""
+    return 'un-mute' if name == 'unmute' else name
 
 
 LABEL_SOURCES = ('label', 'labelfor', 'labelwrapped')      # the protocol's `nativeSource` of a name taken from an element's <label>
