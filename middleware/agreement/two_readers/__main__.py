@@ -2,16 +2,18 @@
 
     python3 -m two_readers design  <out.json> [--jobs <dir> --bind <address> --boxes <names> --trial <package@version>]
     python3 -m two_readers check   <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...]
-    python3 -m two_readers compare <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <report.json> --detail <words.json> [--a-side <n>] [--records <dir>]
+    python3 -m two_readers compare <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <report.json> --detail <words.json> [--a-side <n>] [--records <dir>] [--reasons <reasons.json>]
+    python3 -m two_readers reason  <reasons.json> --report <report.json> --page <port> [--unit <channel> <number>] --by <role> --why <text> --evidence <capture> ...
     python3 -m two_readers records <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <records.json> --detail <words.json> [--assigned <left-over.json>] [--banner-ports <ports.json>]
 
+`compare` gives a reason for every page and unit that is not alike (two_readers.reasons). `reason` stores a person's beside them, with the captures it rests on, and `compare --reasons` carries it into the report; its `--why` goes into the public report, so it holds no page text.
 `compare` also runs `explain` (two_readers.explain) on every unit that separates the readers, into `explain/` beside `--detail`.
 Run from middleware/agreement. `<jobs dir>` holds the folders `fleet job fetch` wrote. What `--out` writes names a unit by port, channel and number and holds no page text; `--detail` holds the words and stays on the host (ADR 0047)."""
 import argparse, json, os, sys
 
 import served_by
 
-from two_readers import captures, check, compare, design, records
+from two_readers import captures, channels, check, compare, design, reasons, records
 
 
 def read(path):
@@ -32,7 +34,7 @@ def counted_of(a, current):
 def do_design(a):
     plan = design.design(design.development_pages())
     write(a.out, plan)
-    print(f"{len(plan['compared'])} pages compared, {len(plan['apart'])} apart, {len(plan['batches'])} batches in {plan['batches'][-1]['part']} parts")
+    print(f"{len(plan['compared'])} pages compared, {len(plan['batches'])} batches in {plan['batches'][-1]['part']} parts")
     if a.jobs:
         if not (a.bind and a.boxes and a.trial): sys.exit('two_readers design: --jobs needs --bind, --boxes and --trial')
         print('\n'.join(design.job_files(plan, a.jobs, a.bind, a.boxes, a.trial)))
@@ -40,20 +42,44 @@ def do_design(a):
 
 def do_check(a):
     counted, refused, retries = counted_of(a, records.current())
-    for row in refused: print(f"{row['capture'].name}: {'; '.join(row['reasons'])}")
+    for row in refused: print(f"{row['capture'].name}: {'; '.join(map(reasons.public_refusal, row['reasons']))}")
     print(f'{sum(len(c) for by_reader in counted.values() for c in by_reader.values())} captures count, {len(refused)} do not; {len(retries)} to try again on the same box:')
     for retry in retries: print(f"  {retry['port']} {retry['reader']} {retry['box']}")
     print(f'refused for the Edge notice, by reader: {check.edge_notice_count(refused)}')
 
 
 def do_compare(a):
+    stored = read(a.reasons) if a.reasons else []
     counted, refused, _ = counted_of(a, records.current())
     plan = design.design(design.development_pages())
-    report, words = compare.compare(counted, plan['compared'], plan['apart'], a_side=a.a_side)
+    report, words = compare.compare(counted, plan['compared'], a_side=a.a_side, refused=refused)
     report['refused for the Edge notice'] = check.edge_notice_count(refused)
+    reasons.carry(report, stored)
     write(a.out, report); write(a.detail, words)
     explain_apart(a, report, counted)
     print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'failed probes', 'read again', 'how often')}, indent=1))
+    print_left_out(report)
+
+
+def print_left_out(report):
+    """Each page that is not compared with its reason and the captures it rests on, and each stored reason that no longer fits. No page text."""
+    for port, page in report['pages'].items():
+        if page['verdict'] != 'not compared': continue
+        print(f"page {port} not compared: {page['reason']['why']}")
+        for one in page['reason']['evidence']: print(f"  {one['capture']}: {one['why']}")
+    for entry in report.get(reasons.NOT_APPLIED, []): print(f"a reason of {entry['role']} was not applied: {entry['why not']}", file=sys.stderr)
+
+
+def do_reason(a):
+    unit = None
+    if a.unit:
+        channel, number = a.unit
+        if channel not in channels.CHANNELS or not number.isdigit(): sys.exit(f"two_readers reason: --unit takes a channel ({', '.join(channels.CHANNELS)}) and a number")
+        unit = (channel, int(number))
+    stored = read(a.reasons) if os.path.exists(a.reasons) else []
+    try: entry = reasons.of_a_person(read(a.report), a.page, unit, a.by, a.why, a.evidence)
+    except ValueError as e: sys.exit(f'two_readers reason: {e}')
+    write(a.reasons, [*stored, entry])
 
 
 def explain_apart(a, report, counted):
@@ -81,7 +107,10 @@ def main(argv):
         if name != 'check': c.add_argument('--out', required=True); c.add_argument('--detail', required=True)
         if name == 'compare': c.add_argument('--a-side', type=int, default=compare.CAPTURES_A_SIDE, help='counted captures a reader a page needs')
         if name == 'compare': c.add_argument('--records', help="the folder of kept captures that `explain` takes further evidence from")
+        if name == 'compare': c.add_argument('--reasons', help="the file of persons' reasons that `reason` wrote")
         if name == 'records': c.add_argument('--assigned'); c.add_argument('--banner-ports')
+    r = commands.add_parser('reason'); r.add_argument('reasons'); r.add_argument('--report', required=True); r.add_argument('--page', type=int, required=True); r.add_argument('--unit', nargs=2, metavar=('CHANNEL', 'NUMBER'))
+    r.add_argument('--by', required=True, help='the role of who gives it'); r.add_argument('--why', required=True, help='goes into the public report: no page text'); r.add_argument('--evidence', nargs='+', required=True, help="captures by name, as the report lists them"); r.set_defaults(run=do_reason)
     a = ap.parse_args(argv)
     a.run(a)
 

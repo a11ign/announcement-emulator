@@ -13,7 +13,7 @@ with open(os.environ['CALLS']) as f: print(f'fj-{len(f.readlines())}')
 
 
 def pages():
-    ports = sorted({*design.PILOT, *design.APART, *design.FROZEN_PAGE_PORTS, *range(18200, 18222)})
+    ports = sorted({*design.PILOT, 18129, 18149, *design.FROZEN_PAGE_PORTS, *range(18200, 18222)})
     return [{'port': p, 'path': '/', 'live': 'x'} for p in ports]
 
 

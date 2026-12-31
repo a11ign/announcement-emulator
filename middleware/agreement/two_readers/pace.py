@@ -13,6 +13,7 @@ import measure
 
 from two_readers import __main__ as cli, captures as fetched, channels, check, compare, records
 from two_readers.design import GUIDEPUP, OWN
+from two_readers.reasons import public_refusal
 
 PORTS = (18107, 18109, 18170, 18176, 18511, 18606, 18634, 18654, 18708)
 EXPLAINED = {(18708, 'transcript', 158)}      # the report of A11-1050 puts it down to guidepup
@@ -295,7 +296,7 @@ def main(argv):
     for jobs, code, retries in ((a.kept, a.kept_code, a.kept_retries), (a.fresh, a.code, a.retries)):
         found, refused, _ = cli.counted_of(argparse.Namespace(jobs=jobs, code=code, homes=a.homes, retries=retries), records.current())
         for row in refused:
-            if jobs == a.fresh: print(f"{row['capture'].name}: {'; '.join(row['reasons'])}")
+            if jobs == a.fresh: print(f"{row['capture'].name}: {'; '.join(map(public_refusal, row['reasons']))}")
         counted.append(found)
     wanted = units_in(a.units) if a.units else None
     result, words = report(*counted, wanted)

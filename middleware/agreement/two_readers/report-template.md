@@ -10,6 +10,12 @@ python3 -m two_readers.explain <page> [<channel> <unit>]
 
 **"Not explained" is allowed only with the three fields below filled. "Not traced" is not an answer.**
 
+**The reasons are in the tool's `--out` report.** Each page that is not `alike` has a `reason` under `pages`, and each unit one in its row of `differences`, with the captures, steps and times it rests on, or the words `reason not known`. Quote them; do not guess one. A reason you find yourself is stored beside the tool's with the captures that show it, and `compare --reasons` carries it:
+
+```sh
+python3 -m two_readers reason <reasons.json> --report <report.json> --page <page> [--unit <channel> <number>] --by <role> --why <text> --evidence <capture> ...
+```
+
 No page text or address goes into the report (ADR 0047): name the output's path on the host, not what it says of the page.
 
 ## The answers
