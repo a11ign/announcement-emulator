@@ -4,7 +4,7 @@ Run it, and every mutation check, in a scope of its own as above: see test_pass_
 
 A11-874: `dev_loop.sh`, started as a person starts it, leaves nothing running however it ends, and what an unfinished pass wrote is never where a finished one's results are. The scope is real; the browsers, the pages and the
 scoring are stand-ins, and `HOME` is a temporary folder, so that no test uses this host's loop home, reading lock or page servers."""
-import fcntl, os, shutil, signal, sys, unittest
+import os, shutil, signal, sys, unittest
 
 import quiet_monitoring  # noqa: F401
 from test_dev_loop import path_without_atomaut
@@ -80,9 +80,6 @@ while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done
             for n in names:
                 with open(os.path.join(f, n), 'rb') as held: found[os.path.relpath(os.path.join(f, n), folder)] = held.read().decode('latin-1')
         return found
-
-    def assert_the_lock_is_free(self):
-        with open(os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'), 'a') as lock: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 class DevLoop(Loop):
