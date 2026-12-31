@@ -5,6 +5,7 @@ Small generated pages, each case on and off the screen. What a page's control `t
 Skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing.
 """
 import json, subprocess, unittest
+from concurrent.futures import ThreadPoolExecutor
 
 import incremental
 import page_script
@@ -14,6 +15,7 @@ from test_a11_1030_off_screen import MIDDLEWARE, NODE, ask_chromium
 
 SIZE = 'width:100px;height:50px;'
 AT_ONCE = 40      # the pages one browser is asked of, within `ask_chromium`'s limit
+BROWSERS = 5      # the browsers asked side by side
 
 # where the target is put, from the start of the box that holds it: one step past each edge of a box of SIZE, and inside it
 RIGHT, BELOW, LEFT, ABOVE, IN = 'margin-left:200px', 'margin-top:200px', 'margin-left:-60px', 'margin-top:-40px', 'margin-left:10px'
@@ -277,11 +279,11 @@ class TheRuleBesideWhatChromiumSays(unittest.TestCase):
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): raise unittest.SkipTest('playwright is not installed: pnpm --dir middleware install')
         cases = [(f'{family}: {case}', html) for family, pages in FAMILIES.items() for case, html in pages.items()]
         cls.answers = {}
-        for start in range(0, len(cases), AT_ONCE):
-            batch = {name: (html, 'target') for name, html in cases[start:start + AT_ONCE]}
-            answers = ask_chromium(batch, page_script.LISTENER, trees=True)
-            if answers is None: raise unittest.SkipTest('no Chromium')
-            cls.answers.update(answers)
+        batches = [{name: (html, 'target') for name, html in cases[start:start + AT_ONCE]} for start in range(0, len(cases), AT_ONCE)]
+        with ThreadPoolExecutor(BROWSERS) as pool:      # a batch's time is waiting and not work (A11-1184)
+            for answers in pool.map(lambda batch: ask_chromium(batch, page_script.LISTENER, trees=True), batches):
+                if answers is None: raise unittest.SkipTest('no Chromium')
+                cls.answers.update(answers)
 
     def test_each_family_has_a_page_chromium_calls_off_screen_and_one_it_does_not(self):
         for family, pages in FAMILIES.items():

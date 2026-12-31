@@ -49,7 +49,7 @@ jobs:
 
   # Every Python suite in the tree that runs without the fleet, one step per directory so that a failure names its directory. A suite
   # that needs NVDA's source, the emulator's virtualenv, Chrome or the fleet skips itself and prints why (`setup.sh` downloads them);
-  # on this plain runner those skip and the rest run. The shares of the runtime and agreement suites that need NVDA's source are run by `runtime-nvda`, below.
+  # on this plain runner those skip and the rest run. The shares of the runtime and agreement suites that need NVDA's source are run by `runtime-nvda` and `runtime-browser`, below.
   python:
     runs-on: ubuntu-latest
     steps:
@@ -65,11 +65,13 @@ jobs:
       # side by side, as this suite is the job's longest step by far; it fails when a group fails or a test did not run
       - run: python3 middleware/agreement/side_by_side.py
       - run: python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py' -v
+      # the check that no runtime test skips in every job (A11-1184), over folders of stand-in modules
+      - run: python3 -m unittest discover -s middleware/runtime-suite -t middleware/runtime-suite -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_*.py' -v
 
   # The runtime suite (and, after it, the agreement measure's tests) with NVDA's source and the bundle's Python (A11-851): on `python`'s plain runner those tests skip, so what broke them reached main unseen. The full layout is what `build.sh` makes
-  # before it prunes it: it is enough for the suite, and needs no Chrome. One process for each module, as many at once as the runner has cores, each with its own log so that their lines do not mix.
-  # A test that skips for want of NVDA here means the layout is not where the tests look, so it fails the job.
+  # before it prunes it: it is enough for the suite, and needs no Chrome. One process for each module, as many at once as the runner has cores, each log printed whole.
+  # There is no browser here, so a module that needs one may skip (`runtime-browser` fails on its skips). A skip in any other module fails the job: no other job would run that test (A11-1184).
   runtime-nvda:
     runs-on: ubuntu-latest
     steps:
@@ -80,19 +82,9 @@ jobs:
       - name: Build the full layout
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
       - name: The runtime suite, with NVDA's source
-        working-directory: middleware/runtime
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
-        run: |
-          logs="$(mktemp -d)"
-          status=0
-          printf '%s\n' test_*.py | LOGS="$logs" xargs -P "$(nproc)" -n 1 sh -c 'python3 -m unittest -v "$1" > "$LOGS/$1.log" 2>&1' sh || status=1
-          cat "$logs"/*.log
-          if grep -qF "needs the emulator's virtualenv and NVDA's source" "$logs"/*.log; then
-            echo "::error::a test skipped for want of NVDA's source or the emulator's virtualenv"
-            status=1
-          fi
-          exit "$status"
+        run: python3 middleware/runtime-suite/suite.py nvda
       # The agreement measure's tests that need NVDA's source (A11-909): `python` runs that directory with none, where they skip. Every module that reads `paths.DOWNLOADS`, and any skip at all fails the step.
       - name: The agreement measure's tests, with NVDA's source
         working-directory: middleware/agreement
@@ -114,21 +106,50 @@ jobs:
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an explain --foresay test skipped where NVDA's source is"; exit 1; fi
 
+  # The runtime tests that need a browser and NVDA's source (A11-1184), which no other job has both of. They are found by what they need (`middleware/runtime-suite/suite.py`), dealt over four shards by the seconds they take,
+  # two modules side by side in each, and any skip fails the shard. Skipped on a draft, as `sample-suite` is and for its reason.
+  runtime-browser:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: middleware/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+        working-directory: middleware
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: middleware
+      - name: Build the full layout
+        run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
+      # `AE_TYPED_LOADS`: each case of the two A11-1110 modules is loaded once and not three times, as `AE_FOCUS_LOADS` is by default.
+      - name: This shard's runtime tests, with a browser and NVDA's source
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+          AE_TYPED_LOADS: '1'
+        run: python3 middleware/runtime-suite/suite.py browser ${{ matrix.shard }}/${{ strategy.job-total }}
+
   # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and on local pages alone (the corpus project's Linux reading downloads the boxes' fonts from GitHub once, A11-971): `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
   # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`); `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the
   # demo pages' own tests; and `contexts`, `misses`, `site-isolation` and `fields`, the pages the runtime's recordings are made from. The others are run by hand: `corpus`, `banner`, `structure`, `large` and
   # `paced` walk live sites, which change and refuse runners, and `heavy` takes minutes. `middleware-spike.yml` runs `fixtures` again with the runtime bundle attached. Its types and lint are held by the
   # `middleware` job above (`tsconfig.json` includes `sample-suite/**/*.ts`; `eslint.config.mjs` no longer ignores it). It runs the middleware's own lockfile-pinned Playwright, as the sample suite has no lockfile.
-  # It is the one job that is skipped on a draft pull request (a Chromium install and a browser run on every push of a draft); `ready_for_review` runs it when the draft is marked ready, and `gate` below accepts its skip on a draft and nowhere else.
+  # It and `runtime-browser` are skipped on a draft pull request (a Chromium install and a browser run on every push of a draft); `ready_for_review` runs it when the draft is marked ready, and `gate` below accepts their skips on a draft and nowhere else.
   sample-suite:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # Four parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
-    # Every step below names its part: a step without one runs in all four.
+    # Three parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
+    # Every step below names its part: a step without one runs in all three.
     strategy:
       fail-fast: false
       matrix:
-        part: [suite, memory-limit, runtime, off-screen-rules]
+        part: [suite, memory-limit, readings-and-keys]
     defaults:
       run:
         working-directory: middleware
@@ -152,62 +173,14 @@ jobs:
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1181_tab_ended.py' -v
       # A reading whose first pages all fail with one error in the test's own code ends at once (A11-1125): a real dev_loop.sh, Playwright and Chromium, and a skip fails the step.
       - name: A reading whose pages all fail alike, in a real Chromium
-        if: matrix.part == 'off-screen-rules'
+        if: matrix.part == 'readings-and-keys'
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1125_same_failure.py' -v
-      # A runtime test that drives a real browser through Playwright skips in `python` and `runtime-nvda`, which install neither. It runs here, where both are, and a skip fails the step (A11-902).
-      - name: The runtime's srcdoc frame test, in a real Chromium
-        if: matrix.part == 'runtime'
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_902_srcdoc_frame.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # Each reader's own keys pressed on a made-up page, with no screen reader (A11-1178): the same rule for a skip.
       - name: The two readers' keys, in a real Chromium
-        if: matrix.part == 'runtime'
+        if: matrix.part == 'readings-and-keys'
         run: |
           log="$(mktemp)"
           (cd agreement && python3 -m unittest -v two_readers.test_keys) > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # What the page's script notes of a control (A11-1110) and of a focus passed on (A11-1113), read from the listener in a real Chromium: the same rule for a skip.
-      - name: The page's note of a control, in a real Chromium
-        if: matrix.part == 'runtime'
-        run: |
-          log="$(mktemp)"
-          (cd runtime && python3 -m unittest -v test_a11_1110_typed.TheNote test_a11_1110_states.TheNoteOfStates test_a11_1113_as_the_boxes.ThePageSaysItPassedTheFocusOn) > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # Two runs side by side, each runtime hearing its own browser and no other (A11-945): real browsers, and the same rule for a skip.
-      - name: The runtime's two-runs test, in a real Chromium
-        if: matrix.part == 'runtime'
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_945_two_runs.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The browser as a run launches it, with a team's own `--disable-blink-features` beside the middleware's (A11-1053): the same rule for a skip.
-      - name: The runtime's launched-browser test, in a real Chromium
-        if: matrix.part == 'runtime'
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1053_launched_browser.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The page's reading of the boxes at NVDA's moment, and the walk of `off screen` beside Chromium's own tree, in a real browser (A11-1030, A11-1058): the same rule for a skip.
-      - name: The runtime's off-screen test, in a real Chromium
-        if: matrix.part == 'runtime'
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1030_off_screen.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
-          cat "$log"
-          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
-      # The rules of `off screen` that a reading of the focused element lacked (A11-1129), beside Chromium's own answer: the same rule for a skip.
-      - name: The runtime's off-screen rules test, in a real Chromium
-        if: matrix.part == 'off-screen-rules'
-        run: |
-          log="$(mktemp)"
-          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1129_*.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -266,7 +239,7 @@ jobs:
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [middleware, python, runtime-nvda, keep-lists, sample-suite]
+    needs: [middleware, python, runtime-nvda, runtime-browser, keep-lists, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
@@ -282,5 +255,10 @@ jobs:
           draft="${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}"
           if [ "$sample_suite" != "success" ] && [ "$sample_suite$draft" != "skippedtrue" ]; then
             echo "::error::the sample-suite job reported '$sample_suite', not success (a skip is accepted on a draft only)"
+            exit 1
+          fi
+          runtime_browser="${{ needs['runtime-browser'].result }}"
+          if [ "$runtime_browser" != "success" ] && [ "$runtime_browser$draft" != "skippedtrue" ]; then
+            echo "::error::the runtime-browser job reported '$runtime_browser', not success (a skip is accepted on a draft only)"
             exit 1
           fi

@@ -360,12 +360,13 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
 
 // ---- 6: the gate passes when the heavy jobs are not run ----------------------------------------------------------------------------------------------------------------
 
-test("gate needs only jobs that always run: ci.yml has no path filter and no job but the sample suite's has a condition, and no job of it is another workflow", () => {
+test("gate needs only jobs that always run: ci.yml has no path filter and no job but the two browser jobs has a condition, and no job of it is another workflow", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["keep-lists", "middleware", "python", "runtime-nvda", "sample-suite"]);
-  for (const name of needs) assert.equal(ci.jobs![name]!.if, name === "sample-suite" ? DRAFT : undefined, name);   // only the browser job has a condition: it is skipped on a draft, and the gate accepts that skip on a draft only
+  assert.deepEqual(needs.sort(), ["keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
+  const browserJobs = ["runtime-browser", "sample-suite"];
+  for (const name of needs) assert.equal(ci.jobs![name]!.if, browserJobs.includes(name) ? DRAFT : undefined, name);   // only the browser jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
 
@@ -419,21 +420,21 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!;
   assert.match(script, /!= "success"/);
   assert.match(script, /"\$sample_suite\$draft" != "skippedtrue"/, "a skip of the sample suite passes on a draft and nowhere else");
+  assert.match(script, /"\$runtime_browser\$draft" != "skippedtrue"/, "a skip of the runtime's browser tests passes on a draft and nowhere else");
   assert.ok(workflow("ci.yml").on!.pull_request!.types!.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
 });
 
 /** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */
-const runtimeSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => /unittest/.test(s.run ?? "")) ?? assert.fail("runtime-nvda runs no unittest");
+const runtimeSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => /suite\.py/.test(s.run ?? "")) ?? assert.fail("runtime-nvda runs no runtime suite");
 
 function runRuntimeSuiteStep(modules: Record<string, string>): number | null {
-  const dir = mkdtempSync(join(tmpdir(), "ae-runtime-"));
-  try {
-    for (const [name, body] of Object.entries(modules)) writeFileSync(join(dir, name), `import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ${body}\n`);
+  return withDirectory((dir) => {
+    for (const [name, body] of Object.entries(modules)) put(dir, `middleware/runtime/${name}`, `import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ${body}\n`);
+    mkdirSync(join(dir, "middleware", "runtime-suite"), { recursive: true });
+    copyFileSync(join(REPOSITORY, "middleware", "runtime-suite", "suite.py"), join(dir, "middleware", "runtime-suite", "suite.py"));
     return spawnSync("bash", ["-e", "-c", runtimeSuiteStep().run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: dir } }).status;
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 test("A11-851: the gate holds the runtime suite with NVDA's source: runtime-nvda builds the full layout, runs middleware/runtime against it, and gate accepts only its success", () => {
@@ -441,16 +442,17 @@ test("A11-851: the gate holds the runtime suite with NVDA's source: runtime-nvda
   const builds = stepsOf(ci.jobs!["runtime-nvda"]!).map((s) => s.run ?? "");
   assert.ok(builds.some((run) => /bundle\/build\.sh linux-x64 .*--full-dir "\$RUNNER_TEMP\/full" --layout-only/.test(run)), "the layout is not built");
   assert.equal(runtimeSuiteStep().env?.EMU_DOWNLOADS, "${{ runner.temp }}/full");
-  assert.equal(runtimeSuiteStep()["working-directory"], "middleware/runtime");
+  assert.equal(runtimeSuiteStep().run, "python3 middleware/runtime-suite/suite.py nvda");
   assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /for result in [^\n]*needs\['runtime-nvda'\]\.result[^\n]*; do/);
 });
 
-test("A11-851: runtime-nvda passes when every module passes, and fails on a failed module and on a test skipped for want of NVDA's source", () => {
+test("A11-851, A11-1184: runtime-nvda passes when every module passes, and fails on a failed module and on a skip in a module that needs no browser", () => {
   const passes = { "test_a.py": "pass", "test_b.py": "pass" };
   assert.equal(runRuntimeSuiteStep(passes), 0);
   assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": "self.fail()" }), 1);
   assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("needs the emulator's virtualenv and NVDA's source (setup.sh)")` }), 1);
-  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("playwright is not installed")` }), 0);
+  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("playwright is not installed")` }), 1);
+  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("playwright is not installed")  # @playwright/test` }), 0);
 });
 
 test("A11-851: nothing in runtime-nvda lets a failed or skipped suite pass for success: no step has a condition, and neither the job nor a step continues on an error", () => {
@@ -459,13 +461,18 @@ test("A11-851: nothing in runtime-nvda lets a failed or skipped suite pass for s
   for (const step of stepsOf(job)) assert.equal(step.if, undefined);
 });
 
-test("A11-851: every skip of a runtime test for want of NVDA says the words runtime-nvda fails on", () => {
-  const words = /grep -qF "([^"]+)"/.exec(runtimeSuiteStep().run!)?.[1] ?? assert.fail("the step greps for no skip reason");
-  const runtime = join(REPOSITORY, "middleware", "runtime");
-  const reasons = readdirSync(runtime).filter((file) => /^test_.*\.py$/.test(file))
-    .flatMap((file) => [...readFileSync(join(runtime, file), "utf8").matchAll(/(?:skipUnless\(HAVE, |not HAVE: raise unittest\.SkipTest\()"([^"]*)"/g)].map((found) => ({ file, reason: found[1]! })));
-  assert.ok(reasons.length > 0, "no skip for want of NVDA is found");
-  assert.deepEqual(reasons.filter(({ reason }) => !reason.includes(words)), []);
+test("A11-1184: runtime-browser has a browser and NVDA's source, runs every shard of the modules that need both, and lets no failure pass", () => {
+  const job = workflow("ci.yml").jobs!["runtime-browser"]!;
+  const steps = stepsOf(job);
+  const runs = steps.map((step) => step.run ?? "");
+  assert.ok(runs.includes("pnpm exec playwright install --with-deps chromium"), "no browser is installed");
+  assert.ok(runs.some((run) => /bundle\/build\.sh linux-x64 .*--full-dir "\$RUNNER_TEMP\/full" --layout-only/.test(run)), "the layout is not built");
+  const suite = steps.find((step) => /suite\.py/.test(step.run ?? "")) ?? assert.fail("runtime-browser runs no runtime suite");
+  assert.equal(suite.run, "python3 middleware/runtime-suite/suite.py browser ${{ matrix.shard }}/${{ strategy.job-total }}");
+  assert.equal(suite.env?.EMU_DOWNLOADS, "${{ runner.temp }}/full");
+  assert.deepEqual((job.strategy!.matrix as unknown as { shard: number[] }).shard, [1, 2, 3, 4]);
+  for (const part of [job, ...steps]) assert.equal(part["continue-on-error"], undefined);
+  for (const step of steps) assert.equal(step.if, undefined);
 });
 
 /** The step of `runtime-nvda` that runs the agreement measure's tests, and its script run over a directory of stand-in modules. */
