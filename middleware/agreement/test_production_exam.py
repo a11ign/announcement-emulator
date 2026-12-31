@@ -17,6 +17,9 @@ GIB = 1024 ** 3
 def page(n, category='news'): return {'url': f'https://p{n}.example/', 'address': f'https://p{n}.example/', 'candidate': f'https://p{n}.example/', 'category': category}
 
 
+def no_password_fields(selection): return {p['address']: False for p in selection['sample']}
+
+
 def bar(build='160', reading='devtools-linux', figure=True, pages=21, over=()):
     return {'build': build, 'reading': reading, 'figureMet': figure, 'pages': pages, 'pagesMet': pages >= 20, 'over': list(over), 'classMet': not over}
 
@@ -50,7 +53,7 @@ class TakeFirst(unittest.TestCase):
     def test_the_first_thirty_that_pass_in_the_selections_order(self):
         sample = [page(n) for n in range(40)]
         gate = {'kept': [p['address'] for p in sample if p not in (sample[2], sample[5])], 'dropped': [{'address': sample[2]['address'], 'reason': 'another title'}]}
-        taken = pe.take_first_passing({'sample': sample, 'rejected': []}, gate, {sample[0]['address']: True, sample[1]['address']: None})
+        taken = pe.take_first_passing({'sample': sample, 'rejected': []}, gate, {**{p['address']: False for p in sample}, sample[0]['address']: True, sample[1]['address']: None})
         self.assertEqual([p['address'] for p in taken['sample']], [sample[n]['address'] for n in [1, 3, 4, *range(6, 33)]])
         why = {r['url']: r['why'] for r in taken['rejected']}
         self.assertEqual(why[sample[0]['url']], 'needs a login: a visible password field')
@@ -58,6 +61,45 @@ class TakeFirst(unittest.TestCase):
         self.assertEqual(why[sample[5]['url']], 'the frozen gate did not read it')
         self.assertEqual(why[sample[33]['url']], 'passed, after the first 30')
         self.assertEqual(len(why) + len(taken['sample']), 40)
+
+
+class PasswordCheckJoin(unittest.TestCase):
+    """A11-1168: `logins` is run on the frozen pages, so its keys are the copies' served addresses, and `take` reads the live ones."""
+    def test_take_drops_a_page_whose_copy_shows_a_password_field(self):
+        sample = [page(n) for n in range(pe.FEWEST_FROZEN + 1)]
+        frozen = [{'address': f'http://capture-host:{18100 + n}/', 'live': p['address']} for n, p in enumerate(sample)]
+        def answers(addresses, chrome, partial=''): return {a: a == frozen[0]['address'] for a in addresses}
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {name: os.path.join(folder, f'{name}.json') for name in ('selection', 'gate', 'logins', 'frozen', 'dropped', 'out')}
+            for name, value in (('selection', {'sample': sample, 'rejected': []}), ('gate', {'kept': [p['address'] for p in sample], 'dropped': []}), ('frozen', {'sample': frozen}), ('dropped', [])):
+                pe.write_json(paths[name], value)
+            with mock.patch.object(pe, 'password_fields', answers), contextlib.redirect_stdout(io.StringIO()):
+                pe.main(['logins', paths['frozen'], 'chrome', paths['logins']])
+                self.assertEqual(pe.main(['take', *paths.values()]), 0)
+            taken = pe.load(paths['out'])
+        self.assertEqual([p['address'] for p in taken['sample']], [p['address'] for p in sample[1:]])
+        self.assertEqual([(r['url'], r['why']) for r in taken['rejected']], [(sample[0]['url'], 'needs a login: a visible password field')])
+
+    def test_answers_keyed_by_live_address_are_still_read(self):
+        frozen = {'sample': [{'address': 'http://capture-host:18100/', 'live': page(1)['address']}]}
+        logins = {page(1)['address']: True, page(2)['address']: None}
+        self.assertEqual(pe.by_live_address(logins, frozen), logins)
+
+    def take(self, sample, gate, logins): return pe.take_first_passing({'sample': sample, 'rejected': []}, gate, logins)
+
+    def test_a_page_nobody_asked_about_stops_the_take_and_names_no_address(self):
+        sample = [page(1), page(2)]
+        with self.assertRaises(ValueError) as stopped:
+            self.take(sample, {'kept': [p['address'] for p in sample], 'dropped': []}, {'http://capture-host:18100/': True, 'http://capture-host:18101/': False})
+        self.assertIn('2 pages the gate kept have no answer', str(stopped.exception))
+        self.assertNotIn('example', str(stopped.exception))
+
+    def test_a_page_that_could_not_be_loaded_is_left_to_the_gate_and_one_the_gate_turned_away_needs_no_answer(self):
+        sample = [page(1), page(2), page(3)]
+        gate = {'kept': [sample[0]['address']], 'dropped': [{'address': sample[1]['address'], 'reason': 'x'}]}
+        taken = self.take(sample, gate, {sample[0]['address']: None})
+        self.assertEqual([p['address'] for p in taken['sample']], [sample[0]['address']])
+        self.assertEqual([r['why'] for r in taken['rejected']], ['the frozen gate: x', 'the frozen gate did not read it'])
 
 
 class TakeInTurn(unittest.TestCase):
@@ -73,7 +115,7 @@ class TakeInTurn(unittest.TestCase):
     def take(self, counts, most, **more):
         selection = self.selection(counts)
         gate = {'kept': [p['address'] for p in selection['sample']], 'dropped': []}
-        return pe.take_first_passing(selection, gate, {}, most=most, **more), selection
+        return pe.take_first_passing(selection, gate, no_password_fields(selection), most=most, **more), selection
 
     def test_one_of_each_category_in_turn_each_in_its_own_order_and_a_category_that_runs_out_is_skipped(self):
         taken, selection = self.take({'gov': 3, 'education': 3, 'commerce': 1, 'news': 3, 'app-like': 2}, most=9, interleave=True)
@@ -93,14 +135,14 @@ class TakeInTurn(unittest.TestCase):
         out = selection['sample'][2]['address']
         gate = {'kept': [p['address'] for p in selection['sample'] if p['address'] != out], 'dropped': [{'address': out, 'reason': 'x'}]}
         for interleave in (False, True):
-            taken = pe.take_first_passing(selection, gate, {}, most=1, interleave=interleave)
+            taken = pe.take_first_passing(selection, gate, no_password_fields(selection), most=1, interleave=interleave)
             self.assertEqual([r['url'] for r in taken['rejected']], [selection['sample'][1]['url'], selection['sample'][2]['url']], interleave)
 
     def test_a_page_the_gate_drops_leaves_its_turn_to_the_next_of_its_category(self):
         selection = self.selection({'gov': 3, 'education': 2})
         out = selection['sample'][0]['address']
         gate = {'kept': [p['address'] for p in selection['sample'] if p['address'] != out], 'dropped': [{'address': out, 'reason': 'opens a JavaScript dialog on load (confirm)'}]}
-        taken = pe.take_first_passing(selection, gate, {}, most=4, interleave=True)
+        taken = pe.take_first_passing(selection, gate, no_password_fields(selection), most=4, interleave=True)
         self.assertEqual([(p['category'], p['address']) for p in taken['sample']], [('gov', selection['sample'][1]['address']), ('education', selection['sample'][3]['address']), ('gov', selection['sample'][2]['address']), ('education', selection['sample'][4]['address'])])
         self.assertEqual([r['why'] for r in taken['rejected']], ['the frozen gate: opens a JavaScript dialog on load (confirm)'])
 
@@ -180,9 +222,9 @@ class ExamName(unittest.TestCase):
     """`EXAM` names the results folder an exam's pages are taken for; with none it is A11-641's."""
     def round_taken(self, **env):
         with tempfile.TemporaryDirectory() as folder:
-            paths = {name: os.path.join(folder, f'{name}.json') for name in ('selection', 'gate', 'logins', 'dropped', 'out')}
+            paths = {name: os.path.join(folder, f'{name}.json') for name in ('selection', 'gate', 'logins', 'frozen', 'dropped', 'out')}
             sample = [page(n) for n in range(pe.FEWEST_FROZEN)]
-            for name, value in (('selection', {'sample': sample, 'rejected': []}), ('gate', {'kept': [p['address'] for p in sample], 'dropped': []}), ('logins', {}), ('dropped', [])):
+            for name, value in (('selection', {'sample': sample, 'rejected': []}), ('gate', {'kept': [p['address'] for p in sample], 'dropped': []}), ('logins', no_password_fields({'sample': sample})), ('frozen', {'sample': []}), ('dropped', [])):
                 pe.write_json(paths[name], value)
             clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
             done = subprocess.run([sys.executable, os.path.join(HERE, 'production_exam.py'), 'take', *paths.values()], capture_output=True, text=True, env={**clean, **env})
