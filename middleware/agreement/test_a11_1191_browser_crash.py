@@ -31,6 +31,7 @@ listed = listed if isinstance(listed, list) else listed['sample']
 build = os.path.basename(os.environ['ANNOUNCEMENT_EMULATOR_PATH'])
 with open({log!r}, 'a') as f: f.write(json.dumps([build, [p['address'] for p in listed]]) + '\\n')
 specs = []
+if os.environ.get('DIES') and sum(b == build for b, _ in map(json.loads, open({log!r}))) == 1: sys.exit(1)      # the first run leaves no report
 for address in (p['address'] for p in listed):
     before = sum(address in pages and b == build for b, pages in map(json.loads, open({log!r})))
     crashes = address.endswith(':18527/') and before <= int(os.environ.get('CRASHES', '0'))
@@ -74,7 +75,7 @@ class Pass(unittest.TestCase):
         with open(listed, 'w') as f: json.dump([{'address': a} for a in pages], f)
         def fake(directory, name, body):
             if name == 'python3':
-                body = (f'case "$1 $2" in */own_page.py\\ *|*/dev_loop.py\\ merge|*/dev_loop.py\\ whole) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; '
+                body = (f'case "$1 $2" in */own_page.py\\ *|*/page_queue.py\\ *|*/dev_loop.py\\ merge|*/dev_loop.py\\ whole) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; '
                         f'*/dev_loop.py\\ figure) [ {figure_status} -eq 0 ] || {{ echo "FIGURE NOT VALID" > "$3/dev-figure.txt"; exit {figure_status}; }} ;; esac\n') + body
             real(directory, name, body)
         with mock.patch.object(test_dev_loop, 'write_fake', fake):
@@ -144,6 +145,12 @@ class Pass(unittest.TestCase):
                 self.assertEqual(done.returncode, status, done.stderr)
                 self.assertIn('18527: the browser', text(d, 'out' if not status else 'out.unfinished', 'only-pages.txt'))
 
+    def test_a_run_that_died_in_the_queue_is_said_beside_the_figure(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, made = self.a_pass(d, SHARDS='2', DIES='1')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('18527: its run died: it left no reading', text(d, 'out', 'dev-figure.txt'))
+
     def test_a_replay_of_the_recorded_batches_takes_the_last_reading(self):
         with tempfile.TemporaryDirectory() as d:
             done, _ = self.a_pass(d, args=('--record',), CRASHES='2')
@@ -171,6 +178,26 @@ class Queue(unittest.TestCase):
 
 
 class Rows(unittest.TestCase):
+    def test_a_page_whose_last_reading_crashed_is_not_read_though_it_left_a_whole_prediction(self):
+        crash = report(spec(CRASHER, GOOD, test_browser_end=[{'ended': 'page', 'atMs': 5, 'phase': 'after the Tab walk'}]))
+        (row,) = own_page.repeats(crash, crash, crashes_too=True)
+        self.assertEqual((row['valid'], row['crashed']), (False, True))
+
+    def test_a_repeat_that_left_no_report_still_counts_as_a_reading(self):
+        crash = report(spec(CRASHER, GOOD, test_browser_end=[{'ended': 'page', 'atMs': 5, 'phase': 'load'}]))
+        (row,) = own_page.repeats(crash, asked=[{CRASHER}, {CRASHER}], crashes_too=True)
+        self.assertEqual(row['readings'], 3)
+
+    def test_the_shared_repeat_leaves_a_crashed_page_to_its_own(self):
+        left = {**GOOD, 'left': [{'kind': 'crashed', 'atMs': 5}]}
+        made = report(spec(CRASHER, left, test_browser_end=[{'ended': 'page', 'atMs': 5, 'phase': 'Tab walk'}]), spec(SOUND, {**GOOD, 'left': [{'kind': 'closed', 'atMs': 5}]}))
+        with tempfile.TemporaryDirectory() as d:
+            own_page.write(os.path.join(d, 'report.json'), made)
+            own_page.write(os.path.join(d, 'pages.json'), [{'address': CRASHER}, {'address': SOUND}])
+            with mock.patch('sys.stdout'):
+                own_page.main(['again', '--crashes', *(os.path.join(d, name) for name in ('report.json', 'pages.json', 'repeat.json'))])
+            self.assertEqual(load(d, 'repeat.json'), [{'address': SOUND}])
+
     CRASH = [{'ended': 'page', 'atMs': 5, 'phase': 'load'}]
 
     def test_the_final_exam_says_no_crash_of_a_page_it_does_not_read_again_for_one(self):
