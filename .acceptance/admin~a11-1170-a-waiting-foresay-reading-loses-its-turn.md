@@ -9,6 +9,6 @@ no-release: the reading's turn is tooling of the development loop, not part of t
 Acceptance:
 
 ```bash
-systemd-run --user --scope --collect -q python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_reading_turn.py
-systemd-run --user --scope --collect -q python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_capacity.py
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_reading_turn.py
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_capacity.py
 ```
