@@ -105,17 +105,25 @@ class Measure(unittest.TestCase):
         self.assertEqual(self.measure(pages, {0: 13})[0]['sample'][0]['walkStart']['scrollY'], 13)
 
 
+    def test_a_write_that_is_stopped_leaves_no_file_under_the_answer_s_name(self):
+        """A11-1197: readings side by side share the cache. `ulimit -f 0` stops every write to a file."""
+        pages = [page(18100, scrollY=1409, earlierTabs=[8])]
+        given = {'pages': pages, 'after': {pages[0]['address']: 12}, 'cacheDir': os.path.join(self.root, 'cache'), 'serve': [self.serve], 'version': '160', 'code': 'c'}
+        subprocess.run(['sh', '-c', 'ulimit -f 0; exec "$@"', 'sh', 'node', '--input-type=module', '-e', DRIVE, '--', 'drive', os.path.join(HERE, 'earlier_probes.mjs'), json.dumps(given)], capture_output=True, timeout=60)
+        self.assertEqual([name for name in os.listdir(given['cacheDir']) if name.endswith('.json')], [])
+
+
 class Shell(unittest.TestCase):
     """`earlier_probes.sh` with `copy_limit.sh` said: what it would run."""
 
-    def run_it(self, pages):
+    def run_it(self, pages, **env):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); root = d.name
         for name in ('earlier_probes.sh',):
             with open(os.path.join(HERE, name)) as f, open(os.path.join(root, name), 'w') as out: out.write(f.read())
         with open(os.path.join(root, 'copy_limit.sh'), 'w') as f: f.write('pwd; printf "%s\\n" "$@"; echo "log=${COPY_LIMIT_LOG:-none}"\n')
         project = os.path.join(root, 'project'); os.makedirs(project)
         with open(os.path.join(root, 'pages.json'), 'w') as f: json.dump(pages, f)
-        done = subprocess.run(['sh', os.path.join(root, 'earlier_probes.sh'), project, 'pages.json', '/cache', '4', '/a/serve.json', '/b/serve.json'], cwd=root, capture_output=True, text=True, timeout=60, env={**os.environ, 'COPY_LIMIT_LOG': '/a/copies.log'})
+        done = subprocess.run(['sh', os.path.join(root, 'earlier_probes.sh'), project, 'pages.json', '/cache', '4', '/a/serve.json', '/b/serve.json'], cwd=root, capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if not k.startswith('FORESAY_COPY')}, 'COPY_LIMIT_LOG': '/a/copies.log', **env})
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.splitlines(), os.path.realpath(root)
 
@@ -124,6 +132,13 @@ class Shell(unittest.TestCase):
         self.assertEqual(said[0], os.path.join(root, 'project'))
         self.assertEqual(said[1:4], ['4', 'node', os.path.join(root, 'earlier_probes.mjs')])
         self.assertEqual(said[4:], [os.path.join(root, 'pages.json'), '/cache', '--concurrency', '4', '--serve', '/a/serve.json', '--serve', '/b/serve.json', 'log=none'])
+
+    def test_it_opens_one_page_at_a_time_where_its_one_copy_waits_in_the_cluster_s_queue(self):
+        pages = {'sample': [page(18100, scrollY=1, earlierTabs=[8])]}
+        for env, workers in (({'FORESAY_COPY_IN': 'pod', 'FORESAY_COPY_QUEUE': 'default'}, '1'), ({'FORESAY_COPY_IN': 'pod'}, '4'), ({'FORESAY_COPY_QUEUE': 'default'}, '4')):
+            with self.subTest(env=env):
+                said, _ = self.run_it(pages, **env)
+                self.assertEqual((said[1], said[said.index('--concurrency') + 1]), (workers, workers))
 
     def test_it_runs_nothing_where_no_page_has_earlier_tabs(self):
         self.assertEqual(self.run_it({'sample': [page(18100, scrollY=1)]})[0], [])
