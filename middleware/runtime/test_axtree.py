@@ -371,19 +371,18 @@ class Clickable(unittest.TestCase):
             if ext[ident]: self.assertEqual(verbs[ident], ext[ident], ident)      # where the extension names a verb (it names none for a node nothing acts on)
         self.assertEqual(verbs['in-radio-own'], 'check'); self.assertEqual(verbs['r-slider'], 'click'); self.assertEqual(verbs['sum-plain'], 'press')
 
-    def test_the_labels_the_page_listens_to_are_matched_to_the_snapshots_by_their_order(self):
-        strings = ['label', 'div', 'LABEL']
-        snapshot = {'strings': strings, 'documents': [{'nodes': {'nodeName': [0, 1, 2, 1], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 0, 1], 'isClickable': {'index': [0, 2]}}}]}
-        answer = lambda flags: {'result': {'value': json.dumps(flags)}}
-        self.assertEqual(page_raw.label_listeners(answer([0, 1]), snapshot), [12])
-        self.assertEqual(page_raw.label_listeners(answer([1, 0]), snapshot), [10])
-        self.assertEqual(page_raw.label_listeners(answer([1]), snapshot), [], 'a page that changed between the two questions: no label is taken for another')
-        self.assertEqual(page_raw.label_listeners({'exceptionDetails': {}}, snapshot), [])
+    def test_what_the_page_listens_to_is_matched_to_the_snapshots_elements_by_their_order(self):
+        strings = ['html', 'div', '::before', 'before']
+        nodes = {'nodeName': [0, 1, 2, 1], 'nodeType': [1, 1, 1, 1], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 0, 0], 'pseudoType': {'index': [2], 'value': [3]}}
+        snapshot = {'strings': strings, 'documents': [{'nodes': nodes}]}
+        answer = lambda count, asked: {'result': {'value': json.dumps({'count': count, 'asked': asked})}}
+        self.assertEqual(page_raw.page_listeners(answer(3, [[1, 0], [2, 1]]), snapshot), ([13], [11]), 'a pseudo-element is not one of the elements the page counts')
+        self.assertEqual(page_raw.page_listeners(answer(4, [[1, 1]]), snapshot), ([], []), 'a page that changed between the two questions: no element is taken for another')
+        self.assertEqual(page_raw.page_listeners({'exceptionDetails': {}}, snapshot), ([], []))
 
-    def test_a_label_in_a_shadow_root_is_not_one_the_page_script_counted(self):
-        strings = ['label', 'div']
-        nodes = {'nodeName': [1, 1, 0, 0], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 1, 0], 'shadowRootType': {'index': [1], 'value': [0]}}
-        self.assertEqual(page_raw.label_listeners({'result': {'value': '[1]'}}, {'strings': strings, 'documents': [{'nodes': nodes}]}), [13])
+    def test_an_element_in_a_shadow_root_is_not_one_the_page_counted(self):
+        nodes = {'nodeName': [1, 1, 0, 0], 'nodeType': [1, 1, 1, 1], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 1, 0], 'shadowRootType': {'index': [1], 'value': [0]}}
+        self.assertEqual(page_raw.page_listeners({'result': {'value': '{"count": 2, "asked": [[1, 1]]}'}}, {'strings': ['label', 'div'], 'documents': [{'nodes': nodes}]}), ([13], []))
 
 
 class Values(unittest.TestCase):

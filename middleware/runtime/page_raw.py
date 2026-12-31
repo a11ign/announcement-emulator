@@ -1,4 +1,4 @@
-"""What the tree source asks the browser for, and what it reads out of the answers before a node is made: the two trees, the frames, the page's state, the <label> listeners and a document's language (axtree.py)."""
+"""What the tree source asks the browser for, and what it reads out of the answers before a node is made: the two trees, the frames, the page's state, the page's own click listeners and a document's language (axtree.py)."""
 import json
 
 STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform',
@@ -39,45 +39,61 @@ def prefix_frames(frames):
 def fetch(call_many):
     """What a conversion needs from one page. `call_many([(method, params), ...])` sends DevTools commands of that page together and answers with their results in order: the AX tree, the DOM, the viewport
     and the page's own state are read in one round trip (the browser answers them in the order sent)."""
-    ax, dom, metrics, evaluated, frames, labels = call_many([
+    ax, dom, metrics, evaluated, frames, asked = call_many([
         ('Accessibility.getFullAXTree', {}),
         ('DOMSnapshot.captureSnapshot', {'computedStyles': STYLES}),      # without includeDOMRects: the rects it adds (offset, client, scroll) are read by nothing here, and cost a third of the call
         ('Page.getLayoutMetrics', {}),
         ('Runtime.evaluate', {'expression': WHOLE_PAGE_JS, 'returnByValue': True}),
         ('Page.getFrameTree', {}),
-        ('Runtime.evaluate', {'expression': LABELS_JS, 'returnByValue': True, 'includeCommandLineAPI': True}),
+        ('Runtime.evaluate', {'expression': LISTENERS_JS, 'returnByValue': True, 'includeCommandLineAPI': True}),
     ])
     children = frame_ids(frames)
     inner = call_many([('Accessibility.getFullAXTree', {'frameId': f}) for f in children]) if children else []
     if 'value' not in evaluated.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
     state = json.loads(evaluated['result']['value'])
+    listeners, deaf = page_listeners(asked, dom)
     return {'remade': remade(call_many) if state.get('remade') else [], 'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': state, 'frames': {f: r['nodes'] for f, r in zip(children, inner)},
-            'listeners': label_listeners(labels, dom)}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
+            'listeners': listeners, 'deaf': deaf}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
 
 
-# DOMSnapshot says an element is clickable when a script listens for a click on it and also when the browser itself acts on a click there: a link, a form control, a <label>. Chromium's accessibility tree
-# counts only the first as a click handler (`AXObject::Action` gives a plain <label> no verb), so for the tags below the flag says nothing about the page's own listeners.
+# DOMSnapshot's `isClickable` is `Node::WillRespondToMouseClickEvents` (inspector_dom_snapshot_agent.cc:542, 160.0.8195.19): a click listener, or editable content (node.cc:3768), or a drawn <object> or <embed>
+# whatever listens (html_plugin_element.cc:192); and Blink's native controls carry listeners of the browser's own. The accessibility tree asks `AXNodeObject::IsClickable` (ax_node_object.cc:3273): a native clickable
+# role, or a listener on the element. So for the tags below, and in editable content, the flag says nothing about the page's own listeners, and the page is asked.
 NATIVE_CLICK_TAGS = {'a', 'area', 'label', 'input', 'button', 'summary', 'select', 'textarea', 'option'}
-# Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: for each <label> of the document, in document order, whether the page listens for a click on it.
-LABELS_JS = """JSON.stringify([...document.querySelectorAll('label')].map(label => { const on = getEventListeners(label); return ['click', 'mousedown', 'mouseup', 'DOMActivate'].some(type => (on[type] || []).length) ? 1 : 0; }))"""
+ASKED_TAGS = NATIVE_CLICK_TAGS | {'object', 'embed'}
+# Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: of each element of the document that has one of those tags or is editable, by its place in `querySelectorAll('*')`,
+# whether the page listens for a click on it (`event_util::MouseButtonEventTypes`).
+LISTENERS_JS = """JSON.stringify((() => { const tags = new Set(%s), all = document.querySelectorAll('*'), asked = [];
+all.forEach((element, place) => { if (!tags.has(element.localName) && !element.isContentEditable) return; const on = getEventListeners(element); asked.push([place, ['click', 'mousedown', 'mouseup', 'DOMActivate'].some(type => (on[type] || []).length) ? 1 : 0]); });
+return {count: all.length, asked}; })())""" % json.dumps(sorted(ASKED_TAGS))
 
 
-def label_listeners(answer, snapshot):
-    """The backend ids of the <label> elements of the page's main document that carry a click listener of the page's own. A label is the one native element whose "clickable" is spoken (it has no role verb to hide it),
-    and DOMSnapshot cannot tell the page's listener from the label's own behaviour. `answer` is the result of LABELS_JS, which sees the main document's labels outside any shadow root: they are matched to the snapshot's by
-    their order, and by nothing if the two do not count the same (a page that changed between the two questions)."""
-    try: asked = json.loads(answer['result']['value'])
-    except (KeyError, TypeError, ValueError): return []
-    if not asked or not snapshot['documents']: return []
-    strings = snapshot['strings']; nodes = snapshot['documents'][0]['nodes']; parents = nodes['parentIndex']
-    in_shadow = {i for i, kind in zip(nodes.get('shadowRootType', {}).get('index', []), nodes.get('shadowRootType', {}).get('value', [])) if kind >= 0}
-    def shadowed(i):
-        while i >= 0:
-            if i in in_shadow: return True
-            i = parents[i]
-        return False
-    labels = [nodes['backendNodeId'][i] for i in range(len(parents)) if (strings[nodes['nodeName'][i]] or '').lower() == 'label' and not shadowed(i)]
-    return [backend for backend, listens in zip(labels, asked) if listens] if len(labels) == len(asked) else []
+def shadow_marked(nodes):
+    """The numbers, in one document of a DOMSnapshot, of the nodes it marks as in a shadow tree (`shadowRootType` is of the tree a node is in)."""
+    marks = nodes.get('shadowRootType', {})
+    return {i for i, kind in zip(marks.get('index', []), marks.get('value', [])) if kind >= 0}
+
+
+def document_elements(nodes):
+    """The backend ids of the elements of one document of a DOMSnapshot in the order its `querySelectorAll('*')` lists them: not the pseudo-elements, and none in a shadow tree."""
+    marked = shadow_marked(nodes)
+    pseudo = set(nodes.get('pseudoType', {}).get('index', [])); parents = nodes['parentIndex']; inside = {}
+    def in_shadow_tree(i):
+        if i < 0: return False
+        if i not in inside: inside[i] = i in marked or in_shadow_tree(parents[i])
+        return inside[i]
+    return [backend for i, backend in enumerate(nodes['backendNodeId']) if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i)]
+
+
+def page_listeners(answer, snapshot):
+    """(listeners, deaf): the backend ids of the elements LISTENERS_JS asked about that the page listens for a click on, and of those it does not. `answer` is its result, which sees the main document outside any shadow
+    root: its places are matched to the snapshot's elements by their order, and by nothing if the two do not count the same (a page that changed between the two questions)."""
+    try: told = json.loads(answer['result']['value']); count, asked = told['count'], told['asked']
+    except (KeyError, TypeError, ValueError): return [], []
+    if not snapshot['documents']: return [], []
+    elements = document_elements(snapshot['documents'][0]['nodes'])
+    if len(elements) != count: return [], []
+    return [elements[place] for place, listens in asked if listens], [elements[place] for place, listens in asked if not listens]
 
 
 def remade(call_many):

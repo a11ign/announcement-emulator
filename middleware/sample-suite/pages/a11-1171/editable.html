@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Editable content, with and without a listener</title></head>
+<body>
+<h1>Editable</h1>
+<div contenteditable="true" aria-label="alpha editor">
+<p>bravo line</p>
+<p id="heard-line">charlie line</p>
+<p>delta <a href="#one">echo link</a></p>
+<ul><li>foxtrot item</li></ul>
+<div contenteditable="false"><p>golf kept line</p><p id="heard-kept">hotel kept line</p></div>
+</div>
+<h2>Outside</h2>
+<p>india line</p>
+<p id="heard-outside">juliett line</p>
+<script>
+for (const id of ['heard-line', 'heard-kept', 'heard-outside']) document.getElementById(id).addEventListener('click', () => {});
+</script>
+</body></html>

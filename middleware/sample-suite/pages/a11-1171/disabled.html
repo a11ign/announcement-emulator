@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Disabled elements that are listened to</title></head>
+<body>
+<h1>Disabled</h1>
+<h2>Plain</h2>
+<div class="heard">alpha enabled</div>
+<h2>Marked disabled</h2>
+<div class="heard" aria-disabled="true">bravo disabled</div>
+<h2>Group</h2>
+<div class="heard" role="group" aria-label="charlie group" aria-disabled="true"><p>delta words</p></div>
+<h2>Button</h2>
+<button class="heard" disabled>echo button</button>
+<h2>Field</h2>
+<label>foxtrot <input class="heard" type="date" disabled></label>
+<h2>Image</h2>
+<img class="heard" src="badge.svg" alt="golf picture" aria-disabled="true">
+<h2>Enabled image</h2>
+<img class="heard" src="badge.svg" alt="hotel picture">
+<script>
+for (const element of document.querySelectorAll('.heard')) element.addEventListener('click', () => {});
+</script>
+</body></html>

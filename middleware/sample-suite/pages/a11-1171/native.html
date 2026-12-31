@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Native elements with a role of their own</title></head>
+<body>
+<h1>Native elements</h1>
+<h2>Range alone</h2>
+<label>alpha <input type="range"></label>
+<h2>Range listened to</h2>
+<label>bravo <input class="heard" type="range"></label>
+<h2>Anchor alone</h2>
+<p><a role="img" aria-label="charlie">*</a></p>
+<h2>Anchor listened to</h2>
+<p><a class="heard" role="img" aria-label="delta">*</a></p>
+<h2>Note alone</h2>
+<p><a role="note">echo note</a></p>
+<h2>Note listened to</h2>
+<p><a class="heard" role="note">foxtrot note</a></p>
+<script>
+for (const element of document.querySelectorAll('.heard')) element.addEventListener('click', () => {});
+</script>
+</body></html>
