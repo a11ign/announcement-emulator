@@ -16,10 +16,11 @@ from predictor.trees import index_children
 
 PAGE = RUNTIME.parent / 'sample-suite' / 'pages' / 'a11-1186' / 'editors.html'
 EDITORS = ('rich', 'plaintext', 'empty', 'bare')
-CASES = (*EDITORS, 'aria', 'nobutton', 'placeholder', 'input', 'editableinput', 'textarea')
+CASES = (*EDITORS, 'named', 'aria', 'nobutton', 'placeholder', 'input', 'editableinput', 'textarea')
 
 BUTTON = 'Change flavor: PCRE, menu button, collapsed, sub Menu'
-INSIDE = 'Insert your, menu button, collapsed, sub Menu, PCRE, expression here'
+INSIDE = 'Insert your, menu button, collapsed, sub Menu, expression here'      # the role alone: its name is its `aria-label`, which is no text of it
+NAMED_BY_WORDS = 'Insert your, menu button, collapsed, sub Menu, PCRE, expression here'
 LISTED = [BUTTON, 'Insert your, ' + BUTTON + ', expression here']
 
 
@@ -53,6 +54,20 @@ class TheStandIn(unittest.TestCase):
         nodes = [{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'slider', 'state': {'editable': True}, 'nameFrom': 'none', 'nonAtomicTextFieldRoot': True},
                  {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'Go'}]
         self.assertFalse(standin.build_platform_tree(nodes).is_leaf)      # AXNode::IsLeaf asks this before the role (ax_node.cc:2433)
+
+
+class TheTextOfALeaf(unittest.TestCase):
+    """AXComputedNodeData::ComputeTextContentUTF8 (ax_computed_node_data.cc:460-486)."""
+    def text(self, name_from):
+        nodes = [{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'popUpButton', 'state': {}, 'nameFrom': name_from, 'name': 'Flavor'},
+                 {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'PCRE'}]
+        return standin.build_platform_tree(nodes).text_content()
+
+    def test_a_leaf_named_by_what_it_does_not_draw_has_none(self):
+        for name_from in ('attribute', 'attributeExplicitlyEmpty', 'relatedElement', 'title', 'caption'): self.assertEqual(self.text(name_from), '', name_from)
+
+    def test_one_named_by_its_words_has_them(self):
+        for name_from in ('contents', 'value', 'placeholder'): self.assertEqual(self.text(name_from), 'PCRE', name_from)
 
 
 class TheNoteOfAFocus(unittest.TestCase):
@@ -128,6 +143,10 @@ class TheWords(unittest.TestCase):
             focus, fields = self.said(name)
             self.assertTrue(focus.endswith(INSIDE), (name, focus))
             self.assertEqual(fields, LISTED, name)
+
+    def test_a_button_named_by_its_own_words_is_read_with_them(self):
+        focus, _ = self.said('named')
+        self.assertTrue(focus.endswith(NAMED_BY_WORDS), focus)
 
     def test_each_is_said_to_have_many_lines(self):
         for name in EDITORS: self.assertIn('multi line', self.said(name)[0], name)

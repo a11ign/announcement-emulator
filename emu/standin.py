@@ -27,6 +27,7 @@ IMAGE_ROLES = ('docCover', 'graphicsSymbol', 'image', 'svgRoot')      # ui::IsIm
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
 
 
+NAME_NOT_DRAWN = ('attribute', 'attributeExplicitlyEmpty', 'caption', 'cssAltText', 'prohibited', 'prohibitedAndRedundant', 'relatedElement', 'title', 'popoverTarget', 'interestFor')      # ax::mojom::NameFrom
 def _is_worded(text): return any(c != EMBED and not c.isspace() for c in text or '')
 
 # ---------------------------------------------------------------- layer 2: Windows mapping
@@ -111,6 +112,7 @@ class PN:
     def text_content(self):  # AXNode::GetTextContentUTF16
         if self.is_text: return self.raw.get('name', '')
         if self.atomic_text_field: return self.raw.get('value', '')
+        if self.is_leaf and self.raw.get('nameFrom') in NAME_NOT_DRAWN: return ''      # AXComputedNodeData::ComputeTextContentUTF8 (ax_computed_node_data.cc:460-486): a leaf named by what it does not draw has no text, so NVDA says an `aria-label`led menu button in a field by its role alone
         return ''.join(k.text_content() for k in self.given if k.role != 'inlineTextBox')
 
     def boundary_starts(self, which):
