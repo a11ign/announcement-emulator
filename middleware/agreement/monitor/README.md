@@ -30,7 +30,7 @@ Each figure but an exam's score has the label `host`. Figures are sent every 15 
 | `foresay_info{chromium,version,commit}` | browser build, Foresay version and commit |
 | `foresay_figure_percent`, `foresay_coverage_percent`, `foresay_misses` `{chromium,set,source}` | after a score, stamped with the time it was scored. `source="pass"`: a full development pass, `set` each set it sums, `combined` and `secondary`. `source="exam"`: an exam, `set` its name |
 | `foresay_figure_valid{chromium}` | 0 where pages were lost |
-| `foresay_idle_copy_minutes{chromium}` | for each kept build of a reading whose copies take pages from a queue (A11-1150): the copy-minutes no page used, stamped with the time it was kept |
+| `foresay_idle_copy_minutes{chromium}` | for each kept build of a reading whose copies take pages from a queue (A11-1150): the copy-minutes no page used, stamped with the time it was kept. The builds are read side by side (A11-1194), so the reading's whole figure is told of the build whose page ended last and 0 of the others: add the builds up |
 | `foresay_pass_open` | 1 while a reading runs, 0 once it has ended |
 | `foresay_errors_total{kind}` | failures |
 | `foresay_lost_total{what,reason}` | figures and lines lost, told once the address answers again. `reason` is `not-sent` (the address refused, failed or did not answer in time), `word-refused` (a name or value the gate does not allow) or `unreadable` (an event that could not be read) |

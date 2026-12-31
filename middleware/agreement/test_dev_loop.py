@@ -400,7 +400,7 @@ class OneReadingHeldBack(unittest.TestCase):
             with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '2')
             with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '1')      # a file for each page
         self.assertEqual([w for w, _ in ran], ['1'] * 6)      # a run for each of the 3 pages in each of the two builds
-        self.assertEqual(len({where for _, where in ran}), 2, 'each copy in a project of its own, made again for the next build')
+        self.assertEqual(len({where for _, where in ran}), 4, 'each copy in a project of its own for each build it reads')
         self.assertTrue(all('/project-' in where for _, where in ran))
 
     # a stand-in run that says which page file it was given, and takes a second so that both copies are reading
@@ -654,8 +654,8 @@ class OneReadingHeldBack(unittest.TestCase):
 
     def test_a_pass_that_gives_up_at_its_second_build_keeps_the_first_and_names_the_other(self):
         with tempfile.TemporaryDirectory() as d:
-            self.pressed(d, 10, 0)
-            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='10')
+            self.pressed(d, *[10] * 8, 0)      # an ask for each of the first build's batches, then none
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='10', SHARDS='1')      # the batch path: a queue's reading asks the board once for both builds (A11-1194)
             self.assertEqual(done.returncode, 75, done.stderr)
             kept, = os.listdir(os.path.join(d, 'home', 'readings', 'unfinished'))
             self.assertTrue(os.path.exists(os.path.join(d, 'home', 'readings', 'unfinished', kept, A, 'report.json')))

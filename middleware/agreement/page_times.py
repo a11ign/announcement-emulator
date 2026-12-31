@@ -2,7 +2,7 @@
 
     python3 page_times.py say <scope> --pages <pages file> --copies <n> [--keep <file>] <build>...   how long the reading should take; status 1 where no page of it has a time
     python3 page_times.py slowest <report.json> <build>                                             the three slowest pages of a reading, with where their time goes
-    python3 page_times.py kept <queue.json> <build> [--no-times]                                     a build's reading is kept: its pages' times, and the idle figure to the monitoring
+    python3 page_times.py kept <queue.json> <build> [--no-times] [--among <queue.json>...]          a build's reading is kept: its pages' times, and the idle figure to the monitoring
     python3 page_times.py rest <scope> --seconds <n> <queue.json>...                                 what the pass took besides reading its queues
     python3 page_times.py note <pass.json> [--expected <seconds>] [--idle <build>=<minutes> ...]     what was expected and idle, beside `wallSeconds`
     python3 page_times.py seed <readings dir> [--pass-json <pass.json>]                              the times of a kept reading, from the test durations in its report.json files
@@ -85,9 +85,14 @@ def time_of(address, build, times):
     return None
 
 
+def rank(seconds):
+    """What a page is taken by, the lowest first: one with no time (None), then the slowest."""
+    return seconds is not None, -(seconds or 0)
+
+
 def order(known):
-    """The places of the pages in the order they are taken: those with no time first, in the set's order, then the slowest first. `known` is each page's time, or None, in the set's order."""
-    return sorted(range(len(known)), key=lambda i: (known[i] is not None, -(known[i] or 0), i))
+    """The places of the pages in the order they are taken: by `rank`, a tie in the order given. `known` is each page's time, or None."""
+    return sorted(range(len(known)), key=lambda i: (rank(known[i]), i))
 
 
 def span(seconds, copies):
@@ -98,17 +103,17 @@ def span(seconds, copies):
 
 
 def expected(addresses, builds, copies, times):
-    """(seconds of the readings of every build, the page reads with no time, those there are), or None where no page has a time. An unknown page counts as the median of the known ones."""
-    total, unknown, known_any = 0.0, 0, False
+    """(seconds of the reading, the page reads with no time, those there are), or None where no page has a time. The pages of every build wait together (A11-1194), and an unknown one counts as the median of its build's known ones."""
+    found, counted = [], []
     for build in builds:
-        found = [time_of(address, build, times) for address in addresses]
-        known = [one for one in found if one is not None]
+        of_build = [time_of(address, build, times) for address in addresses]
+        known = [one for one in of_build if one is not None]
         if not known: return None
-        known_any = True
         median = statistics.median(known)
-        unknown += len(found) - len(known)
-        total += span([median if found[i] is None else found[i] for i in order(found)], copies)
-    return (total, unknown, len(addresses) * len(builds)) if known_any else None
+        found += of_build
+        counted += [median if one is None else one for one in of_build]
+    if not found: return None
+    return span([counted[i] for i in order(found)], copies), found.count(None), len(found)
 
 
 def rest_of(scope, times):
@@ -169,23 +174,37 @@ def slowest(report, build):
 
 # ---- what a kept reading and a whole pass leave
 
-def idle_minutes(queue):
-    """The copy-minutes of a queue's reading that no page used, from its first page's start to its last page's end."""
-    if not queue['firstStart']: return 0.0
-    return max(0.0, queue['copies'] * (queue['lastEnd'] - queue['firstStart']) - queue['busy']) / 60
+def ran(queues):
+    """The queues of which a page's run ended."""
+    return [q for q in queues if q['firstStart'] and q['lastEnd']]
 
 
-def kept(queue, build, write_times):
-    """A build's reading is kept: the time of each page that was read, unless the reading was made to measure copies, and the idle figure to the monitoring."""
-    if events: events.emit('idle', chromium=build, minutes=round(idle_minutes(queue), 1))
+def idle_minutes(queues):
+    """The copy-minutes that no page used of queues the same copies read, from the first page's start to the last page's end."""
+    read = ran(queues)
+    if not read: return 0.0
+    between = max(q['lastEnd'] for q in read) - min(q['firstStart'] for q in read)
+    return max(0.0, max(q['copies'] for q in read) * between - sum(q['busy'] for q in read)) / 60
+
+
+def idle_share(queue, among):
+    """`queue`'s part of `idle_minutes(among)`: all of it where its page ended last, which the copies waited for, else none, so that the parts add up to the reading's."""
+    read = ran(among)
+    if not read or max(read, key=lambda q: q['lastEnd']).get('build') != queue.get('build'): return 0.0
+    return idle_minutes(among)
+
+
+def kept(queue, build, write_times, among=None):
+    """A build's reading is kept: the time of each page that was read, unless the reading was made to measure copies, and the idle figure to the monitoring. `among` are the queues read together with it."""
+    if events: events.emit('idle', chromium=build, minutes=round(idle_share(queue, among or [queue]), 1))
     if not write_times: return 0
     read = {page['address']: page['seconds'] for page in queue['pages'].values() if page.get('seconds') is not None and page['state'] == 'kept'}
     return update(lambda times: times['builds'].setdefault(build, {}).update(read))
 
 
 def rest(scope, seconds, queues):
-    """Keeps what the pass took besides its queues, each from its first page's start to its last page's end."""
-    reading = sum(q['lastEnd'] - q['firstStart'] for q in queues if q['firstStart'])
+    """Keeps what the pass took besides the time that one or more of its queues cover, each from its first page's start to its last page's end."""
+    reading = covered([(q['firstStart'], q['lastEnd']) for q in ran(queues)])
     return update(lambda times: times['rest'].update({scope: round(max(0.0, seconds - reading))}))
 
 
@@ -198,16 +217,16 @@ def note(pass_file, expected_seconds, idle):
 
 
 def reading_of(readings):
-    """({build: {address: seconds}}, the seconds the builds took to read) of a kept reading, from its report.json files."""
-    found, took = {}, 0.0
+    """({build: {address: seconds}}, the seconds the builds took to read) of a kept reading, from its report.json files. Time that two builds were read over counts once."""
+    found, read_over = {}, []
     for build in sorted(os.listdir(readings)):
         folder = os.path.join(readings, build)
         if not os.path.isfile(os.path.join(folder, 'report.json')): continue
         found[build] = {address: last_result(spec)['duration'] / 1000 for address, spec in specs(load_json(os.path.join(folder, 'report.json'))) if last_result(spec)}
         stamps = load_json(os.path.join(folder, 'times.json'))
         began, ended = (time.mktime(time.strptime(stamps[name], '%Y-%m-%dT%H:%M:%SZ')) for name in ('startedAt', 'finishedAt'))
-        took += ended - began
-    return found, took
+        read_over.append((began, ended))
+    return found, covered(read_over)
 
 
 def seed(readings, pass_file):
@@ -228,7 +247,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('say'); p.add_argument('scope', choices=('only', 'full')); p.add_argument('--pages', required=True); p.add_argument('--copies', type=int, required=True); p.add_argument('--keep'); p.add_argument('builds', nargs='+')
     p = sub.add_parser('slowest'); p.add_argument('report'); p.add_argument('build')
-    p = sub.add_parser('kept'); p.add_argument('queue'); p.add_argument('build'); p.add_argument('--no-times', action='store_true')
+    p = sub.add_parser('kept'); p.add_argument('queue'); p.add_argument('build'); p.add_argument('--no-times', action='store_true'); p.add_argument('--among', nargs='+')
     p = sub.add_parser('rest'); p.add_argument('scope', choices=('only', 'full')); p.add_argument('--seconds', type=int, required=True); p.add_argument('queues', nargs='+')
     p = sub.add_parser('note'); p.add_argument('pass_file'); p.add_argument('--expected', type=int); p.add_argument('--idle', action='append', default=[])
     p = sub.add_parser('seed'); p.add_argument('readings'); p.add_argument('--pass-json')
@@ -237,7 +256,7 @@ def main(argv):
         listed = load_json(a.pages)
         return say(a.scope, [page['address'] for page in (listed if isinstance(listed, list) else listed['sample'])], a.builds, a.copies, a.keep, time.time())
     if a.command == 'slowest': print('\n'.join(slowest(load_json(a.report), a.build)), flush=True)
-    elif a.command == 'kept': return kept(load_json(a.queue), a.build, not a.no_times)
+    elif a.command == 'kept': return kept(load_json(a.queue), a.build, not a.no_times, [load_json(path) for path in a.among or []])
     elif a.command == 'rest': return rest(a.scope, a.seconds, [load_json(path) for path in a.queues])
     elif a.command == 'note': note(a.pass_file, a.expected, {build: float(minutes) for build, _, minutes in (one.partition('=') for one in a.idle)})
     else: return seed(a.readings, a.pass_json)
