@@ -1,5 +1,9 @@
 """A11-947: a reading waits for its turn BEFORE it asks the board for a lease, so that one that waits holds no cores and no memory. dev_loop.sh's start; the locks themselves are still taken by the run, in one place.
 
+A11-1170: readings start in the order they arrived. Each `start` takes a place in line, a numbered file in `<name>-line/` that it holds a `flock` on, so a killed waiter's place is free and whoever looks removes it. A reading asks for a
+lease only where no earlier place is in its way, and keeps its place until its run has a slot (dev_loop.sh removes the file in $DEV_LOOP_PLACE after it takes its turn). An earlier reading whose loop home is busy is passed over,
+unless it must be alone. The exam and unexplained_split.sh take no place.
+
 READINGS_AT_ONCE readings run at once, each in a slot: `<lock>` is slot 1 and `<name>-2.lock` slot 2. Slot 2 is taken only beside a reading whose slot-1 file holds its PID and its shards: code from before two could run empties that
 file, and its browser may be heard by another. The two have no more than SHARDS_AT_ONCE shards together: the second takes what the first leaves. What must be alone (`--alone`: a full pass, which is not narrowed) waits for both
 slots; the exam's readings take both, slot 1 first. Two readings never share a DEV_LOOP_HOME: each holds `<home>/reading.lock` too.
@@ -21,7 +25,7 @@ slots; the exam's readings take both, slot 1 first. Two readings never share a D
 
 `start` ends with the command's status; with 2 where a reading runs and it may not wait (`--wait 0`, or its caller holds a lease); with 75 where the wait ran out. It only looks at the locks: the command takes them, and ends
 with LOST_TURN where another reading took its turn meanwhile, or with NEEDS_ALONE where it cannot read beside the one that runs. That gives the lease back and the wait goes on, with the time that is left."""
-import argparse, contextlib, ctypes, fcntl, os, shutil, signal, subprocess, sys, time
+import argparse, contextlib, ctypes, fcntl, json, math, os, shutil, signal, subprocess, sys, time
 
 LOOK_SECONDS = 5
 NOT_YOURS = 2
@@ -40,6 +44,8 @@ WAITS, ONCE = 'waits', 'once'
 TURN_HELD = 'DEV_LOOP_TURN_HELD'
 # A11-1109: "<copies> lowered to ...", for dev_loop.sh's opening line: what lowered the copies before the lease was asked for, which its cores and memory cannot tell
 LOWERED = 'DEV_LOOP_LOWERED'
+# A11-1170: the file of the run's place in line, which dev_loop.sh removes once it has a slot
+PLACE = 'DEV_LOOP_PLACE'
 # what says that the caller holds a lease already (`atomaut budget run` sets the first two; the third is its older name's)
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
 LEASE_NAME = 'foresay-reading'      # one for every ticket: the board learns what a command takes by its name
@@ -199,36 +205,145 @@ def wait_while_alone(who):
 def say(text): print(f'dev_loop.sh: {text}', file=sys.stderr, flush=True)
 
 
+def line_of(lock): return f'{lock.removesuffix(".lock")}-line'
+
+
 @contextlib.contextmanager
-def wanting_alone(lock, alone):
-    """Says, while the block runs, that a reading waits to be alone."""
-    if not alone:
-        yield
-        return
+def line_locked(lock):
+    """Yields the folder of the places, which nobody else numbers, makes or looks at meanwhile."""
+    line = line_of(lock)
+    os.makedirs(line, exist_ok=True)
+    with open(os.path.join(line, 'lock'), 'a', encoding='utf-8') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield line
+
+
+def numbers_in(line): return sorted(int(name) for name in os.listdir(line) if name.isdigit())
+
+
+def next_number(line):
+    """From a counter that only grows; one that cannot be read goes on after the highest place there."""
+    counter = os.path.join(line, 'counter')
+    try: last = int(read(counter))
+    except (OSError, ValueError): last = 0
+    number = max([last, *numbers_in(line)]) + 1
+    with open(counter, 'w', encoding='utf-8') as f: print(number, file=f)
+    return number
+
+
+class Place:
+    """This process's place in line: held from when it is made until `leave`, or until the process ends."""
+
+    def __init__(self, lock, home, alone):
+        self.lock, self.home = lock, os.path.abspath(home)
+        with line_locked(lock) as line:
+            self.number = next_number(line)
+            self.path = os.path.join(line, str(self.number))
+            self._stand(alone)
+
+    def _stand(self, alone):
+        self.file = open(self.path, 'w', encoding='utf-8')
+        fcntl.flock(self.file, fcntl.LOCK_EX)
+        json.dump({'pid': os.getpid(), 'place': self.path, 'home': self.home, 'alone': alone}, self.file)
+        self.file.flush()
+
+    def stand_again_alone(self):
+        """Back under the old number, for a reading whose run had a slot, and so left the line, and then found that it must be alone."""
+        with line_locked(self.lock):
+            self.file.close()
+            self._stand(True)
+
+    def leave(self):
+        with contextlib.suppress(FileNotFoundError): os.remove(self.path)      # the run removes it once it has a slot
+        self.file.close()
+
+
+@contextlib.contextmanager
+def place_in_line(lock, home, alone):
+    """Yields a new place, left when the block ends; None for a reading inside the turn its caller holds, which stands in no line."""
+    place = None if turn_held(lock) else Place(lock, home, alone)
+    try: yield place
+    finally:
+        if place: place.leave()
+
+
+def in_line(lock, before=math.inf):
+    """What the places before number `before` say, the first first. The place of a process that has ended is removed."""
+    found = []
+    with line_locked(lock) as line:
+        for number in numbers_in(line):
+            if number >= before: break
+            path = os.path.join(line, str(number))
+            with contextlib.suppress(FileNotFoundError), open(path, encoding='utf-8') as f:      # its run may remove it at any time
+                try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError: found.append(json.load(f))
+                else: os.remove(path)
+    return found
+
+
+def home_busy(other):
+    """Whether another run than the one of `other`'s own place holds its loop home: the run takes its home before its slot, and is still first in line meanwhile. It takes no lock, as `is_held` does for a moment: that
+    could cost the home's reading its turn."""
+    try:
+        pid = holder_pid(os.path.join(other['home'], HOME_LOCK))
+        # its `start`, which takes the lock for a moment to look, or its run, which was started with the place in its environment
+        return pid not in (None, other['pid']) and f'{PLACE}={other["place"]}' not in read(f'{PROC}/{pid}/environ').split('\0')
+    except OSError: return False      # no lock file: nothing has read there; or the holder has ended
+
+
+def ahead_of(place):
+    """The PID of the first reading in line that `place`'s waits behind, or None."""
+    if not place: return None
+    return next((other['pid'] for other in in_line(place.lock, place.number) if other['alone'] or not home_busy(other)), None)
+
+
+def who_came_first(pid):
+    try: words = describe(pid)
+    except (OSError, ValueError, IndexError): words = UNKNOWN
+    return f'behind {words}, which came first'
+
+
+def look(lock, home, alone, place):
+    """(the PID ahead in line or None, the held locks in the way). The line first, then the slots: a run takes its slot before it leaves the line."""
+    ahead = ahead_of(place)
+    return ahead, in_the_way(lock, home, alone)
+
+
+def wants_alone(lock):
+    """Says, until the file returned is closed, that a reading waits to be alone."""
     os.makedirs(os.path.dirname(lock), exist_ok=True)
-    with open(wanted_of(lock), 'a', encoding='utf-8') as f:
-        fcntl.flock(f, fcntl.LOCK_SH)
-        yield
+    f = open(wanted_of(lock), 'a', encoding='utf-8')
+    fcntl.flock(f, fcntl.LOCK_SH)
+    return f
 
 
-def wait_for_turn(lock, home, limit, waited, alone):
+def wait_for_turn(lock, home, limit, waited, alone, place):
     """Looks until a reading may start, and returns the seconds waited so far, `waited` among them. It ends the run where it may not wait, or has waited `limit` seconds."""
-    told = None      # the holders last named, by PID
+    told = None      # who was last named, by PID
+    wanting = None      # held only with nobody ahead: it would keep an earlier reading from starting beside the one that runs
     began = time.monotonic() - waited
-    while blocking := in_the_way(lock, home, alone):
-        pids, words = holders(blocking)
-        left = limit - (time.monotonic() - began)
-        if not limit:
-            say(f'another reading is running: {words}. `--wait <seconds>` waits for its turn')
-            sys.exit(NOT_YOURS)
-        if left <= 0:
-            say(f'waited {limit} s for its turn, and another reading still runs: {words}. Nothing was read')
-            sys.exit(RAN_OUT)
-        if pids != told:
-            say(f'waiting for its turn, at most {limit} s: {words}')
-            told = pids
-        time.sleep(min(LOOK_SECONDS, left))
-    return time.monotonic() - began
+    try:
+        while True:
+            ahead, blocking = look(lock, home, alone, place)
+            if ahead is None and not blocking: return time.monotonic() - began
+            if alone and ahead is None: wanting = wanting or wants_alone(lock)
+            elif wanting:
+                wanting.close()
+                wanting = None
+            pids, words = holders(blocking) if blocking else ((ahead,), who_came_first(ahead))
+            left = limit - (time.monotonic() - began)
+            if not limit:
+                say(f'another reading {"is running" if blocking else "is waiting"}: {words}. `--wait <seconds>` waits for its turn')
+                sys.exit(NOT_YOURS)
+            if left <= 0:
+                say(f'waited {limit} s for its turn, {"and another reading still runs: " if blocking else ""}{words}. Nothing was read')
+                sys.exit(RAN_OUT)
+            if pids != told:
+                say(f'waiting for its turn, at most {limit} s: {words}')
+                told = pids
+            time.sleep(min(LOOK_SECONDS, left))
+    finally:
+        if wanting: wanting.close()
 
 
 def copies_asked():
@@ -276,12 +391,12 @@ def end_with_parent():
     ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
-def without_lowered():
-    """The environment, without what an earlier start said of its own copies."""
-    return {name: value for name, value in os.environ.items() if name != LOWERED}
+def inherited():
+    """The environment, without what an earlier start said of its own copies and place."""
+    return {name: value for name, value in os.environ.items() if name not in (LOWERED, PLACE)}
 
 
-def run_child(command, lowered):
+def run_child(command, told):
     """The command's status. This script stays its parent, since it may have to wait again: INT, TERM and HUP go on to the command, so that its traps run, and end this one with 128 + the signal."""
     child, received = None, []
 
@@ -293,7 +408,7 @@ def run_child(command, lowered):
     if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN: forwarded.append(signal.SIGHUP)      # under nohup, a hangup is not an end
     before = {number: signal.signal(number, forward) for number in forwarded}
     try:
-        child = subprocess.Popen(command, preexec_fn=end_with_parent, env={**without_lowered(), **lowered, STARTED: WAITS, 'PASS_SCOPE_CALLER': str(os.getpid())})
+        child = subprocess.Popen(command, preexec_fn=end_with_parent, env={**inherited(), **told, STARTED: WAITS, 'PASS_SCOPE_CALLER': str(os.getpid())})
         if received: child.send_signal(received[0])      # it came while the command was being started
         status = child.wait()
     finally:
@@ -302,9 +417,10 @@ def run_child(command, lowered):
     return status if status >= 0 else 128 - status
 
 
-def hand_over(command):
-    """The command in this script's place: it is not waited above."""
-    os.execvpe(command[0], command, {**without_lowered(), STARTED: ONCE})
+def hand_over(command, place):
+    """The command in this script's place: it is not waited above, and stands in no line."""
+    if place: place.leave()
+    os.execvpe(command[0], command, {**inherited(), STARTED: ONCE})
 
 
 def promote(pid, shards):
@@ -316,35 +432,41 @@ def promote(pid, shards):
 
 def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, pages, command, alone=False):
     if any(os.environ.get(name) for name in IN_A_LEASE):
-        if blocking := in_the_way(lock, home, alone):
-            say(f'another reading is running: {holders(blocking)[1]}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
-                'run dev_loop.sh outside it, with `--wait <seconds>`, and it asks for its own')
-            return NOT_YOURS
-        hand_over(command)
+        with place_in_line(lock, home, alone) as place:
+            ahead, blocking = look(lock, home, alone, place)
+            if ahead is not None or blocking:
+                words = f'is running: {holders(blocking)[1]}' if blocking else f'is waiting: {who_came_first(ahead)}'
+                say(f'another reading {words}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
+                    'run dev_loop.sh outside it, with `--wait <seconds>`, and it asks for its own')
+                return NOT_YOURS
+            hand_over(command, place)
     atomaut = shutil.which('atomaut')
     wanted = copies_to_read()
     copies = min(wanted, pages or wanted)      # no copy without a page
     shards = os.environ.get('SHARDS', '')
     if shards.isdigit() and int(shards) < 2: uses_mib = copy_mib      # the batch path (dev_loop.sh takes 0 for 1): its workers share one limit (budget.sh's shared_holds)
     alone = alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
-    waited = 0
-    while True:
-        with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
-        if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
-        lowered = [f'lowered to the {copies} pages to read'] if copies < wanted else []
-        asked = min(copies, room_beside(lock)) if is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
-        if asked < copies: lowered.append(f'lowered to the {asked} shards the other reading leaves')
-        if atomaut and not copies_asked() and (held := held_in_memory(asked, copy_mib, uses_mib)) < asked:      # DEV_LOOP_COPIES is never lowered
-            say(f'the memory free beside what the host keeps holds {held} of {asked} copies: the lease asks for those')
-            lowered.append(f'lowered to the {held} copies the memory free beside what the host keeps holds')
-            asked = held
-        cores, fewest = (cores_for(n, copy_cores_percent) for n in (asked, min(min_copies, asked)))
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={cores}', f'--min-jobs={fewest}', f'--memory={memory_to_ask(asked, copy_mib, uses_mib)}M', '--'] if atomaut else []
-        told = {LOWERED: f'{asked} {", ".join(lowered)}'} if lease and lowered else {}
-        status = run_child([*lease, *command], told)
-        if status not in (LOST_TURN, NEEDS_ALONE): return status
-        alone = alone or status == NEEDS_ALONE
-        say(('this reading cannot run beside the one that does' if status == NEEDS_ALONE else 'another reading took the turn first') + ': the lease is given back')
+    with place_in_line(lock, home, alone) as place:
+        waited = 0
+        while True:
+            waited = wait_for_turn(lock, home, wait, waited, alone, place)
+            if not atomaut and not wait: hand_over(command, place)      # CI, another host: no lease, and no second wait to stay for
+            lowered = [f'lowered to the {copies} pages to read'] if copies < wanted else []
+            asked = min(copies, room_beside(lock)) if is_held(lock) and not turn_held(lock) else copies      # beside another reading, no more than it leaves
+            if asked < copies: lowered.append(f'lowered to the {asked} shards the other reading leaves')
+            if atomaut and not copies_asked() and (held := held_in_memory(asked, copy_mib, uses_mib)) < asked:      # DEV_LOOP_COPIES is never lowered
+                say(f'the memory free beside what the host keeps holds {held} of {asked} copies: the lease asks for those')
+                lowered.append(f'lowered to the {held} copies the memory free beside what the host keeps holds')
+                asked = held
+            cores, fewest = (cores_for(n, copy_cores_percent) for n in (asked, min(min_copies, asked)))
+            lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={cores}', f'--min-jobs={fewest}', f'--memory={memory_to_ask(asked, copy_mib, uses_mib)}M', '--'] if atomaut else []
+            told = {LOWERED: f'{asked} {", ".join(lowered)}'} if lease and lowered else {}
+            if place: told[PLACE] = place.path
+            status = run_child([*lease, *command], told)
+            if status not in (LOST_TURN, NEEDS_ALONE): return status
+            alone = alone or status == NEEDS_ALONE
+            if place and status == NEEDS_ALONE: place.stand_again_alone()
+            say(('this reading cannot run beside the one that does' if status == NEEDS_ALONE else 'another reading took the turn first') + ': the lease is given back')
 
 
 def main(argv):

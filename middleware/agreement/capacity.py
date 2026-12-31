@@ -15,7 +15,7 @@ No reading is started while the unit --spoiled-by names is running, and one duri
 Sizes are compared only where the others used much the same beside each: once both rounds are whole, a size is read again for as long as no counted reading of each size is within COMPARABLE_CORES of the others' (odd_one_out).
 
 The host is quiet when what is not the measurement's uses at most QUIET_CORES cores on average. That is waited for over BEFORE_SECONDS with nothing held, the board is asked whether it can give the size's memory, and then one
-turn is taken for one reading: both slots as a full pass takes them, only where they are free at that moment, so that nobody waits behind a wait of this script. After a reading that does not count, nothing is held for PAUSE_SECONDS.
+turn is taken for one reading: both slots as a full pass takes them, only where nobody stands in line (A11-1170) and they are free at that moment, so that nobody waits behind a wait of this script. After a reading that does not count, nothing is held for PAUSE_SECONDS.
 A reading whose copies are not started within START_SECONDS is ended too, so that no slot is held by one that waits, and it is not counted.
 
 The measurement's own processor time is read from the control groups its processes are in (OwnTime): a group's total includes what has ended or lost its parent. A run that was stopped goes on from runs.json.
@@ -318,14 +318,15 @@ def one_reading(folder, size, number, only, before, deadline):
 
 @contextlib.contextmanager
 def the_turn():
-    """Both slots, where they are free now, taken as a full pass takes them and held while the block runs, and the readings started in it told so. Gives False, holding nothing, where a slot is held."""
+    """Both slots, where nobody stands in line and they are free now, taken as a full pass takes them and held while the block runs, and the readings started in it told so. Gives False, holding nothing, otherwise."""
     lock = os.path.expanduser(reading_turn.SHARED_LOCK)
-    with reading_turn.every_slot(lock) as taken:
-        if taken:
-            os.environ[reading_turn.TURN_HELD] = str(os.getpid())
-            try: yield True
-            finally: del os.environ[reading_turn.TURN_HELD]
-            return
+    if not reading_turn.in_line(lock):      # the line first, then the slots (A11-1170)
+        with reading_turn.every_slot(lock) as taken:
+            if taken:
+                os.environ[reading_turn.TURN_HELD] = str(os.getpid())
+                try: yield True
+                finally: del os.environ[reading_turn.TURN_HELD]
+                return
     yield False      # outside `every_slot`, which keeps the first slot where only the second was another's
 
 
@@ -419,7 +420,7 @@ def run(folder, only, before, pages, until):
             if made:
                 runs.append({**one_reading(folder, size, next_number(folder, size, runs), only, before, until), 'before': host})
         if not taken:
-            print('capacity.py: another reading holds a slot: waiting, with nothing held', flush=True)
+            print('capacity.py: another reading holds a slot or stands in line: waiting, with nothing held', flush=True)
             pause(SAMPLE_SECONDS, until)
             continue
         keep()

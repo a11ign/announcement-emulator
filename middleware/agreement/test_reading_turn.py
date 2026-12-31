@@ -53,7 +53,7 @@ class Holders(unittest.TestCase):
     def asked(self): return read(self.leases).splitlines() if os.path.exists(self.leases) else []
 
     def env(self, **more):
-        clean = {k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, 'SHARDS', 'WORKERS', 'ATOMAUT_TICKET')}
+        clean = {k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, reading_turn.PLACE, 'SHARDS', 'WORKERS', 'ATOMAUT_TICKET')}
         return {**clean, 'HOME': self.home, 'DEV_LOOP_HOME': os.path.join(self.home, 'loop'), 'MEMINFO': self.meminfo, 'PATH': f'{self.bin}:{path_without_atomaut()}', **more}
 
     def holding(self, ticket='A11-941', how='hold', lock=None, shards=3):
@@ -487,6 +487,274 @@ class TwoAtOnce(Holders):
         self.assertTrue(reading_turn.is_held(self.lock))
         self.assertEqual(read(self.lock), f'{shell.pid} 3\n')
         self.assertEqual(reading_turn.room_beside(self.lock), 3)
+
+
+# the board with a queue: the n-th lease `$READER` asks for is given when `grant.$READER.n` is there. A status in that file ends the ask with it, 77 after the run has left the line, as a run with a slot has
+QUEUE = """echo "$READER" >> "$HOME/order"
+grant="$HOME/grant.$READER.$(grep -cx "$READER" "$HOME/order")"
+while [ -d "$HOME" ] && [ ! -f "$grant" ]; do sleep 0.05; done      # a test that has gone leaves no loop behind
+status=$(cat "$grant")
+[ "$status" != 77 ] || rm -f "$DEV_LOOP_PLACE"
+[ -z "$status" ] || exit "$status"
+while [ "$1" != -- ]; do shift; done; shift
+exec "$@\""""
+# reading_turn.py with a look every twentieth of a second
+QUICKLY = 'import sys, reading_turn; reading_turn.LOOK_SECONDS = 0.05; sys.exit(reading_turn.main(sys.argv[1:]))'
+
+
+class Line(Holders):
+    """A11-1170: readings start in the order they arrived. The readings run dev_loop.sh up to its turn, and then stay until they are told to end."""
+    def setUp(self):
+        super().setUp()
+        self.atomaut(QUEUE)
+        self.atomaut_env = kernel_says(self.home)
+        del self.atomaut_env['FROZEN_HOME']
+        self.stand_in_python()
+        # the first thing a run with its turn removes is its unfinished out dir: it says that it reads, stays, and ends there
+        write_fake(self.bin, 'rm', 'case "$2" in *.unfinished) touch "$HOME/reading.$READER"; while [ -d "$HOME" ] && [ ! -f "$HOME/end.$READER" ]; do sleep 0.05; done; status="$(cat "$HOME/end.$READER")"; exit "${status:-3}" ;; esac\nexec /bin/rm "$@"')
+        self.readings = []
+        self.addCleanup(self.end_all)
+
+    def stand_in_python(self, first_case=''):
+        """The run's selection of pages is stood in for; `first_case` goes before those."""
+        write_fake(self.bin, 'python3', f'case "$1 $2" in {first_case}*/only_pages.py\\ select) printf "%s\\n" "{self.home}/before" 18527,18521,18522 18500; exit 0 ;; */replay_pass.py\\ commit) exit 0 ;; esac\nexec "{sys.executable}" "$@"')
+
+    def end_all(self):
+        for name, process in self.readings:
+            self.touch(f'end.{name}')
+            process.kill(); process.wait()
+
+    def path(self, name): return os.path.join(self.home, name)
+
+    def touch(self, name, text=''):
+        with open(self.path(name), 'w') as f: f.write(text)
+
+    def grant(self, name, nth=1, status=''): self.touch(f'grant.{name}.{nth}', status)
+
+    def order(self): return read(self.path('order')).split() if os.path.exists(self.path('order')) else []
+
+    def loop_home(self, name): return self.path(f'loop-{name}')
+
+    def reading(self, name, wait='60', alone=False, **more):
+        """A reading of its own ticket and loop home, started as dev_loop.sh starts one."""
+        out = self.path(f'out-{name}')
+        run = ['sh', SCRIPT, '--in-scope', out, '--pass', '1', '--no-build', '--only', '18527']
+        argv = [sys.executable, '-c', QUICKLY, 'start', self.lock, '--home', self.loop_home(name), '--wait', wait, '--min-copies', '2', '--copy-mib', '2304', '--copy-uses-mib', '1037',
+                '--copy-cores-percent', '120', '--pages', '3', *(['--alone'] if alone else []), '--', *run]
+        env = self.env(**{**self.atomaut_env, 'PATH': f"{self.bin}:{self.atomaut_env['PATH']}", 'DEV_LOOP_HOME': self.loop_home(name), 'PYTHONPATH': HERE, 'FROZEN_BIND': '', 'SHARDS': '3',
+                          'READER': name, 'ATOMAUT_TICKET': name, **more})
+        env.pop('FROZEN_HOME', None)
+        output = open(self.path(f'output-{name}'), 'w'); self.addCleanup(output.close)
+        process = subprocess.Popen(argv, env=env, stdout=output, stderr=output, cwd=self.home)
+        self.readings.append((name, process))
+        return process
+
+    def said(self, name): return read(self.path(f'output-{name}'))
+
+    def until(self, holds, what):
+        end = time.monotonic() + 30
+        while not holds():
+            if time.monotonic() > end: self.fail(f'no {what}; asked: {self.order()}\n' + '\n'.join(f'{name}: {self.said(name)}' for name, _ in self.readings))
+            time.sleep(0.05)
+
+    def asks(self, *names): self.until(lambda: self.order() == list(names), f'leases asked for by {names}')
+
+    def waits(self, name): self.until(lambda: 'waiting for its turn' in self.said(name), f'wait of {name}')
+
+    def reads(self, name): self.until(lambda: os.path.exists(self.path(f'reading.{name}')), f'reading of {name}')
+
+    def places(self): return reading_turn.numbers_in(reading_turn.line_of(self.lock))
+
+    def test_a_later_reading_asks_for_no_lease_until_the_first_has_its_slot_and_then_reads_beside_it(self):
+        first = self.reading('A')
+        self.asks('A')
+        self.grant('B')
+        self.reading('B')
+        self.waits('B')
+        self.assertEqual(self.order(), ['A'])
+        self.assertIn(f"behind A's reading (PID {first.pid}, ", self.said('B'))
+        self.assertIn('which came first', self.said('B'))
+        self.grant('A')
+        self.reads('A'); self.reads('B')      # B while A still reads
+        self.assertEqual(self.order(), ['A', 'B'])
+        self.assertIsNone(first.poll())
+        self.assertEqual(read(self.second()).strip(), '')      # slot 2's reading writes nothing there
+        self.assertEqual(read(self.lock).split()[1], '3')
+        self.assertEqual(self.places(), [])      # both runs left the line as they took their slots, and read on
+
+    def test_several_later_readings_do_not_get_ahead_of_the_first_which_loses_no_turn(self):
+        self.reading('A')
+        self.asks('A')
+        for name in 'BCD':
+            self.grant(name)
+            self.reading(name)
+            self.waits(name)
+        self.assertEqual(self.order(), ['A'])
+        self.grant('A')
+        self.reads('A'); self.reads('B')
+        for ended, next_one in (('A', 'C'), ('B', 'D')):
+            self.touch(f'end.{ended}')
+            self.reads(next_one)
+        self.assertEqual(self.order(), ['A', 'B', 'C', 'D'])
+        self.assertNotIn('took the turn first', self.said('A'))
+
+    def test_a_reading_that_loses_its_turn_is_still_ahead_of_one_that_came_after_it(self):
+        self.reading('A')
+        self.asks('A')
+        self.grant('B')
+        self.reading('B')
+        self.waits('B')
+        self.grant('A', status=str(reading_turn.LOST_TURN))
+        self.asks('A', 'A')
+        self.grant('A', 2)
+        self.reads('A'); self.reads('B')
+        self.assertEqual(self.order(), ['A', 'A', 'B'])
+
+    def test_a_reading_that_must_be_alone_after_all_is_ahead_under_its_old_number_and_waits_to_be_alone(self):
+        holder = self.holding(how='written')
+        self.reading('A')
+        self.asks('A')
+        self.grant('B')
+        self.reading('B')
+        self.waits('B')
+        self.grant('A', status=str(reading_turn.NEEDS_ALONE))
+        self.until(lambda: 'cannot run beside' in self.said('A') and self.said('A').count('waiting for its turn') == 1, 'wait to be alone')
+        self.until(lambda: reading_turn.room_beside(self.lock) == 0, 'A wanting to be alone')
+        self.assertEqual(self.order(), ['A'])
+        self.assertEqual(self.places(), [1, 2])
+        self.release(holder)
+        self.asks('A', 'A')
+
+    def test_one_already_past_the_line_takes_one_slot_before_a_reading_that_must_be_alone_and_no_later_one_does(self):
+        """The exception the ticket allows (Decisions, 2026-12-31), and its bound."""
+        self.reading('A')
+        self.asks('A')
+        self.grant('A')
+        self.reads('A')
+        self.reading('B')
+        self.asks('A', 'B')      # B has left the line for its lease
+        self.touch('end.A', str(reading_turn.NEEDS_ALONE))
+        self.asks('A', 'B', 'A')
+        os.remove(self.path('end.A')); os.remove(self.path('reading.A'))
+        self.grant('B')
+        self.reads('B')      # the exception: B takes its slot first
+        self.reading('C')
+        self.waits('C')
+        self.assertIn("behind A's reading", self.said('C'))
+        self.assertEqual(self.places()[0], 1)      # A's old number
+        self.grant('A', 2, status=str(reading_turn.LOST_TURN))      # A's run finds the slot taken
+        self.until(lambda: "B's reading" in self.said('A'), 'A waiting for B')
+        self.touch('end.B')
+        self.asks('A', 'B', 'A', 'A')      # A is next, and C has asked for nothing
+        self.assertNotIn('took the turn first', self.said('C'))
+
+    def test_a_waiter_that_is_ended_or_killed_does_not_hold_up_the_next(self):
+        for number, (sig, waiting_for) in enumerate((sig, what) for sig in (signal.SIGTERM, signal.SIGKILL) for what in ('turn', 'lease')):
+            first, later = f'first{number}', f'later{number}'
+            with self.subTest(sig.name, waiting_for=waiting_for):
+                holder = self.holding() if waiting_for == 'turn' else None
+                waiter = self.reading(first)
+                if holder: self.waits(first)
+                else: self.until(lambda: first in self.order(), 'ask of the first')
+                self.reading(later)
+                self.waits(later)
+                self.assertNotIn(later, self.order())
+                waiter.send_signal(sig); waiter.wait(30)
+                if holder: self.release(holder)
+                self.until(lambda: later in self.order(), 'ask of the next')
+                self.end_all(); self.readings.clear()
+
+    def test_an_earlier_reading_whose_home_is_busy_is_passed_over(self):
+        self.holding(lock=os.path.join(self.loop_home('A'), reading_turn.HOME_LOCK))
+        self.reading('A')
+        self.waits('A')
+        self.reading('B')
+        self.asks('B')
+
+    def test_the_first_reading_is_not_passed_over_while_its_own_run_has_its_home_and_not_yet_a_slot(self):
+        # the run of A stays where it has taken its home and counts its copies, before it takes a slot
+        self.stand_in_python('*/reading_turn.py\\ copies) [ "$READER" != A ] || { touch "$HOME/counting"; while [ -d "$HOME" ] && [ ! -f "$HOME/counted" ]; do sleep 0.05; done; } ;; ')
+        self.reading('A')
+        self.asks('A')
+        self.grant('A')
+        self.until(lambda: os.path.exists(self.path('counting')), "A's run to have its home")
+        self.grant('B')
+        self.reading('B')
+        self.waits('B')
+        self.assertEqual(self.order(), ['A'])
+        self.touch('counted')
+        self.reads('A'); self.reads('B')
+
+    def test_an_earlier_reading_that_must_be_alone_is_not_passed_over_though_its_home_is_busy(self):
+        self.holding(lock=os.path.join(self.loop_home('A'), reading_turn.HOME_LOCK))
+        self.reading('A', alone=True)
+        self.waits('A')
+        self.reading('B')
+        self.waits('B')
+        self.assertEqual(self.order(), [])
+
+    def test_behind_a_waiting_reading_one_that_may_not_wait_is_refused_and_names_it(self):
+        first = self.reading('A')
+        self.asks('A')
+        for name, env in (('B', {}), ('C', {'ATOMAUT_BUDGET_RUN': '1:mine'})):
+            with self.subTest(env=env):
+                self.assertEqual(self.reading(name, wait='0', **env).wait(30), 2, self.said(name))
+                self.assertIn(f"another reading is waiting: behind A's reading (PID {first.pid}, ", self.said(name))
+        self.assertEqual((self.order(), self.places()), (['A'], [1]))
+
+    def test_a_wait_that_runs_out_behind_another_names_it_and_asks_for_no_lease(self):
+        first = self.reading('A')
+        self.asks('A')
+        self.assertEqual(self.reading('B', wait='1').wait(30), 75, self.said('B'))
+        self.assertIn(f"waited 1 s for its turn, behind A's reading (PID {first.pid}, ", self.said('B'))
+        self.assertIn('Nothing was read', self.said('B'))
+        self.assertEqual((self.order(), self.places()), (['A'], [1]))
+
+    def test_one_that_waits_to_be_alone_behind_another_does_not_keep_that_one_from_reading_beside(self):
+        self.holding(how='written')
+        self.reading('B')
+        self.asks('B')
+        self.reading('C', alone=True)
+        self.waits('C')
+        self.assertEqual(reading_turn.room_beside(self.lock), 3)
+
+    def test_one_that_waits_to_be_alone_stops_saying_so_once_an_earlier_reading_can_start(self):
+        self.holding(how='written')
+        busy = self.holding(lock=os.path.join(self.loop_home('B'), reading_turn.HOME_LOCK))
+        self.reading('B')
+        self.waits('B')
+        self.reading('C', alone=True)
+        self.until(lambda: reading_turn.room_beside(self.lock) == 0, 'C wanting to be alone')
+        self.release(busy)
+        self.asks('B')
+        self.until(lambda: reading_turn.room_beside(self.lock) == 3, 'C no longer wanting to be alone')
+
+    def test_a_reading_leaves_the_line_however_it_starts_or_ends(self):
+        self.atomaut('exit 0')      # a run that never takes its turn
+        done = self.run_it(self.only())
+        self.assertEqual((done.returncode, self.places()), (0, []), done.stderr)
+        os.remove(os.path.join(self.bin, 'atomaut'))
+        for env in ({}, {'ATOMAUT_BUDGET_RUN': '1:mine'}):
+            with self.subTest(env=env):
+                argv = [sys.executable, TURN, 'start', self.lock, '--home', self.loop_home('A'), '--wait', '0', '--min-copies', '2', '--copy-mib', '2304', '--copy-uses-mib', '1037', '--copy-cores-percent', '120',
+                        '--', 'sh', '-c', f'echo "${{{reading_turn.PLACE}-none}}"']
+                done = self.run_it((argv, self.env(**{reading_turn.PLACE: 'an earlier start', **env})))
+                self.assertEqual((done.returncode, done.stdout, self.places()), (0, 'none\n', []), done.stderr)
+
+    def test_readings_that_start_at_the_same_moment_get_different_numbers(self):
+        code = 'import sys, reading_turn; sys.stdin.readline(); place = reading_turn.Place(sys.argv[1], ".", False); print(place.number, flush=True); sys.stdin.readline()'
+        started = [subprocess.Popen([sys.executable, '-c', code, self.lock], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=self.env(PYTHONPATH=HERE)) for _ in range(12)]
+        for process in started:
+            self.addCleanup(process.communicate); self.addCleanup(process.kill)
+        for process in started: process.stdin.write('go\n'); process.stdin.flush()
+        self.assertEqual(sorted(int(process.stdout.readline()) for process in started), list(range(1, 13)))
+
+    def test_numbers_only_grow_and_a_counter_that_cannot_be_read_goes_on_after_the_highest_place(self):
+        for expected in (1, 2):
+            with reading_turn.place_in_line(self.lock, self.home, False) as place: self.assertEqual(place.number, expected)
+        with reading_turn.place_in_line(self.lock, self.home, False):
+            with open(os.path.join(reading_turn.line_of(self.lock), 'counter'), 'w') as f: f.write('not a number')
+            with reading_turn.place_in_line(self.lock, self.home, False) as later: self.assertEqual(later.number, 4)
 
 
 class Builds(Holders):
