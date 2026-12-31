@@ -2,9 +2,11 @@
 
 The pages are made here (`Made`): each read answers what the made page holds at that moment, as `page_raw.fetch` gets it from a browser. The last tests change the recorded pages of fixtures/structure at random."""
 import contextlib, itertools, json, os, random, tempfile, unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import axtree, incremental, node_facts, page_dom, page_raw
+import converted_again
 from test_incremental import Browser, copy_of, load
 
 STYLE = dict.fromkeys(page_raw.STYLES, 'none') | {'display': 'block', 'color': 'rgb(0, 0, 0)', 'background-color': 'rgb(255, 255, 255)', 'font-size': '16px', 'font-weight': '400', 'font-style': 'normal',
@@ -245,6 +247,10 @@ class Reading(unittest.TestCase):
     def test_an_element_the_tree_does_not_hold_that_came_is_converted_whole(self):
         self.made.body.add(Element('script', box=None))
         self.assertWhole(self.read(), 'the elements of the page are not the ones it had')
+
+    def test_a_frame_that_holds_another_document_is_refused(self):
+        held, now = (SimpleNamespace(by_backend={}, frame_of_owner={7: frame}) for frame in ('first', 'second'))
+        with self.assertRaisesRegex(axtree.Unpatchable, 'the elements of the page are not the ones it had'): converted_again.changed_elements(held, now)
 
     def test_white_space_with_no_box_that_became_a_word_is_converted_whole(self):
         blank = words('\n ', box=None); self.made.body.add(blank); self.read()
