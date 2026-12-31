@@ -7,8 +7,9 @@ import { test as base, type BrowserContext, type CDPSession, type Page, type Res
 // and it says something else. Here its time stands still but where the walk waits: it then moves STEP_MS at a time, the page is drawn once, and the walk waits until Foresay has heard and read all there is
 // (runtime/page_clock.py). An agreement run's only, and only where it is asked for.
 export const pageClockHeld = process.env.AE_PAGE_CLOCK === "1";
-/** What the browser is launched with where the walk draws the frames: base.config.ts. */
-export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-control", "--run-all-compositor-stages-before-draw"];
+/** What the browser is launched with where the walk draws the frames: base.config.ts.
+ * Animated images stand still (`imageAnimationPolicy` 2): a frame asked for while the next picture of one is still being drawn is now and then never answered (18139: 5 reads of 15). What a picture shows is no word of NVDA's. */
+export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--blink-settings=imageAnimationPolicy=2"];
 export const STEP_MS = 50;
 const STEP_GUARD_MS = 60_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
 const LOAD_LIMIT_MS = 30_000;      // Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up
