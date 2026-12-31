@@ -12,7 +12,7 @@ from two_readers.design import GUIDEPUP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLLOWS_KEYS = ('stops', *moments.ANSWERS_OF_A_KEY)
-MOST_MS = 60_000      # the wait for the page's age and the keys' own spacing, together
+MOST_MS = 60_000      # the wait for the page's age and the keys' spacing, together
 TYPED_TEXT = '123456'      # screenreader-worker's TYPED_PROBE_TEXT: the record names no character
 TO_THE_PAGE = {'tab': 'Tab', 'shift+tab': 'Shift+Tab', 'enter': 'Enter', 'escape': 'Escape', 'space': 'Space'}
 IN_FOCUS_MODE = {'uparrow': 'ArrowUp', 'downarrow': 'ArrowDown', 'leftarrow': 'ArrowLeft', 'rightarrow': 'ArrowRight', 'home': 'Home', 'end': 'End', 'control+home': 'Control+Home',
@@ -55,8 +55,8 @@ def keys_of(capture, channel, reader, by_side):
 
 
 def side_keys(channel, side, by_side, sides):
-    """{capture, key capture, start age s, keys in all, actions: [{atMs, control, key, age s}]} of one side, from its first capture by name that has them, or None. The presses start where the part did and keep
-    the keys' spacing; `age s` is the page's age at the key in that capture, None where the keys were read from another. Keys past the wait's bound are not pressed, and `keys in all` still counts them."""
+    """{capture, key capture, start age s, actions: [{atMs, control, key, age s}]} of one side, from its first capture by name that has them, or None. The presses start where the part did and keep
+    the keys' spacing; `age s` is the page's age at the key in that capture, None where the keys were read from another."""
     reader = sides.reader_of(side)
     for capture in sorted(by_side[side], key=lambda c: c.name):
         keys, source, start = keys_of(capture, channel, reader, by_side)
@@ -64,14 +64,16 @@ def side_keys(channel, side, by_side, sides):
         if not keys or age is None: continue
         actions = [{'atMs': round(k['at'] - keys[0]['at']), 'control': reader == GUIDEPUP or k['activation'], 'key': k['key'],
                     'age s': moments.age_of(capture.capture, k['at']) if source is capture else None} for k in keys]
-        return {'capture': capture.name, 'key capture': source.name, 'start age s': age, 'keys in all': len(actions), 'actions': [a for a in actions if a['atMs'] <= MOST_MS]}
+        return {'capture': capture.name, 'key capture': source.name, 'start age s': age, 'actions': actions}
     return None
 
 
 def run_of(name, side):
-    """What press_keys.mjs is asked for one side: the wait for the page's age is cut where the keys' own spacing needs the time."""
+    """What press_keys.mjs is asked for one side. The wait for the page's age is cut where the keys' own spacing needs the time; keys that take longer than the bound by themselves are all pressed, closer together."""
     span = side['actions'][-1]['atMs']
-    return {'name': name, 'startMs': max(0, min(round(side['start age s'] * 1000), MOST_MS - span)), 'actions': side['actions']}
+    shrink = min(1, MOST_MS / span) if span else 1
+    actions = [{'atMs': round(a['atMs'] * shrink), 'control': a['control'], 'key': a['key']} for a in side['actions']]
+    return {'name': name, 'startMs': max(0, min(round(side['start age s'] * 1000), MOST_MS - actions[-1]['atMs'])), 'actions': actions}
 
 
 def pressed_alike(a, b): return [(x['control'], x['key']) for x in a['actions']] == [(x['control'], x['key']) for x in b['actions']]
@@ -162,7 +164,7 @@ class Keys:
 
 def key_of_unit(unit, tried, place, walked):
     """The action, from 0, the unit follows: its own press of the Tab walk, or the last key of a part, whose words are not one key's. None where it cannot be told."""
-    if unit['channel'] != 'stops': return min(side['keys in all'] for side in tried['sides'].values()) - 1
+    if unit['channel'] != 'stops': return min(len(side['actions']) for side in tried['sides'].values()) - 1
     from two_readers import explain      # explain reads this module
     return explain.reference_stop(unit, place, walked)
 
