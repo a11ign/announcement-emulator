@@ -122,6 +122,12 @@ class TheInnerHtml(unittest.TestCase):
     def test_the_text_of_an_html_style_is_not_escaped_and_that_of_a_mathml_one_is(self):
         self.assertEqual(snapshot((1, 'STYLE', '', {}, text('a>b')), (1, 'style', '', {}, text('a>b'))).inner_html(1), '<style>a>b</style><style>a&gt;b</style>')
 
+    def test_a_pseudo_element_and_a_shadow_tree_are_no_part_of_it(self):
+        dom = snapshot((1, '::before', '', {}, text('before')), (1, 'mrow', '', {}, text('shadowed')), text('kept'), name='math')
+        before, shadowed = dom.get(1)['children'][:2]
+        dom.get(before)['pseudo'] = 'before'; dom.get(shadowed)['shadow'] = True
+        self.assertEqual(dom.inner_html(1), 'kept')
+
 
 class AFormulaThePageChanges(unittest.TestCase):
     """The incremental reading brings the tree it holds up to date (`Converter.patch`): a formula's MathML is of the elements as they are now, not as they were first read."""
