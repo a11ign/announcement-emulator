@@ -288,6 +288,23 @@ class TheRuntimesConnection(unittest.TestCase):
         self.c._handle(told('Page.frameNavigated', 'f', frame={'id': 'oopif', 'url': OTHER + '/', 'securityOrigin': OTHER}))
         self.assertEqual(self.c.visited_links.documents['oopif'].page, PAGE)
 
+    def test_a_tree_is_handed_on_marked_as_its_document_was_when_the_read_began(self):
+        links = self.c.visited_links; clicked(links, X)
+        read = {**tree(X, address=X), 'nodes': tree(X, address=X)['nodes'], 'focusIx': -1}
+        handed = []; self.c.on_tree = handed.append; self.c.page_numbers = {}
+        links.forget_all(); links.attached(PAGE, 'c1'); committed(links, SITE + '/')
+        def during(*a): clicked(links, X); return read
+        self.c._read = during
+        self.c._serve('s', {'load'})
+        self.assertEqual(handed[-1]['nodes'][1]['state'], {}, 'followed while the tree was being read')
+
+    def test_a_focusin_keeps_the_document_it_arrived_in(self):
+        links = self.c.visited_links
+        resolution = Resolution(self.c, 's', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}}); resolution.wait_for = lambda seconds: None
+        resolution.start(None)
+        clicked(links, X)
+        self.assertEqual(resolution.with_visited({'nodes': [node(1, 'link', X)]})['nodes'][0]['state'], {})
+
     def test_a_window_opened_blank_and_a_frame_removed_are_heard(self):
         self.c._handle(told('Page.windowOpen', url=''))
         self.assertEqual(self.c.visited_links.blank, {PAGE})
