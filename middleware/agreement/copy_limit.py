@@ -96,12 +96,13 @@ def scope_command(limit, status_file, command, env):
 def attempt(workers, each_mib, over, command, env):
     """One run of the command: (its exit status, what the scope saw or None where it did not start, the notes of the tests)."""
     limit = each_mib * workers * MIB
-    with tempfile.TemporaryDirectory(prefix='copy-limit-') as folder:
+    in_pod = env.get('FORESAY_COPY_IN') == 'pod'
+    with tempfile.TemporaryDirectory(prefix='copy-limit-', dir=copy_pod.shared_folder(env) if in_pod else None) as folder:
         notes, status_file = os.path.join(folder, 'notes'), os.path.join(folder, 'status.json')
         os.mkdir(notes)
         given = {**env, 'COPY_LIMIT_NOTES': notes, 'COPY_LIMIT_OVER': json.dumps(over), 'WORKERS': str(workers)}
         given.setdefault('COPY_LIMIT_BUS', env.get(BUS, ''))
-        if env.get('FORESAY_COPY_IN') == 'pod': ended = copy_pod.run(limit, folder, ['python3', *inside_words(limit, status_file, command)], given)
+        if in_pod: ended = copy_pod.run(limit, folder, ['python3', *inside_words(limit, status_file, command)], given)
         else: ended = subprocess.run(scope_command(limit, status_file, command, given), env=systemd_env(given), check=False, close_fds=False).returncode
         status = json.loads(read(status_file)) if os.path.exists(status_file) else None
         return ended, status, [json.loads(read(path)) for path in sorted(glob.glob(os.path.join(notes, '*.json')))]

@@ -2,7 +2,7 @@
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
 import functools
-import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
+import contextlib, glob, hashlib, io, json, os, re, resource, shutil, signal, socket, struct, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -439,19 +439,27 @@ class Served(Base):
 
 
 class Serve(Served):
-    def start(self, clock=True, timers=None):
+    def start(self, clock=True, timers=None, open_files=None):
+        """`open_files`: how many the process may have open as it starts, of the many the system allows it."""
         out, index = self.built()
         if not clock: index = {k: v for k, v in index.items() if k != 'clock'}
         if timers: index = {**index, 'timers': timers}
         if not clock or timers: self.write('snapshots/page-000/index.json', index)
         served = self.path('serve.json')
-        server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', '0', '--out', served], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', '0', '--out', served], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  preexec_fn=None if open_files is None else lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (open_files, resource.getrlimit(resource.RLIMIT_NOFILE)[1])))
         def stop():
             if server.poll() is None: server.kill(); server.wait()
             server.stdout.close()
         self.addCleanup(stop)
         self.assertEqual(server.stdout.readline().strip(), f'ready 1 pages, {1 if clock else 0} with a clock, {1 if timers == "frozen" else 0} with frozen timers')
         return server, fp.load(served)['pages'][0]
+
+    def test_a_page_is_answered_while_more_connections_are_open_than_the_process_started_with(self):
+        server, page = self.start(open_files=64)
+        for _ in range(100):
+            held = socket.create_connection(('127.0.0.1', page['port']), timeout=10); self.addCleanup(held.close)
+        self.assertEqual(self.get(page['port'], page['path'])[0], 200)
 
     def test_the_same_bytes_twice_404_for_what_was_not_recorded_no_redirect_and_it_stops_on_sigterm(self):
         server, page = self.start()
