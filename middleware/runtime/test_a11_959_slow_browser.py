@@ -138,7 +138,7 @@ class ABusyBrowser(unittest.TestCase):
         self.assertEqual(self.told[0]['resolution'], 'node'); self.assertNotIn('focusTree', self.told[0])
 
     def focus_tree_of_a_move_answered_after(self, seconds):
-        captured, focus_tree.capture = focus_tree.capture, lambda *answers: {'found': True}
+        captured, focus_tree.capture = focus_tree.capture, lambda *answers: {'found': True, 'nodes': []}
         self.addCleanup(setattr, focus_tree, 'capture', captured)
         self.read_begins(); self.focus(); self.element(root='menu'); self.clock.passes(seconds)
         self.answer(self.asked('Accessibility.queryAXTree')[0], {}); self.answer(self.asked('Accessibility.getPartialAXTree', '"menu"')[0], {}); self.answer(self.asked('DOM.describeNode', '"menu"')[0], {})
@@ -146,7 +146,7 @@ class ABusyBrowser(unittest.TestCase):
         return self.told[0].get('focusTree')
 
     def test_a_focus_tree_answered_within_the_wait_is_added_and_a_later_one_is_not(self):
-        self.assertEqual(self.focus_tree_of_a_move_answered_after(0), {'found': True})
+        self.assertEqual(self.focus_tree_of_a_move_answered_after(0), {'found': True, 'nodes': []})
         self.told.clear(); self.c.ws.sent.clear()
         self.assertIsNone(self.focus_tree_of_a_move_answered_after(WAIT * 2))
 

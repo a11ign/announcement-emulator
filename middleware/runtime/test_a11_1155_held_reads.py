@@ -7,6 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cdp as cdp_module
 from cdp import Cdp
 from predictor.asked import AT_WORK_EVERY, QUIET_LIMIT, Asked, AskedLists
+from visited_links import VisitedLinks
 from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON, RUNTIME, driven
 
 
@@ -18,7 +19,7 @@ def a_cdp():
     cdp.loaded, cdp.serving, cdp.installed = set(), set(), set()
     cdp.frames, cdp.frame_count, cdp.focus_frame, cdp.facts_asked, cdp.url_of, cdp.tree_threads = {}, {}, {}, {}, {}, {}
     cdp.generation = 1; cdp.target_of = {'s': 'T'}; cdp.page_numbers = {(1, 'T'): 0}; cdp.reads = collections.Counter(); cdp.heard_answers = set()
-    cdp.on_event = mock.Mock(); cdp.on_read_failed = mock.Mock(); cdp._post = mock.Mock()
+    cdp.on_event = mock.Mock(); cdp.on_read_failed = mock.Mock(); cdp._post = mock.Mock(); cdp.visited_links = VisitedLinks()
     return cdp
 
 

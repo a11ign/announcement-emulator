@@ -20,10 +20,11 @@ class Resolution:
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
         self.frame = cdp.frames.get(session); self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
         self.page = self.frame['page'] if self.frame else session      # whose tree reads hold the question up: a frame's tree is read with its page's
-        self.timer = None; self.waited_for_a_read = False
+        self.timer = None; self.waited_for_a_read = False; self.as_of = ({}, None)
 
     def start(self, context):
         self.context = context; self.began = time.monotonic()
+        self.as_of = self.cdp.visited_links.as_of_now(self.cdp.target_of.get(self.session))      # the document the focus moved in, whatever has committed by the time the browser answers
         with self.lock: self.wait_for(self.WAIT)
         with self.cdp.wake: self.event['readInFlight'] = self.session in self.cdp.serving      # whether this page's tree was being read as the question was asked: a read holds the page's main thread
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
@@ -137,7 +138,12 @@ class Resolution:
         try: found = focus_tree.capture(self.event['backendNodeId'], self.answers['relatives'], self.answers['subtree'], self.answers['described'])
         except (KeyError, IndexError, TypeError, ValueError) as error:      # an answer of a shape the converter does not read: the focus tree is an addition, and the event is told without it
             self.event['focusTreeError'] = type(error).__name__; return
-        if found: self.event['focusTree'] = found
+        if found: self.event['focusTree'] = self.with_visited(found)
+
+    def with_visited(self, found):
+        """The focus tree with its links marked as the trees' are (visited_links.py): those of the document the `focusin` was in."""
+        frame = next((frame for frame, context in self.cdp._contexts_of(self.session).items() if context == self.context), None)
+        return {**found, 'nodes': self.cdp.visited_links.marked_nodes(self.cdp.target_of.get(self.session), frame, found['nodes'], self.as_of)}
 
     def how_it_ended(self):
         """`node` where the browser named the element's DOM node, `ignored` where it is out of the accessibility tree, else `failed`: it answered, and named no node."""
