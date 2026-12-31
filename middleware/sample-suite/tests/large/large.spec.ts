@@ -10,6 +10,7 @@ import pages from "./pages.json" with { type: "json" };
 const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: (page: unknown, address: string) => Promise<void> = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a feed again (A11-991)
+const loadAgainIfLeft: (page: Page, address: string, left: boolean) => Promise<Page> = async (page) => page;      // nor one its Tabs left (A11-1187)
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
@@ -31,17 +32,18 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended } = await tabThrough(page);
+    const { stops, ended, left } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
     const noStop = !stops.some(Boolean);
     await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
     if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    const probed = await loadAgainIfLeft(page, address, left);      // where the box did (walk-start.ts, A11-1187)
+    await probed.keyboard.press("Escape");
+    await probed.keyboard.press("Escape");
 
-    const field = await walkField(page);
+    const field = await walkField(probed);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);

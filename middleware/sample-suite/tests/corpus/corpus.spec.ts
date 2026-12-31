@@ -71,17 +71,17 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 };
 
 // The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is.
-// A walk that left the page has it loaded again, as the box does (A11-1187). A Linux reading's, as the other second load is. The steps below keep the page they have: `openPage` gives another only where the browser
-// crashed on the load, and the test then fails on the closed one.
 const tabThrough = async (page: BrowserPage) => {
   const walk = await pressTabs(page);
   stopWatching();
-  if (walk.left && process.platform === "linux") {
-    const { timeout, title } = test.info();      // 0: none, and none is set
-    if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
-    await loadAgainWhereTheWalkLeft(page, title.slice(TITLE.length), walk);
-  }
   return walk;
+};
+// A walk that left the page has it loaded again before the probes, as the box does (A11-1187). A Linux reading's, as the other second load is. Above the constants too: the structure and large projects keep their walk.
+const loadAgainIfLeft = async (page: BrowserPage, address: string, left: boolean) => {
+  if (!left || process.platform !== "linux") return page;
+  const { timeout } = test.info();      // 0: none, and none is set
+  if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
+  return loadAgainWhereTheWalkLeft(page, address, { left });
 };
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
@@ -101,17 +101,18 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended } = await tabThrough(page);
+    const { stops, ended, left } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
     const noStop = !stops.some(Boolean);
     await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
     if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    const probed = await loadAgainIfLeft(page, address, left);      // where the box did (walk-start.ts, A11-1187)
+    await probed.keyboard.press("Escape");
+    await probed.keyboard.press("Escape");
 
-    const field = await walkField(page);
+    const field = await walkField(probed);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);
