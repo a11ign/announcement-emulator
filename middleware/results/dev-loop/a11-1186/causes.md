@@ -32,7 +32,7 @@ A recorded reading of 18149 with the change (`dev_loop.sh --only 18149 --record`
 so `dev_loop.sh` itself says `no fleet reading`). Both builds, 416 rows each: before 394 agreed and 22 missed (11 per build); after 413 agreed and 3 missed. No agreed unit is lost. The guard pages gained no miss, and the lists
 read 479 of 479 on both builds, as before.
 
-Three places still differ, on both builds:
+Three places still differ, on both builds. The ticket's Decision of 2026-12-31 accepts them, and gives the comma its own ticket:
 
 | Place | What differs | What is known |
 |---|---|---|
