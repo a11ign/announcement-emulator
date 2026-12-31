@@ -112,6 +112,8 @@ class TheScrollsNvdaAskedFor(unittest.TestCase):
 
 
 PAGES = ('strip', 'passed', 'still-strip')
+# what the fleet's NVDA 2026.3.2 listed, both passes alike (job fj-20261231T205950Z-20ddf2, Edge 156, two boxes)
+BOXES = json.loads((RUNTIME / 'fixtures' / 'a11-1199' / 'nvda.json').read_text(encoding='utf-8'))
 
 
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -127,6 +129,19 @@ class TheReadThroughsScrolls(unittest.TestCase):
         self.assertEqual(got['errors'], [], name)
         self.assertIsNotNone(got[which], f'{name}: {got["skipped"]}')
         return got[which]['lists']['formFields']
+
+    def lists(self, name): return {'headings': self.got[name]['asked']['lists']['headings'], 'formFields': self.fields(name)}
+
+    def test_the_lists_of_the_page_whose_button_was_enabled_and_of_the_strip_that_never_changes_are_the_fleets(self):
+        for name in ('passed', 'still-strip'): self.assertEqual(self.lists(name), BOXES[name], name)
+
+    def test_the_lists_of_the_strip_are_the_fleets_but_for_the_arrow_before_it(self):
+        """NVDA's jump to `Previous slide` came 150 ms after its jump to the first offer had scrolled the strip back, and was said from the buffer as it was before the page disabled the arrow. Foresay reads the tree after
+        each jump's scroll, as it did before A11-1199, and says the arrow disabled (rules.md `sweep-scroll`)."""
+        boxes = BOXES['strip']
+        told = [{'Previous slide, button': 'Previous slide, button, unavailable'}.get(unit, unit) for unit in boxes['formFields']]
+        self.assertNotEqual(told, boxes['formFields'])
+        self.assertEqual(self.lists('strip'), {**boxes, 'formFields': told})
 
     def test_the_arrow_after_a_strip_the_read_through_scrolled_to_its_end_is_unavailable_at_the_first_jump(self):
         self.assertIn('Next slide, button', self.fields('strip', 'load'))

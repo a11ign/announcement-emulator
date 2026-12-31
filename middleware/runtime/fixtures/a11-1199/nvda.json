@@ -1,0 +1,37 @@
+{
+ "passed": {
+  "headings": [
+   "Terms, heading, level 1"
+  ],
+  "formFields": [
+   "Accept terms, button",
+   "Decline, button"
+  ]
+ },
+ "still-strip": {
+  "headings": [
+   "Offers, heading, level 1"
+  ],
+  "formFields": [
+   "Next slide, button",
+   "Third offer, button",
+   "Second offer, button",
+   "First offer, button",
+   "Previous slide, button",
+   "Subscribe, button"
+  ]
+ },
+ "strip": {
+  "headings": [
+   "Offers, heading, level 1"
+  ],
+  "formFields": [
+   "Next slide, button, unavailable",
+   "Third offer, button",
+   "Second offer, button",
+   "First offer, button",
+   "Previous slide, button",
+   "Subscribe, button"
+  ]
+ }
+}
