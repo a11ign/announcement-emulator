@@ -49,7 +49,7 @@ What do Chromium or NVDA do on 19602 that Foresay does not? Nothing in their rul
 
 ## What was seen
 
-Chromium 160.0.8195.19, the saved page, one read of each kind on the agents host; the boxes' two kept captures.
+Chromium 160.0.8195.19, the saved page, one read of each kind on the agents host; the boxes' two kept captures (two passes, on two boxes).
 
 | what | when |
 | --- | --- |
