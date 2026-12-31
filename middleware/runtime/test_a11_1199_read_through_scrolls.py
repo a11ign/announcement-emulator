@@ -8,6 +8,7 @@ from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
+from lists_as_scrolled import LiveSession
 from predictor.asked import Asked
 from test_a11_1110_typed import driven
 from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON
@@ -66,6 +67,25 @@ class TheScrollsOfOneQuestion(unittest.TestCase):
         walk = AWalkAskedForScrolls(['b', 'c'])
         walk.scrolled(url='other')
         self.assertEqual((walk.lists.answers, walk.walk.stopped, len(walk.asked())), ([{'stop': 'the page navigated'}], 'the page navigated', 1))
+
+
+class TheSessionsQuestion(unittest.TestCase):
+    def session(self):
+        asked = []
+        session = LiveSession(tree(node(0, 'a', children=[1]), node(1, 'b')), ask=lambda question: asked.append(question) or {'tree': None})
+        session.dump(); session.live = True
+        return session, asked
+
+    def test_it_names_each_node_and_counts_each_scroll(self):
+        session, asked = self.session()
+        session.scroll_through([1, 0])
+        self.assertEqual((asked, session.asked), ([{'ask': 'scroll', 'uids': ['b', 'a'], 'fresh': False}], 2))
+
+    def test_with_no_node_nothing_is_asked_and_the_next_question_is_still_the_fresh_one(self):
+        session, asked = self.session()
+        session.fresh = True
+        self.assertFalse(session.scroll_through([]))
+        self.assertEqual((asked, session.fresh), ([], True))
 
 
 class TheTreeReads(unittest.TestCase):
