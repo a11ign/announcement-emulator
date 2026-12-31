@@ -2,7 +2,7 @@
 
     python3 production_exam.py candidates <candidates.json> <box 1's answers> <box 2's answers> <out dir>     the two-box and login-address drops: <out dir>/{candidates-resolved,resolved,dropped}.json
     python3 production_exam.py logins     <held-out selection> <chrome> <out.json>                           the selected pages that show a password field (run from middleware/)
-    python3 production_exam.py take       <selection> <gate check.json> <logins.json> <dropped.json> <out held-out-pages.json>     the first 30 that pass
+    python3 production_exam.py take       <selection> <gate check.json> <logins.json> <frozen-pages-real.json> <dropped.json> <out held-out-pages.json>     the first 30 that pass; the frozen pages are the file `logins` was run on, not yet cut to the exam
     python3 production_exam.py sizing     [<meminfo>]                                                        "<MemoryHigh bytes> <workers>" for a reading that starts now
     python3 production_exam.py batches    <pages.json> <out dir>                                             batch-<i>.json of 25 pages each; prints how many
     python3 production_exam.py differing  <records dir> <pages.json> <out pages.json>                        the pages whose two captures show the same address and title; prints the others
@@ -158,6 +158,12 @@ def refused_for(page, gate_reasons, logins):
     return gate_reasons.get(page['address'])
 
 
+def by_live_address(logins, frozen):
+    """`logins` keyed by each page's live address, as the selection has it: `logins` is run on the frozen pages, so it writes the copies' served ones (A11-1168). A key that is not one of them stays as it is."""
+    live = {page['address']: page['live'] for page in frozen['sample']}
+    return {live.get(address, address): found for address, found in logins.items()}
+
+
 def in_turn(pages):
     """`pages` one category after another in turn (the order of `select_round_pages.CATEGORIES`), each category in its own order; a category that runs out is skipped in the later turns."""
     by_category = {}
@@ -172,6 +178,8 @@ def take_first_passing(selection, gate, logins, most=MOST, interleave=ROUND_NAME
     """The selection with `sample` cut to the first `most` pages that pass the gate and the login check, in its order or (`interleave`) category by category in turn; every other one is added to `rejected` with why."""
     reasons = {d['address']: f"the frozen gate: {d['reason']}" for d in gate['dropped']}
     reasons.update({p['address']: 'the frozen gate did not read it' for p in selection['sample'] if p['address'] not in gate['kept'] and p['address'] not in reasons})
+    unasked = sum(p['address'] not in reasons and p['address'] not in logins for p in selection['sample'])
+    if unasked: raise ValueError(f'{unasked} pages the gate kept have no answer from the password check: the logins are keyed by served addresses, or were joined by a frozen pages file already cut to the exam')
     why_not = {page['address']: refused_for(page, reasons, logins) for page in selection['sample']}
     passing = [page for page in selection['sample'] if not why_not[page['address']]]
     sample = [{**page, 'round': ROUND_NAME} for page in (in_turn(passing) if interleave else passing)[:most]]
@@ -676,7 +684,7 @@ def logins_command(a):
 
 
 def take_command(a):
-    taken = take_first_passing(load(a.selection), load(a.gate), load(a.logins))
+    taken = take_first_passing(load(a.selection), load(a.gate), by_live_address(load(a.logins), load(a.frozen)))
     taken['rejected'] += load(a.dropped)
     write_json(a.out, taken)
     print(f"{len(taken['sample'])} pages taken")
@@ -698,7 +706,7 @@ def differing_command(a):
 COMMANDS = {
     'candidates': (candidates_command, ('candidates', 'first', 'second', 'out')),
     'logins': (logins_command, ('selection', 'chrome', 'out')),
-    'take': (take_command, ('selection', 'gate', 'logins', 'dropped', 'out')),
+    'take': (take_command, ('selection', 'gate', 'logins', 'frozen', 'dropped', 'out')),
     'batches': (lambda a: print(write_batches(load(a.pages), a.out)), ('pages', 'out')),
     'differing': (differing_command, ('records', 'pages', 'out')),
     'sides': (lambda a: make_sides(a.pages, a.records, a.score, a.sides), ('pages', 'records', 'score', 'sides')),
