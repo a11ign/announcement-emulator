@@ -42,6 +42,7 @@ class Browser:
     def answer(self, method, params):
         if method == 'Runtime.evaluate':
             expression = params['expression']
+            if expression == page_raw.READY_JS: return {'result': {'value': self.raw['page']['readyState']}}
             if '__aeProbe' in expression and 'contextId' in params:
                 probe = self.frame_probes.get(params['contextId'].replace('context of ', ''))
                 return {'result': {'value': json.dumps(probe)}} if probe is not None else {'result': {}}
@@ -360,7 +361,7 @@ class Reading(unittest.TestCase):
         browser = Browser(raw); reader = incremental.Reader(); looks = []
         original = browser.answer
         def answer(method, params):
-            if method == 'Runtime.evaluate' and 'readyState' in params['expression']: looks.append(1)
+            if method == 'Runtime.evaluate' and 'readyState' in params['expression'] and params['expression'] != page_raw.READY_JS: looks.append(1)
             return original(method, params)
         browser.answer = answer
         reader.read(browser.call_many, browser.context_of)
@@ -607,6 +608,9 @@ class Recorded(unittest.TestCase):
             def call_many(commands, script=script):
                 expected, answers = script.pop(0)
                 sent = json.loads(json.dumps(commands))
+                if sent[0][1].get('expression') == page_raw.READY_JS:      # asked since the recording (A11-1190): a whole read's state says what it would have answered
+                    state = next(json.loads(answer['result']['value']) for (_, params), answer in zip(expected, answers) if 'caret: s' in params.get('expression', ''))
+                    return [{'result': {'value': state['readyState']}}, *call_many(commands[1:], [(expected, answers)])]
                 for index, ((method, params), (_, recorded)) in enumerate(zip(sent, expected)):      # recorded while only the labels were asked (A11-1171): the question and its answer are put as they are now
                     if params.get('expression') != page_raw.LISTENERS_JS: continue
                     self.assertIn("querySelectorAll('label')", recorded['expression'])

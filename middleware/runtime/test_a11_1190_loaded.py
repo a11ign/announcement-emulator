@@ -1,0 +1,66 @@
+"""A11-1190: a tree is of a loaded document only where the document had loaded before the tree was asked for. A whole read asks the trees and then the page's state in one round trip, and the page runs on between them: a
+`load` that ended in the meantime had trees without its listeners marked as loaded, and `keep_read_actions` then kept their missing `clickable` as what NVDA's buffer read. Made pages only (ADR 0047)."""
+import json, pathlib, sys, unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import axtree, page_raw
+from test_a11_883_clickable import clicks
+from predictor.read_again import is_loading
+
+
+def page(listening, ready_before, ready_after):
+    """A `call_many` of a page with one box of text in it: `listening` says whether the box has a click listener when the trees are read, `ready_before` and `ready_after` what `document.readyState` is ahead of the trees and behind them."""
+    strings = ['#document', 'DIV', '#text', 'words']
+    nodes = {'nodeType': [9, 1, 3], 'nodeName': [0, 1, 2], 'nodeValue': [-1, -1, 3], 'parentIndex': [-1, 0, 1], 'backendNodeId': [1, 2, 3], 'attributes': [[], [], []], 'isClickable': {'index': [1] if listening else []}}
+    snapshot = {'strings': strings, 'documents': [{'baseURL': -1, 'nodes': nodes, 'layout': {'nodeIndex': [], 'text': [], 'styles': [], 'bounds': []}}]}
+    value = lambda string: {'type': 'string', 'value': string}
+    tree = [{'nodeId': '1', 'role': {'type': 'internalRole', 'value': 'RootWebArea'}, 'chromeRole': {'type': 'internalRole', 'value': 144}, 'backendDOMNodeId': 1, 'childIds': ['2']},
+            {'nodeId': '2', 'parentId': '1', 'role': value('generic'), 'backendDOMNodeId': 2, 'childIds': ['3']},
+            {'nodeId': '3', 'parentId': '2', 'role': value('StaticText'), 'name': value('words'), 'backendDOMNodeId': 3, 'childIds': []}]
+    state = {'url': 'http://x/', 'title': 't', 'readyState': ready_after, 'lang': 'en', 'caret': None}
+    def answer(method, params):
+        if method == 'Accessibility.getFullAXTree': return {'nodes': tree}
+        if method == 'DOMSnapshot.captureSnapshot': return snapshot
+        if method == 'Page.getFrameTree': return {'frameTree': {'frame': {'id': 'main'}}}
+        if method == 'Page.getLayoutMetrics': return {}
+        if params['expression'] == 'document.readyState': return {'result': {} if ready_before is None else {'value': ready_before}}
+        if params['expression'] == page_raw.LISTENERS_JS: return {'result': {'value': json.dumps({'count': 1, 'asked': []})}}
+        return {'result': {'value': json.dumps(state)}}
+    return lambda commands: [answer(method, params) for method, params in commands]
+
+
+def read(listening=False, ready_before='complete', ready_after='complete'):
+    snap = axtree.Converter().convert(page_raw.fetch(page(listening, ready_before, ready_after)))
+    return {**snap, 'viewport': {'pageY': 0, 'clientHeight': 900}}
+
+
+class ALoadThatEndsWhileTheTreeIsRead(unittest.TestCase):
+    def test_the_document_is_asked_whether_it_has_loaded_before_its_trees_are(self):
+        sent = []
+        answer = page(False, 'complete', 'complete')
+        page_raw.fetch(lambda commands: sent.extend(commands) or answer(commands))
+        self.assertEqual(sent[0][1]['expression'], 'document.readyState')
+
+    def test_a_tree_asked_for_while_the_document_loaded_is_of_a_loading_page(self):
+        for ready in ('loading', 'interactive'):
+            self.assertTrue(is_loading(read(ready_before=ready)), ready)
+
+    def test_a_tree_asked_for_once_it_had_loaded_is_of_the_loaded_page(self):
+        self.assertFalse(is_loading(read()))
+
+    def test_a_document_opened_again_behind_the_trees_is_still_loading(self):
+        self.assertTrue(is_loading(read(ready_after='loading')))
+
+    def test_where_the_question_ahead_has_no_answer_the_state_stands(self):
+        self.assertFalse(is_loading(read(ready_before=None)))
+        self.assertTrue(is_loading(read(ready_before=None, ready_after='loading')))
+
+    def test_a_listener_the_load_adds_is_said_though_the_load_ends_while_the_tree_before_it_is_read(self):
+        self.assertEqual(clicks(read(ready_before='interactive'), read(listening=True)), {read()['nodes'][1]['uid']})
+
+    def test_a_listener_added_after_the_loaded_page_was_read_is_not_said(self):
+        self.assertEqual(clicks(read(), read(listening=True)), set())
+
+
+if __name__ == '__main__':
+    unittest.main()

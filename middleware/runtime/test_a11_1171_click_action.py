@@ -68,7 +68,7 @@ class AnAnswerThatCannotBeRead(unittest.TestCase):
     def test_the_flags_word_stands_as_it_did_before_the_page_was_asked(self):
         """On a <label> the flag tells of the browser's own behaviour, so it alone never made one clickable."""
         page = snapshot(*self.PAGE)
-        answers = [{'nodes': []}, page, {}, {'result': {'value': '{}'}}, {'frameTree': {'frame': {'id': 'main'}}}, {'exceptionDetails': {}}]
+        answers = [{}, {'nodes': []}, page, {}, {'result': {'value': '{}'}}, {'frameTree': {'frame': {'id': 'main'}}}, {'exceptionDetails': {}}]
         raw = page_raw.fetch(lambda commands: answers)
         self.assertIn('did not say what it listens for', raw['unheard'])
         dom = Dom.of(raw)
