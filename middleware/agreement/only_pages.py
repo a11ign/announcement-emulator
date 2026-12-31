@@ -529,8 +529,9 @@ def remember(out_dir):
     commit = told.get('commit') or load_if_there(os.path.join(readings, 'recordings.json')).get('commit') or 'unknown'
     path = last_full_file()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    loop.write_json(path + '.new', {'out': out_dir, 'pass': told.get('pass') or '', 'commit': commit, 'endedAt': ended_at(os.path.join(out_dir, 'dev-figure.json')), 'reason': told.get('full') or ''})
-    os.replace(path + '.new', path)
+    new = f'{path}.{os.getpid()}.new'      # a name of its own: two full passes may end at once (A11-1197)
+    loop.write_json(new, {'out': out_dir, 'pass': told.get('pass') or '', 'commit': commit, 'endedAt': ended_at(os.path.join(out_dir, 'dev-figure.json')), 'reason': told.get('full') or ''})
+    os.replace(new, path)
     return f'{out_dir} is the last full pass on this host ({path})'
 
 

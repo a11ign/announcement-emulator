@@ -59,7 +59,7 @@ class Cluster(unittest.TestCase):
         """(the status, what was handed on, what was said) of a copy that runs `command`."""
         self.cluster_that(how)
         out = io.BytesIO()
-        with mock.patch.object(copy_pod, 'ASK_SECONDS', 0.2), mock.patch.object(copy_pod, 'say') as say: status = copy_pod.run(1 << 30, self.folder, list(command), self.env, out)
+        with mock.patch.object(copy_pod, 'ASK_SECONDS', 0.2), mock.patch.object(copy_pod, 'ASK_BEFORE_SECONDS', 0.2), mock.patch.object(copy_pod, 'say') as say: status = copy_pod.run(1 << 30, self.folder, list(command), self.env, out)
         return status, out.getvalue().decode(), ' '.join(call.args[0] for call in say.call_args_list)
 
 
@@ -132,6 +132,26 @@ class DidNotRun(Cluster):
     def test_a_copy_that_waits_for_its_place_is_not_given_up(self):
         self.cluster_that('waits')
         self.assertIsNone(copy_pod.why_not('a-job', self.env))
+
+
+class Asked(unittest.TestCase):
+    """A11-1197: many copies may wait in the cluster's queue, and each ask is two calls of kubectl."""
+    def test_a_container_that_has_not_begun_is_asked_after_at_the_slow_pace_and_after_that_at_the_fast_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            open(os.path.join(folder, 'output'), 'wb').close()
+            clock, asked = [0.0], []
+
+            def pass_a_second(_):
+                clock[0] += 1
+                if clock[0] == 150: open(os.path.join(folder, 'began'), 'w').close()
+
+            def why_not(name, env):
+                asked.append(clock[0])
+                return 'enough' if clock[0] > 180 else None
+
+            with mock.patch.object(copy_pod.time, 'monotonic', lambda: clock[0]), mock.patch.object(copy_pod.time, 'sleep', pass_a_second), mock.patch.object(copy_pod, 'why_not', why_not), mock.patch.object(copy_pod, 'say'):
+                self.assertEqual(copy_pod.follow('a-job', folder, {}, io.BytesIO()), 1)
+        self.assertEqual(asked, [61, 122, 150, 161, 172, 183])
 
 
 class TheJob(Cluster):

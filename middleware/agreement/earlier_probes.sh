@@ -8,6 +8,8 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 project="${1:?the project}"; pages="$(realpath "${2:?the pages file}")"; cache="${3:?the cache dir}"; workers="${4:?the workers}"; shift 4
 grep -q '"earlierTabs"' "$pages" || exit 0
+# A11-1197: in the cluster's queue this run books one copy, so it opens one page at a time: with more it would take places the queue does not know of, beside every other reading's
+[ "${FORESAY_COPY_IN:-}" != pod ] || [ -z "${FORESAY_COPY_QUEUE:-}" ] || workers=1
 # the serve.json files become --serve options
 n=$#
 while [ "$n" -gt 0 ]; do set -- "$@" --serve "$1"; shift; n=$((n - 1)); done

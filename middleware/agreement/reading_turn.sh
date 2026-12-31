@@ -4,6 +4,9 @@
 # The home's own lock (7), then slot 1 (9), or slot 2 (8) beside a reading that wrote its PID and shards in slot 1's file, with ROOM shards at most (reading_turn.py's SHARDS_AT_ONCE). The locks are held while this shell
 # or a reading of its runs (the servers it starts close them). A reading in slot 2 takes slot 1 as soon as it is free (`promote`, whose PID is PROMOTER and which the caller stops as it ends), so that a script from before
 # two could run does not start beside it.
+#
+# A11-1197: a queued reading (reading_turn.py's `queued_reading`: the cluster's queue holds its copies back) takes slot 1 SHARED, beside any number of others, and writes nothing in it: SLOT, ROOM and PROMOTER stay empty. A script from
+# before this takes slot 1 exclusively, so each waits for the other. The shared hold is waited for a moment, since a look at whether the slot is held takes it for one.
 SLOT=""; PROMOTER=""; ROOM=""
 
 # take_turn <the most shards this reading takes>
@@ -14,6 +17,10 @@ take_turn() {
   shards="$1"
   [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$shards" -le 8 ] || ALONE=1      # A11-1090: the memory of more than 8 copies was measured alone
   ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
+  if [ "$(python3 "$HERE/reading_turn.py" queued "$0")" = queued ]; then
+    flock -s -w 5 9 && flock -s -w 5 "$LOCK2" true || return 1
+    return 0
+  fi
   if flock -n 9; then
     if [ -n "${BOTH_SLOTS:-}" ]; then
       exec 8>> "$LOCK2"; flock -n 8 || return 1
