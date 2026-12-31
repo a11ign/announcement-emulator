@@ -7,7 +7,7 @@ The readings that give the counts need the agents host and are not part of the b
 Acceptance:
 
 ```bash
-test "$(grep -c '^| 18' middleware/results/dev-loop/a11-1185/causes.md)" -eq 12
+grep -c '^| 18' middleware/results/dev-loop/a11-1185/causes.md | grep -x 12
 grep -q '^| sweep-scroll |.*A11-1185: ' middleware/docs/rules.md
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_nvda_rules.py'
 ```
