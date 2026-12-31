@@ -83,7 +83,7 @@ class AQueuesCopy(unittest.TestCase):
                 finally: os.chdir(here)
                 self.assertEqual([fields['kept'] for event, fields in events if event == 'copy-end'], [kept])
 
-    def waited(self, *runs):
+    def waited(self, *runs, **env):
         """The log's line of a run whose attempts each left what `runs` holds: (the seconds it waited, or None where it never began; what the scope saw)."""
         left, told = iter(runs), []
         def attempt(workers, each_mib, over, command, env, began):
@@ -92,7 +92,7 @@ class AQueuesCopy(unittest.TestCase):
             return 0, seen, notes
         with tempfile.TemporaryDirectory() as d, contextlib.chdir(d), mock.patch.object(copy_limit, 'attempt', attempt), mock.patch.object(copy_limit, 'say'), \
                 mock.patch.object(copy_limit, 'report', lambda event, **fields: told.append(event)):
-            copy_limit.run(2, 100, ['true'], {'COPY_LIMIT_LOG': 'copies.log', 'FORESAY_COPY': '1'})
+            copy_limit.run(2, 100, ['true'], {'COPY_LIMIT_LOG': 'copies.log', 'FORESAY_COPY': '1', **env})
             with open('copies.log') as f: [line] = map(json.loads, f)
         return line, told
 
@@ -105,8 +105,9 @@ class AQueuesCopy(unittest.TestCase):
     def test_a_run_that_did_not_wait_has_the_line_it_had(self):
         self.assertNotIn('waited', self.waited((0.0, {'kills': 0, 'peakMb': 5}, []))[0])
 
-    def test_a_copy_that_never_began_is_still_told_of_before_it_ends(self):
-        self.assertEqual(self.waited((None, {'kills': 0, 'peakMb': 5}, []))[1], ['copy-start', 'copy-end'])
+    def test_a_copy_of_the_cluster_is_told_of_as_waiting_and_one_that_never_begins_never_as_started(self):
+        for began, told in ((None, ['copy-wait', 'copy-end']), (2.0, ['copy-wait', 'copy-start', 'copy-end'])):
+            with self.subTest(began): self.assertEqual(self.waited((began, {'kills': 0, 'peakMb': 5}, []), FORESAY_COPY_IN='pod')[1], told)
 
     def test_a_copy_in_a_scope_is_told_of_before_its_command_runs(self):
         events = []

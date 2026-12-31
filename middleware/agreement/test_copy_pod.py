@@ -162,7 +162,7 @@ class Waited(Cluster):
     def test_the_caller_is_told_once_that_the_container_has_begun_with_the_wait_written(self):
         self.cluster_that('runs')
         told = []
-        self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), began=lambda: told.append(self.waited())), 0)
+        self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), on_begun=lambda: told.append(self.waited())), 0)
         self.assertEqual(len(told), 1)
         self.assertTrue(0 <= told[0] < 10, told)
 
@@ -177,7 +177,7 @@ class Waited(Cluster):
     def test_a_container_that_never_begins_is_not_told_of(self):
         self.cluster_that('dies')
         told = []
-        with mock.patch.object(copy_pod, 'say'): self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), began=lambda: told.append(1)), 1)
+        with mock.patch.object(copy_pod, 'say'): self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), on_begun=lambda: told.append(1)), 1)
         self.assertEqual((told, os.path.exists(os.path.join(self.folder, 'waited'))), ([], False))
 
 

@@ -112,8 +112,8 @@ def follow(name, folder, env, out, on_begun=lambda: None):
             time.sleep(POLL_SECONDS)
 
 
-def run(limit, folder, command, env, out=None, began=lambda: None):
-    """Runs `command` in a container under `limit` bytes and gives its status. `folder` is the caller's own, for this run alone. `began` is called once the container has begun and `waited` is written."""
+def run(limit, folder, command, env, out=None, on_begun=lambda: None):
+    """Runs `command` in a container under `limit` bytes and gives its status. `folder` is the caller's own, for this run alone. `on_begun` is called once the container has begun and `waited` is written."""
     name = f'foresay-copy-{uuid.uuid4().hex[:12]}'
     with open(os.path.join(folder, 'caller'), 'w', encoding='utf-8') as caller:
         fcntl.flock(caller, fcntl.LOCK_EX)
@@ -122,10 +122,10 @@ def run(limit, folder, command, env, out=None, began=lambda: None):
         asked_at = time.time()
         made = kubectl(env, 'create', '-f', '-', input=json.dumps(job(name, limit, folder, command, env, os.getcwd())))
         if made.returncode: say(f'the cluster did not take the copy: {made.stderr.strip()}'); return 1
-        def on_begun():
+        def note_and_tell():
             note_wait(folder, asked_at)
-            began()
-        try: return follow(name, folder, env, out or sys.stdout.buffer, on_begun)
+            on_begun()
+        try: return follow(name, folder, env, out or sys.stdout.buffer, note_and_tell)
         finally: kubectl(env, 'delete', 'job', name, '--ignore-not-found', '--wait=false')
 
 

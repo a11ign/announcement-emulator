@@ -27,8 +27,8 @@ Checked with a stand-in cluster only (`test_a11_1197_side_by_side.py`, `test_a11
 ## Does a page's time run while its copy waits?
 
 No. The limits of the page (the test, its timeouts and the 180 s of a walk start) run inside the container, which has not started. The page's recorded time (`page_queue.py`, from `take` to `done`), which orders the next reading and
-foretells its end, has the wait taken off: `copy_pod.py` measures it from the Job's creation until the container has begun, and the copy's line in `copies.log` carries it, the sum over its runs where a page is read again at the
-memory limit. The monitoring is told `copy-start` once the container has begun, so a copy that waits is not counted in `foresay_copies_running`. Its 300 s of silence are counted from the reporter's first sign, inside the container,
+foretells its end (as if it were read with no other beside it), has the wait taken off: `copy_pod.py` measures it from the Job's creation until the container has begun, and the copy's line in `copies.log` carries it, the sum over its runs where a page is read again at the
+memory limit. The monitoring is told `copy-wait` when the copy is handed to the cluster, so that its pass is one that reads and is told of where it dies, and `copy-start` once the container has begun, so that a copy that waits is not counted in `foresay_copies_running`. Its 300 s of silence are counted from the reporter's first sign, inside the container,
 so they never ran while a copy waited. The copy-minutes told as idle are as before: a copy that waits for room has a page.
 
 ## In which order are copies admitted?

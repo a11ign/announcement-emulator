@@ -104,7 +104,7 @@ def attempt(workers, each_mib, over, command, env, began=lambda waited: None):
         given = {**env, 'COPY_LIMIT_NOTES': notes, 'COPY_LIMIT_OVER': json.dumps(over), 'WORKERS': str(workers)}
         given.setdefault('COPY_LIMIT_BUS', env.get(BUS, ''))
         if in_pod:
-            ended = copy_pod.run(limit, folder, ['python3', *inside_words(limit, status_file, command)], given, began=lambda: began(float(read(os.path.join(folder, 'waited')))))
+            ended = copy_pod.run(limit, folder, ['python3', *inside_words(limit, status_file, command)], given, on_begun=lambda: began(float(read(os.path.join(folder, 'waited')))))
         else:
             began(0.0)
             ended = subprocess.run(scope_command(limit, status_file, command, given), env=systemd_env(given), check=False, close_fds=False).returncode
@@ -161,7 +161,8 @@ def refuse(why):
 
 
 def log(env, kills, peak, limit_mb, over, blamed, refused=False, waited=0.0):
-    """`waited` is the seconds the runs waited for room in the cluster's queue, which page_queue.py takes off the page's time. `blamed` are the pages a kill no test accounted for was laid on. A run of a queue's copy ($FORESAY_COPY, A11-1150) says which copy it was of, so that page_queue.py counts them over the copy's runs."""
+    """`waited` is the seconds the runs waited for room in the cluster's queue, which page_queue.py takes off the page's time. `blamed` are the pages a kill no test accounted
+    for was laid on. A run of a queue's copy ($FORESAY_COPY, A11-1150) says which copy it was of, so that page_queue.py counts them over the copy's runs."""
     copy = {'copy': env['FORESAY_COPY'], 'blamed': blamed, **({'refused': True} if refused else {})} if env.get('FORESAY_COPY') else {}
     if env.get('COPY_LIMIT_LOG'):
         with open(env['COPY_LIMIT_LOG'], 'a', encoding='utf-8') as f: f.write(json.dumps({'kills': kills, 'peakMb': peak, 'limitMb': limit_mb, 'overLimit': over, **({'waited': round(waited, 3)} if waited else {}), **copy}) + '\n')
@@ -180,16 +181,17 @@ def copy_start(run_id, env):
     report('copy-start', run=run_id, pid=os.getpid(), born=events and events.born(os.getpid()), chromium=chromium_of(env))
 
 
-def run_told(run_id, workers, each_mib, over, command, env):
-    """`attempt`, told to the monitoring as `copy-start` once its command starts (A11-1197: a copy that waits for room is not running), and the seconds it waited for that."""
+def told_attempt(run_id, workers, each_mib, over, command, env):
+    """`attempt`, told to the monitoring as `copy-start` once its command starts (A11-1197: a copy that waits for room is not running), and the seconds it waited for that. A copy of the cluster is told of as
+    `copy-wait` before, so that a pass which dies while all its copies wait is not lost without a word."""
     waits = []
 
     def began(waited):
         waits.append(waited)
         copy_start(run_id, env)
 
+    if env.get('FORESAY_COPY_IN') == 'pod': report('copy-wait', run=run_id, chromium=chromium_of(env))
     outcome = attempt(workers, each_mib, over, command, {**env, 'FORESAY_RUN': run_id}, began)
-    if not waits: copy_start(run_id, env)      # it never began: told of all the same, so that the `copy-end` has its start
     return (*outcome, sum(waits))
 
 
@@ -204,7 +206,7 @@ def run(workers, each_mib, command, env):
         # A11-1062: each run of the command has a number of its own, so that what a dropped one read is not counted
         run_id = uuid.uuid4().hex[:12]
         before = numbered_recordings(env)
-        status, seen, notes, one_wait = run_told(run_id, workers, each_mib, over, command, env)
+        status, seen, notes, one_wait = told_attempt(run_id, workers, each_mib, over, command, env)
         waited += one_wait
         if seen is None:
             report('copy-end', run=run_id, kept=counted(env), peakMb=None, killed=False)
