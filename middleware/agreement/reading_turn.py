@@ -508,7 +508,6 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
     global speaking
     speaking = next((os.path.basename(word) for word in command if word.endswith('.sh')), speaking)
     queued = queued_reading(speaking)
-    asked_alone, alone = alone, alone and not queued      # a full pass too: the cluster's queue holds its copies back
     if queued and '--since' in command and not only_one_counted_from_a_commit(lock):
         say('another full pass counted from a commit (`--since`) is being read: nothing is read')
         return NOT_YOURS
@@ -526,8 +525,8 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
     copies = min(wanted, pages or wanted)      # no copy without a page
     shards = os.environ.get('SHARDS', '')
     if shards.isdigit() and int(shards) < 2: uses_mib = copy_mib      # the batch path (dev_loop.sh takes 0 for 1): its workers share one limit (budget.sh's shared_holds)
-    asked_alone = asked_alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
-    alone = asked_alone and not queued
+    asked_alone = alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
+    alone = asked_alone and not queued      # a full pass too: the cluster's queue holds its copies back
     with place_in_line(lock, home, alone) as place:
         waited, overruled = 0, {}
         while True:

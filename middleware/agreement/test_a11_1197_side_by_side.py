@@ -276,6 +276,18 @@ class OldAndNew(SideBySide):
         self.assertLess(made.index('B'), made.index('C'), made)
 
 
+class Wanted(SideBySide):
+    def test_a_queued_reading_waits_while_anything_says_it_waits_to_be_alone(self):
+        """One from before the line stands in none: only the lock it holds says so."""
+        wanting = subprocess.Popen(['sh', '-c', 'exec 9>> "$1"; flock -s 9; exec sleep 300', 'sh', reading_turn.wanted_of(self.lock)]); self.addCleanup(wanting.wait); self.addCleanup(wanting.kill)
+        self.wait_for(lambda: reading_turn.is_held(reading_turn.wanted_of(self.lock)), 'the wish to be alone')
+        reading = self.start('A', 1)
+        self.waits('A')
+        self.assertEqual(self.notes('made'), [])
+        wanting.kill(); wanting.wait()
+        self.ended(('A', reading))
+
+
 class StillAlone(SideBySide):
     def test_a_measurement_of_copies_waits_to_be_alone(self):
         self.holding(lock=self.lock, how='written')
