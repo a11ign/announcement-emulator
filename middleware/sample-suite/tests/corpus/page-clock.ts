@@ -92,9 +92,10 @@ const HEARD_MS = 500;      // how long the page's word that it has a file is wai
 /**
  * `coming` tells the files that are still to come. A script that asks for the same thing again as soon as it has it (a shop's basket, 18540) would do so without end while the page's time stands:
  * its second answer in one step is given in the next. `rests` is called when that holds the files up, and `nextStep` gives them.
+ * Nothing is held up while a script waits for a file where it stands (a synchronous request): the page does nothing until it has it (18705).
  */
-type Files = { coming: () => string[]; rests: () => void; nextStep: () => void };
-type Asked = { id: string; again: string | undefined; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
+type Files = { coming: () => string[]; areHeld: () => boolean; rests: () => void; nextStep: () => void };
+type Asked = { id: string; again: string | undefined; isWaitedFor: boolean; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
 
 /**
  * Has the page's files reach it one at a time, in the order it asked for them. Which of two comes first is otherwise the network's and the computer's to say, and a page's scripts run in that order.
@@ -108,7 +109,7 @@ async function giveInOrder(cdp: CDPSession): Promise<Files> {
   const next = () => {
     const [first] = asked;
     if (!first?.give || first.given || isResting) return;
-    if (first.again && answered.has(first.again)) {
+    if (first.again && answered.has(first.again) && !asked.some((each) => each.isWaitedFor)) {
       isResting = true;
       return files.rests();
     }
@@ -117,6 +118,11 @@ async function giveInOrder(cdp: CDPSession): Promise<Files> {
     clearTimeout(first.guard);
     first.guard = setTimeout(() => over(first.id), HEARD_MS);
     first.give();
+  };
+  const holdNothing = () => {
+    if (!isResting) return;
+    isResting = false;
+    next();
   };
   const over = (id: string) => {
     const ended = asked.find((each) => each.id === id);
@@ -145,8 +151,10 @@ async function giveInOrder(cdp: CDPSession): Promise<Files> {
       if (gone.has(frameId)) return goOn(requestId);
       const left = asked.find((each) => each.isDocument && each.frame === frameId && each.id !== networkId);      // a frame goes to one document at a time: it has left this one, of whose end nothing is told
       if (resourceType === "Document" && left) over(left.id);
+      const isWaitedFor = resourceType === "XHR" && request.initialPriority === "VeryHigh";      // what tells a synchronous one, which is asked for above the others
       if (known) Object.assign(known, { give: undefined, given: false });
-      else asked.push({ id: networkId, again: ["XHR", "Fetch"].includes(resourceType) ? request.url.split(/[?#]/)[0] : undefined, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
+      else asked.push({ id: networkId, again: ["XHR", "Fetch"].includes(resourceType) ? request.url.split(/[?#]/)[0] : undefined, isWaitedFor, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => over(networkId), ANSWER_GUARD_MS) });
+      if (isWaitedFor) holdNothing();
       return goOn(requestId);
     }
     if (!known) return goOn(requestId);
@@ -159,7 +167,7 @@ async function giveInOrder(cdp: CDPSession): Promise<Files> {
   await cdp.send("Page.enable");
   await cdp.send("Network.enable");
   await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
-  const files: Files = { coming: () => asked.map(({ url, give, given }) => `${given ? "given" : give ? "here, waits for those before it" : "not here"}: ${url}`), rests: () => {}, nextStep: () => { answered.clear(); isResting = false; next(); } };
+  const files: Files = { coming: () => asked.map(({ url, give, given }) => `${given ? "given" : give ? "here, waits for those before it" : "not here"}: ${url}`), areHeld: () => isResting, rests: () => {}, nextStep: () => { answered.clear(); isResting = false; next(); } };
   return files;
 }
 
@@ -179,15 +187,16 @@ async function step(clock: Clock): Promise<void> {
   let isOver = false;
   const ended = new Promise<boolean>((resolve) => { cdp.once("Emulation.virtualTimeBudgetExpired", () => resolve(true)); guard = setTimeout(() => resolve(false), STEP_GUARD_MS); }).finally(() => { isOver = true; });
   // Without a budget of its own, which would be a second one beside the step's: its end would then end the next step too early.
-  const goOn = async () => {      // the rest of this step, whatever the page still waits for
+  const goOn = async (isNeeded: () => boolean) => {      // the rest of this step, whatever the page still waits for
     const answer = await cdp.send("Runtime.evaluate", { expression: "0" }).catch(() => undefined);      // answered once the page's scripts have ended
-    if (!isOver && answer) await cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }).catch(() => {});
+    if (!isOver && answer && isNeeded()) await cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }).catch(() => {});
   };
-  clock.files.rests = () => void goOn();
+  clock.files.rests = () => void goOn(clock.files.areHeld);
   await cdp.send("Emulation.setVirtualTimePolicy", { policy, budget: STEP_MS, maxVirtualTimeTaskStarvationCount: 100_000 });
   clock.files.nextStep();
   // the end of a file that failed is told only as the page's time goes on, which waits for it: with every file given and the page at rest, this step's does not
-  const given = setInterval(() => { if (!clock.files.coming().length) void goOn(); }, HEARD_MS);
+  const isAllGiven = () => !clock.files.coming().length;
+  const given = setInterval(() => { if (isAllGiven()) void goOn(isAllGiven); }, HEARD_MS);
   const done = await ended;
   clearInterval(given);
   clearTimeout(guard);
@@ -219,7 +228,7 @@ async function hold(page: Page): Promise<Clock> {
   const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
   const foresay = earlier?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
   const start = Math.ceil(Math.max(Date.now(), earlier?.now ?? 0) / 1000) * 1000;      // a whole second: a fraction of one is rounded in the runtime's sums, and by which way it is could say whether a wait is over
-  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, ticks: 0, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: { coming: () => [], rests: () => {}, nextStep: () => {} } };
+  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, ticks: 0, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: { coming: () => [], areHeld: () => false, rests: () => {}, nextStep: () => {} } };
   clocks.set(page.context(), clock);
   // a frame is dated on the page's own time: a script compares requestAnimationFrame's time with performance.now()
   clock.ticks = (await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 })).virtualTimeTicksBase;

@@ -299,3 +299,27 @@ test("a script that asks for the same thing again as soon as it has it gets one 
     server.close();
   }
 });
+
+test("a script that waits where it stands for a thing it has asked for before is given it at once, also behind one that is held up", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const script = `const ask = (n, isAsync) => { const asked = new XMLHttpRequest(); asked.open("GET", "/thing?n=" + n, isAsync); asked.send(); return asked; };
+    setTimeout(() => { ask(1, true); ask(2, true); ask(3, false); document.title = ask(4, false).responseText; }, 500);`;
+  const server = createServer((request, response) => {
+    if (request.url === "/") response.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>waits</title><script>${script}</script>`);
+    else response.writeHead(200, { "content-type": "text/plain" }).end("given");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const context = await browser.newContext();
+    const page = await drawnPage(context);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    const from = now(page);
+    await page.waitForTimeout(1000);
+    expect(await page.title()).toBe("given");
+    expect(await page.evaluate(() => performance.timeOrigin + performance.now()) - from).toBeCloseTo(1000, 0);
+    await letGo(context);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
