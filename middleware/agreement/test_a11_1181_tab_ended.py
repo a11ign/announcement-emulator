@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
 import copy_limit                                                                      # noqa: E402
-from test_a11_1057_two_copies import LIMIT_MIB, read_copy, start_copy, walked, why_not  # noqa: E402
+from test_a11_1057_two_copies import LIMIT_MIB, READ_AGAIN, read_where_one_was_ended, start_copy, walked, why_not  # noqa: E402
 from test_pass_scope import WHY_NOT                                                      # noqa: E402
 
 # each page, and the phase of its reading in which its memory is taken
@@ -22,10 +22,6 @@ TAKES = {'loads.html': 'load', 'rests.html': 'load', 'settles.html': 'before the
 # the walk loads a page again where the pages file says the box did
 LISTING = {'reloads.html': {'walkStart': {'scrollY': 0, 'loadAgain': True}}}
 SIDE_BY_SIDE = 2      # as test_a11_1057_two_copies.py runs them
-# The kernel may end a second process with the tab, the runner or a worker, before the tab's memory is back: no test can report from one, and copy_limit.py reads the copy again without the page. Only such a run
-# is made again, this many times at most. A test that hangs, or that does not lay the kill to its page, does so every time.
-TRIES = 3
-READ_AGAIN = 'read again without it'
 # far under the test's own 270 s, and far over the few seconds a page takes: this says that no time limit ended it
 AT_ONCE_MS = 60_000
 
@@ -84,14 +80,6 @@ class TabEndedByTheKernel(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         self.home = folder.name
 
-    def read_one(self, page, copy):
-        """(report, the log's line, output) of the copy that read `page`, started again where the kernel ended more than a test could answer for."""
-        for attempt in range(1, TRIES + 1):
-            report, logged, output = read_copy(*copy)
-            if READ_AGAIN not in output or attempt == TRIES: return report, logged, output
-            print(f'{page}: more than the tab was ended, read once more: {logged}', file=sys.stderr)
-            copy = self.start(page, f'{page}-{attempt}')
-
     def start(self, page, name):
         return start_copy(self, self.home, name, [page, 'still.html'], folder='a11-1181', listing=LISTING)
 
@@ -102,7 +90,9 @@ class TabEndedByTheKernel(unittest.TestCase):
             copies = [(page, phase, self.start(page, page)) for page, phase in takes[first:first + SIDE_BY_SIDE]]
             for page, phase, copy in copies:
                 with self.subTest(page):
-                    report, logged, output = self.read_one(page, copy)
+                    started = [copy]
+                    report, logged, output = read_where_one_was_ended(lambda ending: started.pop() if started else self.start(page, page + ending),
+                                                                      lambda logged, output: READ_AGAIN in output or logged['kills'] > 1)
                     [taken, still] = walked(report)
                     self.assertEqual((taken[:2], still), ((page, 'failed'), ('still.html', 'passed', None)), output)
                     self.assertEqual((taken[2] and taken[2]['mb'], taken[2] and taken[2]['phase']), (LIMIT_MIB, phase), output)
