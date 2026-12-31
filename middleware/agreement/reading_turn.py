@@ -1,7 +1,7 @@
 """A11-947: a reading waits for its turn BEFORE it asks the board for a lease, so that one that waits holds no cores and no memory. dev_loop.sh's start; the locks themselves are still taken by the run, in one place.
 
 A11-1170: readings start in the order they arrived. Each `start` takes a place in line, a numbered file in `<name>-line/` that it holds a `flock` on, so a killed waiter's place is free and whoever looks removes it. A reading asks for a
-lease only where no earlier place is in its way, and keeps its place until its run has a slot (dev_loop.sh removes the file in $DEV_LOOP_PLACE after it takes its turn). An earlier reading whose loop home is busy is passed over,
+lease only where no earlier place is in its way, and keeps its place until its run has a slot (reading_turn.sh removes the file in $DEV_LOOP_PLACE once the run has taken its turn). An earlier reading whose loop home is busy is passed over,
 unless it must be alone. unexplained_split.sh takes no place.
 
 READINGS_AT_ONCE readings run at once, each in a slot: `<lock>` is slot 1 and `<name>-2.lock` slot 2. Slot 2 is taken only beside a reading whose slot-1 file holds its PID and its shards: code from before two could run empties that
@@ -45,7 +45,7 @@ WAITS, ONCE = 'waits', 'once'
 TURN_HELD = 'DEV_LOOP_TURN_HELD'
 # A11-1109: "<copies> lowered to ...", for dev_loop.sh's opening line: what lowered the copies before the lease was asked for, which its cores and memory cannot tell
 LOWERED = 'DEV_LOOP_LOWERED'
-# A11-1170: the file of the run's place in line, which dev_loop.sh removes once it has a slot
+# A11-1170: the file of the run's place in line, which the run removes once it has a slot (reading_turn.sh)
 PLACE = 'DEV_LOOP_PLACE'
 # what says that the caller holds a lease already (`atomaut budget run` sets the first two; the third is its older name's)
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
@@ -178,6 +178,12 @@ def is_few(words):
     return ('dev_loop.sh' in names and '--only' in words) or ('production_exam.sh' in names and '--few' in words)
 
 
+def is_alone(words):
+    """Whether this command line says it is a full pass, an exam or a measurement of copies."""
+    names = {os.path.basename(word) for word in words}
+    return 'capacity.py' in names or ('production_exam.sh' in names and not is_few(words)) or ('dev_loop.sh' in names and '--full' in words)
+
+
 def read_alone():
     """(the PID, the words) of the full pass, exam or measurement of copies that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
     holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
@@ -185,8 +191,7 @@ def read_alone():
         pid = holder_pid(os.path.expanduser(SHARED_LOCK))
         if not pid: return None
         words = read(f'{PROC}/{pid}/cmdline').split('\0')
-        names = {os.path.basename(word) for word in words}
-        if 'capacity.py' in names or ('production_exam.sh' in names and not is_few(words)) or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
+        if is_alone(words): return pid, describe(pid)
     except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
     return None
 

@@ -110,6 +110,13 @@ list_of_side() {
   case "$1" in frozen) echo "$HOME_DIR/frozen-pages-real.json" ;; live) echo "$EXAM_RESULTS/frozen-pages.json" ;; esac
 }
 
+# Sets lease_shards and lease_workers for an exam: its lease carries the workers it is sized for, which its shards share. SHARDS=1 is the batch path, whose copies reading_turn.py takes from WORKERS
+size_exam_lease() {
+  answer="$(sized)"; total="${answer#* }"
+  if [ "$SHARDS" -gt 1 ]; then each=$((total / SHARDS)); [ "$each" -ge 1 ] || each=1; lease_shards=$((SHARDS * each)); lease_workers=""
+  else lease_shards=1; lease_workers="$total"; fi
+}
+
 # A11-1177: hands this `read` to reading_turn.py, which waits in line for a slot, asks the board for one lease and starts it again under it. `$1` pages, in `$2` copies beside another reading, or alone where that is 0;
 # then `read`'s own arguments
 ask_for_turn() {
@@ -117,12 +124,7 @@ ask_for_turn() {
   [ "$pages" -gt 0 ] || pages=""
   # the lease's copies are told by SHARDS and, where there is one, by WORKERS; the run that starts again is given SHARDS as the caller set it
   if [ "$copies" -gt 0 ]; then fewest=2; alone=""; lease_shards="$copies"; lease_workers="$copies"
-  else
-    # an exam's lease carries the workers it is sized for, which its shards share; SHARDS=1 is the batch path, whose copies reading_turn.py takes from WORKERS
-    fewest=4; alone=--alone; answer="$(sized)"; total="${answer#* }"
-    if [ "$SHARDS" -gt 1 ]; then each=$((total / SHARDS)); [ "$each" -ge 1 ] || each=1; lease_shards=$((SHARDS * each)); lease_workers=""
-    else lease_shards=1; lease_workers="$total"; fi
-  fi
+  else fewest=4; alone=--alone; size_exam_lease; fi
   unset DEV_LOOP_COPIES
   SHARDS="$lease_shards" WORKERS="$lease_workers" exec python3 "$HERE/reading_turn.py" start "$LOCK" --home "$HOME_DIR" --wait "${LOCK_WAIT_SECONDS:-1200}" --min-copies "$fewest" --copy-mib "$COPY_MIB" \
     --copy-uses-mib "$COPY_USES_MIB" --copy-cores-percent "$COPY_CORES_PERCENT" ${pages:+--pages "$pages"} $alone -- env SHARDS="$SHARDS_ASKED" READING_COPIES="$copies" sh "$0" read "$@"
@@ -153,11 +155,12 @@ read_reading() {
 # The run in its scope: it takes its slot, then reads. `--few` says to whoever looks at the holder's command line that this is not an exam (reading_turn.py's is_few)
 read_in_turn() {
   few=""; [ "$1" != --few ] || { few=1; shift; }
+  workers="$3"      # of `read_batches`'s arguments, which are passed on as they came
   . "$HERE/reading_turn.sh"
   if [ -n "$few" ]; then ALONE=""; copies="$SHARDS"
   else
     ALONE=1; BOTH_SLOTS=1
-    copies="$SHARDS"; [ "$copies" -gt 1 ] || copies="$3"
+    copies="$SHARDS"; [ "$copies" -gt 1 ] || copies="$workers"
   fi
   trap '[ -z "$PROMOTER" ] || kill "$PROMOTER" 2>/dev/null || true' EXIT
   turn_or_end "$copies"
