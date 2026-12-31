@@ -91,7 +91,7 @@ class Snapshots:
             self.events_until(t)
             self.name_the_focus(page)
             if not page.reports_focus: self.sampled_focus(page, snap, t)      # no page script is telling of the focus: the tree's focus, as of this snapshot
-            elif (focus_node(snap) or {}).get('uid') == page.focus_uid: self.speak('state', t, page, self.node_info(focus_node(snap)), lambda: self.doc.settle(acted=True))
+            elif (focus_node(snap) or {}).get('uid') == page.focus_uid: self.speak('state', t, page, self.node_info(focus_node(snap)), lambda: self.doc.settle(acted=True, stayed=True))
             self.alert_the_new(page, page.last, t)      # `page.last`: the tree as it names the focus (`name_the_focus`)
         self.drop_trees(page, t)
 

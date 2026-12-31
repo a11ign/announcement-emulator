@@ -34,7 +34,7 @@ class FocusMoves:
             page.focus_sampled = 'told' if told else 'silent'
         else:
             page.held = []      # the focus is back where it was: what was held is not the focus any more
-            self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
+            self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True, stayed=True))
 
     def tell_in_turn(self, page, foci):
         """Each focus the trees showed while it was held, in order, as it would have been told one by one. `foci`: (tree, time) pairs. Returns what the last move told."""
