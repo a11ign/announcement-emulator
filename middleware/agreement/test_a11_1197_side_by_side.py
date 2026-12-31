@@ -3,11 +3,14 @@
 A11-1197: where the cluster's queue is named, readings run side by side and the queue alone holds their copies back. The real `dev_loop.sh`, from the turn to the last page, in a temporary `HOME`: its copies are Jobs of a
 stand-in cluster with a few places, which starts them in the order they were made and runs each Job's own command. The browser, the pages, the scoring, the scope and the limit inside a container are stand-ins."""
 import json, os, subprocess, sys, unittest
+from unittest import mock
 
 import quiet_monitoring  # noqa: F401
 from test_dev_loop import GIB, kernel_says, write_fake
 from test_reading_turn import EXAM, SCRIPT, Holders
 
+import next_batch
+import only_pages
 import reading_turn
 
 BUILD = '160.0.8195.19'
@@ -177,6 +180,66 @@ class Queued(SideBySide):
         self.ended(('A', a), ('B', b))
 
 
+class HiddenBehindAFewPages(SideBySide):
+    """The slot's oldest holder is what was looked at, while only one reading could hold it."""
+    def test_a_full_pass_that_joined_a_few_pages_is_seen_by_replays_and_by_the_next_batch(self):
+        wait = 'import os; assert os.path.exists(os.environ["HOME"] + "/go")'
+        few = self.start('A', 1, HOLD=wait, PLACES='4')
+        self.running('A')
+        with mock.patch.dict(os.environ, {'HOME': self.home}):
+            self.assertIsNone(reading_turn.read_alone())
+            self.assertIsNone(next_batch.running())
+            full = self.start('B', 1, full=True, HOLD=wait, PLACES='4')
+            self.running('B')
+            self.assertIn('--full', reading_turn.read_alone()[1])
+            self.assertIn('a full pass', next_batch.running())
+        open(os.path.join(self.home, 'go'), 'w').close()
+        self.ended(('A', few), ('B', full))
+
+
+class StartedByTheTurn(Holders):
+    """`reading_turn.py start` over a stand-in `dev_loop.sh`, queued."""
+    def setUp(self):
+        super().setUp()
+        os.remove(os.path.join(self.bin, 'atomaut'))      # the server has no board
+
+    def start_stand_in(self, body, *args, output='output', **env):
+        script = os.path.join(self.home, 'dev_loop.sh')
+        if body is not None:
+            with open(script, 'w') as f: f.write(body)
+        argv = [sys.executable, reading_turn.__file__, 'start', self.lock, '--home', os.path.join(self.home, output), '--wait', '60', '--min-copies', '2', '--copy-mib', '2304', '--copy-uses-mib', '1037', '--copy-cores-percent', '120', '--alone', '--', 'sh', script, *args]
+        said = open(os.path.join(self.home, f'{output}.said'), 'w'); self.addCleanup(said.close)
+        process = subprocess.Popen(argv, env=self.env(**{**QUEUE, **env}), stdout=said, stderr=said, cwd=self.home)
+        self.addCleanup(process.wait); self.addCleanup(process.kill)
+        return process
+
+    def output_of_start(self, name='output'):
+        with open(os.path.join(self.home, f'{name}.said')) as f: return f.read()
+
+    def output(self): return ''.join(self.output_of_start(n.removesuffix('.said')) for n in os.listdir(self.home) if n.endswith('.said'))
+
+    def test_a_second_full_pass_counted_from_a_commit_is_refused_while_the_first_is_read(self):
+        first = self.start_stand_in('touch "$HOME/reading"; while [ ! -f "$HOME/go" ]; do sleep 0.05; done\n', '--since', 'abc', output='one')
+        self.wait_for(lambda: os.path.exists(os.path.join(self.home, 'reading')), 'the first')
+        second = self.start_stand_in(None, '--since', 'abc', output='two')
+        self.assertEqual(second.wait(30), reading_turn.NOT_YOURS, self.output_of_start('two'))
+        self.assertIn('nothing is read', self.output_of_start('two'))
+        open(os.path.join(self.home, 'go'), 'w').close()
+        self.assertEqual(first.wait(30), 0, self.output_of_start('one'))
+
+    def test_a_reading_whose_page_server_stops_before_its_turn_waits_to_be_alone_and_is_not_started_again_and_again(self):
+        beside = subprocess.Popen(['sh', '-c', 'exec 9>> "$1"; flock -s 9; exec sleep 300', 'sh', self.lock]); self.addCleanup(beside.wait); self.addCleanup(beside.kill)
+        self.wait_for(lambda: reading_turn.is_held(self.lock), 'the shared hold')
+        # the run finds the server gone, and so cannot take the slot it asks for
+        env_file = os.path.join(self.home, '.config', 'a11ign', 'announcement-emulator-frozen-pages.env')
+        waiting = self.start_stand_in(f'echo run >> "$HOME/runs"; [ ! -f "{env_file}" ] || {{ rm "{env_file}"; write=1; }}; [ ! -f "$HOME/free" ] || exit 0; exit {reading_turn.LOST_TURN}\n')
+        self.wait_for(lambda: 'waiting for its turn' in self.output_of_start(), 'the wait to be alone')
+        with open(os.path.join(self.home, 'runs')) as f: self.assertEqual(f.read().split(), ['run'])
+        open(os.path.join(self.home, 'free'), 'w').close()
+        beside.kill(); beside.wait()
+        self.assertEqual(waiting.wait(30), 0, self.output_of_start())
+
+
 class OldAndNew(SideBySide):
     def test_a_holder_of_a_slot_from_before_this_is_waited_for(self):
         for slot, lock in (('1', self.lock), ('2', reading_turn.second_of(self.lock))):
@@ -227,6 +290,15 @@ class StillAlone(SideBySide):
         self.assertEqual(ask(SCRIPT), 'queued\n')
         for script, more in ((EXAM, {}), (SCRIPT, {'DEV_LOOP_COPIES': '12'}), (SCRIPT, {'FORESAY_COPY_IN': ''}), (SCRIPT, {'FORESAY_COPY_QUEUE': ''}), (SCRIPT, {reading_turn.NOT_QUEUED: '1'})):
             with self.subTest(script=script, more=more): self.assertEqual(ask(script, **more), '')
+
+    def test_the_last_full_pass_is_named_under_a_name_of_the_writer_s_own_first(self):
+        """Two full passes side by side may end at once."""
+        written = []
+        with mock.patch.object(only_pages, 'load_if_there', lambda _: {'readings': 'r', 'commit': 'c'}), mock.patch.object(only_pages, 'builds_read', lambda _: ['b']), mock.patch.object(only_pages, 'unscored_builds', lambda *_: []), \
+                mock.patch.object(only_pages, 'last_full_file', lambda: os.path.join(self.home, 'last.json')), mock.patch.object(only_pages, 'ended_at', lambda _: 0), \
+                mock.patch.object(only_pages.loop, 'write_json', lambda path, _: (written.append(path), open(path, 'w').close())):
+            only_pages.remember(self.home)
+        self.assertEqual(written, [os.path.join(self.home, f'last.json.{os.getpid()}.new')])
 
     def test_a_queued_reading_that_must_be_alone_after_all_waits_and_takes_the_slot_to_itself(self):
         holder = self.holding(lock=os.path.join(self.home, 'other-home', reading_turn.HOME_LOCK))

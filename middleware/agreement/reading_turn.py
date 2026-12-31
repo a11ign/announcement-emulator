@@ -171,13 +171,19 @@ def started_at(pid):
 
 def holder_pid(lock):
     """The oldest process that has the lock (what inherited it is younger), or None where none can be seen."""
+    pids = holder_pids(lock)
+    return pids[0] if pids else None
+
+
+def holder_pids(lock):
+    """Every process that has the lock and can be seen, the oldest first."""
     status = os.stat(lock)
     found = []
     for pid in filter(str.isdigit, os.listdir(PROC)):
         try:
             if holds(pid, (status.st_dev, status.st_ino)): found.append((started_at(pid), int(pid)))
         except OSError: continue      # it ended, or is another user's
-    return min(found)[1] if found else None
+    return [pid for _, pid in sorted(found)]
 
 
 def describe(pid):
@@ -219,13 +225,18 @@ def is_alone(words):
 
 def read_alone():
     """(the PID, the words) of the full pass, exam or measurement of copies that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
-    holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
+    holds nothing up. It never takes the lock exclusively, as `is_held` does for a moment: that could cost a reading its turn. Where the slot is held shared, by queued readings (A11-1197), every holder is looked at: the one
+    that reads alone elsewhere need not be the oldest."""
+    lock = os.path.expanduser(SHARED_LOCK)
     try:
-        pid = holder_pid(os.path.expanduser(SHARED_LOCK))
-        if not pid: return None
-        words = read(f'{PROC}/{pid}/cmdline').split('\0')
-        if is_alone(words): return pid, describe(pid)
-    except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
+        first = holder_pid(lock)
+        if not first: return None
+        pids = [first] if held_exclusively(lock) else [first, *holder_pids(lock)]
+    except OSError: return None      # no lock file
+    for pid in pids:
+        try:
+            if is_alone(read(f'{PROC}/{pid}/cmdline').split('\0')): return pid, describe(pid)
+        except (OSError, ValueError, IndexError): continue      # a holder that ended while it was looked at
     return None
 
 
@@ -435,6 +446,20 @@ def held_in_memory(copies, copy_mib, uses_mib):
     return max(1, min(copies, (room - copy_mib) // uses_mib + 1))
 
 
+def only_one_counted_from_a_commit(lock):
+    """Whether this process now holds, until it and what it becomes have ended, the one place of a queued full pass with `--since`. That option says no batch is read twice, which the turn saw to while full passes ran one
+    at a time (A11-1197)."""
+    path = f'{lock.removesuffix(".lock")}-since.lock'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT, 0o644)
+    try: fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(descriptor)
+        return False
+    os.set_inheritable(descriptor, True)      # kept by a command that takes this process's place (`hand_over`)
+    return True
+
+
 def end_with_parent():
     """In the child, before it runs: a SIGKILL of this script ends a lease that is still being waited for, and the pass."""
     ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
@@ -483,7 +508,10 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
     global speaking
     speaking = next((os.path.basename(word) for word in command if word.endswith('.sh')), speaking)
     queued = queued_reading(speaking)
-    alone = alone and not queued      # a full pass too: the cluster's queue holds its copies back
+    asked_alone, alone = alone, alone and not queued      # a full pass too: the cluster's queue holds its copies back
+    if queued and '--since' in command and not only_one_counted_from_a_commit(lock):
+        say('another full pass counted from a commit (`--since`) is being read: nothing is read')
+        return NOT_YOURS
     if any(os.environ.get(name) for name in IN_A_LEASE):
         with place_in_line(lock, home, alone) as place:
             ahead, blocking = look(lock, home, alone, place, queued)
@@ -498,7 +526,8 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
     copies = min(wanted, pages or wanted)      # no copy without a page
     shards = os.environ.get('SHARDS', '')
     if shards.isdigit() and int(shards) < 2: uses_mib = copy_mib      # the batch path (dev_loop.sh takes 0 for 1): its workers share one limit (budget.sh's shared_holds)
-    alone = alone or bool(not queued and atomaut and copies > MOST_COPIES)      # its memory was measured alone
+    asked_alone = asked_alone or bool(atomaut and copies > MOST_COPIES)      # its memory was measured alone
+    alone = asked_alone and not queued
     with place_in_line(lock, home, alone) as place:
         waited, overruled = 0, {}
         while True:
@@ -519,8 +548,12 @@ def start(lock, home, wait, min_copies, copy_mib, uses_mib, copy_cores_percent, 
             status = run_child([*lease, *command], told)
             if status not in (LOST_TURN, NEEDS_ALONE): return status
             alone = alone or status == NEEDS_ALONE
-            if queued and status == NEEDS_ALONE: queued, overruled = False, {NOT_QUEUED: '1'}      # A11-1197: beside others it would end the same way again
-            if place and status == NEEDS_ALONE: place.stand_again_alone()
+            # A11-1197: no longer queued, where beside others it would end the same way again, or the shared page server stopped serving: it would be started again for ever
+            unqueued = queued and (status == NEEDS_ALONE or not queued_reading(speaking))
+            if unqueued:
+                queued, alone = False, alone or asked_alone
+                if status == NEEDS_ALONE: overruled = {NOT_QUEUED: '1'}
+            if place and alone and (unqueued or status == NEEDS_ALONE): place.stand_again_alone()
             say(('this reading cannot run beside the one that does' if status == NEEDS_ALONE else 'another reading took the turn first') + ': the lease is given back')
 
 

@@ -4,6 +4,9 @@ Where the cluster's queue is named (`FORESAY_COPY_IN=pod` and `FORESAY_COPY_QUEU
 number run side by side. The rule is `queued_reading` in [reading_turn.py](../../../agreement/reading_turn.py). Every other host keeps the two slots and the 6 shards. An exam, a measurement of copies (`DEV_LOOP_COPIES`), and a reading
 where the shared page server does not serve the saved pages still wait to be alone.
 
+Two things the turn saw to while only one full pass ran at a time: a second queued full pass with `--since` is refused while the first is read, and `read_alone` (replays) and `next_batch.py` look at every holder of the shared
+slot. What takes both slots without waiting (`capacity.py`, the follower that moves the page server, the tidy) finds them held for as long as queued readings overlap. Neither of the first two is on the compute server.
+
 **Nothing runs side by side on the server until control's part below is made.**
 
 Checked with a stand-in cluster only (`test_a11_1197_side_by_side.py`): no page was read by a real browser and nothing was handed to the server.
@@ -41,7 +44,8 @@ It can go in before or after this change: an older commit still takes its turn.
 3. **The same file, a pass waits for the one it is compared with.** `--before <name>` works today only because the passes go one after the other. Side by side, the change's pass would start at once and end with "has no pass.json that names
    its readings: it cannot be BEFORE". So the unit first waits until `runs/<before>/ended` is there. If that holds anything but 0, or the unit `foresay-pass-<before>` is gone without having written it, the pass ends with a line that says so.
 4. **The same file, the room on the disk**: when the pass has ended, remove `bundle`, `pack`, `mirror`, `projects`, `cache` and `batches` from its home (each path guarded, and the link itself, not what it points to). `readings` stays,
-   since a later `--before` reads it. A queued reading holds no slot of its own, so it does not tidy older passes itself.
+   since a later `--before` reads it. A queued reading holds no slot of its own, so it does not tidy older passes itself:
+   `readings` grows until something removes what no later `--before` needs.
 5. **`ansible/compute-server.yml`, the shared page server**: as foresay, `frozen_pages.sh service-install <the server's address> 18100`, once, while nothing is read. Without it every reading still waits to be alone. It also serves the two
    exam homes that `rounds.txt` names. Nothing moves it to a newer `main` there, since control's follower is not on that server: run it again, while nothing is read, after a merge that changes what it serves.
 6. `queues.yaml` and `foresay-access.yaml` need no change.
