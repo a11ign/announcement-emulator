@@ -222,6 +222,7 @@ class Reader:
         self.settle(reason, before)
         self.force = None; self.hints = {}; self.visits = set()
         self.cost = {'how': 'full', 'reason': reason, 'fetchMs': round((fetched - began) * 1000, 1), 'convertMs': round((done - fetched) * 1000, 1), 'nodes': len(converted['nodes'])}
+        if raw.get('unheard'): self.cost['unheard'] = raw['unheard']      # the runtime tells it (cdp.py), from this process or the page's own
         return converted
 
     def settle(self, reason, before):

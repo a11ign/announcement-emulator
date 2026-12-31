@@ -8,10 +8,10 @@ What the DevTools protocol does not say is worked out here from what it does:
   * a text's line starts are those of its inline text boxes, which Chromium makes one for each line; its word and sentence starts are found with a regular expression and not with ICU's rules;
   * the table model (where a cell is, what it spans, `aria-rowindex` / `aria-colindex`, its header cells), the position in a set and the size of one are worked out from the tree and the page's attributes by Chromium's own rules
     (AXTableInfo; AXTree::ComputeSetSizePosInSet, AXNode::GetOrderedSet), and not read from the AXNode that Chromium holds. A11-229 held each to the tree the companion extension gave for the same pages, recorded before the extension was removed (fixtures/structure);
-  * the default action verb is Chromium's `AXObject::Action`: a page's own click listener (DOMSnapshot's `isClickable` less what the browser does itself, and, for a <label>, the console's `getEventListeners`) makes a node `click`;
+  * the default action verb is Chromium's `AXObject::Action`: a page's own click listener (DOMSnapshot's `isClickable`, and, where that flag does not say what the page listens for, the console's `getEventListeners`) makes a node `click`, unless it is disabled;
   * `visited`, `default`, `offscreen` beyond the viewport, the document's text selection and the node's `nameFrom` beyond the first source are not known, or are guessed (each is marked below).
 Not forced, because the protocol does not give it (A11-229, listed with the units it costs in the write-up): ICU's word and sentence starts; the names of the parts inside a date or time field (the protocol computes "Day Day" where the extension has
-"Day When"); the value of a colour field and the file field's "No file chosen"; ARIA radio buttons outside a radio group (Chromium groups them); the `relevant` a live region has by default; a label's listener in a frame; and, for a node with no
+"Day When"); the value of a colour field and the file field's "No file chosen"; ARIA radio buttons outside a radio group (Chromium groups them); the `relevant` a live region has by default; a native control's, an <object>'s or editable content's listener in a frame or a shadow tree; and, for a node with no
 action at all, the extension's `none` where this says `clickAncestor` (a listener on the document is not one DOMSnapshot sees, and neither is spoken).
 The write-up measures what that costs (docs/playwright-middleware-spike.md, Q2).
 
@@ -24,7 +24,7 @@ in node_words.py, and tables and sets, a part of `Converter`, in tree_sets.py.
 from urllib.parse import urljoin, urlsplit
 
 import media_notice, refused_frame
-from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, name_from, px, role_of, title_under_empty_label
+from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, edge_words, name_from, px, role_of, title_under_empty_label
 from node_words import sentence_starts, word_bounds
 from page_dom import Dom, is_aria_hidden, is_required
 from page_raw import prefix_frames
@@ -328,12 +328,19 @@ class Converter(TreeSets):
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))
 
+    @staticmethod
+    def in_media(i, parent_of, roles):
+        """Whether node `i` is a video or an audio, or is in one."""
+        while i >= 0 and roles[i] not in ('video', 'audio'): i = parent_of[i]
+        return i >= 0
+
     def node(self, i, n, depth, parent, role, dom, page, viewport, key, parent_of, roles, parent_lang=None, parent_role=None):
         props = {p['name']: p['value'].get('value') for p in n.get('properties', [])}
         backend = n.get('backendDOMNodeId')
         d = dom.get(backend) if backend is not None else {}
         attrs = d.get('attrs', {}); style = d.get('style', {})
         name = n.get('name', {}).get('value', '') if isinstance(n.get('name'), dict) else ''
+        if backend is not None and not d and self.in_media(parent, parent_of, roles): name = edge_words(name)      # the browser's own controls are in the accessibility tree and not in the DOM snapshot
         value = n.get('value', {}).get('value') if isinstance(n.get('value'), dict) else None
         if role == 'staticText' and 'glyph' in d: name = d['glyph']      # the icon's text in the tree is its CSS alternative text (`content: "x" / "alt"`): a link's name has it, the text NVDA reads in the page does not (A11-809)
         if attrs.get('aria-valuetext') and role in RANGE_ROLES: value = attrs['aria-valuetext']      # a range's words (aria-valuetext) are what it holds, as chrome.automation's `value`: the protocol's own `valuetext` property is empty
@@ -452,7 +459,8 @@ class Converter(TreeSets):
         if role in CHECKABLE: return 'uncheck' if checked == 'true' else 'check'
         if role in ACTION_VERB: return ACTION_VERB[role]
         if editable_root: return 'activate'
-        if d.get('clickable') or (tag == 'input' and (attrs.get('type') or '').lower() in CLICK_INPUTS) or (Converter.native_action(tag, attrs) and not props.get('disabled')):
+        clickable = d.get('clickable') or (tag == 'input' and (attrs.get('type') or '').lower() in CLICK_INPUTS) or Converter.native_action(tag, attrs)
+        if clickable and not props.get('disabled'):      # `AXNodeObject::IsClickable`: "Disabled nodes are never considered clickable", with a listener or without
             return 'click' if role not in ('rootWebArea', 'staticText', 'inlineTextBox') else 'clickAncestor'
         return 'clickAncestor'
 

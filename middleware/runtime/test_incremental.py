@@ -29,10 +29,8 @@ class Browser:
         self.labels = self.listening_labels(dom)
 
     def listening_labels(self, dom):
-        """What the page answers to the question of which <label>s carry a click listener: a 0 or a 1 for each label of the document, in order (page_raw.py LABELS_JS), the ones the recording found."""
-        nodes = self.raw['dom']['documents'][0]['nodes']; strings = self.raw['dom']['strings']
-        labels = [nodes['backendNodeId'][i] for i in range(len(nodes['parentIndex'])) if (strings[nodes['nodeName'][i]] or '').lower() == 'label']
-        return [1 if b in self.raw['listeners'] else 0 for b in labels]
+        """What the page answers to the question of which elements carry a click listener (page_raw.py LISTENERS_JS): the labels of the document alone, each with what the recording found."""
+        return label_answer(self.raw['dom'], self.raw['listeners'])
 
     def call_many(self, commands):
         out = []
@@ -574,6 +572,27 @@ class Checking(unittest.TestCase):
         self.assertEqual((self.reader.cost['verified'], self.reader.mismatches), ('the page changed', []))
 
 
+class Unheard(unittest.TestCase):
+    def test_a_read_whose_listeners_could_not_be_read_says_so_in_its_cost(self):
+        browser = Browser(load()); browser.labels = {}
+        reader = incremental.Reader()
+        self.assertIsNotNone(reader.read(browser.call_many, browser.context_of))
+        self.assertIn('did not say what it listens for', reader.cost['unheard'])
+
+
+def label_answer(snapshot, listening):
+    """The answer of page_raw.py LISTENERS_JS where the page's <label>s are all it has to say: those of `listening` (backend ids) listen."""
+    elements = page_raw.document_elements(snapshot['documents'][0]['nodes'])
+    labels = set(label_ids(snapshot))
+    return {'count': len(elements), 'asked': [[place, int(backend in listening)] for place, backend in enumerate(elements) if backend in labels]}
+
+
+def label_ids(snapshot):
+    """The backend ids of the &lt;label&gt; elements of a snapshot's main document, in order."""
+    nodes = snapshot['documents'][0]['nodes']
+    return [backend for backend, name in zip(nodes['backendNodeId'], nodes['nodeName']) if (snapshot['strings'][name] or '').lower() == 'label']
+
+
 def recording(name):
     with gzip.open(os.path.join(HERE, 'fixtures', 'incremental', f'{name}.conversation.gz'), 'rt') as f: return [json.loads(line) for line in f]
 
@@ -588,6 +607,14 @@ class Recorded(unittest.TestCase):
             def call_many(commands, script=script):
                 expected, answers = script.pop(0)
                 sent = json.loads(json.dumps(commands))
+                for index, ((method, params), (_, recorded)) in enumerate(zip(sent, expected)):      # recorded while only the labels were asked (A11-1171): the question and its answer are put as they are now
+                    if params.get('expression') != page_raw.LISTENERS_JS: continue
+                    self.assertIn("querySelectorAll('label')", recorded['expression'])
+                    snapshot = next(answer for (name, _), answer in zip(expected, answers) if name == 'DOMSnapshot.captureSnapshot')
+                    labels = label_ids(snapshot)      # none of these recordings has one in a shadow tree
+                    flags = json.loads(answers[index]['result']['value'])
+                    answers = [*answers[:index], {'result': {'value': json.dumps(label_answer(snapshot, {b for b, flag in zip(labels, flags) if flag}))}}, *answers[index + 1:]]
+                    params['expression'] = recorded['expression']
                 for (method, params), (_, recorded) in zip(sent, expected):
                     if method == 'Runtime.evaluate' and params['expression'] in (page_raw.PAGE_JS, page_raw.WHOLE_PAGE_JS):
                         self.assertIn('caret: s', recorded['expression'])      # a fact asked of the page since the recording (the browser's language, A11-995) is not in its answer, and the read is as it was
