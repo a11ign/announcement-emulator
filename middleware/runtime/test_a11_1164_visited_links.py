@@ -64,7 +64,8 @@ class WhatIsEntered(unittest.TestCase):
         self.assertEqual(next_document(links, X), [])
 
     def test_the_first_load_of_a_frame_is_not(self):
-        links = started(); clicked(links, X, frame='inner', reason='initialFrameNavigation')
+        links = started(); committed(links, SITE + '/inner', frame='inner')      # the blank document a frame starts from
+        clicked(links, X, frame='inner', reason='initialFrameNavigation')
         self.assertEqual(next_document(links, X), [])
 
     def test_a_link_of_a_frame_is_entered_for_the_origin_of_the_frame(self):
@@ -90,6 +91,11 @@ class WhatIsEntered(unittest.TestCase):
         for address, kept in ((X, True), ('http://site.test/', True), ('file:///tmp/a.html', True), ('about:blank', False), ('data:text/html,a', False), ('javascript:void(0)', False)):
             account = Account(); account.enter(address, SITE, SITE)
             self.assertEqual(account.knows(address, SITE, SITE, account.made), kept, address)
+
+    def test_an_address_followed_again_later_is_still_known_to_the_documents_that_knew_it(self):
+        links = started(); clicked(links, X); loaded(links, SITE + '/next')
+        links.moved_within(PAGE, PAGE, X)
+        self.assertEqual(visited(links, X), [X])
 
     def test_the_fragment_is_part_of_the_address(self):
         links = started(); clicked(links, X + '#a')
@@ -122,7 +128,7 @@ class WhatIsEntered(unittest.TestCase):
 
     def test_the_first_document_of_a_page_another_opened_is_entered_under_its_opener(self):
         for opener_frame in (PAGE, None):
-            links = started(); links.attached('tab', 'c1', PAGE, opener_frame)
+            links = started(); links.opening(PAGE, X); links.attached('tab', 'c1', PAGE, opener_frame)
             committed(links, X, frame='tab', page='tab', origin=SITE)
             committed(links, SITE + '/y', frame='tab', page='tab')      # the tab's next: its own affair
             self.assertEqual(next_document(links, X, SITE + '/y'), [X], opener_frame)
