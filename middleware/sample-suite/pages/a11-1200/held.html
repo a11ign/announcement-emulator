@@ -7,6 +7,7 @@
   body { margin: 0; font: 16px sans-serif }
   .gap { height: 3000px }
   .after { height: 900px }
+  #holder { height: 100px; contain-intrinsic-size: auto 100px }      /* the same height whether or not the browser has drawn what is in it */
   #target { left: 0; top: 900px }      /* below the window: fixed to the window, no scroll brings it in; held by a box, the page scrolls to it */
 </style>
 <div class="gap"></div>
