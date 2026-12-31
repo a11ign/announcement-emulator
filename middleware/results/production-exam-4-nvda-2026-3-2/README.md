@@ -27,6 +27,7 @@ From the job's own report (`selfAgreement`), over its 3 passes, this set's pages
 ## What is odd in this set
 
 * 15 of the 16 units that differ are on 18516.
+* No `servedBy` in `fleet-job.json`: nothing recorded what served the pages to this job, so `measure.py` cannot set a page aside as `served by different code` for these captures.
 * `load_state.py` says `ended` for every record.
 * `buffer_state.py` says `not rebuilt` for every record: the worker marks `browseBufferFresh` (a new window) and a `bufferQuiet` wait, and asks for no NVDA+F5. A11-992's rule, that a recapture with no rebuild is void, was made for the earlier worker, and the owner accepted these sets.
 * A figure scored against these records is not comparable with one scored before them.
