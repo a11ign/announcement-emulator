@@ -1,0 +1,243 @@
+{
+ "block-formula": {
+  "read-through": [
+   "heading, level 1, Math block-formula",
+   "Before.",
+   ", x, , , is equal to, , , the fraction with numerator, , , negative, , , b, , , plus or minus, , , the square root of, , , b, , , squared minus 4, , , eigh, , , , , , c, , , and denominator 2, , , eigh, ,",
+   "After."
+  ],
+  "headings": [
+   "Math block-formula, heading, level 1"
+  ]
+ },
+ "escapes": {
+  "read-through": [
+   "heading, level 1, Math escapes",
+   "Then",
+   ", x, , , is less than 5, ,",
+   "follows"
+  ],
+  "headings": [
+   "Math escapes, heading, level 1"
+  ]
+ },
+ "german-part": {
+  "read-through": [
+   "heading, level 1, Math german-part",
+   "English before.",
+   "German (not supported), Die Fläche ist",
+   "English, , 1 half, ,",
+   "German (not supported), Einheiten",
+   "Einheiten"
+  ],
+  "headings": [
+   "English, Math german-part, heading, level 1"
+  ]
+ },
+ "in-heading": {
+  "read-through": [
+   "heading, level 1, Math in-heading",
+   "heading, level 2, Half is",
+   "heading, level 2, , 1 half, ,",
+   "heading, level 2, here",
+   "Text."
+  ],
+  "headings": [
+   "Half is, , 1 half, , , , math, here, heading, level 2",
+   "Math in-heading, heading, level 1"
+  ]
+ },
+ "in-link": {
+  "read-through": [
+   "heading, level 1, Math in-link",
+   "See, same page, link, the",
+   "same page, link, , 1 half, ,",
+   "same page, link, rule, now"
+  ],
+  "headings": [
+   "Math in-link, heading, level 1"
+  ],
+  "links": [
+   "the, , 1 half, , , , math, rule, same page, link"
+  ],
+  "Tab": [
+   "the rule, link, focused, linked, same page"
+  ]
+ },
+ "in-table": {
+  "read-through": [
+   "heading, level 1, Math in-table",
+   "table, with 2 rows and 2 columns, row 1, column 1, Name",
+   "column 2, Value",
+   "row 2, Name, column 1, Half",
+   "Value, column 2, , 1 half, ,",
+   ", 1 half, ,"
+  ],
+  "headings": [
+   "Math in-table, heading, level 1"
+  ]
+ },
+ "inline-fraction": {
+  "read-through": [
+   "heading, level 1, Math inline-fraction",
+   "Area is",
+   ", 1 half, ,",
+   "units"
+  ],
+  "headings": [
+   "Math inline-fraction, heading, level 1"
+  ]
+ },
+ "letters": {
+  "read-through": [
+   "heading, level 1, Math letters",
+   "Small",
+   ", eigh, ,",
+   "and capital",
+   ", b, ,",
+   "and",
+   ", eigh, , , plus, , , b, ,",
+   "end"
+  ],
+  "headings": [
+   "Math letters, heading, level 1"
+  ]
+ },
+ "refused": {
+  "read-through": [
+   "heading, level 1, Math refused",
+   "Then",
+   "Invalid math formatting found",
+   "follows",
+   "The next line."
+  ],
+  "headings": [
+   "Math refused, heading, level 1"
+  ]
+ },
+ "role-data-mathml": {
+  "read-through": [
+   "heading, level 1, Math role-data-mathml",
+   "Then, , follows"
+  ],
+  "headings": [
+   "Math role-data-mathml, heading, level 1"
+  ]
+ },
+ "role-img": {
+  "read-through": [
+   "heading, level 1, Math role-img",
+   "Then, graphic, e equals m c squared, follows"
+  ],
+  "headings": [
+   "Math role-img, heading, level 1"
+  ],
+  "graphics": [
+   "e equals m c squared, graphic"
+  ]
+ },
+ "role-one-math": {
+  "read-through": [
+   "heading, level 1, Math role-one-math",
+   "Area is, , 1 half, , , , units"
+  ],
+  "headings": [
+   "Math role-one-math, heading, level 1"
+  ]
+ },
+ "role-text-label-tab": {
+  "read-through": [
+   "heading, level 1, Math role-text-label-tab",
+   "Then, a squared plus one, , follows"
+  ],
+  "headings": [
+   "Math role-text-label-tab, heading, level 1"
+  ],
+  "Tab": [
+   "a squared plus one, math, focused"
+  ]
+ },
+ "role-text-label": {
+  "read-through": [
+   "heading, level 1, Math role-text-label",
+   "Then, a squared plus one, , follows"
+  ],
+  "headings": [
+   "Math role-text-label, heading, level 1"
+  ]
+ },
+ "role-text-tab": {
+  "read-through": [
+   "heading, level 1, Math role-text-tab",
+   "Then, , follows"
+  ],
+  "headings": [
+   "Math role-text-tab, heading, level 1"
+  ],
+  "Tab": [
+   "a squared, math, focused"
+  ]
+ },
+ "role-text": {
+  "read-through": [
+   "heading, level 1, Math role-text",
+   "Then, , follows"
+  ],
+  "headings": [
+   "Math role-text, heading, level 1"
+  ]
+ },
+ "role-two-math": {
+  "read-through": [
+   "heading, level 1, Math role-two-math",
+   "Sum is, , units"
+  ],
+  "headings": [
+   "Math role-two-math, heading, level 1"
+  ]
+ },
+ "root": {
+  "read-through": [
+   "heading, level 1, Math root",
+   "Then",
+   ", the square root of 2, ,",
+   "follows"
+  ],
+  "headings": [
+   "Math root, heading, level 1"
+  ]
+ },
+ "semantics": {
+  "read-through": [
+   "heading, level 1, Math semantics",
+   "Then",
+   ", y, , , plus 1, ,",
+   "follows"
+  ],
+  "headings": [
+   "Math semantics, heading, level 1"
+  ]
+ },
+ "square": {
+  "read-through": [
+   "heading, level 1, Math square",
+   "Then",
+   ", x, , , squared, ,",
+   "follows"
+  ],
+  "headings": [
+   "Math square, heading, level 1"
+  ]
+ },
+ "water": {
+  "read-through": [
+   "heading, level 1, Math water",
+   "Water is",
+   ", h, , , sub 2, , , o, ,",
+   "here"
+  ],
+  "headings": [
+   "Math water, heading, level 1"
+  ]
+ }
+}
