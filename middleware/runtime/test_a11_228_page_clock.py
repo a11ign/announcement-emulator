@@ -1,8 +1,9 @@
 """A walk that holds the page's clock gives the runtime its time, and is answered once there is nothing left to do at that time (page_clock.py, cdp.py `waits_for_page_time`)."""
-import json, os, socket, tempfile, threading, time, unittest
+import json, os, queue, socket, tempfile, threading, time, types, unittest
 
 import page_clock
 from cdp import Cdp
+from predictor.asked import Asked, AskedLists
 
 
 class TheClock(unittest.TestCase):
@@ -58,6 +59,43 @@ class WhatPageTimeAlone(unittest.TestCase):
         self.assertFalse(cdp.busy())
         cdp.stand(True)
         self.assertTrue(cdp.busy())
+
+
+class WhenTheWalkMayGoOn(unittest.TestCase):
+    def may(self, is_busy=False, at_work=False, needs_page_time=False, waiting=()):
+        inbox = queue.Queue()
+        for each in waiting: inbox.put(each)
+        return page_clock.may_go_on(types.SimpleNamespace(walk_is_at_work=lambda: at_work), types.SimpleNamespace(waits_for_page_time=lambda: needs_page_time), inbox, is_busy)
+
+    def test_once_there_is_nothing_left_to_do(self):
+        self.assertTrue(self.may())
+        self.assertFalse(self.may(is_busy=True))
+
+    def test_while_all_that_is_left_needs_page_time_and_nothing_has_come_that_is_not_taken(self):
+        self.assertTrue(self.may(is_busy=True, needs_page_time=True))
+        self.assertFalse(self.may(is_busy=True, needs_page_time=True, waiting=['an event']))
+
+    def test_not_while_a_walk_of_the_lists_waits_for_the_next_word(self):
+        self.assertFalse(self.may(at_work=True))
+        self.assertFalse(self.may(at_work=True, is_busy=True, needs_page_time=True))
+
+
+class AWalkOfTheLists(unittest.TestCase):
+    def setUp(self):
+        page = types.SimpleNamespace(uid='page', url='http://h/', root_uid='root', asked=None)
+        self.walk = Asked(page, 1, 0, 0); self.page = page
+        self.lists = AskedLists(); self.lists.pages = {'page': page}
+
+    def test_it_is_at_work_from_when_it_begins_but_for_the_questions_it_puts_to_the_page(self):
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.page.asked = self.walk      # the call, that waits for the load to go quiet: for page time
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.walk.requests = ['links']
+        self.assertTrue(self.lists.walk_is_at_work())
+        self.walk.question = {'scroll': 1}
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.walk.question = None; self.walk.stopped = 'the run ended'
+        self.assertFalse(self.lists.walk_is_at_work())
 
 
 if __name__ == '__main__': unittest.main()

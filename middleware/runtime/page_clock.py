@@ -27,3 +27,9 @@ class PageClock:
 
 
 def path_of(mark): return os.path.join('/tmp', f'ae-clock-{mark}.sock')
+
+
+def may_go_on(predictor, cdp, inbox, is_busy):
+    """Whether nothing is left to do at the page's present time, so that the walk may move it. `is_busy` is of the runtime as a whole: what the browser still has to say, and the events held for it."""
+    if predictor.walk_is_at_work(): return False
+    return not is_busy or bool(cdp and inbox.empty() and cdp.waits_for_page_time())

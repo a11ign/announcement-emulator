@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Browser } from "@playwright/test";
-import { DRAWN_BY_THE_WALK, drawnPage, gotoHeld, letGo } from "../corpus/page-clock.ts";
+import { DRAWN_BY_THE_WALK, drawnPage, during, gotoHeld, letGo } from "../corpus/page-clock.ts";
 
 // A page read with its clock in the walk's hand (tests/corpus/page-clock.ts) is the same page however long the computer and the network take (A11-228). It counts its timers and its drawn frames, notes
 // which of its files ran first, and asks for one more a while after it has loaded.
@@ -63,5 +63,30 @@ test("a page is the same whichever of its files is slow and however long the wal
     expect(await read(browser, { "": 300, "second.js": 250 }, 0)).toEqual(quiet);
   } finally {
     await browser.close();
+  }
+});
+
+test("work that waits for the page has its time go on, and what fails in it fails the walk", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const server = await serve({});
+  try {
+    const page = await drawnPage(await browser.newContext());
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    const at = () => page.evaluate(() => Math.round(performance.now()));
+    const began = await at();
+    await during((async () => {
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));      // the page's own wait
+      await page.waitForTimeout(400);      // and the walk's
+    })());
+    const took = (await at()) - began;
+    expect(took).toBeGreaterThanOrEqual(800);
+    expect(took).toBeLessThanOrEqual(1000);
+    await expect(during(page.evaluate(() => { throw new Error("the page's own"); }))).rejects.toThrow("the page's own");
+    await page.waitForTimeout(100);
+    expect(await at()).toBeGreaterThan(began + took);
+  } finally {
+    await letGo();
+    await browser.close();
+    server.close();
   }
 });
