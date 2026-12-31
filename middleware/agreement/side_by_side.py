@@ -1,4 +1,4 @@
-"""Runs the agreement measure's tests side by side, one process for each group of a module's tests, as many at once as there are cores: `python3 side_by_side.py [folder of tests]`.
+"""Runs the agreement measure's tests side by side, one process for each group of a module's tests, as many at once as the lease of `atomaut budget run` has jobs, and without one as there are cores: `python3 side_by_side.py [folder of tests]`.
 
 One process took 14 minutes in CI, which every pull request waits for twice (its own checks and the merge queue). A group is at most `GROUP` tests of one module, in their order, and no class that fits in one is cut.
 Each group's log is printed whole when it ends. The run fails when a group fails, and when the groups together ran another number of tests than were found: a group that ends early must not pass as a short one.
@@ -60,11 +60,18 @@ def run(group, start):
     return done.returncode == 0, answered(group, done.stdout), done.stdout, time.monotonic() - began
 
 
+def width():
+    """How many groups run at once: the jobs the run was leased ($ATOMAUT_BUDGET_JOBS); with no lease (CI, a person's shell) the cores it may use."""
+    leased = os.environ.get('ATOMAUT_BUDGET_JOBS')
+    if leased: return max(1, int(leased))
+    return len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count()
+
+
 def results(made, start):
     """(group, its result) of each group: the ones that may share the computer side by side, then the others one by one."""
     alone = [group for group in made if runs_alone(group)]
     beside = [group for group in made if group not in alone]
-    with ThreadPoolExecutor(len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count()) as pool:
+    with ThreadPoolExecutor(width()) as pool:
         yield from zip(beside, pool.map(lambda group: run(group, start), beside))
     for group in alone: yield group, run(group, start)
 

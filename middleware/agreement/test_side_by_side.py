@@ -31,6 +31,21 @@ class A(unittest.TestCase):
 """
 
 
+class Width(unittest.TestCase):
+    def test_a_lease_of_one_job_runs_one_group_at_a_time(self):
+        with tempfile.TemporaryDirectory() as start:
+            for n in range(3):
+                with open(os.path.join(start, f'test_marked_{n}.py'), 'w') as f: f.write(MARKED.format(''))
+            done = subprocess.run([sys.executable, side_by_side.__file__, os.path.realpath(start)], capture_output=True, text=True, env={**os.environ, 'ATOMAUT_BUDGET_JOBS': '1'})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_width_is_the_leases_jobs_and_without_a_lease_the_cores(self):
+        with mock.patch.dict(os.environ, {'ATOMAUT_BUDGET_JOBS': '3'}): self.assertEqual(side_by_side.width(), 3)
+        with mock.patch.dict(os.environ):
+            os.environ.pop('ATOMAUT_BUDGET_JOBS', None)
+            self.assertEqual(side_by_side.width(), len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count())
+
+
 class Alone(unittest.TestCase):
     def test_modules_that_say_so_run_one_after_another(self):
         with tempfile.TemporaryDirectory() as start:
