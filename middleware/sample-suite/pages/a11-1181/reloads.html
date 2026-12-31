@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<title>Takes memory on its second load</title>
+<h1>Takes memory on its second load</h1>
+<a href="#end">To the end</a><p id="end">The end.</p>
+<p>It allocates when it is loaded again, as a feed the box loaded again is. It stops at 1.5 GB, so that a test with no limit on it is safe (A11-1181).</p>
+<script>
+  window.held = [];
+  const grow = () => { for (let i = 0; i < 150; i++) window.held.push(new Uint8Array(10 * 1024 * 1024).fill(1)); };
+  if (sessionStorage.getItem("read")) grow();
+  sessionStorage.setItem("read", "yes");
+</script>
+</html>

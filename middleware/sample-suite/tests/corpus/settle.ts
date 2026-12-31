@@ -95,7 +95,12 @@ export function censusShape(nodes: AXNode[]): string {
 /** Waits until the page has stopped changing, `capMs` at most. A read that fails is not a reading. Gives whether it settled. */
 export async function waitForSettle(page: Page, { capMs = SETTLE_CAP_MS }: { capMs?: number } = {}): Promise<boolean> {
   const session = await page.context().newCDPSession(page);
-  const read = () => session.send("Accessibility.getFullAXTree").then(({ nodes }) => censusShape(nodes), () => null);
+  // a crashed page's CDP session answers neither a read nor its detach (Playwright 1.66.1, A11-1181): the crash ends the read, and the detach is not waited for
+  let onCrash!: () => void;
+  const crashed = new Promise<never>((_, reject) => { onCrash = () => reject(new Error(`waitForSettle: ${page.url()} crashed`)); });
+  crashed.catch(() => {});      // a crash between two reads is the next call's to report
+  page.once("crash", onCrash);
+  const read = () => Promise.race([session.send("Accessibility.getFullAXTree").then(({ nodes }) => censusShape(nodes), () => null), crashed]);
   const deadline = Date.now() + capMs;
   let previous: string | null = null;
   try {
@@ -106,7 +111,8 @@ export async function waitForSettle(page: Page, { capMs = SETTLE_CAP_MS }: { cap
       await page.waitForTimeout(SETTLE_POLL_MS);
     }
   } finally {
-    await session.detach();
+    page.off("crash", onCrash);
+    session.detach().catch(() => {});
   }
   console.warn(`waitForSettle: ${page.url()} did not settle in ${capMs} ms, and is read as it is`);
   return false;

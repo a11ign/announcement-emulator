@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<title>Takes memory when its strip is moved</title>
+<h1>Takes memory when its strip is moved</h1>
+<div id="strip" style="overflow-x: auto; white-space: nowrap; width: 300px"><span style="display: inline-block; width: 250px">First slide</span><span style="display: inline-block; width: 250px">Second slide</span><span style="display: inline-block; width: 250px">Third slide</span></div>
+<p>It turns, and allocates when the walk moves its strip on. It stops at 1.5 GB, so that a test with no limit on it is safe (A11-1181).</p>
+<script>
+  window.held = [];
+  const grow = () => { for (let i = 0; i < 150; i++) window.held.push(new Uint8Array(10 * 1024 * 1024).fill(1)); };
+  setInterval(() => {}, 1000);
+  document.getElementById("strip").addEventListener("scroll", grow, { once: true });
+</script>
+</html>

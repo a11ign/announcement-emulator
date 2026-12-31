@@ -11,6 +11,7 @@ const atRest = {
   on() { return this; },
   off() { return this; },
   mainFrame: () => null,
+  isClosed: () => false,
 };
 
 /** A context whose pages fail their `goto` with `failures`, in turn, and then load; `made` holds each page's history. */

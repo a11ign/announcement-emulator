@@ -82,6 +82,9 @@ export function readSample(root: string, runner: number, ofBrowser: BrowserProce
 /** Where the Tab walk of the test that runs now is: walk.ts says so. It is kept here because an older walk.ts is put in this suite's place (agreement/production_exam.sh), and this file must load beside it. */
 export const tabWalk: { state: "not begun" | "under way" | "done" } = { state: "not begun" };
 
+/** Whether the kernel ended a tab of the test that runs now, at the copy's limit. Kept here as `tabWalk` is: open.ts does not open such a page again. */
+export const kernelEnd = { ended: false };
+
 export type Phase = "load" | "before the Tab walk" | "Tab walk" | "after the Tab walk";
 type Peak = { mb: number; atS: number; phase: Phase };
 export type Report = {
@@ -153,21 +156,23 @@ const notRead = (address: string, { limitMb }: CopyLimit) => `${address}: not re
 const oomKills = ({ events }: CopyLimit): number => Number(/^oom_kill (\d+)/m.exec(readFileSync(events, "utf8"))?.[1] ?? 0);
 
 /**
- * Notes the page of a test while it is open, and says at its end whether the kernel ended its tab: the count of kills rose and a page of this test crashed and was not opened again. Where the count rose and none did, something else was
- * killed, and the note stays for copy_limit.py, as it does where the test never ends.
+ * Notes the page of a test while it is open, and ends the test where the kernel ended its tab: a page crashes and the count of kills has risen. That page is closed, which fails every call that waits on it, a CDP
+ * session's too: a tab that is gone answers none of them, and a corpus test has no limit of its own to end the wait (A11-1181). Says at the test's end whether that happened. Where the count rose and it did not,
+ * something else was killed, and the note stays for copy_limit.py, as it does where the test never ends.
  */
 function watchCopy(copy: CopyLimit, context: BrowserContext, info: TestInfo, address: string): () => boolean {
   const note = join(copy.notes, `${info.testId}.json`);
   const from = oomKills(copy);
   writeFileSync(note, JSON.stringify({ address, from }));
-  const crashed: Page[] = [];
-  const listen = (page: Page) => page.on("crash", () => { crashed.push(page); });
+  const listen = (page: Page) => page.on("crash", () => {
+    if (oomKills(copy) === from) return;      // the browser's own crash (open.ts)
+    kernelEnd.ended = true;
+    page.close({ reason: notRead(address, copy) }).catch(() => {});      // a page that is already gone needs no close
+  });
   context.pages().forEach(listen);
   context.on("page", listen);
   return () => {
-    const to = oomKills(copy);
-    // a page that crashed and was closed was opened again (open.ts): what crashed it is not why the count rose, or it is copy_limit.py's to find out
-    const over = to > from && crashed.some((page) => !page.isClosed());
+    const to = oomKills(copy), over = kernelEnd.ended;
     if (to === from) rmSync(note, { force: true });
     else writeFileSync(note, JSON.stringify({ address, from, to, over }));
     return over;
@@ -183,6 +188,7 @@ async function refuseUnopened(copy: CopyLimit, info: TestInfo, address: string):
 /** Watches the memory of one test until `finish`, which attaches what was seen, and throws where a tab passed the limit. */
 export async function watchMemory({ browser, context, info, address, limitMb = TAB_LIMIT_MB, root = "/proc", everyMs = SAMPLE_MS, copy = copyLimitOf(process.env) }: Watch): Promise<MemoryProbe> {
   tabWalk.state = "not begun";
+  kernelEnd.ended = false;
   if (copy?.over.includes(address)) return refuseUnopened(copy, info, address);
   const startedAt = Date.now();
   const endedByKernel = copy && watchCopy(copy, context, info, address);

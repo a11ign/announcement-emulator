@@ -2,9 +2,11 @@ import process from "node:process";
 import type { Frame, Page, Request, Response } from "@playwright/test";
 import { sentElements } from "./settle.ts";
 import { watchForLeaving } from "./left.ts";
+import { kernelEnd } from "./memory.ts";
 
 // Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
-// So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's.
+// So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's,
+// a tab the kernel ended at the copy's limit among them (memory.ts).
 export const MAX_OPENS = 3;
 const CRASHED = /page\.goto: Page crashed/;
 
@@ -37,7 +39,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
       return { page: current, opens };
     } catch (error) {
-      if (opens === MAX_OPENS || !CRASHED.test(String(error))) throw error;
+      if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;
     } finally {
       navigations.stop();
     }
@@ -87,6 +89,7 @@ async function waitForRest(page: Page, restedMs: () => number, { restMs, restCap
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);
   while (Date.now() < deadline) {
+    if (page.isClosed()) throw new Error(`openPage: ${page.url()} was closed before it came to rest`);      // memory.ts closes a page over its limit
     if (restedMs() >= restMs && (await isLoaded())) return;
     await new Promise((done) => setTimeout(done, REST_POLL_MS));
   }
