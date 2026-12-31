@@ -74,7 +74,7 @@ class ShutAfterTheFocus(unittest.TestCase):
 def spoken(before, after, judged_at=FOCUS):
     """What `move_focus` hands to NVDA for a Tab target that the browser's focus never reached (`judged_at`): the node it reads, and the earlier tree it says it spoke from."""
     heard = {}
-    page = types.SimpleNamespace(trees=[before, after], last=after)
+    page = types.SimpleNamespace(trees=[before, after], last=after, window=None)
 
     def speak(cause, t, page, node, action, **said): heard.update(said, read=heard['trees'][0]['nodes'][1])
 

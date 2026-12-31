@@ -4,7 +4,7 @@ from .nvda import placeholder_to_keep
 from .keys import tabbed_to, turn_ended, typed_after
 from .names import normal, redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
 from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus, with_node_told
-from .off_screen import off_screen_at_stop, focus_geometry
+from .off_screen import off_screen_at_stop, focus_geometry, window_read
 from .control_note import as_noted
 from .tabs import takes_no_focus
 from .page import SETTLE_MS
@@ -66,7 +66,7 @@ class FocusMoves:
         stale_before = event['t'] if name is not None and normal(node.get('name')) else None      # which of the later trees take `name` (`named_while_focused`)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
-        offscreen = judged is not None and off_screen_at_stop(page.trees, node, judged)
+        offscreen = judged is not None and off_screen_at_stop(page.trees, node, judged, page.window)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
         if event is not None and 'atFocus' in event: diagnostics = {**(diagnostics or {}), 'atFocus': event['atFocus'].get('ended')}      # what ended the wait for the note of the focus
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
@@ -77,6 +77,7 @@ class FocusMoves:
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'before_repeat': before_repeat} if before_repeat else {}), **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
+        page.window = window_read(event) or page.window
         page.focus_uid, page.focus_name, page.focus_stale_before, page.focus_unknown = node['uid'], name, stale_before, False
         if told is not None: page.tab_stop = self.stop_the_page_may_drop(page, told, event)
         return told
