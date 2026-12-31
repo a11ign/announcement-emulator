@@ -238,3 +238,32 @@ test("a font that a field asks for as it takes the focus, and that is not there,
     server.close();
   }
 });
+
+test("an animated image stands still, as the frame asked for while its next picture is drawn may never be answered", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  // two pictures of one pixel, a black and a white one, each shown for 100 ms, for ever
+  const picture = (index: number) => [0x21, 0xf9, 4, 0, 10, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, index ? 0x4c : 0x44, 1, 0];
+  const gif = Buffer.from([...Buffer.from("GIF89a"), 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255, 0x21, 0xff, 11, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0, ...picture(0), ...picture(1), 0x3b]);
+  const server = createServer((request, response) => {
+    if (request.url === "/two.gif") response.writeHead(200, { "content-type": "image/gif" }).end(gif);
+    else response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>image</title><img src=/two.gif width=200 height=200 alt=two>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const context = await browser.newContext();
+    const page = await drawnPage(context);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    const cdp = await context.newCDPSession(page);
+    const seen = new Set<string>();
+    for (let at = 0; at < 8; at += 1) {
+      const shot = cdp.send("Page.captureScreenshot", { format: "png" });      // answered by a frame, which the walk alone draws
+      await page.waitForTimeout(150);
+      seen.add((await shot).data);
+    }
+    expect(seen.size).toBe(1);
+    await letGo(context);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
