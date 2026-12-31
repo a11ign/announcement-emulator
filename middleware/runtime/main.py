@@ -312,10 +312,11 @@ def main():
     held_clock = []      # the answers that a walk with the page's clock in its hand waits for (page_clock.py)
     def clock_moved(answer):
         with contextlib.suppress(RuntimeError, TimeoutError, OSError, AttributeError): cdp.call_many([('Browser.getVersion', {})], timeout=5)      # what the browser said before this answer has been read once it is here
+        if cdp: cdp.stand(True)
         inbox.put(('clock', answer, time.time()))
     if os.environ.get('AE_PAGE_CLOCK') and args.browser_mark:
         import page_clock
-        time.time = page_clock.PageClock(page_clock.path_of(args.browser_mark), clock_moved).time
+        page_time = page_clock.PageClock(page_clock.path_of(args.browser_mark), clock_moved); time.time = page_time.time
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     from predictor import clock
     from predictor.predictor import Predictor
@@ -366,6 +367,7 @@ def main():
             feed.tick(busy)
             if held_clock:
                 if (not busy() and not feed.ordered.held) or (cdp and inbox.empty() and cdp.waits_for_page_time()):
+                    if cdp: cdp.stand(page_time.now is None)
                     for answer in held_clock: answer()
                     held_clock.clear()
             continue

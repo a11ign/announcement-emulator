@@ -81,6 +81,8 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
+    standing = True      # whether pages may be read now: not while a walk with the page's clock in its hand moves it (`stand`)
+
     def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None):
         self.follow, self.on_hold_failed, self.holds, self.handed_over, self.hold_count, self.holding = follow, on_hold_failed, {}, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
@@ -277,11 +279,15 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         with self.wake: reading = any(map(self._due, self.wanted)) or bool(self.serving)
         return bool(asked) and not reading and all(method in IN_PAGE_TIME for method in asked)
 
+    def stand(self, standing):
+        """Told by a walk that holds the page's clock (page_clock.py) whether the page's time stands. A read is begun only while it does: how far the page had got by a read begun in between is the computer's to say."""
+        with self.wake: self.standing = standing; self.wake.notify_all()
+
     def _due(self, session):
         """Whether a read of the page is to be begun. A page held for a walk is read for the walk alone, after a scroll of it: any other tree is thrown away (predictor/asked.py `take_walk_tree`), and the walk
         would wait for that read to end before its own began (A11-1155). What else is wanted of it is kept, for the next read or the hold's end. Called under `wake`."""
         why = self.wanted.get(session)
-        return why is not None and (session not in self.held or 'asked-scrolled' in why)
+        return why is not None and self.standing and (session not in self.held or 'asked-scrolled' in why)
 
     def _new_document(self, session):
         """The document that made a call is gone: what is in its place is read as any page is, whatever the walk goes on to ask."""

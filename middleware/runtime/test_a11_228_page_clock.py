@@ -52,5 +52,12 @@ class WhatPageTimeAlone(unittest.TestCase):
         self.assertFalse(self.cdp([]).waits_for_page_time())
         self.assertFalse(self.cdp([query], outbox=()).waits_for_page_time())
 
+    def test_a_page_is_read_only_while_its_time_stands(self):
+        cdp = self.cdp([], outbox=(), wanted={'page': 'focusin'})
+        cdp.stand(False)
+        self.assertFalse(cdp.busy())
+        cdp.stand(True)
+        self.assertTrue(cdp.busy())
+
 
 if __name__ == '__main__': unittest.main()

@@ -99,6 +99,7 @@ async function step(): Promise<void> {
 }
 
 async function wait(ms: number): Promise<void> {
+  await held!.foresay?.tell(held!.now);      // what the walk did since its last wait (a key, a scroll) is heard and read before the page's time goes on
   for (let left = ms; left > 0; left -= STEP_MS) await step();
 }
 
