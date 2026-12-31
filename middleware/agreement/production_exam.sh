@@ -117,10 +117,15 @@ ask_for_turn() {
   [ "$pages" -gt 0 ] || pages=""
   # the lease's copies are told by SHARDS and, where there is one, by WORKERS; the run that starts again is given SHARDS as the caller set it
   if [ "$copies" -gt 0 ]; then fewest=2; alone=""; lease_shards="$copies"; lease_workers="$copies"
-  else fewest=4; alone=--alone; lease_shards="$SHARDS"; lease_workers="${WORKERS:-}"; fi
+  else
+    # an exam's lease carries the workers it is sized for, which its shards share; SHARDS=1 is the batch path, whose copies reading_turn.py takes from WORKERS
+    fewest=4; alone=--alone; answer="$(sized)"; total="${answer#* }"
+    if [ "$SHARDS" -gt 1 ]; then each=$((total / SHARDS)); [ "$each" -ge 1 ] || each=1; lease_shards=$((SHARDS * each)); lease_workers=""
+    else lease_shards=1; lease_workers="$total"; fi
+  fi
   unset DEV_LOOP_COPIES
   SHARDS="$lease_shards" WORKERS="$lease_workers" exec python3 "$HERE/reading_turn.py" start "$LOCK" --home "$HOME_DIR" --wait "${LOCK_WAIT_SECONDS:-1200}" --min-copies "$fewest" --copy-mib "$COPY_MIB" \
-    --copy-uses-mib "$COPY_USES_MIB" --copy-cores-percent "$COPY_CORES_PERCENT" ${pages:+--pages "$pages"} $alone -- env SHARDS="$SHARDS_ASKED" sh "$0" read "$@"
+    --copy-uses-mib "$COPY_USES_MIB" --copy-cores-percent "$COPY_CORES_PERCENT" ${pages:+--pages "$pages"} $alone -- env SHARDS="$SHARDS_ASKED" READING_COPIES="$copies" sh "$0" read "$@"
 }
 
 read_reading() {
@@ -129,7 +134,10 @@ read_reading() {
   walk="$(walk_suffix "${3:-}")"
   [ -z "$walk" ] || [ "$side" = frozen ] || die "the old walk is read on the frozen copies only, not $side"
   counted="$(python3 "$HERE/production_exam.py" share "$(list_of_side "$side")" "$SHARDS_ASKED")"; pages="${counted% *}"; copies="${counted#* }"
+  [ -d "$HOME_DIR" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"      # before a place is taken: a mistyped home is not made
   [ -n "${DEV_LOOP_TURN:-}" ] || ask_for_turn "$pages" "$copies" "$@"
+  # the turn and the lease were asked for by the count made before the wait
+  [ "${READING_COPIES:-$copies}" = "$copies" ] || die "the page list changed while this reading waited for its turn ($pages pages now): start it again"
   [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"
   [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
   answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"; few=""; lowered=""
@@ -154,7 +162,7 @@ read_in_turn() {
   trap '[ -z "$PROMOTER" ] || kill "$PROMOTER" 2>/dev/null || true' EXIT
   turn_or_end "$copies"
   # beside another reading, no more copies than it leaves
-  if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; fi
+  if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; stamp "lowered to the $ROOM copies the other reading leaves"; fi
   read_batches "$@"
 }
 
@@ -248,7 +256,8 @@ read_batches() {
   pages="$(pages_of_side "$side")"
   # A11-1177: the reading has one lease, and starts no more copies than it carries
   holds=shared_holds; [ "$SHARDS" -le 1 ] || holds=memory_holds
-  workers="$(leased_copies "$workers" "$holds")"
+  sized_workers="$workers"; workers="$(leased_copies "$workers" "$holds")"
+  [ "$workers" = "$sized_workers" ] || stamp "lowered to the $workers workers the lease carries"
   sh "$HERE/earlier_probes.sh" "$project" "$pages" "$HOME_DIR/cache/earlier-probes" "$workers" "$HOME_DIR/serve.json"      # A11-1173
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
   # A11-941: what served the copies, before the first batch and after the last (served_by.py)

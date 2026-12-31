@@ -894,6 +894,17 @@ class ExamReadings(Readings):
         self.end('whole')
         self.reads('B'); self.reads('few')
 
+    def test_a_list_that_grew_into_an_exams_while_the_reading_waited_is_not_read_as_one(self):
+        holders = [self.holding(), self.holding(lock=self.second())]
+        self.grant('few')
+        few = self.exam('few', 14)
+        self.waits('few')
+        self.exam_home('few', 20)
+        for holder in holders: self.release(holder)
+        self.assertEqual(few.wait(30), 1, self.said('few'))
+        self.assertIn('the page list changed while this reading waited', self.said('few'))
+        self.assertEqual(self.order(), ['few'])      # one lease, and no second wait
+
     def test_19_pages_are_a_few_and_20_or_a_missing_list_are_an_exam(self):
         self.holding(how='written')      # a few pages start beside it; an exam is refused
         self.atomaut()      # asked, and runs nothing
@@ -929,7 +940,7 @@ class ExamReadings(Readings):
         copy, free = 2304 * 1024 ** 2, 56 * 1024 ** 3      # of the 64 GiB free, the host keeps 8
         for name, pages, env, high, lease in (('three', 14, {}, 3 * copy, '--jobs=4 --min-jobs=3 --memory=4378M'), ('one', 1, {}, copy, '--jobs=2 --min-jobs=2 --memory=2304M'),
                                               ('lowered', 14, {'SHARDS': '8'}, 3 * copy, '--jobs=4 --min-jobs=3 --memory=4378M'), ('single', 14, {'SHARDS': '1'}, copy, '--jobs=2 --min-jobs=2 --memory=2304M'),
-                                              ('exam', 24, {}, free, '--jobs=10 --min-jobs=5 --memory=18432M')):
+                                              ('exam', 24, {}, free, '--jobs=10 --min-jobs=5 --memory=18432M'), ('sharded', 24, {'SHARDS': '2'}, free, '--jobs=10 --min-jobs=5 --memory=9563M')):
             with self.subTest(name):
                 if os.path.exists(self.leases): os.remove(self.leases)
                 self.atomaut(GIVEN)

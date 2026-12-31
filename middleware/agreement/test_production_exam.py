@@ -339,6 +339,7 @@ class Share(unittest.TestCase):
 class OneAtATime(unittest.TestCase):
     """The script against a fake HOME: nothing is read."""
     def run_script(self, home, *args, **env):
+        os.makedirs(os.path.join(home, 'exam'), exist_ok=True)
         return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**clean_env(), 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
 
     def test_an_exam_reading_waits_for_the_second_slot_too(self):
