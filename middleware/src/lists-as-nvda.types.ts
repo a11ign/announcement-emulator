@@ -24,6 +24,8 @@ export type Waiting = (argument: unknown) => Promise<unknown>;
 
 export interface Ask {
   id: string; n: number; uid: number; fresh?: boolean; done?: boolean;
+  /** more scrolls of the same question follow; an earlier one of it moved the page */
+  more?: boolean; movedBefore?: boolean;
 }
 
 export interface AtWork {

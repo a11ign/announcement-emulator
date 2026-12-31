@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A strip that disables its ends, far above the end of the page</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } .room { height: 1400px; }</style></head>
+<body>
+<h1>Offers</h1>
+<button id="before">Previous slide</button>
+<div id="strip" style="width: 300px; overflow-x: auto; display: flex; gap: 40px">
+  <button style="flex: 0 0 280px">First offer</button>
+  <button style="flex: 0 0 280px">Second offer</button>
+  <button style="flex: 0 0 280px">Third offer</button>
+</div>
+<button id="after">Next slide</button>
+<div class="room"></div>
+<button>Subscribe</button>
+<script>
+const strip = document.getElementById("strip"), before = document.getElementById("before"), after = document.getElementById("after");
+const mark = () => { before.disabled = strip.scrollLeft < 1; after.disabled = strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 1; };
+strip.addEventListener("scroll", mark);
+mark();
+</script>
+</body></html>
