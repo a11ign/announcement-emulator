@@ -76,6 +76,32 @@ class TheTreesHeldFromALoadingPage(unittest.TestCase):
     def test_they_are_read_again_once_the_document_has_loaded(self):
         self.assertEqual(self.reads('interactive', 'interactive', 'complete', 'complete')[2:], [('loaded', True), (None, True)])
 
+    def test_they_are_brought_up_to_date_while_it_still_loads(self):
+        self.assertEqual(self.reads('interactive', 'interactive', 'interactive')[2], (None, False))
+
+    def test_reading_them_again_does_not_count_as_the_page_changing_all_the_time(self):
+        browser = Browser(load()); reader = incremental.Reader()
+        for ready in ('interactive', 'interactive', 'complete'):
+            browser.raw['page'] = dict(browser.raw['page'], readyState=ready)
+            reader.read(browser.call_many, browser.context_of)
+        self.assertEqual((reader.cost['reason'], reader.futile), ('loaded', 0))
+
+    def test_a_loading_page_read_from_scratch_by_the_check_is_still_of_a_loading_page(self):
+        browser = Browser(load()); reader = incremental.Reader(verify=True)
+        def read(ready):
+            browser.raw['page'] = dict(browser.raw['page'], readyState=ready)
+            reader.read(browser.call_many, browser.context_of)
+        read('interactive'); read('interactive')
+        link = next(n['backendDOMNodeId'] for n in browser.ax.values() if n.get('role', {}).get('value') == 'link' and not n.get('ignored'))
+        box = next(n for n in browser.ax.values() if n.get('role', {}).get('value') == 'checkbox')      # changed with nothing to say so: the check differs and keeps what it read from scratch
+        for p in box['properties']:
+            if p['name'] == 'checked': p['value'] = {'type': 'tristate', 'value': 'true' if p['value']['value'] != 'true' else 'false'}
+        browser.focus(link)
+        read('interactive')
+        self.assertEqual(reader.cost['verified'], 'differs')
+        read('complete')
+        self.assertEqual(reader.cost['reason'], 'loaded')
+
     def test_those_of_a_loaded_page_are_brought_up_to_date(self):
         self.assertEqual(self.reads('complete', 'complete', 'complete')[2], (None, True))
 
