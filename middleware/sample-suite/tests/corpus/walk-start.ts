@@ -16,7 +16,7 @@ export const SETTLE_MS = 2500;
 /** what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling before it is calmed and after) */
 export const LOAD_AGAIN_CAP_MS = REST_CAP_MS + REDRAW_CAP_MS + SETTLE_CAP_MS + SETTLE_MS;
 
-/** Where the box loaded a feed again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
+/** Where the box loaded the page again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
  * browser crashed on the load). */
 export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStart?: WalkStart): Promise<Page> {
   if (!walkStart?.loadAgain) return page;
