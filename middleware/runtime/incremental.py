@@ -152,9 +152,7 @@ class Reader:
             converted = None
             if reason is None:
                 try: converted = self.refresh(call_many, probe, state); self.futile = 0
-                except (Stale, KeyError, RuntimeError, TimeoutError) as e:
-                    reason = f'stale: {type(e).__name__} {e}'
-                    self.converter.context = None      # what is held was brought up to date half way, and is not what the tree was made from
+                except (Stale, KeyError, RuntimeError, TimeoutError) as e: reason = f'stale: {type(e).__name__} {e}'
             if converted is None:
                 self.back_off(reason)
                 converted = self.full(call_many, reason, probe, state)
@@ -296,7 +294,10 @@ class Reader:
     # ---- an incremental read
     def refresh(self, call_many, probe, state):
         began = time.perf_counter(); self.cost = {}
-        converted, targets, changed, refreshed = self.update(call_many, probe, state)
+        try: converted, targets, changed, refreshed = self.update(call_many, probe, state)
+        except BaseException:
+            self.converter.context = None      # what is held was brought up to date half way, and is not what the tree was made from
+            raise
         done = time.perf_counter()
         self.commit(call_many)
         self.page.probe = probe; self.page.run += 1

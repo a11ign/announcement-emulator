@@ -175,6 +175,7 @@ class Reading(unittest.TestCase):
         def box_gone(): self.button.box = None
         def box_back(): self.button.box = [0, 60, 80, 20]
         def image(): self.picture.box = [0, 220, 100, 100]
+        def turned(): self.drawer.style['transform'] = 'matrix(1, 0, 0, 1, 5, 0)'
         def text(): run = self.status.children[0]; run.text = run.name = 'Saved'
         def formula(): run = self.formula.children[0].children[0]; run.text = run.name = 'y'
         def in_table(): self.cell.attrs['colspan'] = '2'
@@ -182,11 +183,17 @@ class Reading(unittest.TestCase):
         def title(): self.made.title = 'Made again'
         for change, why in ((added, 'the shape of the tree changed'), (removed, 'the shape of the tree changed'), (state, 'the state of a node changed'), (display, 'the display of an element changed'),
                             (visibility, 'the visibility of an element changed'), (aria_hidden, 'an attribute of an element changed'), (attribute_gone, 'an attribute of an element changed'),
-                            (box_gone, 'a box came or went'), (box_back, 'a box came or went'), (image, 'an image changed its size'), (text, 'the text of a node changed'), (formula, 'a formula changed'),
+                            (box_gone, 'a box came or went'), (box_back, 'a box came or went'), (image, 'an image became, or is no longer, large enough to be described'), (turned, 'the transform of an element changed'), (text, 'the text of a node changed'), (formula, 'a formula changed'),
                             (in_table, 'an attribute of an element changed'), (live, 'liveStatus of a node changed'), (title, 'the address, title, language or load state of the page changed')):
             with self.subTest(change.__name__):
                 change()
                 self.assertWhole(self.read(), why)
+
+    def test_a_transform_that_only_moved_and_an_image_that_stayed_large_or_small_are_taken_in_part(self):
+        self.drawer.style['transform'] = 'matrix(1, 0, 0, 1, 5, 0)'; self.picture.box = [0, 220, 12, 12]; self.read()
+        self.drawer.style['transform'] = 'matrix(0, 0, 0, 0, 9, 0)'; self.picture.box = [0, 220, 15, 15]
+        tree = self.read()
+        self.assertPart(tree, 1)      # the drawer's own node, whose element differs
 
     def test_the_read_after_one_converted_whole_is_converted_in_part_again(self):
         self.button.style['display'] = 'inline'; self.read()
@@ -197,6 +204,26 @@ class Reading(unittest.TestCase):
         self.button.name = 'Close'; self.heading.properties['level'] = 2
         self.assertWhole(self.read(), 'hierarchicalLevel of a node changed')
         self.assertEqual(context.nodes, self.first['nodes'])
+
+    def test_the_read_after_an_incremental_read_patched_the_list_is_converted_whole(self):
+        converter, held = self.reader.converter, self.reader.page
+        converter.patch(held.ax, set(), set(), held.dom, self.raw['page'], self.raw['viewport'])
+        self.assertWhole(self.read(), 'an incremental read had patched the list')
+        self.assertPart(self.read(), 0)
+
+    def test_an_image_that_got_or_lost_its_address_is_converted_whole(self):
+        picture = Element('img', 'image', box=(0, 220, 100, 100))      # no `src`: the address is the browser's alone to say (`srcset`)
+        self.made = Made(picture); self.reader = incremental.Reader(); self.read()
+        picture.properties['url'] = 'https://made.example/cat.png'
+        self.assertWhole(self.read(), 'an image got or lost its address')
+        del picture.properties['url']
+        self.assertWhole(self.read(), 'an image got or lost its address')
+
+    def test_a_node_whose_chromium_role_alone_changed_is_converted_whole(self):
+        answered = self.made.raw()
+        next(n for n in answered['ax'] if n.get('backendDOMNodeId') == self.button.backend)['chromeRole'] = {'value': CHROME_ROLES['popUpButton']}
+        self.made.raw = lambda: answered
+        self.assertWhole(self.read(), 'the shape of the tree changed')
 
     def test_with_the_check_on_each_whole_read_is_held_against_a_conversion_from_scratch(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'AE_CHECK_CONVERSION': os.path.join(folder, 'check.jsonl')}):
@@ -209,6 +236,13 @@ class Reading(unittest.TestCase):
 
 
 class AfterAFailedRead(unittest.TestCase):
+    def test_an_incremental_read_that_failed_in_any_other_way_leaves_nothing_to_bring_up_to_date(self):
+        browser = Browser(load()); reader = incremental.Reader()
+        reader.read(browser.call_many, browser.context_of); reader.read(browser.call_many, browser.context_of)
+        browser.type_into(275, 'Adam')
+        with mock.patch.object(incremental.Reader, 'convert_again', side_effect=ValueError('half way')), self.assertRaises(ValueError): reader.read(browser.call_many, browser.context_of)
+        self.assertIsNone(reader.converter.context)
+
     def test_the_read_after_an_incremental_read_that_failed_half_way_is_converted_whole(self):
         browser = Browser(load()); reader = incremental.Reader()
         reader.read(browser.call_many, browser.context_of); reader.read(browser.call_many, browser.context_of)
