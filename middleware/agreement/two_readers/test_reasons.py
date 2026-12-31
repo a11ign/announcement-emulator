@@ -2,7 +2,7 @@
 import contextlib, io, json, os, tempfile, unittest
 from unittest import mock
 
-from two_readers import __main__, check, compare, design, pace, reasons, records
+from two_readers import __main__, captures, check, compare, design, pace, reasons, records
 from two_readers.design import GUIDEPUP, OWN
 from two_readers.test_two_readers import CODE, PRESS, SERVED, a_capture, a_record, pressed, three, timed_out, with_failure
 
@@ -76,6 +76,16 @@ class LeftOut(unittest.TestCase):
         self.assertNotIn('Secret', json.dumps(report))
         self.assertNotIn('10.1.2.3', json.dumps(report))
         self.assertEqual(words['fj-guidepup-w0 18100 guidepup w0 pass 1'], f'it did not succeed: {ALERT}')
+
+    def test_the_status_is_the_manifests_and_a_200_is_not_said(self):
+        with tempfile.TemporaryDirectory() as folder:
+            entry = {'page': f'http://h:{PORT}/', 'pass': 1, 'box': 'b1', 'status': 'failed', 'httpStatus': 500, 'error': 'x', 'file': None}
+            with open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8') as f: json.dump({'job': 'fj-1', 'captures': [entry]}, f)
+            read = captures.load([folder])[0]
+        self.assertEqual((read.status, read.http_status, read.error), ('failed', 500, 'x'))
+        answered = a_capture()
+        answered.http_status = 200
+        self.assertNotIn('http status', reasons.refusal({'capture': answered, 'reasons': ['NVDA 1, not 2']}))
 
     def test_a_failed_capture_with_no_record_has_the_manifests_reason(self):
         page = self.left_out([failed(a_capture(), record=False)])[0]
@@ -244,6 +254,7 @@ class Persons(unittest.TestCase):
         self.assertIn('not a unit the report has', self.refused(unit=('links', '0')))
         self.assertIn('no page 1', self.refused(page=1))
         self.assertIn('who gives it and why', self.refused(why=' '))
+        with self.assertRaisesRegex(ValueError, 'who gives it and why'): reasons.of_a_person(self.read(self.report), PORT, ('links', 2), ' ', 'x', [self.capture])
         self.assertIn('--unit takes a channel', self.refused(unit=('nothing', '1')))
         self.assertIn('--unit takes a channel', self.refused(unit=('links', 'one')))
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
