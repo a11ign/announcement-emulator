@@ -11,7 +11,8 @@ import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
-import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
+import { phaseNow, TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
+import { watchBrowserEnd, type BrowserEndWatch } from "./browser-end.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
@@ -41,6 +42,16 @@ test.afterEach(() => memory?.finish());
 test.beforeEach(() => { takeNotes(); });
 // eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none
 test.afterEach(({}, info) => info.attach("test-left.json", { body: JSON.stringify(takeNotes()), contentType: "application/json" }));
+
+// Whether the browser crashed under the test (browser-end.ts, A11-1191), attached also where the test threw: agreement/own_page.py reads the page again. An empty list says that it was watched and did not.
+let browserEnd: BrowserEndWatch | undefined;
+test.beforeEach(({ browser, context }, info) => { browserEnd = watchBrowserEnd(browser, context, () => phaseNow(info)); });
+// eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none
+test.afterEach(async ({}, info) => {
+  const ends = browserEnd?.take();
+  browserEnd = undefined;      // a test whose watch did not start takes none of the test before
+  if (ends) await info.attach("test-browser-end.json", { body: JSON.stringify(ends), contentType: "application/json" });
+});
 
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.

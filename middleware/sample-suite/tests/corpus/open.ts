@@ -2,6 +2,7 @@ import process from "node:process";
 import type { Frame, Page, Request, Response } from "@playwright/test";
 import { sentElements } from "./settle.ts";
 import { watchForLeaving } from "./left.ts";
+import { pageOpened } from "./browser-end.ts";
 import { kernelEnd } from "./memory.ts";
 
 // Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
@@ -37,6 +38,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
+      pageOpened();      // a crash on an open before this one cost nothing (browser-end.ts, A11-1191)
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;

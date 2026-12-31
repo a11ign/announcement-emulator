@@ -228,6 +228,16 @@ A **retake** is the one repeat of it, the same one a page whose lists contradict
 
 `python3 middleware/agreement/own_page.py lost <report.json> ...` says which readings of reports already kept would be retaken.
 
+## A page whose browser crashed (A11-1191)
+
+A **crash** is what the browser itself says: the page's `crash` event, or the browser's `disconnected` event, noted for the whole of a page's test (`sample-suite/tests/corpus/browser-end.ts`, attached as `test-browser-end.json`). No error's words are read, and a tab the memory limit ended is not a crash.
+
+A page with that note is read again, whether or not it left a prediction, after the other repeats, each time alone with a browser and a runtime of its own, **at most twice**. A page that crashed in its last reading is named and **fails the pass**, also where both builds lost it (the pass ends with 1, or with the figure's 3, and is not finished).
+
+A failure that is not the browser's crash is not read again for this reason. The repeats decided before go on as they were: a reading that contradicts its page (A11-1064), one that lost part of its page (A11-1153) and a run that died, given to another copy (A11-1150).
+
+Beside the figure the pass names every page it read again and why, with how many readings a crashed page had, the runs that died, and the pages that `open.ts` had to open again after a crash on their load.
+
 ## More than 8 copies, measured (A11-1057)
 
 `DEV_LOOP_COPIES=<8 to 16> dev_loop.sh <out> --only ...` reads in that many shards, whatever the lease and the pass's `MemoryHigh` would lower them to. It waits to be the only reading, asks for the cores of each copy and for the memory the measured pages held (9.2, 13.0 or 16.7 GB up to 8, 12 and 16 copies), and each copy keeps its own limit. It is for measuring: its copies are never lowered, unlike those of `SHARDS`, and a reading is in at most 8 where neither is given.

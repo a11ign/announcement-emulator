@@ -110,6 +110,7 @@ def died(queue, file, why, left_reading):
     name = page_times.port(page['address'])
     page['deaths'] += 1
     page['diedOn'] = page['copy']
+    page['why'] = why      # said beside the figure (own_page.py `queued`, A11-1191)
     if page['deaths'] >= DEATHS:
         # a failed runtime is joined, so that the reading is found spoiled and its recordings are kept apart
         page['state'] = 'spoiled' if left_reading else 'lost'
