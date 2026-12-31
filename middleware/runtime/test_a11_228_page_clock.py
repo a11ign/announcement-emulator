@@ -2,6 +2,9 @@
 import json, os, queue, socket, tempfile, threading, time, types, unittest
 
 import page_clock
+from unittest import mock
+
+import cdp as cdp_module
 from cdp import Cdp
 from predictor.asked import Asked, AskedLists
 
@@ -39,7 +42,7 @@ class WhatPageTimeAlone(unittest.TestCase):
     def cdp(self, asked, outbox=({'event': {'e': 'focusin'}, 'ready': False},), serving=(), wanted=None):
         cdp = Cdp.__new__(Cdp)
         cdp.lock = threading.Lock(); cdp.out = threading.RLock(); cdp.wake = threading.Condition()
-        cdp.replies = {n: {'method': method} for n, method in enumerate(asked)}; cdp.outbox = list(outbox); cdp.serving = set(serving); cdp.wanted = dict(wanted or {}); cdp.held = {}
+        cdp.replies = {n: {'method': method} for n, method in enumerate(asked)}; cdp.outbox = list(outbox); cdp.serving = set(serving); cdp.wanted = dict(wanted or {}); cdp.held = {}; cdp.begun = {}
         return cdp
 
     def test_a_tree_question_that_waits_for_a_clean_tree(self):
@@ -57,6 +60,28 @@ class WhatPageTimeAlone(unittest.TestCase):
         cdp = self.cdp([], outbox=(), wanted={'page': 'focusin'})
         cdp.stand(False)
         self.assertFalse(cdp.busy())
+        cdp.stand(True)
+        self.assertTrue(cdp.busy())
+
+
+class ChangesAlone(WhatPageTimeAlone):
+    """What only changes is read once in a while of the page's time, however long the browser takes to answer; a key, a focus move and a scroll are read at once."""
+    def due(self, why, passed_ms, is_held=True):
+        cdp = self.cdp([], outbox=(), wanted={'page': why}); cdp.begun = {'page': 1000.0}
+        cdp.stand(True, is_held=is_held)
+        with mock.patch.object(cdp_module.time, 'time', lambda: 1000 + passed_ms / 1000): return cdp.busy()
+
+    def test_are_read_at_most_four_times_a_second(self):
+        self.assertEqual([self.due({'mutation'}, passed) for passed in (0, 200, 249, 250, 300)], [False, False, False, True, True])
+
+    def test_with_anything_else_are_read_at_once(self):
+        for other in ('keydown', 'focusin', 'scroll', 'asked-lists'): self.assertTrue(self.due({'mutation', other}, 50), other)
+
+    def test_are_read_at_once_by_the_real_clock(self):
+        self.assertTrue(self.due({'mutation'}, 0, is_held=False))
+
+    def test_of_a_page_not_read_yet_are_read(self):
+        cdp = self.cdp([], outbox=(), wanted={'page': {'mutation'}})
         cdp.stand(True)
         self.assertTrue(cdp.busy())
 

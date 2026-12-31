@@ -135,7 +135,7 @@ async function hold(page: Page): Promise<Clock> {
   if (earlier?.page === page) return earlier;
   const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
   const foresay = earlier?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
-  const start = Math.max(Date.now(), earlier?.now ?? 0);
+  const start = Math.ceil(Math.max(Date.now(), earlier?.now ?? 0) / 1000) * 1000;      // a whole second: a fraction of one is rounded in the runtime's sums, and by which way it is could say whether a wait is over
   const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set() };
   clocks.set(page.context(), clock);
   await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 });

@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Browser } from "@playwright/test";
-import { DRAWN_BY_THE_WALK, drawnPage, during, gotoHeld, letGo } from "../corpus/page-clock.ts";
+import { DRAWN_BY_THE_WALK, drawnPage, during, gotoHeld, letGo, now } from "../corpus/page-clock.ts";
 
 // A page read with its clock in the walk's hand (tests/corpus/page-clock.ts) is the same page however long the computer and the network take (A11-228). It counts its timers and its drawn frames, notes
 // which of its files ran first, and asks for one more a while after it has loaded.
@@ -35,6 +35,7 @@ async function read(browser: Browser, delays: Delays, heldUpMs: number) {
   try {
     const page = await drawnPage(context);
     await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    expect((now(page) - (await page.evaluate(() => performance.now()))) % 1000, "the clock starts on a whole second").toBeCloseTo(0, 0);
     const seen: unknown[] = [];
     for (let i = 0; i < 3; i += 1) {
       await page.waitForTimeout(300);

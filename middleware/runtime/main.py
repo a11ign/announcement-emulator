@@ -312,7 +312,7 @@ def main():
     held_clock = []      # the answers that a walk with the page's clock in its hand waits for (page_clock.py)
     def clock_moved(answer):
         with contextlib.suppress(RuntimeError, TimeoutError, OSError, AttributeError): cdp.call_many([('Browser.getVersion', {})], timeout=5)      # what the browser said before this answer has been read once it is here
-        if cdp: cdp.stand(True)
+        if cdp: cdp.stand(True, is_held=page_time.now is not None)
         inbox.put(('clock', answer, time.time()))
     if os.environ.get('AE_PAGE_CLOCK') and args.browser_mark:
         import page_clock
@@ -367,7 +367,7 @@ def main():
             feed.tick(busy)
             if held_clock:
                 if page_clock.may_go_on(predictor, cdp, inbox, busy() or bool(feed.ordered.held)):
-                    if cdp: cdp.stand(page_time.now is None)
+                    if cdp: cdp.stand(page_time.now is None, is_held=page_time.now is not None)
                     for answer in held_clock: answer()
                     held_clock.clear()
             continue
