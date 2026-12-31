@@ -177,9 +177,7 @@ while read -r dir rest; do
 done < "$MW/results/dev-loop/rounds.txt"
 [ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
 
-# the turn: the home's own lock (7), then slot 1 (9), or slot 2 (8) beside a reading that wrote its PID and shards in slot 1's file, with ROOM shards at most (reading_turn.py's SHARDS_AT_ONCE). The locks are held while this shell or a reading of its runs (the servers it starts close them).
-# A reading in slot 2 takes slot 1 as soon as it is free (`promote`), so that a script from before two could run does not start beside it.
-SLOT=""; PROMOTER=""; ROOM=""
+. "$HERE/reading_turn.sh"
 # the most shards this reading takes: what WORKERS or SHARDS and the lease allow, and no more than the pages of --only
 most_shards() {
   [ -z "$COPIES" ] || { echo "$COPIES"; return 0; }
@@ -190,37 +188,11 @@ most_shards() {
   if [ -n "$ASKED" ]; then pages=$(echo "$ASKED${GUARD:+,$GUARD}" | tr ',' '\n' | sort -u | wc -l); [ "$pages" -ge "$n" ] || n="$pages"; fi
   echo "$n"
 }
-take_turn() {
-  mkdir -p "$HOME/.local/share/a11ign" "$HOME_DIR"
-  exec 7>> "$HOME_DIR/reading.lock"; flock -n 7 || return 1
-  exec 9>> "$LOCK"      # appended to: opening it empties nothing that a holder wrote
-  shards="$(most_shards)" || return 1
-  [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$shards" -le 8 ] || ALONE=1      # A11-1090: the memory of more than 8 copies was measured alone
-  ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
-  if flock -n 9; then
-    flock -n "$LOCK2" true || return 1      # slot 2's reading is about to take this one
-    echo "$$ $shards" > "$LOCK"; SLOT=1; return 0
-  fi
-  [ -z "$ALONE" ] || return 1
-  ROOM="$(python3 "$HERE/reading_turn.py" beside "$LOCK")" || return 1
-  exec 8>> "$LOCK2"; flock -n 8 || return 1
-  SLOT=2
-  [ "$shards" -le "$ROOM" ] || shards="$ROOM"
-  python3 "$HERE/reading_turn.py" promote "$$" "$shards" > /dev/null 2>&1 &
-  PROMOTER=$!
-}
-
 UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, and after one that was stopped
 FINISHED_READINGS=""      # the name a reading that reads every build is given
 if [ -z "$SCORE_ONLY" ]; then
-  if ! take_turn; then
-    [ "${DEV_LOOP_TURN:-}" != waits ] || exit 76      # reading_turn.py's LOST_TURN: taken between the wait and here: reading_turn.py gives the lease back and waits again
-    exec 7>&- 8>&- 9>&-      # this run's own locks, so that it is not named among the holders
-    echo "dev_loop.sh: another reading is running: $(python3 "$HERE/reading_turn.py" holder "$HOME_DIR/reading.lock" "$LOCK" "$LOCK2")" >&2; exit 2
-  fi
-  # A11-1170: the slot is this run's, so its place in line ends (reading_turn.py)
-  [ -z "${DEV_LOOP_PLACE:-}" ] || rm -f "${DEV_LOOP_PLACE:?}"
-  unset DEV_LOOP_PLACE
+  copies="$(most_shards)"
+  turn_or_end "$copies"
   [ -n "$BUILD" ] || [ ! -f "$UNFINISHED_BUILD" ] || { echo "dev_loop.sh: the last build was stopped part way ($UNFINISHED_BUILD): run without --no-build" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
   FINISHED_READINGS="$HOME_DIR/readings/pass-$PASS"

@@ -7,14 +7,16 @@
 #     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir> [old-walk]       the frozen Linux readings, and the live and macOS ones that are there
 #
 # Then `frozen_pages.sh serve-start --own <address> 18300` (A11-722: --own, since the shared server runs as a service), and `serve-stop --own` when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
-# speech are never committed (ADR 0047). `score` packs its records as they are, and moves no file that round2_records.py refuses into <out dir> (A11-1144). The reading is read alone: it takes both of the slots dev_loop.sh's readings take, and waits LOCK_WAIT_SECONDS (1200) for it.
+# speech are never committed (ADR 0047). `score` packs its records as they are, and moves no file that round2_records.py refuses into <out dir> (A11-1144).
+# `read` waits LOCK_WAIT_SECONDS (1200) for its turn in the line dev_loop.sh's readings wait in, and then asks the board for one lease (reading_turn.py). How many pages it reads decides the turn (A11-1177): an exam (20 or
+# more) is read alone, holding both slots; a reading of a few held-out pages takes one slot and at most 3 copies of COPY_MIB each, beside another reading.
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
 # build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
 # finished one's results are. A `build` that was stopped is refused by `read`.
 # `read` refuses a side and build that the home holds a score of (A11-926): it would remove the reading the score was made from.
 # `read frozen` refuses a frozen-pages-real.json that lists other addresses than $EXAM_RESULTS/frozen-pages.json (A11-1145; EXAM_RESULTS is results/$EXAM unless set, and `read live` takes its pages from it too). A wide set commits
 # no such file and is not checked. `production_exam.py cut-to-exam`, which the refusal prints, cuts the host's file to the exam's pages.
-# SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `atomaut budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
+# SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading). For a few pages it only lowers the copies.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
@@ -28,6 +30,7 @@ OLD_WALK_COMMIT=f4fac3538136c3c565ae6ea4008a11f0d6c4b48e
 OLD_WALK_BLOB=a72a47554294e648f474476df3fffeb31bb20255
 WALK_FILE=tests/corpus/walk.ts
 HOME_DIR="$FROZEN_HOME"
+SHARDS_ASKED="${SHARDS:-}"
 FROZEN_RECORDS_DIR="${FROZEN_RECORDS_DIR:-$HOME_DIR/records}"
 SHARDS="${SHARDS:-1}"
 BATCH_PAGES=25
@@ -102,30 +105,75 @@ scope_args() { echo "-p MemoryHigh=$1 -p MemorySwapMax=0"; }
 
 sized() { python3 "$HERE/production_exam.py" sizing "$MEMINFO"; }
 
-holder() { python3 "$HERE/reading_turn.py" holder "$LOCK" "$LOCK2"; }
+# the list whose pages `read <side>` reads
+list_of_side() {
+  case "$1" in frozen) echo "$HOME_DIR/frozen-pages-real.json" ;; live) echo "$EXAM_RESULTS/frozen-pages.json" ;; esac
+}
 
-read_locked() {
+# Sets lease_shards and lease_workers for an exam: its lease carries the workers it is sized for, which its shards share. SHARDS=1 is the batch path, whose copies reading_turn.py takes from WORKERS
+size_exam_lease() {
+  answer="$(sized)"; total="${answer#* }"
+  if [ "$SHARDS" -gt 1 ]; then each=$((total / SHARDS)); [ "$each" -ge 1 ] || each=1; lease_shards=$((SHARDS * each)); lease_workers=""
+  else lease_shards=1; lease_workers="$total"; fi
+}
+
+# A11-1177: hands this `read` to reading_turn.py, which waits in line for a slot, asks the board for one lease and starts it again under it. `$1` pages, in `$2` copies beside another reading, or alone where that is 0;
+# then `read`'s own arguments
+ask_for_turn() {
+  pages="$1"; copies="$2"; shift 2
+  [ "$pages" -gt 0 ] || pages=""
+  # the lease's copies are told by SHARDS and, where there is one, by WORKERS; the run that starts again is given SHARDS as the caller set it
+  if [ "$copies" -gt 0 ]; then fewest=2; alone=""; lease_shards="$copies"; lease_workers="$copies"
+  else fewest=4; alone=--alone; size_exam_lease; fi
+  unset DEV_LOOP_COPIES
+  SHARDS="$lease_shards" WORKERS="$lease_workers" exec python3 "$HERE/reading_turn.py" start "$LOCK" --home "$HOME_DIR" --wait "${LOCK_WAIT_SECONDS:-1200}" --min-copies "$fewest" --copy-mib "$COPY_MIB" \
+    --copy-uses-mib "$COPY_USES_MIB" --copy-cores-percent "$COPY_CORES_PERCENT" ${pages:+--pages "$pages"} $alone -- env SHARDS="$SHARDS_ASKED" READING_COPIES="$copies" sh "$0" read "$@"
+}
+
+read_reading() {
   side="${1:?frozen or live}"; name="${2:?the Chromium build}"
   case "$side" in frozen|live) ;; *) die "read frozen or read live, not $side" ;; esac
   walk="$(walk_suffix "${3:-}")"
   [ -z "$walk" ] || [ "$side" = frozen ] || die "the old walk is read on the frozen copies only, not $side"
-  wait="${LOCK_WAIT_SECONDS:-1200}"
-  mkdir -p "$(dirname "$LOCK")"; exec 9>> "$LOCK"; exec 8>> "$LOCK2"
-  exec 5>> "${LOCK%.lock}-alone.lock"; flock -s 5      # nothing new joins the running reading meanwhile (reading_turn.py)
-  if ! { flock -n 9 && flock -n 8; }; then
-    # A11-947: a wait inside a lease holds the cores and memory the running reading could use
-    [ -z "${ATOMAUT_BUDGET_RUN:-}${ATOMAUT_BUDGET_JOBS:-}${AGENT_ORG_BUDGET_JOBS:-}" ] || { exec 8>&- 9>&-; die "another reading is running: $(holder). This run is inside a lease, and nothing is waited for while one is held: run it outside \`atomaut budget run\`"; }
-    until_at=$(( $(date +%s) + wait ))
-    flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
-    left=$(( until_at - $(date +%s) )); [ "$left" -ge 0 ] || left=0
-    flock -w "$left" 8 || { exec 8>&- 9>&-; die "another reading held the lock for $wait s: $(holder)"; }      # slot 1 let go: this run is no holder to name
-  fi
-  : > "$LOCK"; exec 5>&-      # no line in slot 1: no reading starts beside this one
+  counted="$(python3 "$HERE/production_exam.py" share "$(list_of_side "$side")" "$SHARDS_ASKED")"; pages="${counted% *}"; copies="${counted#* }"
+  [ -d "$HOME_DIR" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"      # before a place is taken: a mistyped home is not made
+  [ -n "${DEV_LOOP_TURN:-}" ] || ask_for_turn "$pages" "$copies" "$@"
+  # the turn and the lease were asked for by the count made before the wait
+  [ "${READING_COPIES:-$copies}" = "$copies" ] || die "the page list changed while this reading waited for its turn ($pages pages now): start it again"
   [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"
   [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
-  answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"
-  stamp "reading $side in $name$walk: MemoryHigh=$high, $workers workers"
-  exec_in_pass_scope "$(scope_args "$high")" sh "$0" in-scope "$side" "$name" "$workers" "$walk"
+  answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"; few=""; lowered=""
+  if [ "$copies" -gt 0 ]; then
+    few=--few; workers="$copies"; export SHARDS="$copies"
+    share=$(( copies * COPY_MIB * 1048576 )); [ "$share" -ge "$high" ] || high="$share"
+    case "$SHARDS_ASKED" in ''|*[!0-9]*) ;; *) [ "$SHARDS_ASKED" -le "$copies" ] || lowered=" (SHARDS=$SHARDS_ASKED lowered to $copies: $pages pages take a share of the host)" ;; esac
+  fi
+  stamp "reading $side in $name$walk: MemoryHigh=$high, $workers workers$lowered"
+  exec_in_pass_scope "$(scope_args "$high")" sh "$0" in-turn $few "$side" "$name" "$workers" "$walk"
+}
+
+# The run in its scope: it takes its slot, then reads. `--few` says to whoever looks at the holder's command line that this is not an exam (reading_turn.py's is_few)
+read_in_turn() {
+  few=""; [ "$1" != --few ] || { few=1; shift; }
+  workers="$3"      # of `read_batches`'s arguments, which are passed on as they came
+  . "$HERE/reading_turn.sh"
+  if [ -n "$few" ]; then ALONE=""; copies="$SHARDS"
+  else
+    ALONE=1; BOTH_SLOTS=1
+    copies="$SHARDS"; [ "$copies" -gt 1 ] || copies="$workers"
+  fi
+  trap '[ -z "$PROMOTER" ] || kill "$PROMOTER" 2>/dev/null || true' EXIT
+  turn_or_end "$copies"
+  # beside another reading, no more copies than it leaves
+  if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; stamp "lowered to the $ROOM copies the other reading leaves"; fi
+  read_batches "$@"
+}
+
+# the most of `$1` copies that the run's lease carries, their memory counted by `$2` (budget.sh): all of them where there is no lease
+leased_copies() {
+  most="$1"
+  case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*) ;; *) carried="$(copies_on "$ATOMAUT_BUDGET_JOBS")"; [ "$carried" -ge "$most" ] || most="$carried" ;; esac
+  within_leased_memory "$most" "$2"
 }
 
 pages_of_side() {
@@ -157,17 +205,13 @@ read_one() {
   (cd "$project" && rm -rf test-results playwright-report)
 }
 
-# One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other), read under `atomaut budget run`, which waits until the host can take it.
-# The budget tool may put the command in a scope of its own, out of the pass's: `pass_scope.py run --with` ends it when the pass ends.
+# One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other). It reads in the reading's one lease (A11-1177).
 read_shard() {
-  project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; side="$6"; count="$7"
+  project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; count="$6"
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
-  budget=atomaut; command -v atomaut > /dev/null 2>&1 || budget=agent-org
   # each shard's config asks the system for a free port of its own (A11-654); a SAMPLE_SUITE_PORT pinned in this shell would give all shards one port, so it is cleared
-  "$budget" budget run --name="$EXAM-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
-    ${PASS_SCOPE_MAIN:+python3 "$HERE/pass_scope.py" run --with "$PASS_SCOPE_MAIN" --} \
-    sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
+  env -u SAMPLE_SUITE_PORT sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
   rm -rf "${copy:?}"
   stamp "shard $shard of $count read"
 }
@@ -213,6 +257,10 @@ read_batches() {
   [ "$side" != frozen ] || refuse_other_pages
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
+  # A11-1177: the reading has one lease, and starts no more copies than it carries
+  holds=shared_holds; [ "$SHARDS" -le 1 ] || holds=memory_holds
+  sized_workers="$workers"; workers="$(leased_copies "$workers" "$holds")"
+  [ "$workers" = "$sized_workers" ] || stamp "lowered to the $workers workers the lease carries"
   sh "$HERE/earlier_probes.sh" "$project" "$pages" "$HOME_DIR/cache/earlier-probes" "$workers" "$HOME_DIR/serve.json"      # A11-1173
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
   # A11-941: what served the copies, before the first batch and after the last (served_by.py)
@@ -221,14 +269,15 @@ read_batches() {
     python3 "$HERE/shard_pages.py" "$pages" "$SHARDS" "$work/pages" > /dev/null
     count="$SHARDS"
     [ "$(python3 -c 'import json, sys; print(max(len(json.load(open(sys.argv[1] + "/shard-%d.json" % n))["sample"]) for n in range(1, int(sys.argv[2]) + 1)))' "$work/pages" "$count")" -le "$BATCH_PAGES" ] || die "a shard of more than $BATCH_PAGES pages: deal them into more shards"
-    # the sized workers are the reading's; each shard has its share, and no more than the budget grants it
+    # the reading's workers: each shard has its share, and no more shards are read at once than the lease and the pass's MemoryHigh hold
     each=$((workers / count)); [ "$each" -ge 1 ] || each=1
     at_once="$(copies_that_fit "$each" "$count")"
+    at_once=$(( $(leased_copies $((at_once * each)) memory_holds) / each )); [ "$at_once" -ge 1 ] || at_once=1
     failed=0; n=1
     while [ "$n" -le "$count" ]; do
       pids=""; last=$((n + at_once - 1))
       while [ "$n" -le "$count" ] && [ "$n" -le "$last" ]; do
-        read_shard "$project" "$name" "$n" "$work" "$each" "$side" "$count" &
+        read_shard "$project" "$name" "$n" "$work" "$each" "$count" &
         pids="$pids $!"; n=$((n + 1))
       done
       for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
@@ -368,8 +417,9 @@ command="${1:?build, read or score}"; shift
 case "$command" in
   build) exec_in_pass_scope "" sh "$0" in-scope-build ;;
   in-scope-build) build ;;
-  read) read_locked "$@" ;;
-  in-scope) read_batches "$@" ;;
+  read) read_reading "$@" ;;
+  in-turn) read_in_turn "$@" ;;
+  in-scope) read_batches "$@" ;;      # a reading with no turn: the tests'
   read-one) read_one "$@" ;;
   pages-of-side) pages_of_side "$@" ;;
   old-walk-project) old_walk_project "$@" ;;
