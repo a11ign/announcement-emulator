@@ -80,7 +80,7 @@ class SideBySide(Holders):
         write_fake(self.bin, 'python3', f'''case "$1 $2" in {real}) exec "{sys.executable}" "$@" ;;
   */copy_limit.py\\ inside) status="$6"; shift 7; "$@"; code=$?; echo '{{"kills": 0, "peakMb": 1}}' > "$status"; exit $code ;;
   */only_pages.py\\ count) echo "$READ_PAGES"; exit 0 ;;
-  */only_pages.py\\ select) printf '%s\\n' "$HOME/before" 18527; exit 0 ;;
+  */only_pages.py\\ select) printf '%s\\n' "$HOME/before" 18527 18113,18137,18179,18502,18510,18609; exit 0 ;;
   */only_pages.py\\ score) exit 0 ;;
   */replay_pass.py\\ commit) echo abc123; exit 0 ;;
 esac
