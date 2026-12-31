@@ -167,6 +167,9 @@ SWEPT_BEFORE_THE_KEY = {'misses/devtools-tab-stop-words'}      # A11-740: the la
 def without_the_landmark(sweep): return {**sweep, 'notDelivered': None, 'lists': {k: [item.removeprefix('main landmark, ') for item in v] for k, v in sweep['lists'].items()}}
 
 
+SAID_TWICE = {'misses/devtools-same-page': ('Details, same page, link', 1792879918093)}      # A11-228: a tree read while the focus stood still had this control said whole again, as if the focus had come to it; NVDA says a state that changed, and none had
+
+
 NOTED_SINCE = {'misses/devtools-frames': 1, 'misses/devtools-same-page': 1}      # A11-1084: the keys at which NVDA's Tab lands on another element than the browser's, noted in a record the golden was written without
 
 
@@ -202,7 +205,14 @@ class RecordedDevtoolsSequences(unittest.TestCase):
                 noted = [r for r in records if r['kind'] == 'tab-differs']
                 self.assertEqual(len(noted), NOTED_SINCE.get(name, 0))
                 records = [r for r in records if r not in noted]
+                if name in SAID_TWICE: golden = self.without_the_one_said_again(golden, *SAID_TWICE[name])
                 self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], [as_before(sweep) for sweep in golden_sweeps])
+
+    def without_the_one_said_again(self, records, text, t):
+        again = [r for r in records if (r['kind'], r.get('cause'), r.get('text'), r['t']) == ('speech', 'state', text, t)]
+        self.assertEqual(len(again), 1)
+        self.assertEqual([r['cause'] for r in records if r.get('text') == text and r not in again], ['focus'])      # it stays said once
+        return [r for r in records if r not in again]
 
     def without_the_one_added(self, sweeps, trigger, url):
         added = [sweep for sweep in sweeps if (sweep['trigger'], sweep['url']) == (trigger, url)]
