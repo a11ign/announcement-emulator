@@ -218,6 +218,9 @@ if [ -z "$SCORE_ONLY" ]; then
     exec 7>&- 8>&- 9>&-      # this run's own locks, so that it is not named among the holders
     echo "dev_loop.sh: another reading is running: $(python3 "$HERE/reading_turn.py" holder "$HOME_DIR/reading.lock" "$LOCK" "$LOCK2")" >&2; exit 2
   fi
+  # A11-1170: the slot is this run's, so its place in line ends (reading_turn.py)
+  [ -z "${DEV_LOOP_PLACE:-}" ] || rm -f "${DEV_LOOP_PLACE:?}"
+  unset DEV_LOOP_PLACE
   [ -n "$BUILD" ] || [ ! -f "$UNFINISHED_BUILD" ] || { echo "dev_loop.sh: the last build was stopped part way ($UNFINISHED_BUILD): run without --no-build" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
   FINISHED_READINGS="$HOME_DIR/readings/pass-$PASS"

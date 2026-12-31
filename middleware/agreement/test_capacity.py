@@ -532,6 +532,35 @@ class Turn(unittest.TestCase):
                     self.assertFalse(reading_turn.is_held(lock))
                     self.assertNotIn(reading_turn.TURN_HELD, os.environ)
 
+    def test_no_turn_is_taken_while_a_reading_stands_in_line(self):
+        """A11-1170"""
+        with tempfile.TemporaryDirectory() as d:
+            lock = os.path.join(d, 'reading.lock')
+            with mock.patch.object(reading_turn, 'SHARED_LOCK', lock), mock.patch.dict(os.environ, {}):
+                with reading_turn.place_in_line(lock, d, False):
+                    with capacity.the_turn() as taken:
+                        self.assertFalse(taken)
+                        self.assertFalse(reading_turn.is_held(lock))
+                with capacity.the_turn() as taken: self.assertTrue(taken)
+
+    def test_a_reading_inside_the_turn_is_not_held_up_by_the_line(self):
+        """A11-1170: one that came after the turn was taken stands in line, and waits for it to end."""
+        with tempfile.TemporaryDirectory() as d:
+            lock = os.path.join(d, 'reading.lock')
+            start = [sys.executable, os.path.join(HERE, 'reading_turn.py'), 'start', lock, '--home', os.path.join(d, 'home'), '--wait', '0', '--min-copies', '2', '--copy-mib', '2304', '--copy-uses-mib', '1037',
+                     '--copy-cores-percent', '120', '--', 'true']
+            path = os.pathsep.join(p for p in os.environ['PATH'].split(os.pathsep) if not os.path.exists(os.path.join(p, 'atomaut')))
+            clean = {k: v for k, v in os.environ.items() if k not in reading_turn.IN_A_LEASE}
+            with mock.patch.object(reading_turn, 'SHARED_LOCK', lock), mock.patch.dict(os.environ, {}):
+                with capacity.the_turn() as taken:
+                    self.assertTrue(taken)
+                    with reading_turn.place_in_line(lock, d, False) as other:
+                        self.assertIsNone(other)      # this process holds the turn
+                    with mock.patch.dict(os.environ, {reading_turn.TURN_HELD: ''}), reading_turn.place_in_line(lock, d, False):
+                        inside = {**clean, 'PATH': path, 'HOME': d, reading_turn.TURN_HELD: str(os.getpid())}
+                        done = subprocess.run(start, env=inside, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_a_process_that_holds_one_slot_or_none_has_no_turn(self):
         with tempfile.TemporaryDirectory() as d:
             lock = os.path.join(d, 'reading.lock'); second = reading_turn.second_of(lock)
