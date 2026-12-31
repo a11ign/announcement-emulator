@@ -71,3 +71,5 @@ No freeze in the 387 captures of the final run, with the fix of nvda-speech-stre
 ## A correction
 
 A11-1050's rule reads a page again with `maxMs: 480000` where guidepup's capture has no frame sweep. A box from worker 0.44.0 on refuses that field, so it was not used here.
+
+**18129 and 18149 (A11-1178).** The reason given above for leaving them out, that the two readers began in different states of the page, is wrong. They were left out because the tool held a fixed list of them: their old committed records had failed, on a JavaScript alert and on a `beforeunload` dialog. Both record cleanly today. The same rule, over three or more captures of each reader taken for the two pages alone, finds 18129 alike (284 units) and 18149 with 344 units alike and 8 `not asked of both`: all in `routeChange`, which the clock skipped in each of guidepup's captures. No unit differs. So 18149 is `cut by the clock`, not `alike`. The tables above are of the 127 pages and stay as they are.

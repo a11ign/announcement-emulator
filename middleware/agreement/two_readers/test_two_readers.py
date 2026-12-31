@@ -44,7 +44,7 @@ def classes(by_reader, channel='links'):
 
 class Design(unittest.TestCase):
     def pages(self):
-        ports = sorted({*design.PILOT, *design.APART, *design.FROZEN_PAGE_PORTS, *range(18200, 18222)})
+        ports = sorted({*design.PILOT, 18129, 18149, *design.FROZEN_PAGE_PORTS, *range(18200, 18222)})
         return [{'port': p, 'path': '/', 'live': 'x'} for p in ports]
 
     def test_every_page_once_pilot_first_reader_order_alternating(self):
@@ -56,12 +56,12 @@ class Design(unittest.TestCase):
         self.assertTrue(all(len(b['ports']) <= 9 for b in plan['batches']))
         self.assertEqual([b['part'] for b in plan['batches']], [(n // 5) + 1 for n in range(len(plan['batches']))])
 
-    def test_apart_pages_get_one_pass_and_a_page_with_its_own_body_its_own_job(self):
+    def test_no_page_is_left_out_and_a_page_with_its_own_body_has_its_own_job(self):
         plan = design.design(self.pages())
-        for port in design.APART: self.assertEqual([(b['ports'], b['passes']) for b in plan['batches'] if port in b['ports']], [([port], 1)])
-        self.assertEqual([b['ports'] for b in plan['batches'] if 18115 in b['ports']], [[18115]])
-        self.assertNotIn(18129, plan['compared'])
-        self.assertIn(18115, plan['compared'])
+        self.assertEqual(plan['compared'], [p['port'] for p in self.pages()])
+        self.assertNotIn('apart', plan)
+        for port in (18129, 18149): self.assertEqual([b['passes'] for b in plan['batches'] if port in b['ports']], [design.PASSES])
+        for port in design.FROZEN_PAGE_PORTS: self.assertEqual([b['ports'] for b in plan['batches'] if port in b['ports']], [[port]])
 
     def test_bodies_start_clean_and_freeze_only_two_pages(self):
         self.assertEqual(design.body(OWN, 18100), {'screenReaderBackend': OWN, 'reuseScreenReader': False, 'reuseBrowser': False})
@@ -73,10 +73,11 @@ class Design(unittest.TestCase):
 
 
 class Committed(unittest.TestCase):
-    def test_the_committed_design_is_the_one_the_tool_writes(self):
+    def test_the_committed_design_holds_every_page_the_tool_compares(self):
+        """The committed file records A11-1050's run, which set two pages apart; the tool now compares every one."""
         with open(os.path.join(design.check_pages.HERE, '..', 'results', 'two-readers-a11-1050', 'design.json'), encoding='utf-8') as f: committed = json.load(f)
-        self.assertEqual(committed, design.design(design.development_pages()))
         self.assertEqual((len(committed['compared']), committed['apart']), (127, [18129, 18149]))
+        self.assertEqual(sorted(committed['compared'] + committed['apart']), design.design(design.development_pages())['compared'])
 
 
 class Loaded(unittest.TestCase):
@@ -338,11 +339,11 @@ class HowOften(unittest.TestCase):
 class Report(unittest.TestCase):
     def test_verdicts_counts_and_time_a_page(self):
         counted = {18100: {GUIDEPUP: three(GUIDEPUP, {'seconds': 100}, {'seconds': 200}, {'seconds': 300}), OWN: three(OWN, {'seconds': 90})}, 18101: {GUIDEPUP: three(GUIDEPUP)[:2], OWN: three(OWN)}}
-        report, words = compare.compare(counted, [18100, 18101, 18102], apart=[18129], draws=10)
+        report, words = compare.compare(counted, [18100, 18101, 18102], draws=10)
         self.assertEqual({p: v['verdict'] for p, v in report['pages'].items()}, {18100: 'alike', 18101: 'not compared', 18102: 'not compared'})
         self.assertEqual(report['seconds a page'][GUIDEPUP]['pages'][18100], 200)
         self.assertEqual(report['seconds a page'][OWN]['pages'][18100], 90)
-        self.assertEqual(report['apart'], {18129: {GUIDEPUP: 0, OWN: 0}})
+        self.assertNotIn('apart', report)
         self.assertEqual(words, {})
 
     def test_two_captures_a_side_count_only_where_asked_and_keep_a_difference_to_be_read_again(self):
@@ -355,7 +356,7 @@ class Report(unittest.TestCase):
 
     def test_the_command_takes_the_captures_a_side(self):
         asked = []
-        with mock.patch.object(records, 'current', return_value={}), mock.patch.object(__main__, 'counted_of', return_value=({}, [], [])), mock.patch.object(compare, 'compare', side_effect=lambda *a, **kw: asked.append(kw['a_side']) or ({'verdicts': {}, 'units': {}, 'failed probes': [], 'read again': [], 'how often': {}}, {})), mock.patch.object(__main__, 'write'), mock.patch('builtins.print'):
+        with mock.patch.object(records, 'current', return_value={}), mock.patch.object(__main__, 'counted_of', return_value=({}, [], [])), mock.patch.object(compare, 'compare', side_effect=lambda *a, **kw: asked.append(kw['a_side']) or ({'pages': {}, 'verdicts': {}, 'units': {}, 'failed probes': [], 'read again': [], 'how often': {}}, {})), mock.patch.object(__main__, 'write'), mock.patch('builtins.print'):
             for extra in ([], ['--a-side', '2']): __main__.main(['compare', 'jobs', '--code', 'c', '--homes', 'h', '--out', 'o', '--detail', 'd', *extra])
         self.assertEqual(asked, [3, 2])
 

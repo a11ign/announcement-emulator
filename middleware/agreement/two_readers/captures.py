@@ -17,6 +17,9 @@ class Capture:
     started: str
     finished: str
     record: dict
+    status: str = None      # what the job's manifest says of the capture, so that one that failed with no record still has a reason
+    http_status: int = None
+    error: str = None
 
     @property
     def capture(self): return (self.record or {}).get('capture') or {}
@@ -45,7 +48,8 @@ def load_job(folder, ports=None):
         if entry.get('file') and os.path.exists(os.path.join(folder, entry['file'])):
             with open(os.path.join(folder, entry['file']), encoding='utf-8') as f: record = json.load(f)
         found.append(Capture(job=manifest['job'], port=url.port, path=url.path + (f'?{url.query}' if url.query else ''), box=entry.get('box'), number=entry['pass'],
-                             reader=body.get('screenReaderBackend') or GUIDEPUP, body=body, edge=edge, started=entry.get('startedAt'), finished=entry.get('finishedAt'), record=record))
+                             reader=body.get('screenReaderBackend') or GUIDEPUP, body=body, edge=edge, started=entry.get('startedAt'), finished=entry.get('finishedAt'), record=record,
+                             status=entry.get('status'), http_status=entry.get('httpStatus'), error=entry.get('error')))
     return found
 
 

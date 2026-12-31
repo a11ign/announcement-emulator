@@ -4,7 +4,7 @@ import collections, itertools, random, statistics
 
 import measure
 
-from two_readers import channels
+from two_readers import channels, reasons
 from two_readers.design import GUIDEPUP, OWN, READERS
 
 NOT_ASKED, ALIKE, THE_PAGE, CANDIDATE, CAUSED = 'not asked of both', 'alike', 'the page', 'candidate', 'caused by a reader'
@@ -151,29 +151,51 @@ def verdict(classes, failed=None):
     return 'varies' if classes[THE_PAGE] else 'alike'
 
 
-def compare(counted, ports, apart=(), draws=DRAWS, a_side=CAPTURES_A_SIDE):
-    """The comparison of the design's pages. `counted` is check's, `ports` the pages compared, `apart` those reported apart, `a_side` the counted captures a reader a page needs to be compared. Returns (public report, words {port/channel/number: phrase})."""
-    pages, rows, words, read, failures = {}, [], {}, [], []
+def capture_names(by_reader, not_counted):
+    """Every capture of one page, counted or not: what a person's reason can name as its evidence."""
+    return sorted(c.name for c in [*(c for found in by_reader.values() for c in found), *(row['capture'] for row in not_counted)])
+
+
+def failure_messages(not_counted):
+    """{capture's name: what failed} where the public report says less than that."""
+    said = {row['capture'].name: '; '.join(why for why in row['reasons'] if reasons.public_refusal(why) != why) for row in not_counted}
+    return {name: why for name, why in said.items() if why}
+
+
+def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=()):
+    """The comparison of the design's pages. `counted` and `refused` are check's, `ports` the pages, `a_side` the counted captures a reader a page needs to be compared.
+    Returns (public report, words {port/channel/number: phrase} and {failed capture's name: its message})."""
+    pages, rows, words, read, failures, names = {}, [], {}, [], [], {}
     for port in ports:
         by_reader = counted.get(port) or {reader: [] for reader in READERS}
+        not_counted = [row for row in refused if row['capture'].port == port]
+        names[port] = capture_names(by_reader, not_counted)
+        words.update(failure_messages(not_counted))
         if min(len(by_reader[reader]) for reader in READERS) < a_side:
-            pages[port] = {'verdict': 'not compared', 'captures': {reader: len(by_reader[reader]) for reader in READERS}}
+            counts = {reader: len(by_reader[reader]) for reader in READERS}
+            pages[port] = {'verdict': 'not compared', 'captures': counts, 'reason': reasons.left_out(counts, a_side, not_counted)}
             continue
         units = page_units(by_reader)
         failed = failed_probes(by_reader)
         failures += [{'port': port, 'probe': name, 'readers': readers} for name, readers in failed.items()]
         read.append((by_reader, units))
-        classes = collections.Counter()
+        classes, not_alike, said_before = collections.Counter(), [], collections.Counter()
         for unit in units:
+            occurrence = said_before[unit['channel'], unit['phrase']]
+            said_before[unit['channel'], unit['phrase']] += 1
             found = classify(unit)
             classes[found] += 1
             if found == ALIKE: continue
-            rows.append({'port': port, 'channel': unit['channel'], 'number': unit['number'], 'class': found, 'values': {r: dict(collections.Counter(v)) for r, v in unit['values'].items()}, 'cut': unit['cut']})
+            kind, reason = reasons.of_unit(unit, by_reader)
+            not_alike.append((unit, kind, reason))
+            rows.append({'port': port, 'channel': unit['channel'], 'number': unit['number'], 'class': found, 'values': {r: dict(collections.Counter(v)) for r, v in unit['values'].items()}, 'cut': unit['cut'],
+                         'words hash': reasons.words_hash(unit['phrase'], occurrence), 'reason': reason})
             words[f"{port}/{unit['channel']}/{unit['number']}"] = unit['phrase']
         pages[port] = {'verdict': verdict(classes, failed), 'units': dict(classes)}
+        if pages[port]['verdict'] != ALIKE: pages[port]['reason'] = reasons.of_page(not_alike, by_reader)
     often = how_often(read, draws)
     report = {'pages': pages, 'verdicts': dict(collections.Counter(p['verdict'] for p in pages.values())), 'units': dict(sum((collections.Counter(p.get('units', {})) for p in pages.values()), collections.Counter())),
               'differences': rows, 'failed probes': failures, 'read again': sorted({row['port'] for row in rows if row['class'] == CANDIDATE}), 'how often': often,
               'channels not put down to the page': [channel for channel, found in often.items() if found['chance'] <= CHANCE], 'seconds a page': seconds_a_page(counted),
-              'apart': {port: {reader: len((counted.get(port) or {}).get(reader, [])) for reader in READERS} for port in apart}}
+              'captures': names}
     return report, words

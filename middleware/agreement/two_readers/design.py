@@ -6,7 +6,6 @@ import check_pages
 GUIDEPUP, OWN = 'guidepup', 'own'
 READERS = (GUIDEPUP, OWN)
 PILOT = (18506, 18514, 18662, 18160, 18101)      # the three units the ticket looks at first, and the two `level 1` pages
-APART = (18129, 18149)      # failed in every capture of the current records (a JavaScript alert, a `beforeunload` dialog): one capture a reader, reported apart
 FROZEN_PAGE_PORTS = (18115, 18149)      # their current records were captured with `frozenPage: {}`
 BATCH_PAGES = 9
 PASSES = 3
@@ -32,14 +31,12 @@ def chunks(items, size): return [items[i:i + size] for i in range(0, len(items),
 
 def batches_of(ports):
     """The batches in the order they are read: the pilot, then the pages by port in nines. A page with a body of its own is a batch of its own, since a job takes one body."""
-    compared = [p for p in ports if p not in APART]
-    missing = [p for p in PILOT if p not in compared]
+    missing = [p for p in PILOT if p not in ports]
     if missing: raise ValueError(f'the pilot pages {missing} are not among the development pages')
-    rest = [p for p in compared if p not in PILOT]
+    rest = [p for p in ports if p not in PILOT]
     groups = [(list(PILOT), PASSES)]
     groups += [(chunk, PASSES) for chunk in chunks([p for p in rest if p not in FROZEN_PAGE_PORTS], BATCH_PAGES)]
     groups += [([p], PASSES) for p in rest if p in FROZEN_PAGE_PORTS]
-    groups += [([p], 1) for p in APART if p in ports]
     return [{'batch': n, 'part': (n - 1) // BATCHES_A_PART + 1, 'ports': group, 'passes': passes, 'readers': list(READERS if n % 2 else READERS[::-1])}
             for n, (group, passes) in enumerate(groups, 1)]
 
@@ -47,7 +44,7 @@ def batches_of(ports):
 def design(pages):
     ports = sorted(page['port'] for page in pages)
     if len(set(ports)) != len(ports): raise ValueError('two development pages share a port')
-    return {'steps': STEPS, 'probes': list(PROBES), 'compared': [p for p in ports if p not in APART], 'apart': [p for p in APART if p in ports], 'pages': pages, 'batches': batches_of(ports)}
+    return {'steps': STEPS, 'probes': list(PROBES), 'compared': ports, 'pages': pages, 'batches': batches_of(ports)}
 
 
 def submit_command(pages_file, body_file, plan, trial, label, box_options):

@@ -10,6 +10,7 @@ from two_readers.design import GUIDEPUP, OWN
 NVDA = '2026.3.2'
 BUFFER = ['virtualBuffer']
 MAX_MS = 480000
+REPLACED = 'the page was read again with a higher maxMs, and only those captures are its own'
 EDGE_NOTICE = 'send feedback button removed from toolbar'      # said by Edge in a capture's new browser profile (A11-1046's to fix)
 EDGE_NOTICE_REASON = "Edge's notice about its toolbar is in what the comparison reads"
 
@@ -51,7 +52,8 @@ def served(capture, served_logs):
 def reasons(capture, code, records, served_logs):
     """Why this capture does not count, or [] where it does. `code` is the trial release's worker code, `records` the current records by port, `served_logs` the page server's logs."""
     record, cap = capture.record, capture.capture
-    if measure.fleet_channels(record) is None: return [f"it did not succeed: {cap.get('error') or (record or {}).get('error') or 'no structure'}"]
+    if record is None and capture.status == 'done': return ["it did not succeed: its record is not in the fetched job"]
+    if measure.fleet_channels(record) is None: return [f"it did not succeed: {cap.get('error') or (record or {}).get('error') or capture.error or 'no structure'}"]
     environment, out = cap.get('environment') or {}, []
     for what, got, want in (('worker code', environment.get('workerCode'), code), ('NVDA', environment.get('screenReaderVersion'), NVDA), ('Edge', environment.get('browserVersion'), capture.edge),
                             ('reader', environment.get('screenReaderBackend') or GUIDEPUP, capture.reader)):
@@ -60,7 +62,8 @@ def reasons(capture, code, records, served_logs):
     started = cap.get('cleanStart') or {}
     if (started.get('screenReader'), started.get('browserProfile')) != ('new', 'new'): out.append('it did not start clean')
     if load_state.load_state(record) != load_state.ENDED: out.append("the page's load did not end, or is not said to have")
-    if title_of(record) not in {title_of(r) for r in records.get(capture.port, [])} - {''}: out.append('its title is not the one the current record of this page has')
+    titles = {title_of(r) for r in records.get(capture.port, [])} - {''}      # a record that failed can hold none, and then says nothing of the page
+    if titles and title_of(record) not in titles: out.append('its title is not the one the current record of this page has')
     if served(capture, served_logs) in (None, served_by.UNKNOWN): out.append("what served the page is not in the page server's log")
     if capture.reader == GUIDEPUP and not frames_swept(cap): out.append('no frame sweep')
     if capture.reader == OWN and (measure.last_mark(cap, 'documentReadThrough') or {}).get('documentApis') != BUFFER: out.append('not shown to be read through the virtual buffer')
@@ -73,7 +76,9 @@ def check(captures, code, records, served_logs, retry_jobs=()):
     longer = {c.port for c in captures if c.body.get('maxMs') == MAX_MS}
     passed, refused, owed, hashes = [], [], collections.Counter(), collections.defaultdict(set)
     for capture in captures:
-        if capture.port in longer and capture.body.get('maxMs') != MAX_MS: continue
+        if capture.port in longer and capture.body.get('maxMs') != MAX_MS:
+            refused.append({'capture': capture, 'reasons': [REPLACED]})      # not a failed capture, so no try is owed
+            continue
         why = reasons(capture, code, records, served_logs)
         slot = (capture.port, capture.reader, capture.box)
         if capture.job in retry_jobs: owed[slot] = max(owed[slot] - 1, 0)      # a try is spent, whether it counts or not
