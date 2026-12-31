@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { poolSize, pooled } from "./frozen_record.mjs";
 
 export const PAGE_CAP_MS = 180_000;      // the last guard: a page whose script never gives the browser back is recorded as not measured
-const SUITE_FILES = ["start.ts", "walk-start.ts", "settle.ts", "as-captured.ts", "open.ts", "walk.ts"];
+const SUITE_FILES = ["start.ts", "walk-start.ts", "settle.ts", "as-captured.ts", "open.ts", "walk.ts", "page-clock.ts"];
 
 /** One page opened and prepared as the corpus walk prepares it, and measured. */
 async function measureOne(job, { browser, suite, use }) {
@@ -24,7 +24,7 @@ async function measureOne(job, { browser, suite, use }) {
   let timer;
   const measured = async () => {
     await suite.holdKeysFromThePage(context);
-    const { page } = await suite.openPage(await context.newPage(), job.address, { waitForListener: false });
+    const { page } = await suite.openPage(await suite.newPage(context), job.address, { waitForListener: false });
     await suite.asCaptured(page);
     await suite.scrollThrough(page);
     await page.waitForTimeout(suite.SETTLE_MS);

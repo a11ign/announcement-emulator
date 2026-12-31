@@ -37,7 +37,7 @@ test.beforeEach(async ({ browser, context }, info) => {
   memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
 });
 test.afterEach(() => memory?.finish());
-test.afterEach(letGo);      // the page's clock, where the walk holds it (page-clock.ts)
+test.afterEach(({ context }) => letGo(context));      // the page's clock, where the walk holds it (page-clock.ts)
 
 // Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
 test.beforeEach(() => { takeNotes(); });
@@ -67,7 +67,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
     const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
-    await during(readListsAsNvda(page, { leaveScrolled: walkedAsSwept(walkStarts.get(address)) }));      // the box's sweeps put no strip back before its walk (A11-1149)
+    await during(page, readListsAsNvda(page, { leaveScrolled: walkedAsSwept(walkStarts.get(address)) }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
 };

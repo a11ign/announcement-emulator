@@ -62,17 +62,17 @@ async function listenerIn(page: Page, address: string, capMs: number): Promise<v
 
 /** Watches the main frame's navigations: how long it has had none, with none under way, and the response of the last document it was given. Started before the `goto`, which a page may leave before it returns. */
 function watchNavigations(page: Page): { restedMs: () => number; lastResponse: () => Response | undefined; stop: () => void } {
-  let at = now();
+  let at = now(page);
   let lastDocument: Response | undefined;
   const underWay = new Set<Request>();      // asked for, and not yet answered in full: a slow server leaves the old page standing
   const isMains = (request: Request) => request.isNavigationRequest() && request.frame() === page.mainFrame();
-  const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = now(); };
-  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = now(); } };
-  const ended = (request: Request) => { if (underWay.delete(request)) at = now(); };
+  const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = now(page); };
+  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = now(page); } };
+  const ended = (request: Request) => { if (underWay.delete(request)) at = now(page); };
   const answered = (response: Response) => { if (isMains(response.request()) && becomesDocument(response)) lastDocument = response; };
   page.on("framenavigated", moved).on("request", asked).on("requestfinished", ended).on("requestfailed", ended).on("response", answered);
   return {
-    restedMs: () => (underWay.size ? 0 : now() - at),
+    restedMs: () => (underWay.size ? 0 : now(page) - at),
     lastResponse: () => lastDocument,
     stop: () => { page.off("framenavigated", moved).off("request", asked).off("requestfinished", ended).off("requestfailed", ended).off("response", answered); },
   };
@@ -86,10 +86,10 @@ function becomesDocument(response: Response): boolean {
 }
 
 async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Pick<Bounds, "restMs" | "restCapMs">>): Promise<void> {
-  const deadline = now() + restCapMs;
+  const deadline = now(page) + restCapMs;
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);
-  while (now() < deadline) {
+  while (now(page) < deadline) {
     if (page.isClosed()) throw new Error(`openPage: ${page.url()} was closed before it came to rest`);      // memory.ts closes a page over its limit
     if (restedMs() >= restMs && (await isLoaded())) return;
     await (pageClockHeld ? page.waitForTimeout(REST_POLL_MS) : new Promise((done) => setTimeout(done, REST_POLL_MS)));

@@ -43,7 +43,7 @@ async function read(browser: Browser, delays: Delays, heldUpMs: number) {
     }
     return seen as { ran: string; ticks: number; frames: number; at: number }[];
   } finally {
-    await letGo();
+    await letGo(context);
     await context.close();
     server.close();
   }
@@ -60,7 +60,8 @@ test("a page is the same whichever of its files is slow and however long the wal
     expect(last.ticks - quiet[0]!.ticks).toBe(30);
     expect(last.frames - quiet[0]!.frames).toBe(12);
     expect(await read(browser, { "first.js": 400, "moved.js": 200, "late.js": 300 }, 150)).toEqual(quiet);
-    expect(await read(browser, { "": 300, "second.js": 250 }, 0)).toEqual(quiet);
+    // two at once, each with its own clock, as earlier_probes.mjs reads them
+    expect(await Promise.all([read(browser, { "": 300, "second.js": 250 }, 0), read(browser, { "first.js": 200 }, 100)])).toEqual([quiet, quiet]);
   } finally {
     await browser.close();
   }
@@ -69,23 +70,24 @@ test("a page is the same whichever of its files is slow and however long the wal
 test("work that waits for the page has its time go on, and what fails in it fails the walk", async ({ playwright }) => {
   const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
   const server = await serve({});
+  const context = await browser.newContext();
   try {
-    const page = await drawnPage(await browser.newContext());
+    const page = await drawnPage(context);
     await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
     const at = () => page.evaluate(() => Math.round(performance.now()));
     const began = await at();
-    await during((async () => {
+    await during(page, (async () => {
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));      // the page's own wait
       await page.waitForTimeout(400);      // and the walk's
     })());
     const took = (await at()) - began;
     expect(took).toBeGreaterThanOrEqual(800);
     expect(took).toBeLessThanOrEqual(1000);
-    await expect(during(page.evaluate(() => { throw new Error("the page's own"); }))).rejects.toThrow("the page's own");
+    await expect(during(page, page.evaluate(() => { throw new Error("the page's own"); }))).rejects.toThrow("the page's own");
     await page.waitForTimeout(100);
     expect(await at()).toBeGreaterThan(began + took);
   } finally {
-    await letGo();
+    await letGo(context);
     await browser.close();
     server.close();
   }

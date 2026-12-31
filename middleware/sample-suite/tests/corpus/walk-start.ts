@@ -28,7 +28,7 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
-  if (address.includes("#")) await during(page.goto("about:blank"));      // a `goto` of the address it is at, with a fragment, stays in the same document
+  if (address.includes("#")) await during(page, page.goto("about:blank"));      // a `goto` of the address it is at, with a fragment, stays in the same document
   const { page: loaded } = await openPage(page, address);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await waitForSettle(loaded);
