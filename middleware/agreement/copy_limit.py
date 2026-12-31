@@ -27,6 +27,20 @@ NO_BUS = 'disabled:'
 RESULTS = (os.path.join('test-results', 'report.json'), os.path.join('test-results', 'announcement-emulator', 'run.json'))
 
 
+# Chromium gives a tab's renderer 300. A copy started from an agent's run carries 500, and the kernel then ends the runner or a worker with the tab, or in its place (A11-1181)
+OWN_ADJ = 200
+ADJ_FILE = '/proc/self/oom_score_adj'
+
+
+def put_tabs_first():
+    """Lowers this process, and so everything the copy starts, to below a tab in the kernel's choice of what to end. Never raises it, and a host that refuses leaves it as it was."""
+    try:
+        if int(read(ADJ_FILE)) > OWN_ADJ:
+            with open(ADJ_FILE, 'w', encoding='utf-8') as f: f.write(str(OWN_ADJ))
+    except OSError as error:
+        print(f'copy_limit.py: the copy keeps its oom_score_adj, and the kernel may end more than the tab: {error}', file=sys.stderr, flush=True)
+
+
 def say(text): print(f'copy_limit.py: {text}', file=sys.stderr, flush=True)
 
 
@@ -204,6 +218,7 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.command == 'kills': print(kills_in(a.log)); return 0
     if a.command == 'inside': return inside(a.limit, a.status, a.words)
+    put_tabs_first()
     return run(a.workers, a.each_mib, a.words, dict(os.environ))
 
 

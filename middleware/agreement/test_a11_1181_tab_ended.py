@@ -5,12 +5,13 @@ at another step of the reading, and a still page after each. Every one of the fo
 settle was waited on until the test's own time ran out.
 
 Needs what test_a11_1057_two_copies.py needs; skipped without, and failed there where PASS_SCOPE_REQUIRED=1 is set."""
-import os, sys, tempfile, unittest
+import os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
 from test_a11_1057_two_copies import LIMIT_MIB, read_copy, start_copy, walked, why_not  # noqa: E402
+from test_pass_scope import WHY_NOT                                                      # noqa: E402
 
 # each page, and the phase of its reading in which its memory is taken
 TAKES = {'loads.html': 'load', 'rests.html': 'load', 'settles.html': 'before the Tab walk', 'tabs.html': 'Tab walk'}
@@ -21,6 +22,29 @@ AT_ONCE_MS = 60_000
 def durations(suite):
     """Each test's duration in ms, in the order `walked` lists them."""
     return [ms for child in suite.get('suites', []) for ms in durations(child)] + [spec['tests'][0]['results'][-1]['duration'] for spec in suite.get('specs', [])]
+
+
+class TabsFirst(unittest.TestCase):
+    """What the kernel is offered first. Needs a user service manager and no browser."""
+    def setUp(self):
+        if WHY_NOT:
+            if os.environ.get('PASS_SCOPE_REQUIRED') == '1': self.fail(WHY_NOT)
+            self.skipTest(WHY_NOT)
+
+    def adj_in_a_copy_started_at(self, adj):
+        """The oom_score_adj of a command in a copy whose caller has `adj`."""
+        start = f'echo {adj} > /proc/self/oom_score_adj && exec sh "{os.path.join(HERE, "copy_limit.sh")}" 1 cat /proc/self/oom_score_adj'
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run(['sh', '-c', start], cwd=folder, env={**os.environ, 'COPY_LIMIT_MIB': '200'}, capture_output=True, text=True, timeout=120, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return int(done.stdout.split()[-1])
+
+    def test_a_copy_started_above_a_tab_is_put_below_it(self):
+        self.assertEqual(self.adj_in_a_copy_started_at(500), 200)
+
+    def test_a_copy_started_lower_is_not_raised(self):
+        with open('/proc/self/oom_score_adj', encoding='utf-8') as f: own = min(int(f.read()), 200)
+        self.assertEqual(self.adj_in_a_copy_started_at(own), own)
 
 
 class TabEndedByTheKernel(unittest.TestCase):
