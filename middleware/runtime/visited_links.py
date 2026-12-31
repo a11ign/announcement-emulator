@@ -114,7 +114,7 @@ class VisitedLinks:
             top, by = self.documents.get(page), self.documents.get(asker or frame)
             if top is None or by is None: return
             origins = {document.origin for document in self.documents.values() if document.page == page}
-            # a frame kept in the page's process may have asked. Not of a reload: its referrer is that of the load it repeats
+            # a frame kept in the page's process may have asked. Not of a reload: the referrer of what it loads is that document's own address, which names no asker
             unsure = asker is None and reason != 'reload' and origins != {by.origin}
             self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'origins': origins if unsure else None, 'loader': None}
 

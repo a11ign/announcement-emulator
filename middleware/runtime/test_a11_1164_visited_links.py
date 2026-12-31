@@ -480,7 +480,7 @@ class AFrameInThePagesProcess(unittest.TestCase):
         self.entered_for(OTHER)
 
     def test_a_reload_is_asked_nothing_and_stays_the_frame_s_own(self):
-        self.framed()      # a reload's referrer is the page that loaded it first, which would take the frame's own reload from it
+        self.framed()      # after a reload the referrer is the reloaded document's own address: nothing to ask
         self.c._handle(told('Page.frameRequestedNavigation', frameId='inner', url=OTHER + '/inner', reason='reload', disposition='currentTab'))
         before = len(self.c.ws.sent)
         self.commit(OTHER + '/inner', OTHER, frame='inner')
