@@ -39,6 +39,7 @@ if os.environ.get('HOLD') and build == {first!r} and {slow!r} in pages:
     while ended() < 2:
         if time.time() > until: note('gave up'); break
         time.sleep(0.05)
+    time.sleep(2 * float(os.environ['HOLD']))      # the other copy has nothing left to take meanwhile: idle time, long enough to be told
 if build == {second!r} and any(a.endswith(':%s/' % os.environ.get('DIES')) for a in pages): sys.exit(1)
 failed = build == {second!r} and any(a.endswith(':%s/' % os.environ.get('FAILS')) for a in pages)
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
