@@ -57,7 +57,7 @@ function reachForesay(mark: string): Promise<Foresay> {
 
 // What may go on for as long as the page stands: nothing waits for its end.
 const ENDLESS = new Set(["EventSource", "Media", "WebSocket"]);
-const ANSWER_GUARD_MS = 60_000;      // a file that never comes whole holds up those after it no longer
+const ANSWER_GUARD_MS = 90_000;      // a file that never comes whole holds up those after it no longer; after STEP_GUARD_MS, which tells of it
 const HEARD_MS = 500;      // how long the page's word that it has a file is waited for: of one that another process of the page's reads (a worker, a frame of its own), it never comes
 type Asked = { id: string; url: string; frame: string; isDocument: boolean; give?: () => void; given: boolean; guard: NodeJS.Timeout };
 
@@ -77,8 +77,10 @@ async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
     first.give();
   };
   const over = (id: string) => {
-    clearTimeout(asked.find((each) => each.id === id)?.guard);
+    const ended = asked.find((each) => each.id === id);
     asked = asked.filter((each) => each.id !== id);
+    clearTimeout(ended?.guard);
+    if (!ended?.given) ended?.give?.();      // what is held and never let go keeps its connection, of which the browser has six for a server: the page's next files would never be asked for
     next();
   };
   const goOn = (requestId: string) => void cdp.send("Fetch.continueRequest", { requestId }).catch(() => {});      // a request the page has given up is over by itself

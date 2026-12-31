@@ -107,7 +107,20 @@ const ELSEWHERE = `<!doctype html><title>elsewhere</title><body>
 </script>
 <iframe sandbox="allow-scripts" src="frame-1"></iframe><iframe sandbox="allow-scripts" src="frame-2"></iframe><iframe src="never"></iframe><iframe src="removed"></iframe>
 <script async src="after.js"></script></body>`;
+// Frames that are removed while their documents are held, more of them than the browser has connections for a server, and a file asked for after that.
+const LEFT_BEHIND = `<!doctype html><title>left behind</title><body>
+<script>
+  window.ran = [];
+  const frames = Array.from({ length: 8 }, (_, n) => document.body.appendChild(Object.assign(document.createElement("iframe"), { src: "blank?" + n })));
+  addEventListener("load", () => {
+    for (const frame of frames) frame.src = "blank?again";
+    setTimeout(() => { for (const frame of frames) frame.remove(); }, 1);
+    setTimeout(() => { document.body.append(Object.assign(document.createElement("script"), { src: "after.js" })); }, 100);
+  });
+</script></body>`;
 const ANSWERS: Record<string, [string, string]> = {
+  "left-behind": ["text/html", LEFT_BEHIND],
+  blank: ["text/html", "<p>frame</p>"],
   "": ["text/html", ELSEWHERE],
   "worker.js": ["text/javascript", "postMessage(1)"],
   "shared.js": ["text/javascript", "parent.postMessage('frame', '*')"],
@@ -115,9 +128,9 @@ const ANSWERS: Record<string, [string, string]> = {
   ...Object.fromEntries([1, 2, 3].map((n) => [`frame-${n}`, ["text/html", "<script src='shared.js'></script>"]])),
 };
 
-test("a file whose end the page is never told of does not hold up the files after it", async ({ playwright }) => {
+for (const [path, ran] of [["", ["after", "frame", "frame", "frame", "worker"]], ["left-behind", ["after"]]] as const) test(`a file whose end the page is never told of does not hold up the files after it (${path || "elsewhere"})`, async ({ playwright }) => {
   const server = createServer((request, response) => {
-    const answer = ANSWERS[request.url!.slice(1)];
+    const answer = ANSWERS[request.url!.slice(1).split("?")[0]!];
     if (answer) response.writeHead(200, { "content-type": answer[0] }).end(answer[1]);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -126,9 +139,9 @@ test("a file whose end the page is never told of does not hold up the files afte
   try {
     const page = await drawnPage(context);
     const began = Date.now();
-    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/${path}`);
     await page.waitForTimeout(1000);
-    expect(await page.evaluate(() => (window as unknown as { ran: string[] }).ran.sort())).toEqual(["after", "frame", "frame", "frame", "worker"]);
+    expect(await page.evaluate(() => (window as unknown as { ran: string[] }).ran.sort())).toEqual(ran);
     expect(Date.now() - began, "no step waited until the clock gave a file up").toBeLessThan(25_000);
   } finally {
     await letGo(context);
