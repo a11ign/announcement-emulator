@@ -273,12 +273,12 @@ class OneReadingHeldBack(unittest.TestCase):
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
         real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
-        stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
+        stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) echo "$EMU_DOWNLOADS" >> {d}/scored-by; shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         # the grouping of the misses is test_miss_groups.py's: here only what it is asked is kept
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} */miss_groups.py\\ build) shift 2; printf "%s\\n" "$@" > {d}/grouped-with; exit ${{GROUPING_EXIT:-0}} ;; esac\n'
                                  f'case "$2" in whole) [ -z "$KILLED" ] || exit 1 ;; pages) echo \'[{{"address": "a"}}]\' > "$3" ;; pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
-                                 f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo '{figure}' > \"$3/dev-figure.json\" ;; "
+                                 f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo \"$EMU_DOWNLOADS\" >> {d}/scored-by; echo '{figure}' > \"$3/dev-figure.json\" ;; "
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
         for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
@@ -488,6 +488,14 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (SHARDS=40, lowered to the 16 copies a reading may take)')
 
+    def test_in_containers_a_reading_takes_the_copies_the_server_was_measured_to_carry(self):
+        for asked, opening in (({}, '24 shards (default: the 24 containers the server was measured to carry)'), ({'SHARDS': '40'}, '24 shards (SHARDS=40, lowered to the 24 copies a reading may take)'),
+                               ({'SHARDS': '3'}, '3 shards (SHARDS=3)')):
+            with self.subTest(asked), tempfile.TemporaryDirectory() as d:
+                done = self.whole_pass(d, batches=24, kernel={'high': str(110 * GIB), 'total': 128}, FORESAY_COPY_IN='pod', **asked)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.opening(done)[0], f'reading in {A} with {opening}')
+
     def test_more_than_8_shards_are_counted_by_the_same_rule_and_are_not_the_next_passs_time(self):
         """At COPY_MIB each, 12 copies would need 27 GiB; they use 1037 MiB each, with room for one to grow."""
         with tempfile.TemporaryDirectory() as d:
@@ -679,6 +687,22 @@ class OneReadingHeldBack(unittest.TestCase):
                                    capture_output=True, text=True, timeout=60, env=kernel_says(d))
         self.assertEqual(again.returncode, 2, again.stderr)
         self.assertIn('it is not scored', again.stderr)
+
+    def test_a_computer_with_no_nvda_source_of_its_own_scores_by_the_one_in_the_bundle(self):
+        for run in (self.whole_pass, lambda d, **asked: self.only_pass(d, '--only', '18527', **asked)):
+            with self.subTest(run=run), tempfile.TemporaryDirectory() as d:
+                self.a_before(d)
+                bundled = os.path.join(d, 'home', 'cache', A, '0.0.0-linux-x64'); os.makedirs(os.path.join(bundled, 'nvda-src', 'source'))
+                done = run(d, EMU_DOWNLOADS='')
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.said(d, 'scored-by').strip(), bundled)
+
+    def test_a_computer_with_nvda_source_scores_by_its_own(self):
+        with tempfile.TemporaryDirectory() as d:
+            own = os.path.join(d, 'own'); os.makedirs(os.path.join(own, 'nvda-src', 'source'))
+            os.makedirs(os.path.join(d, 'home', 'cache', A, '0.0.0-linux-x64', 'nvda-src', 'source'))
+            self.assertEqual(self.whole_pass(d, EMU_DOWNLOADS=own).returncode, 0)
+            self.assertEqual(self.said(d, 'scored-by').strip(), own)
 
     def test_only_takes_the_worst_pages_of_the_last_full_pass(self):
         figure = {'readings': [{'reading': 'devtools-linux', 'classes': [{'group': 'unexplained, stops', 'pages': {'http://capture-host:18527/': 9, 'http://capture-host:18521/': 5, 'http://capture-host:18112/': 1}}]}]}
