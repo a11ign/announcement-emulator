@@ -133,7 +133,7 @@ class Recorder:
     def spoke(self, sequence):
         """The synthesizer's stand-in has the sequence: the words as spoken."""
         if self.pending is None: return
-        spoken = [as_logged(s) for s in sequence if isinstance(s, str)]
+        spoken = [as_logged(s) for s in sequence if isinstance(s, str) and s]      # those `makers.py` `parts` made a part of
         for part, words in zip(self.pending['parts'], spoken): part['spoken'] = words
         self.finish_pending(phrase(sequence))
 
