@@ -3,10 +3,10 @@
 Before box time is asked for any unit, run `explain` on it, from `middleware/agreement`:
 
 ```sh
-python3 -m two_readers.explain <page> [<channel> <unit>]
+python3 -m two_readers.explain <page> [<channel> <unit>] [--keys]
 ```
 
-`two_readers compare` runs it on every unit that separates the readers, into `explain/` beside its `--detail` file. It reads kept captures and the saved page only, and prints evidence, never a verdict.
+`two_readers compare` runs it on every unit that separates the readers, into `explain/` beside its `--detail` file. It reads kept captures and the saved page only, and prints evidence, never a verdict. `--keys` also opens a browser on the host and presses each reader's own keys on the saved page, for a unit that follows key presses; `compare --keys` does it for every such unit that separates the readers.
 
 **"Not explained" is allowed only with the three fields below filled. "Not traced" is not an answer.**
 
@@ -16,7 +16,7 @@ python3 -m two_readers.explain <page> [<channel> <unit>]
 python3 -m two_readers reason <reasons.json> --report <report.json> --page <page> [--unit <channel> <number>] --by <role> --why <text> --evidence <capture> ...
 ```
 
-A unit's reason can be late words or a moving part; `explain` prints what each rests on. A moving part names each item by the number of its own unit in the channel, with the captures of each side that met it and the page's ages. `compare` counts each side's captures by worker code under `worker codes`; `--code` takes every version that counts, and `--sides code` sets two versions of one reader against each other.
+A unit's reason can be late words, a moving part or the page's own keys (with `--keys`); `explain` prints what each rests on. A moving part names each item by the number of its own unit in the channel, with the captures of each side that met it and the page's ages. `compare` counts each side's captures by worker code under `worker codes`; `--code` takes every version that counts, and `--sides code` sets two versions of one reader against each other.
 
 No page text or address goes into the report (ADR 0047): name the output's path on the host, not what it says of the page.
 

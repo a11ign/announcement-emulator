@@ -158,6 +158,14 @@ jobs:
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_902_srcdoc_frame.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
+      # Each reader's own keys pressed on a made-up page, with no screen reader (A11-1178): the same rule for a skip.
+      - name: The two readers' keys, in a real Chromium
+        if: matrix.part == 'runtime'
+        run: |
+          log="$(mktemp)"
+          (cd agreement && python3 -m unittest -v two_readers.test_keys) > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # What the page's script notes of a control (A11-1110) and of a focus passed on (A11-1113), read from the listener in a real Chromium: the same rule for a skip.
       - name: The page's note of a control, in a real Chromium
         if: matrix.part == 'runtime'

@@ -11,9 +11,11 @@ from two_readers import channels
 TOOL, PERSON = 'tool', 'person'
 NOT_KNOWN = 'reason not known'
 CLOCK, PAGE, PROBE = 'the clock cut it', 'the page', 'a probe of ours failed'
-LATE, MOVING = 'late words', 'a moving part'
+LATE, MOVING, KEYS = 'late words', 'a moving part', "the page's own keys"
 CHECKED = ('the clock cut neither side', 'each side agrees with itself')      # what was ruled out of every unit no rule fits
 NOT_LATE, NOT_MOVING = 'no late words account for it', 'no moving part accounts for it'      # the same, of the units those rules apply to
+NOT_TRIED, NOT_PRESSED = 'the keys were not tried without a reader (--keys)', 'the keys could not be tried without a reader'
+NOT_PARTED = "the sides' own keys do not part the focus up to the unit's key"
 HAS = ('present', 'in place')      # compare's values of a capture that has the unit
 ALIKE, ABSENT = 'alike', 'absent'
 UNSUCCESSFUL = 'it did not succeed: '
@@ -184,6 +186,32 @@ def moving_part(unit, by_side, read, numbers):
     return moving_reason(said, ages, numbers[unit['channel']], by_side)
 
 
+def keys_apply(unit, sides):
+    """Whether the unit follows key presses and the sides' keys can differ: two versions of one reader press the same ones."""
+    from two_readers import keys      # keys reads pace, which reads this module
+    return unit['channel'] in keys.FOLLOWS_KEYS and unit['phrase'] is not None and sides.reader is None
+
+
+def own_keys(unit, by_side, sides, read, pressed):
+    """(reason, None) where the sides' own keys leave the focus on different elements at or before the unit's key, else (None, what was checked). `pressed` is a keys.Keys, or None without `--keys`."""
+    if not keys_apply(unit, sides): return None, None
+    if pressed is None: return None, NOT_TRIED
+    from two_readers import keys      # as above
+    tried = keys.of_unit(pressed.tried(unit['channel'], by_side, sides), unit, by_side, read)
+    if 'missing' in tried or tried['unit key'] is None: return None, NOT_PRESSED
+    at = tried['parts at']
+    if at is None or at > tried['unit key']:      # nothing is ruled out of a key that was not compared
+        return None, NOT_PARTED if tried['unit key'] < tried['keys compared'] else NOT_PRESSED
+    if not tried['of the keys']: return None, NOT_PARTED
+    found = tried['sides']
+    presses = ' and '.join(f"{side}'s keys (Control before {sum(a['control'] for a in one['actions'][:at + 1])} of the first {at + 1})" for side, one in found.items())
+    def when(one):
+        age = one['actions'][at]['age s']
+        return f"its part started at page age {one['start age s']} s" if age is None else f'page age {age} s'
+    return {'by': TOOL, 'why': f"{KEYS}: in plain Chromium {tried['browser']} with no reader, {presses} leave the focus on different elements after key {at + 1} of the part",
+            'evidence': [{'capture': one['capture'], 'step': f'key {at + 1}', 'time': when(one)} for one in found.values()]}, None
+
+
 def checks_run(unit, by_side):
     """What the two rules could rule out: nothing of late words with no record of any key, nothing of a moving part where a capture does not mark the part's start."""
     from two_readers import moments
@@ -194,26 +222,28 @@ def checks_run(unit, by_side):
     return [check for check, could in run if could]
 
 
-def of_unit(unit, by_side, sides, read, numbers):
+def of_unit(unit, by_side, sides, read, numbers, pressed=None):
     """(kind, reason) of a unit that is not alike, the first rule that fits. `unit` is compare's, `by_side` the captures its values are in the order of, `sides` what is compared, `read` {capture name: its channels},
-    `numbers` {channel: {words: the number of their first unit}}.
+    `numbers` {channel: {words: the number of their first unit}}, `pressed` what `--keys` presses with.
     A moving part is asked before the page: a side that met two items of it also differs from itself."""
     if any(unit['cut'].values()): return CLOCK, by_the_clock(unit['channel'], by_side)
     if reason := moving_part(unit, by_side, read, numbers): return MOVING, reason
     if any(len(set(values)) > 1 for values in unit['values'].values()): return PAGE, by_the_page(unit, by_side)
     if reason := late_words(unit, by_side, sides): return LATE, reason
-    return NOT_KNOWN, not_known(*checks_run(unit, by_side))
+    reason, checked = own_keys(unit, by_side, sides, read, pressed)
+    if reason: return KEYS, reason
+    return NOT_KNOWN, not_known(*checks_run(unit, by_side), *([checked] if checked else []))
 
 
-def of_units(units, by_side, sides, page):
+def of_units(units, by_side, sides, page, pressed=None):
     """[(kind, reason)] of one page's units that are not alike; `page` is every unit of the page. A probe's empty answer is the other face of the words that came late for the same field, and takes their reason."""
     read = {capture.name: channels.channels(capture.record) for captures in by_side.values() for capture in captures}
     numbers = collections.defaultdict(dict)
     for unit in page: numbers[unit['channel']].setdefault(unit['phrase'], unit['number'])
-    found = [of_unit(unit, by_side, sides, read, numbers) for unit in units]
+    found = [of_unit(unit, by_side, sides, read, numbers, pressed) for unit in units]
     late = {(unit['channel'], unit['phrase'].split(': ', 1)[0]): (unit, reason) for unit, (kind, reason) in zip(units, found) if kind == LATE and unit['channel'] in channels.PROBE_CHANNELS.values()}
     for i, unit in enumerate(units):
-        if found[i][0] != NOT_KNOWN or unit['channel'] not in channels.PROBE_CHANNELS.values() or unit['phrase'] is None: continue
+        if found[i][0] not in (NOT_KNOWN, KEYS) or unit['channel'] not in channels.PROBE_CHANNELS.values() or unit['phrase'] is None: continue
         field, value = unit['phrase'].split(': ', 1)
         twin, reason = late.get((unit['channel'], field), (None, None))
         if twin and value == '""' and all(set(unit['values'][side]) != set(twin['values'][side]) for side in unit['values']): found[i] = LATE, reason
