@@ -1,6 +1,6 @@
 # A11-1185: places NVDA's jumps reach and Foresay's lists differ at
 
-Read on 31 December 2026 on `agents`: a new reading of the seven pages from `main` (`20d086a1`, both builds, `dev_loop.sh <out> --only 18114,18133,18166,18519,18521,18602,18627 --record`), the trees in the recordings of the last full pass, and the measured side's kept captures. No page text is here. **No code was changed**, so there is no "after".
+Read on 31 December 2026 on `agents`: a new reading of the seven pages from `main` (`20d086a1`, both builds, `dev_loop.sh <out> --only 18114,18133,18166,18519,18521,18602,18627 --record`), the trees in the recordings of the last full pass, and the measured side's kept captures. No page text is here. **No code was changed**, so there is no "after". The ticket's Decisions (31 December 2026) close it on these causes: agreement with `scrollAsNvda` on counts for the five places that differ only as the page is scrolled, the option stays off by default, 18602 `graphics` 3 and `formFields` 0 and 18627 `links` stay as written here, and 18166 goes to the owner's change about the end of a page.
 
 ## On main
 
@@ -41,7 +41,8 @@ The option is off by default by a recorded decision (A11-1127, 29 December 2026:
 * Stable: 69 of the 71 kept captures have the button at place 0, and the other 2 have no unit there.
 * Ruled out: the page's age (`two_readers.explain 18166 formFields 0`); the button's own children (its name is explicit, so NVDA renders none of them: `gecko_ia2.cpp:853`, and writes the name: `:1291`); Foresay's rule for that (the same, `emu/standin.py`); an element after the button in the tree of this host's Chromium (the two empty boxes there render nothing).
 * Not known: which node of the measured browser makes the blank line.
-* Next: on a box, read the buffer's last fields after Control+End (NVDA's `virtualBuffer` text with its control fields), for this page.
+* Handed on: the ticket's Decisions give it to the owner's change about the end of a page, and record the same blank last line on 18153 (not read here).
+* Next check: on a box, read the buffer's last fields after Control+End (NVDA's `virtualBuffer` text with its control fields).
 
 ### 18602 `graphics` 3 and `formFields` 0: what the page holds depends on where it is scrolled
 
@@ -55,6 +56,6 @@ The header's links stand in one order at rest and in another, with a second copy
 
 ## Row for rules.md
 
-Ready to paste at the end of the "where the two part" cell of `sweep-scroll`:
+Added to the end of the "where the two part" cell of `sweep-scroll`:
 
 > A11-1185: 18114 `formFields` 1, 18133 `links` 0, 18519 `formFields` 19, 18521 `landmarks` 6 and 18602 `links` 1 agree with the option and not without it. Left with the option: 18602 `graphics` 3 and `formFields` 0, and 18627 `links` (the page's change and NVDA's jump fall a step apart). 18166 `formFields` 0 is not this rule: the measured buffer ends with a blank line after the last control, from a node not yet known.
