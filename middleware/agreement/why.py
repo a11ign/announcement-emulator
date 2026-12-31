@@ -144,7 +144,7 @@ def words_of(row):
 
 def said_pieces(utterance):
     """What an utterance says, without its empty strings (rules.md `empty-piece`), so that a record's words and its history row's match however they were written down."""
-    return [piece for piece in utterance.split(', ') if piece]
+    return [piece.strip() for piece in f'{utterance} '.split(', ') if piece.strip()]      # the space makes a comma that ends the utterance a separator too
 
 
 def moves_of(rows):

@@ -183,6 +183,13 @@ class WhichRows(unittest.TestCase):
         self.assertEqual([r['n'] for r in why.answer(units[0], units, found)['rows']], [1])
 
 
+class TheEmptyPieces(unittest.TestCase):
+    """A11-1195: an utterance keeps the comma of an empty piece, and the history leaves a row's empty string out (predictor/history/makers.py `parts`)."""
+    def test_wherever_it_stands_it_is_not_among_the_pieces(self):
+        for utterance in (', Name, button', 'Name, , button', 'Name, button,'):
+            self.assertEqual(why.said_pieces(utterance), ['Name', 'button'], utterance)
+
+
 class AUnitThatWasNotSaid(unittest.TestCase):
     ONE, TWO = row(2, 'focus', ['One', 'link'], 1, t=200), row(5, 'focus', ['Two', 'link'], 3, t=300)
 
