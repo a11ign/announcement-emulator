@@ -2,7 +2,7 @@
 which main.py gives once it has nothing left to do. So every time that the predictor compares, of an event or of a tree, is the page's, and none of them depends on how busy the computer is."""
 import json, os, socket, threading, time
 
-real_time = time.time
+real_time = time.time      # taken before main.py has `time.time` give the page's. Not `time.monotonic`: on macOS each process may count that from its own start, and a read's start is told from one process to another
 
 
 class PageClock:

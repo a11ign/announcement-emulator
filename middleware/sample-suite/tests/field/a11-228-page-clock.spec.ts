@@ -84,6 +84,7 @@ test("work that waits for the page has its time go on, and what fails in it fail
     expect(took).toBeGreaterThanOrEqual(800);
     expect(took).toBeLessThanOrEqual(1000);
     await expect(during(page, page.evaluate(() => { throw new Error("the page's own"); }))).rejects.toThrow("the page's own");
+    await expect(during(page, page.evaluate(() => new Promise(() => {})), 500)).rejects.toThrow("500 ms of its own time");
     await page.waitForTimeout(100);
     expect(await at()).toBeGreaterThan(began + took);
   } finally {

@@ -619,14 +619,14 @@ class WaitingForTheFirstTreeOfAPage(unittest.TestCase):
 
     def test_it_waits_for_the_read_to_end(self):
         c = reader()
-        class Reader: urgent_since = time.monotonic()
+        class Reader: urgent_since = time.time()
         held = Reader(); c.reading = {'s': held}
         threading.Timer(0.3, lambda: setattr(held, 'urgent_since', None)).start()
         started = time.time(); c.wait_for_first_reads(); self.assertGreaterEqual(time.time() - started, 0.25); self.assertLess(time.time() - started, 2)
 
     def test_it_does_not_wait_longer_than_the_limit_from_when_the_read_began(self):
         c = reader()
-        class Reader: urgent_since = time.monotonic() - 5.9
+        class Reader: urgent_since = time.time() - 5.9
         c.reading = {'s': Reader()}
         started = time.time(); c.wait_for_first_reads(limit=6.0); self.assertLess(time.time() - started, 0.5)
 
@@ -635,7 +635,7 @@ class WaitingForTheFirstTreeOfAPage(unittest.TestCase):
         c = reader()
         class Reader:
             def __init__(self, since): self.urgent_since = since
-        large, small = Reader(time.monotonic() - 7), Reader(time.monotonic()); c.reading = {'large': large, 'small': small}
+        large, small = Reader(time.time() - 7), Reader(time.time()); c.reading = {'large': large, 'small': small}
         threading.Timer(0.3, lambda: setattr(small, 'urgent_since', None)).start()
         started = time.time(); c.wait_for_first_reads(limit=6.0); self.assertGreaterEqual(time.time() - started, 0.25); self.assertLess(time.time() - started, 2)
 

@@ -11,6 +11,7 @@ export const pageClockHeld = process.env.AE_PAGE_CLOCK === "1";
 export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-control", "--run-all-compositor-stages-before-draw"];
 export const STEP_MS = 50;
 const STEP_GUARD_MS = 20_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
+const LOAD_LIMIT_MS = 30_000;      // Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up
 const FIRST_FRAME_MS = 1000;      // the compositor's clock as the page opens
 type Policy = "advance" | "pauseIfNetworkFetchesPending";
 
@@ -143,23 +144,33 @@ async function hold(page: Page): Promise<Clock> {
   return clock;
 }
 
-/** What `work` gives, with the page's time going on until it is done: for work that waits for the page. */
-export async function during<T>(page: Page, work: Promise<T>): Promise<T> {
+/** What `work` gives, with the page's time going on until it is done, for `limitMs` of it at most: for work that waits for the page. */
+export async function during<T>(page: Page, work: Promise<T>, limitMs = Infinity): Promise<T> {
   const clock = clockOf(page);
   if (!clock) return work;
   let over = false;
   const done = work.finally(() => { over = true; });
   done.catch(() => {});      // thrown below, once the step it failed in has ended
   await clock.foresay?.tell(clock.now);
+  const until = clock.now + limitMs;
   clock.isMoving = true;
-  try { while (!over) { await step(clock); for (const look of [...clock.waits]) look(); } } finally { clock.isMoving = false; clock.waits.clear(); }
+  try {
+    while (!over) {
+      if (clock.now >= until) throw new Error(`${page.url()} was not done in ${limitMs} ms of its own time`);
+      await step(clock);
+      for (const look of [...clock.waits]) look();
+    }
+  } finally {
+    clock.isMoving = false;
+    clock.waits.clear();
+  }
   return done;
 }
 
 /** Opens `address` with the page's clock held from before its first byte. It goes on until the page has loaded. */
 export async function gotoHeld(page: Page, address: string): Promise<Response | null> {
   (await hold(page)).policy = "pauseIfNetworkFetchesPending";
-  return during(page, page.goto(address, { waitUntil: "load" }));
+  return during(page, page.goto(address, { waitUntil: "load", timeout: 0 }), LOAD_LIMIT_MS);
 }
 
 /** The real time again, for what comes after the test. */
