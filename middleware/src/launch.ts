@@ -21,7 +21,7 @@ export function browserArgs(mark: string): string[] {
 export const TREE_SETTING = "ANNOUNCEMENT_EMULATOR_TREE";
 
 /** What a run says when a setting that used to choose a tree source is still set (a CI file written before there was one source): the run goes on and the setting changes nothing, so no setup breaks. Null when it is not set. */
-export function treeSettingNote(env: NodeJS.ProcessEnv = process.env): string | null {
-  const given = env[TREE_SETTING];
+export function treeSettingNote(environment: NodeJS.ProcessEnv = process.env): string | null {
+  const given = environment[TREE_SETTING];
   return given ? `foresay: ${TREE_SETTING}=${given} is ignored: the DevTools port is the only tree source, on every operating system.` : null;
 }

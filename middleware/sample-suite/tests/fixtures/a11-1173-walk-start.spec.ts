@@ -1,9 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
-import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
-import { placeAfterProbes, scrollToWalkStart } from "../corpus/walk-start.ts";
-import { TAB_PACE_MS } from "../corpus/walk.ts";
+import { expect, type Page, test } from "@playwright/test";
 
-// The corpus walk starts where the box's two Tab probes left the page, not where its sweeps did (A11-1173, agreement/earlier_probes.mjs).
+import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
+import { TAB_PACE_MS } from "../corpus/walk.ts";
+import { placeAfterProbes, scrollToWalkStart } from "../corpus/walk-start.ts";
+
+/** The corpus walk starts where the box's two Tab probes left the page, not where its sweeps did (A11-1173, agreement/earlier_probes.mjs). */
 const PROBES = [8, 8];
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 

@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { scrollToWalkStart, walkedAsSwept } from "../corpus/walk-start.ts";
 

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-627: a frame with nothing in it that can take the focus (an embedded video, an advertisement) takes the focus itself on a Tab. No element of it gets a `focusin` and the page above hears only the `focusout` of the
 // control before it, so the move was not told, and the fleet's NVDA+Tab says the frame's document at that stop ("You Tube, document, focused, read only"). A frame that holds a control is not that: the control's own `focusin` tells the move.

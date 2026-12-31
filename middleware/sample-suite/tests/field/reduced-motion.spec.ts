@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-770 (18501): the fleet's browser reads `prefers-reduced-motion: reduce`, and a page that honours it (Splide starts its autoplay paused, so its toggle says "Start autoplay") reads differently without it.
 // npx playwright test --config playwright.plain.config.ts --project=field reduced-motion

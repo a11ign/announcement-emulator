@@ -1,20 +1,20 @@
-// A11-645: the Parquet the table is queried as, and each saved query of queries.sql, on rows made up for the purpose.
-import { test } from "node:test";
+/** A11-645: the Parquet the table is queried as, and each saved query of queries.sql, on rows made up for the purpose. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 
 const here = import.meta.dirname;
 const stop = { round: "r", build: "b", reading: "devtools-linux", address: "http://capture-host:18101/", channel: "stops", verdict: "miss", class: "unexplained, stops", whose: "foresay" };
-// a stop below a 700-high window at the press, in it after a scroll of 700: smooth scrolling, and the fleet said `off screen`
+/** a stop below a 700-high window at the press, in it after a scroll of 700: smooth scrolling, and the fleet said `off screen` */
 const scrolled = {
   ...stop, i: 1, same_control: true, scroll_behavior_html: "smooth", fleet_text_1: "Fees, link, off screen", fleet_says_off_screen: true, fleet_agrees: true,
   before_left: 10, before_top: 900, before_width: 80, before_height: 20, before_scroll_x: 0, before_scroll_y: 0, viewport_width: 1000, viewport_height: 700,
   after_left: 10, after_top: 900, after_width: 80, after_height: 20, after_scroll_x: 0, after_scroll_y: 700,
 };
-// a stop whose own box moved into the window, which did not move
+/** a stop whose own box moved into the window, which did not move */
 const revealed = { ...scrolled, scroll_behavior_html: "auto", before_top: -50, after_top: 100, after_scroll_y: 0 };
 const rows = [
   scrolled,
@@ -28,7 +28,7 @@ const rows = [
   { ...revealed, i: 9 },
 ];
 
-const units = (...args: string[]) => spawnSync(process.execPath, [join(here, "units.mjs"), ...args], { encoding: "utf8" });
+const units = (...commandLine: string[]) => spawnSync(process.execPath, [join(here, "units.mjs"), ...commandLine], { encoding: "utf8" });
 
 const table = (made: Record<string, unknown>[] = rows) => {
   const out = mkdtempSync(join(tmpdir(), "ae-units-"));
@@ -39,7 +39,7 @@ const table = (made: Record<string, unknown>[] = rows) => {
   return out;
 };
 
-// the printed table's rows, each as its cells
+/** the printed table's rows, each as its cells */
 const asked = (out: string, ...query: string[]) => {
   const ran = units("query", out, ...query);
   assert.equal(ran.status, 0, ran.stderr);

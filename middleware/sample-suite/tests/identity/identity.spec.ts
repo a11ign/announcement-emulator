@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the user agent is Edge's and navigator.webdriver is false", async ({ page }) => {
   await page.goto("/index.html");

@@ -5,9 +5,12 @@ import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { test, expect, type Page } from "@playwright/test";
+
+import { expect, type Page, test } from "@playwright/test";
 import type { JSONReport } from "@playwright/test/reporter";
+
 import { reachField, walkField } from "../corpus/field.ts";
+import type { PageBeingRead, WithStdout } from "./a11-1123-reach-as-nvda.types.ts";
 
 // A11-1123: the walk's test reaches its field as NVDA does: the field NVDA's buffer holds, scrolled to as NVDA's `scrollIntoView` scrolls, then focused, and in an agreement run returned once its reading has ended.
 // npx playwright test --config playwright.plain.config.ts --project=field a11-1123
@@ -35,12 +38,12 @@ const scrolled = (page: Page, selector = "html") => page.locator(selector).evalu
 const CENTRED = Math.floor((729 - 20) / 2);      // the scroll is a whole number of pixels
 
 /** A stand-in for the runtime's reading (`__aeReading`): still to come until the page says `event`. */
-async function readingUntil(page: Page, event: "scrollend" | "transitionend", box?: string): Promise<void> {
+async function readingUntil(page: Page, event: "scrollend" | "transitionend", box: string = ""): Promise<void> {
   await page.evaluate(([ending, of]) => {
-    let ended = false;
-    (of ? document.querySelector(of)! : document).addEventListener(ending!, () => { ended = true; }, { once: true });
-    (window as unknown as { __aeReading: () => boolean }).__aeReading = () => !ended;
-  }, [event, box ?? ""]);
+    let isEnded = false;
+    (of ? document.querySelector(of)! : document).addEventListener(ending!, () => { isEnded = true; }, { once: true });
+    (globalThis as unknown as PageBeingRead).__aeReading = () => !isEnded;
+  }, [event, box]);
 }
 
 test("a field below the window is at rest, on the screen, once it is reached", async ({ page }) => {
@@ -54,7 +57,7 @@ test("a field below the window is at rest, on the screen, once it is reached", a
 
 test("where no reading is waited for, the field is returned as it is focused", async ({ page }) => {
   await page.goto("/a11-1123/below.html");
-  await page.evaluate(() => { (window as unknown as { __aeReading: () => boolean }).__aeReading = () => true; });
+  await page.evaluate(() => { (globalThis as unknown as PageBeingRead).__aeReading = () => true; });
   const started = Date.now();
 
   expect((await reach(page)).reached).toBe("focused");
@@ -214,11 +217,11 @@ test("a fixed field past the window scrolls nothing", async ({ page }) => {
   expect(await scrolled(page)).toEqual([0, 0]);
 });
 
-for (const [where, src] of [["the same site", ""], ["another site", "http://other.test"]] as const) {
+for (const [where, source] of [["the same site", ""], ["another site", "http://other.test"]] as const) {
   test(`a frame of ${where} is scrolled to by what is in it`, async ({ page }) => {
     const inside = `<!doctype html>${INPUT}${tall(2000)}<input>${tall(2000)}`;
     await page.route("**/inside.html", (route) => route.fulfill({ contentType: "text/html", body: inside }));
-    await page.route("**/outside.html", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html>${INPUT}${tall(3000)}<iframe src="${src}/inside.html" style="height: 1500px; border: 0; padding: 10px 0 0"></iframe>${tall(3000)}` }));
+    await page.route("**/outside.html", (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html>${INPUT}${tall(3000)}<iframe src="${source}/inside.html" style="height: 1500px; border: 0; padding: 10px 0 0"></iframe>${tall(3000)}` }));
     await page.goto("/outside.html");
 
     await reach(page);
@@ -232,15 +235,14 @@ const suite = join(import.meta.dirname, "..", "..");
 const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwright/test/package.json")), "cli.js");
 
 // A reading runs the corpus project as an agreement run, where the walk has read the page between its Tabs before it asks for its field, which the tests above do not: the project is run itself, so, on a local page.
-// eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none, since the walk is a run of its own
 test("the corpus walk itself reaches the walk's field and types into it", async ({}, info) => {
   test.setTimeout(240_000);
   const pages = info.outputPath("pages.json");
   writeFileSync(pages, JSON.stringify([{ address: "/a11-1123/no-width.html" }]));
   // a run of its own: a server on a port of its own (base.config.ts), and its results kept out of this run's
-  const env = { ...process.env, ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1", CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
-  const args = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=1", "--reporter=json", `--output=${info.outputPath("corpus")}`];
-  const { stdout } = await promisify(execFile)(process.execPath, args, { cwd: suite, env, maxBuffer: 1 << 26 }).catch((error: { stdout: string }) => error);
+  const environment = { ...process.env, ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1", CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
+  const commandLine = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=1", "--reporter=json", `--output=${info.outputPath("corpus")}`];
+  const { stdout } = await promisify(execFile)(process.execPath, commandLine, { cwd: suite, env: environment, maxBuffer: 1 << 26 }).catch((error: WithStdout) => error);
   const [walk] = (JSON.parse(stdout) as JSONReport).suites.flatMap((s) => s.specs.flatMap((spec) => spec.tests.map((t) => t.results.at(-1)!)));
 
   expect(walk!.errors.map((error) => error.message)).toEqual([]);

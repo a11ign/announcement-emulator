@@ -1,17 +1,8 @@
+import { LAG_MS } from "./format.ts";
+import type { Output, Window } from "./format.types.ts";
 import { ANNOTATION } from "./label.ts";
-import { LAG_MS, type Output, type Window } from "./format.ts";
-import type { RuntimeRecord } from "./runtime.ts";
-
-/** What the runtime heard of one page (predictor/page_events.py `hear`): the keys and focus moves the page's script told it, with the time of the first event or tree the page gave. */
-export interface Heard { page: number; t: number | null; url: string | null; keys: number; focusMoves: number; byKey?: Record<string, number> }
-
-/** The part of a Playwright step that this file reads: its title, what it was called with, and the steps inside it. */
-export interface StepLike { title?: string; category?: string; params?: unknown; error?: unknown; steps?: readonly StepLike[] }
-
-export type SilenceCause = "unheard" | "untold";
-
-/** What a test that is nearly silent says of itself (the JSON attachment's `nearlySilent`). */
-export interface NearlySilent { cause: SilenceCause; keysPressed: number; keysHeard: number; focusMovesHeard: number; focusMovesPredicted: number }
+import type { RuntimeRecord } from "./runtime.types.ts";
+import type { Heard, HeardElsewhereTest, Judgement, NearlySilent, ReachedAPageOptions, StepLike, WithKey } from "./silence.types.ts";
 
 /** At least this many presses with none heard, or `MANY_PRESSES` with fewer than half heard: the page's events did not reach the runtime. */
 const SOME_PRESSES = 3;
@@ -23,26 +14,26 @@ const TOLD_SHARE = 0.2;
 /** `Press "Tab"` (Playwright 1.65 and 1.66, for `keyboard.press` and `locator.press`), and the older `keyboard.press(Tab)`. `Type`, `Key down` and `Key up` are not presses, so the count is a lower bound. */
 const PRESS_TITLE = /^(?:Press\b|(?:keyboard|locator|page|frameLocator)\.press\()/;
 
-/**
- * How many keys a test pressed, from its Playwright steps and not from anything the page or the runtime kept: those are what is lost when the page's events are. A press with steps inside it is counted once, and
- * the steps inside a step that is no press (a `test.step`, a helper's) are counted. A step is a press by its title; its `params.key`, where Playwright gives one, is a string.
- */
-export function keysPressed(steps: readonly StepLike[] | undefined): number {
-  let count = 0;
-  for (const step of steps ?? []) {
-    const key = (step.params as { key?: unknown } | undefined)?.key;
-    if (typeof step.title === "string" && PRESS_TITLE.test(step.title) && (key === undefined || typeof key === "string")) count += 1;
-    else count += keysPressed(step.steps);
-  }
-  return count;
-}
-
 /** The keys whose presses are compared by name: ones that type nothing, so a test presses them with `press`. A character can come from `type`, `fill` or a key code, and no loss of one is claimed. */
 const NAMED_KEYS = /^(?:Tab|Enter|Escape|Home|End|PageUp|PageDown|Arrow(?:Up|Down|Left|Right)|F(?:[1-9]|1[0-2]))$/;
 /** A step's key where Playwright gives no `params.key`. */
 const PRESS_KEY = /^(?:Press "(.+)"$|(?:keyboard|locator|page|frameLocator)\.press\(([^)]+)\))/;
 /** The modifiers in the order the runtime names them (predictor/lost_events.py `MODIFIERS`). */
 const MODIFIERS = ["Control", "Alt", "Meta", "Shift"];
+
+/** How often a test pressed each named key. */
+export const namedPresses = (steps: readonly StepLike[] | undefined): Record<string, number> => added(pressedNames(steps).map((name) => ({ [name]: 1 })));
+
+/** The names of the named keys a test pressed, one for each press, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
+function pressedNames(steps: readonly StepLike[] | undefined): string[] {
+  return (steps ?? []).flatMap((step) => {
+    const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
+    if (!written) return pressedNames(step.steps);
+    const given = (step.params as WithKey | undefined)?.key;
+    const name = step.error ? null : namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
+    return name ? [name] : [];
+  });
+}
 
 /** The runtime's name (`lost_key`) of a key as a test writes it (`Shift+Control+Home` is `Control+Shift+Home`), or null where it is not compared. */
 function namedPress(written: string): string | null {
@@ -52,20 +43,6 @@ function namedPress(written: string): string | null {
   const held = new Set(parts.map((part) => part === "ControlOrMeta" ? (process.platform === "darwin" ? "Meta" : "Control") : part));
   return [...MODIFIERS.filter((modifier) => held.has(modifier)), key].join("+");
 }
-
-/** The names of the named keys a test pressed, one for each press, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
-function pressedNames(steps: readonly StepLike[] | undefined): string[] {
-  return (steps ?? []).flatMap((step) => {
-    const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
-    if (!written) return pressedNames(step.steps);
-    const given = (step.params as { key?: unknown } | undefined)?.key;
-    const name = step.error ? null : namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
-    return name ? [name] : [];
-  });
-}
-
-/** How often a test pressed each named key. */
-export const namedPresses = (steps: readonly StepLike[] | undefined): Record<string, number> => added(pressedNames(steps).map((name) => ({ [name]: 1 })));
 
 /** A key's name without its modifiers. */
 const baseOf = (name: string) => name.slice(name.lastIndexOf("+") + 1);
@@ -79,23 +56,6 @@ const added = (counts: readonly Readonly<Record<string, number>>[]): Record<stri
 /** The sum of each key's counts whatever modifiers it had. */
 const byBase = (counts: Readonly<Record<string, number>>) => added(Object.entries(counts).map(([name, n]) => ({ [baseOf(name)]: n })));
 
-/**
- * The presses of each named key that were pressed and not heard. No more of a key than is short of it whatever its modifiers: a modifier the test held down (`keyboard.down`) is in the name that was heard and not in
- * the one that was pressed.
- */
-function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Record<string, number>>): Record<string, number> {
-  const heardOfBase = byBase(heard);
-  const left = Object.fromEntries(Object.entries(byBase(pressed)).map(([base, n]) => [base, n - (heardOfBase[base] ?? 0)]));
-  const short: Record<string, number> = {};
-  for (const [name, n] of Object.entries(pressed)) {
-    const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base]!);      // `left` has every base that was pressed
-    if (lost <= 0) continue;
-    short[name] = lost;
-    left[base]! -= lost;
-  }
-  return short;
-}
-
 /** `heard`, where every entry says its keys by name. A runtime of before gives no `byKey`, and no claim can be made of what it did not hear. */
 const namedIn = (heard: readonly Heard[]) => heard.every((h) => h.byKey) ? heard.map((h) => h.byKey!) : null;
 
@@ -103,7 +63,7 @@ const namedIn = (heard: readonly Heard[]) => heard.every((h) => h.byKey) ? heard
  * The keys (without their modifiers) of which a worker heard more somewhere than was pressed there: by a test beyond its own presses, or for no test at all (a page whose first time is in no window). Such a page is
  * shared by tests, or its keys went to another test's window, so of that key no test can be said to be the one that lost it.
  */
-export function heardElsewhere(tests: readonly { window: Window; steps: readonly StepLike[] | undefined }[], heard: readonly Heard[] | undefined): Set<string> {
+export function heardElsewhere(tests: readonly HeardElsewhereTest[], heard: readonly Heard[] | undefined): Set<string> {
   const all = heard && namedIn(heard);
   if (!all) return new Set();
   const owned = assignHeard(heard, tests.map((t) => t.window));
@@ -127,12 +87,29 @@ export function unheardOf({ window, steps, heard, workerRecords, runtimeFailed }
   return Object.fromEntries(Object.entries(shortOf(namedPresses(steps), added(mine))).filter(([name]) => !elsewhere.has(baseOf(name))));
 }
 
+/**
+ * The presses of each named key that were pressed and not heard. No more of a key than is short of it whatever its modifiers: a modifier the test held down (`keyboard.down`) is in the name that was heard and not in
+ * the one that was pressed.
+ */
+function shortOf(pressed: Readonly<Record<string, number>>, heard: Readonly<Record<string, number>>): Record<string, number> {
+  const heardOfBase = byBase(heard);
+  const left = Object.fromEntries(Object.entries(byBase(pressed)).map(([base, n]) => [base, n - (heardOfBase[base] ?? 0)]));
+  const short: Record<string, number> = {};
+  for (const [name, n] of Object.entries(pressed)) {
+    const base = baseOf(name), lost = Math.min(n - (heard[name] ?? 0), left[base]!);      // `left` has every base that was pressed
+    if (lost <= 0) continue;
+    short[name] = lost;
+    left[base]! -= lost;
+  }
+  return short;
+}
+
 /** One `lost` record, as the runtime's own (predictor/lost_events.py), for each press that never came to Foresay. Dated `t`, the test's end, which is when it is known. */
 export const unheardRecords = (byKey: Readonly<Record<string, number>>, t: number, url: unknown): RuntimeRecord[] =>
   Object.entries(byKey).flatMap(([key, n]) => Array.from({ length: n }, () => ({ kind: "lost", t, url, event: "keydown", cause: "unheard", key })));
 
 /** Whether the runtime reached a page during the test: without that, nothing is said of what was not heard. */
-function reachedAPage({ window, heard, workerRecords }: Pick<Judgement, "window" | "workerRecords"> & { heard: readonly Heard[] }): boolean {
+function reachedAPage({ window, heard, workerRecords }: Pick<Judgement, "window" | "workerRecords"> & ReachedAPageOptions): boolean {
   // a record of another page that came within the lag is no sign that a page of this test reached the runtime
   return heard.length > 0 || workerRecords.some((r) => r.kind === "start" && r.what === "devtools" && r.t >= window.start && r.t <= window.end + LAG_MS);
 }
@@ -149,20 +126,6 @@ export function assignHeard(heard: readonly Heard[], windows: readonly Window[])
   return byWindow;
 }
 
-/** What one test is judged by. */
-export interface Judgement {
-  window: Window;
-  /** The test result's steps, nested ones inside them. */
-  steps: readonly StepLike[] | undefined;
-  /** The records `assign` gave the test (no `start` records). */
-  records: readonly RuntimeRecord[];
-  /** The runtime's own count for the test's pages: `undefined` from a runtime that gives none (a bundle of before). */
-  heard: readonly Heard[] | undefined;
-  /** Every record of the worker's runtime, `start` ones too: the runtime reaching the browser during the test is one way it reached a page. */
-  workerRecords: readonly RuntimeRecord[];
-  runtimeFailed: boolean;
-}
-
 /**
  * Whether a test's prediction is nearly silent: the test pressed keys that the runtime did not hear (`unheard`), or the runtime heard the page's focus moves and told almost none of them (`untold`; a move
  * that is in `lostEvents` is told as lost). The page's own counts cannot vouch for themselves, since a deaf page counts nothing, so the presses come from Playwright's steps.
@@ -170,8 +133,7 @@ export interface Judgement {
  * A test is judged only when the runtime reached a page during it, said how much it heard, and did not fail; otherwise nothing is said, as before.
  */
 export function judge({ window, steps, records, heard, workerRecords, runtimeFailed }: Judgement): NearlySilent | null {
-  if (runtimeFailed || heard === undefined) return null;
-  if (!reachedAPage({ window, heard, workerRecords })) return null;
+  if (runtimeFailed || heard === undefined || !reachedAPage({ window, heard, workerRecords })) return null;
   const pressed = keysPressed(steps);
   const keysHeard = heard.reduce((sum, h) => sum + h.keys, 0);
   const focusMovesHeard = heard.reduce((sum, h) => sum + h.focusMoves, 0);
@@ -183,7 +145,31 @@ export function judge({ window, steps, records, heard, workerRecords, runtimeFai
   return null;
 }
 
+/**
+ * How many keys a test pressed, from its Playwright steps and not from anything the page or the runtime kept: those are what is lost when the page's events are. A press with steps inside it is counted once, and
+ * the steps inside a step that is no press (a `test.step`, a helper's) are counted. A step is a press by its title; its `params.key`, where Playwright gives one, is a string.
+ */
+export function keysPressed(steps: readonly StepLike[] | undefined): number {
+  let count = 0;
+  for (const step of steps ?? []) {
+    const key = (step.params as WithKey | undefined)?.key;
+    if (typeof step.title === "string" && PRESS_TITLE.test(step.title) && (key === undefined || typeof key === "string")) count += 1;
+    else count += keysPressed(step.steps);
+  }
+  return count;
+}
+
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const withNearlySilent = (output: Output, w: Window, n: NearlySilent): Output => withWarning(output, w, nearlySilentMessage(n), { nearlySilent: n });
+
+/** A test's output with a warning of Foresay's own: a line directly under `test:`, so that it is read first, and `field` in the JSON. The test's result is not changed: Foresay is advisory, and a fault of its own is not the page's. */
+export function withWarning(output: Output, w: Window, message: string, field: Record<string, unknown>): Output {
+  const head = `test: ${w.title}\n`;
+  const at = output.text.indexOf(head);
+  const after = at === -1 ? 0 : at + head.length;
+  return { ...output, text: `${output.text.slice(0, after)}WARNING: ${message}\n${output.text.slice(after)}`, json: { ...output.json, ...field } };
+}
 
 /** What a reader is told, in the text, the annotation and the terminal: what is missing and what to do, and not that the page has nothing to announce. */
 export function nearlySilentMessage(n: NearlySilent): string {
@@ -192,16 +178,6 @@ export function nearlySilentMessage(n: NearlySilent): string {
     : `The page reported ${count(n.focusMovesHeard, "focus move", "focus moves")} and Foresay predicted speech for ${n.focusMovesPredicted} of them`;
   return `this prediction is nearly silent. ${middle}, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.`;
 }
-
-/** A test's output with a warning of Foresay's own: a line directly under `test:`, so that it is read first, and `field` in the JSON. The test's result is not changed: Foresay is advisory, and a fault of its own is not the page's. */
-export function withWarning(output: Output, w: Window, message: string, field: Record<string, unknown>): Output {
-  const head = `test: ${w.title}\n`;
-  const at = output.text.indexOf(head);
-  const after = at < 0 ? 0 : at + head.length;
-  return { ...output, text: `${output.text.slice(0, after)}WARNING: ${message}\n${output.text.slice(after)}`, json: { ...output.json, ...field } };
-}
-
-export const withNearlySilent = (output: Output, w: Window, n: NearlySilent): Output => withWarning(output, w, nearlySilentMessage(n), { nearlySilent: n });
 
 /** The annotation of a nearly silent test: of the type the flags have, and not counted among them, which are about the page and not about Foresay. */
 export const nearlySilentAnnotation = (n: NearlySilent) => ({ type: ANNOTATION, description: `nearly-silent: ${nearlySilentMessage(n)}` });

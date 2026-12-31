@@ -1,9 +1,12 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { parse } from "yaml";
+
+import type { ChainOperand, Job, Run, Value, Workflow } from "./measurement-guard.types.ts";
 
 // A measurement belongs to a branch: merging its stamp, through the merge queue or to the default branch, must not run it again (A11-858). Each `reading` guard is evaluated, not matched as text, so wrong
 // parentheses or operators fail here.
@@ -13,17 +16,12 @@ const DEFAULT_BRANCH = "main";
 const ORDINARY = "admin/a11-1-x";
 const QUEUE = "gh-readonly-queue/main/pr-1-0123456789abcdef";
 
-type Job = { if?: string; needs?: string | string[] };
-type Workflow = { on?: { push?: { paths?: string[] } | null }; jobs?: Record<string, Job> };
-type Run = { event: "push" | "workflow_dispatch"; branch: string; draft: boolean };
-type Value = string | boolean;
-
 const workflows = new Map(
   readdirSync(WORKFLOWS)
     .filter((file) => /\.ya?ml$/.test(file))
     .map((name) => [name, parse(readFileSync(join(WORKFLOWS, name), "utf8")) as Workflow]),
 );
-const measurements = [...workflows].filter(([, doc]) => doc.on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
+const measurements = [...workflows].filter(([, document]) => document.on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
 
 const KNOWN = [
   "agreement-round.yml",
@@ -38,9 +36,22 @@ const KNOWN = [
   "tree-source-agreement.yml",
 ];
 
+/** Whether the `reading` job starts. A job with no `if:` always does. */
+function reads(job: Job, run: Run): boolean {
+  if (job.if === undefined) return true;
+  const context: Record<string, string> = {
+    "github.event_name": run.event,
+    "github.ref_name": run.branch,
+    "github.event.repository.default_branch": DEFAULT_BRANCH,
+  };
+  // only a job that needs `draft` can read its output: GitHub gives any other an empty value, so a guard that names it there must fail
+  if (hasDraftJob(job)) context["needs.draft.outputs.draft"] = String(run.draft);
+  return evaluate(job.if, context);
+}
+
 /** The value of a GitHub `if:` expression, for the small part of the language the guards use. A name, a function or a character outside it is a failure and never a guess. */
 function evaluate(expression: string, context: Record<string, string>): boolean {
-  const pattern = /\s*(==|!=|&&|\|\||[!(),]|'[^']*'|[A-Za-z_][\w.-]*)/y;
+    const pattern = /\s*(==|!=|&&|\|\||[!(),]|'[^']*'|[A-Za-z_][\w.-]*)/y;
   const tokens: string[] = [];
   while (pattern.lastIndex < expression.trimEnd().length) tokens.push(pattern.exec(expression)?.[1] ?? assert.fail(`cannot read the guard: ${expression}`));
 
@@ -71,10 +82,10 @@ function evaluate(expression: string, context: Record<string, string>): boolean 
   const comparison = (): Value => {
     const left = primary();
     if (tokens[0] !== "==" && tokens[0] !== "!=") return left;
-    const equals = take() === "==";
-    return (left === primary()) === equals;
+    const isEquals = take() === "==";
+    return (left === primary()) === isEquals;
   };
-  const chain = (operator: "&&" | "||", operand: () => Value) => (): Value => {
+  const chain = (operator: "&&" | "||", operand: ChainOperand) => (): Value => {
     let value = operand();
     while (tokens[0] === operator) {
       take();
@@ -90,19 +101,6 @@ function evaluate(expression: string, context: Record<string, string>): boolean 
   return Boolean(result);
 }
 
-/** Whether the `reading` job starts. A job with no `if:` always does. */
-function reads(job: Job, run: Run): boolean {
-  if (job.if === undefined) return true;
-  const context: Record<string, string> = {
-    "github.event_name": run.event,
-    "github.ref_name": run.branch,
-    "github.event.repository.default_branch": DEFAULT_BRANCH,
-  };
-  // only a job that needs `draft` can read its output: GitHub gives any other an empty value, so a guard that names it there must fail
-  if (hasDraftJob(job)) context["needs.draft.outputs.draft"] = String(run.draft);
-  return evaluate(job.if, context);
-}
-
 const hasDraftJob = (job: Job): boolean => [job.needs ?? []].flat().includes("draft");
 
 test("A11-858: the guard evaluator keeps GitHub's precedence and refuses what it does not know", () => {
@@ -113,12 +111,12 @@ test("A11-858: the guard evaluator keeps GitHub's precedence and refuses what it
 });
 
 test("A11-858: every measurement workflow known today is among those found, so an empty search cannot pass", () => {
-  const found = measurements.map(([name]) => name);
-  assert.deepEqual(KNOWN.filter((name) => !found.includes(name)), []);
+  const found = new Set(measurements.map(([name]) => name));
+  assert.deepEqual(KNOWN.filter((name) => !found.has(name)), []);
 });
 
-for (const [name, doc] of measurements) {
-  const job = doc.jobs?.reading;
+for (const [name, document] of measurements) {
+  const job = document.jobs?.reading;
 
   test(`A11-858: ${name} reads on a push to an ordinary branch and on no push to a merge queue's branch or the default branch`, () => {
     assert.ok(job, `${name} has no reading job`);
@@ -129,7 +127,7 @@ for (const [name, doc] of measurements) {
   });
 
   test(`A11-858: ${name} has no job that the reading guard does not speak for`, () => {
-    const { draft, ...others } = doc.jobs ?? {};
+    const { draft, ...others } = document.jobs ?? {};
     assert.deepEqual(Object.keys(others), ["reading"], "a second job would need its own guard");
     assert.equal(draft?.if, undefined, "a skipped draft job would skip reading, on a dispatch too");
   });
