@@ -20,7 +20,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py refuse-address <results dir> <host>                     fails where a file of the results, or a record packed in one, holds the server's address
 
 The snapshot holds third parties' pages: it is never committed (the repository is public, ADR 0047), and the server's real address is not written into anything that is."""
-import argparse, base64, datetime, functools, hashlib, http.server, json, os, re, signal, string, sys, tarfile, threading, urllib.parse
+import argparse, base64, datetime, functools, hashlib, http.server, json, os, re, resource, signal, string, sys, tarfile, threading, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
@@ -844,7 +844,19 @@ def serve_standing_homes(first, bind, rounds_file, server_facts_of):
     return served, [home for home in homes if home not in served]
 
 
+OPEN_FILES = 65536
+
+
+def allow_many_connections():
+    """One process serves every page, and each connection and each file it reads counts against its limit of open files, of which a login starts with 1024. Past it a connection is dropped or a file cannot be read, and the
+    page a browser shows lacks it: so the process asks for what the system allows it, OPEN_FILES at most (A11-228)."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    wanted = OPEN_FILES if hard == resource.RLIM_INFINITY else min(OPEN_FILES, hard)
+    if soft != resource.RLIM_INFINITY and soft < wanted: resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+
+
 def serve(root, bind, base_port, out, rounds_file=None, retry_seconds=RETRY_SECONDS):
+    allow_many_connections()
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
 
