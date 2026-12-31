@@ -6,21 +6,21 @@
 import { chromium } from "@playwright/test";
 
 const [address, executablePath] = process.argv.slice(2);
-const browser = await chromium.launch({ ...(executablePath ? { executablePath } : {}), headless: true, args: ["--no-sandbox"] });
+const browser = await chromium.launch({ ...(executablePath && { executablePath }), headless: true, args: ["--no-sandbox"] });
 try {
   const page = await (await browser.newContext({ viewport: { width: 1008, height: 729 } })).newPage();
   await page.goto(address, { waitUntil: "load", timeout: 60_000 });
   await page.waitForTimeout(2500);
   const counts = await page.evaluate(() => {
-    const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
-    const stop = (el) => !el.disabled && !(el.tabIndex < 0) && visible(el);
+    const visible = (element) => { const r = element.getBoundingClientRect(); const s = getComputedStyle(element); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const stop = (element) => !element.disabled && !(element.tabIndex < 0) && visible(element);
     const stops = [...document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]')].filter(stop);
     const TABLE = 'table, [role="table"], [role="grid"], [role="treegrid"]';
     const CELL = 'td, th, [role="cell"], [role="gridcell"], [role="columnheader"], [role="rowheader"]';
     const HEADER = 'th, [role="columnheader"], [role="rowheader"]';
     const LIST = 'ul, ol, [role="list"], [role="tree"], [role="listbox"], [role="menu"], [role="menubar"]';
     const ITEM = 'li, [role="listitem"], [role="treeitem"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
-    const inside = (el, selector) => !!el.closest(selector);
+    const inside = (element, selector) => !!element.closest(selector);
     const cells = [...document.querySelectorAll(CELL)].filter((c) => inside(c, TABLE) && visible(c));
     const tables = [...document.querySelectorAll(TABLE)].filter(visible);
     const biggest = (groups, parts) => Math.max(0, ...groups.map((g) => [...g.querySelectorAll(parts)].filter(visible).length));

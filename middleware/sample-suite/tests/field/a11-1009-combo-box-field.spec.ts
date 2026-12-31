@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 
-// A11-1009: the walk types where the box typed. NVDA renders no children of a combo box but a first one that is a focusable text box, so its edit-field key cannot land on the others.
-// npx playwright test --config playwright.plain.config.ts --project=field a11-1009
+/**
+ * A11-1009: the walk types where the box typed. NVDA renders no children of a combo box but a first one that is a focusable text box, so its edit-field key cannot land on the others.
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-1009
+ */
 const TYPED = "123456";
 
 /** Types as the walk does into the page as it stands, and gives the id of the field typed into. */

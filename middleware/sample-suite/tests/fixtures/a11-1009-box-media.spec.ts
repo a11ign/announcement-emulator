@@ -1,5 +1,7 @@
 import process from "node:process";
-import { chromium, test, expect, type LaunchOptions } from "@playwright/test";
+
+import { chromium, expect, type LaunchOptions, test } from "@playwright/test";
+
 import { config } from "../../base.config.ts";
 
 // A11-1009: the corpus project's browser answers the hover and pointer media features, and says its language, as a box's does. The pages/a11-1009/ pages it loads are the ones the box itself was asked with.
@@ -30,9 +32,9 @@ test.describe("the corpus project's browser", () => {
   });
 
   test("says en-GB, as the box did", async ({ baseURL, browser }) => {
-    const { locale } = config.projects!.find((p) => p.name === "corpus")!.use!;
+    const { locale = "en-US" } = config.projects!.find((p) => p.name === "corpus")!.use!;
     // Playwright's own default is `en-US`, said here because a context given none takes the host's language, which may be `en-GB`
-    const context = await browser.newContext({ locale: locale ?? "en-US" });
+    const context = await browser.newContext({ locale: locale });
     const page = await context.newPage();
     await page.goto(`${baseURL}/a11-1009/language.html`);
     // the box's `languages` also lists `en` and `en-US` after it, which Playwright's one `locale` cannot say

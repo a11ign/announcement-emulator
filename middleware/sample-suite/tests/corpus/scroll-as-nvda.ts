@@ -1,9 +1,28 @@
 import type { ElementHandle } from "@playwright/test";
 
+import type { Box, PageWithScrolled, PartOfResult, Shown, WithinOptions } from "./scroll-as-nvda.types.ts";
+
 // NVDA scrolls what its caret lands on into view before it focuses it (browseMode.py:1973, then :1985), and a script's `focus()` does not scroll as that does: it takes a partly hidden field to the nearest edge, and not
 // at all sideways (element.cc:9219). So the walk scrolls its field as Chromium does for NVDA, box by box (A11-1123).
 
-type Box = { left: number; top: number; right: number; bottom: number };
+/** Scrolls to `target` as NVDA does to what it lands on (browseMode.py:1973, then :1985), through every frame that holds it. Gives whether a box was moved. */
+export async function scrollToAsNvda(target: ElementHandle<Node>): Promise<boolean> {
+  let element = target;
+  let frame = (await element.ownerFrame())!;
+  let inner: Box | null = null;
+  let isMoved = false;
+  for (;;) {
+    const boxes = await frame.evaluateHandle(boxTree);
+    const shown: Shown = await element.evaluate(scrollAsNvda, { inner, boxes });
+    await boxes.dispose();
+    inner = shown.left;
+    isMoved ||= shown.moved;
+    const parent = frame.parentFrame();
+    if (!inner || !parent) return isMoved;
+    element = (await frame.frameElement()) as ElementHandle<Element>;
+    frame = parent;
+  }
+}
 
 /** How the boxes of a document hold one another, for `scrollAsNvda`. Runs in the page, so it takes nothing from this file. */
 function boxTree() {
@@ -37,11 +56,11 @@ function boxTree() {
   // the `scroll-margin` Chromium keeps the whole way out is that of the box that holds the object, not the object's own
   const marginOf = (of: Element | null): Box => {
     const style = of && getComputedStyle(of);
-    const [top, right, bottom, left] = [style?.scrollMarginTop, style?.scrollMarginRight, style?.scrollMarginBottom, style?.scrollMarginLeft].map((value) => parseFloat(value ?? "0")) as [number, number, number, number];
+    const [top, right, bottom, left] = [style?.scrollMarginTop, style?.scrollMarginRight, style?.scrollMarginBottom, style?.scrollMarginLeft].map((value) => Number.parseFloat(value ?? "0")) as [number, number, number, number];
     return { left, top, right, bottom };
   };
   // NVDA's object may be a run of text: its own box is shown, and the element that holds it is the first that may scroll
-  const partOf = (target: Node): { element: Element | null; own: Element | Range | null; isText: boolean } => {
+  const partOf = (target: Node): PartOfResult => {
     if (target.nodeType !== 3) return { element: target as Element, own: target as Element, isText: false };
     const range = document.createRange();
     range.selectNodeContents(target);
@@ -50,15 +69,13 @@ function boxTree() {
   // where each box stood before it was first scrolled is kept in its own window (`__aeScrolled`): what `lists-as-nvda.ts` puts back
   const scrollKept = (scroller: Element, left: number, top: number) => {
     if (!left && !top) return false;
-    const held = ((window as unknown as { __aeScrolled?: Map<Element, { left: number; top: number }> }).__aeScrolled ??= new Map());
+    const held = ((globalThis as unknown as PageWithScrolled).__aeScrolled ??= new Map());
     if (!held.has(scroller)) held.set(scroller, { left: scroller.scrollLeft, top: scroller.scrollTop });
     scroller.scrollBy({ left, top });
     return true;
   };
   return { containingBlockOf, isScroller, marginOf, partOf, scrollKept };
 }
-
-type Shown = { left: Box | null; moved: boolean };
 
 /** Scrolls what holds `target` as Chromium does for NVDA's `scrollIntoView` (NVDAObjects/IAccessible/__init__.py:1771: `IA2_SCROLL_TYPE_ANYWHERE`): the centre, on each axis that does not show it whole, and only
  * there (`ScrollToNode`, ax_platform_node_base.cc), box by box from the inner one out, each as its CSS `scroll-behavior` says (`ScrollRectToVisible`, scroll_into_view_util.cc). Where `inner` is given, `element` is a frame
@@ -68,25 +85,25 @@ function scrollAsNvda(target: Node, { inner, boxes }: { inner: Box | null; boxes
   const root = document.scrollingElement ?? document.documentElement;
   const { containingBlockOf, isScroller, marginOf, partOf, scrollKept } = boxes;
   const { element, own, isText } = partOf(target);
-  let moved = false;
-  const length = (value: string, of: number) => (value.endsWith("%") ? (parseFloat(value) / 100) * of : parseFloat(value) || 0);
+  let isMoved = false;
+  const length = (value: string, of: number) => (value.endsWith("%") ? (Number.parseFloat(value) / 100) * of : Number.parseFloat(value) || 0);
   const toCentre = (start: number, end: number, from: number, to: number) => {
     const shown = Math.min(end, to) - Math.max(start, from);
     const isShown = Math.abs(shown - (end - start)) < 0.02 || Math.abs(shown - (to - from)) < 0.02;
     return isShown ? 0 : (start + end - from - to) / 2;
   };
-  const within = (value: number, range: number, isBackwards: boolean) => Math.min(Math.max(value, isBackwards ? -range : 0), isBackwards ? 0 : range);
+  const within = (value: number, range: number, { isBackwards }: WithinOptions) => Math.min(Math.max(value, isBackwards ? -range : 0), isBackwards ? 0 : range);
 
   /** What is to be shown, in this window: the element's own box, or `inner` placed where the frame's content starts. */
   const toShow = (): Box => {
     const at = own!.getBoundingClientRect();
     if (!inner) return { left: at.left, top: at.top, right: at.right, bottom: at.bottom };
     const style = getComputedStyle(element!);
-    const [x, y] = [at.left + element!.clientLeft + parseFloat(style.paddingLeft), at.top + element!.clientTop + parseFloat(style.paddingTop)];
+    const [x, y] = [at.left + element!.clientLeft + Number.parseFloat(style.paddingLeft), at.top + element!.clientTop + Number.parseFloat(style.paddingTop)];
     return { left: x + inner.left, top: y + inner.top, right: x + inner.right, bottom: y + inner.bottom };
   };
 
-  if (!element || !own?.getClientRects().length) return { left: null, moved };
+  if (!element || !own?.getClientRects().length) return { left: null, moved: isMoved };
   let box = toShow();
 
   const margin = marginOf(inner ? null : containingBlockOf(element));
@@ -116,12 +133,12 @@ function scrollAsNvda(target: Node, { inner, boxes }: { inner: Box | null; boxes
     const byX = toCentre(box.left - margin.left, box.right + margin.right, port.left + length(css.scrollPaddingLeft, width / sx) * sx, port.right - length(css.scrollPaddingRight, width / sx) * sx);
     const byY = toCentre(box.top - margin.top, box.bottom + margin.bottom, port.top + length(css.scrollPaddingTop, height / sy) * sy, port.bottom - length(css.scrollPaddingBottom, height / sy) * sy);
     const isReversed = css.display.endsWith("flex") && css.flexDirection.endsWith("-reverse");
-    const xBackwards = (flow.direction === "rtl" || flow.writingMode === "vertical-rl") !== (isReversed && css.flexDirection.startsWith("row"));
-    const yBackwards = isReversed && css.flexDirection.startsWith("column");
+    const isXBackwards = (flow.direction === "rtl" || flow.writingMode === "vertical-rl") !== (isReversed && css.flexDirection.startsWith("row"));
+    const isYBackwards = isReversed && css.flexDirection.startsWith("column");
     // where the scroll ends, worked out: a smooth one has not moved yet when the box further out is judged
-    const movedX = byX && within(Math.round(scroller.scrollLeft + byX / sx), scroller.scrollWidth - scroller.clientWidth, xBackwards) - scroller.scrollLeft;
-    const movedY = byY && within(Math.round(scroller.scrollTop + byY / sy), scroller.scrollHeight - scroller.clientHeight, yBackwards) - scroller.scrollTop;
-    moved = scrollKept(scroller, movedX, movedY) || moved;
+    const movedX = byX && within(Math.round(scroller.scrollLeft + byX / sx), scroller.scrollWidth - scroller.clientWidth, { isBackwards: isXBackwards }) - scroller.scrollLeft;
+    const movedY = byY && within(Math.round(scroller.scrollTop + byY / sy), scroller.scrollHeight - scroller.clientHeight, { isBackwards: isYBackwards }) - scroller.scrollTop;
+    isMoved = scrollKept(scroller, movedX, movedY) || isMoved;
     box = { left: box.left - movedX * sx, top: box.top - movedY * sy, right: box.right - movedX * sx, bottom: box.bottom - movedY * sy };
     const clipped = { left: Math.max(box.left, port.left), top: Math.max(box.top, port.top), right: Math.min(box.right, port.right), bottom: Math.min(box.bottom, port.bottom) };
     if (clipped.right > clipped.left && clipped.bottom > clipped.top) box = clipped;
@@ -131,27 +148,8 @@ function scrollAsNvda(target: Node, { inner, boxes }: { inner: Box | null; boxes
   for (let held = element, at = isText ? element : containingBlockOf(held); ; held = at, at = containingBlockOf(held)) {
     if (!at || at === document.documentElement || at === root) {
       if (at || getComputedStyle(held).position !== "fixed") scroll(root);
-      return { left: box, moved };
+      return { left: box, moved: isMoved };
     }
     if (isScroller(at)) scroll(at);
-  }
-}
-
-/** Scrolls to `target` as NVDA does to what it lands on (browseMode.py:1973, then :1985), through every frame that holds it. Gives whether a box was moved. */
-export async function scrollToAsNvda(target: ElementHandle<Node>): Promise<boolean> {
-  let element = target;
-  let frame = (await element.ownerFrame())!;
-  let inner: Box | null = null;
-  let moved = false;
-  for (;;) {
-    const boxes = await frame.evaluateHandle(boxTree);
-    const shown: Shown = await element.evaluate(scrollAsNvda, { inner, boxes });
-    await boxes.dispose();
-    inner = shown.left;
-    moved ||= shown.moved;
-    const parent = frame.parentFrame();
-    if (!inner || !parent) return moved;
-    element = (await frame.frameElement()) as ElementHandle<Element>;
-    frame = parent;
   }
 }

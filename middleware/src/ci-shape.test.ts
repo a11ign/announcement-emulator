@@ -1,11 +1,14 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, matchesGlob } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { parse } from "yaml";
+
+import type { BuildsOfResult, Claims, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -13,13 +16,6 @@ import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 const WORKFLOWS = join(REPOSITORY, ".github", "workflows");
-
-type Trigger = { paths?: string[]; types?: string[]; branches?: string[]; workflows?: string[] } | null;
-type Step = { "continue-on-error"?: boolean; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; "working-directory"?: string; with?: { name?: string; identity?: string } };
-type Job = { "continue-on-error"?: boolean; if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string } };
-type Concurrency = { group?: string; "cancel-in-progress"?: boolean | string };
-type Workflow = { name?: string; on?: Record<string, Trigger>; concurrency?: Concurrency; jobs?: Record<string, Job> };
-type Row = Record<string, string | boolean>;
 
 const names = readdirSync(WORKFLOWS).filter((file) => /\.ya?ml$/.test(file));
 const workflows = new Map(names.map((name) => [name, parse(readFileSync(join(WORKFLOWS, name), "utf8")) as Workflow]));
@@ -34,6 +30,14 @@ const AUTO_ARM = "auto-arm.yml";
 /** The workflows that a fleet capture window starts by committing a stamp file (A11-229, A11-230, A11-234). */
 const MEASUREMENTS = names.filter((name) => workflow(name).on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
 
+/** Whether the workflow, or a workflow it calls from this repository, names a macOS runner. */
+function usesMacos(name: string, seen: string[] = []): boolean {
+  if (seen.includes(name)) return false;
+  const document = workflow(name);
+  const called = jobsOf(name).flatMap(([, job]) => (job.uses?.startsWith("./.github/workflows/") ? [job.uses.split("/").pop()!] : []));
+  return strings(document).some((text) => /macos-/.test(text)) || called.some((callee) => usesMacos(callee, [...seen, name]));
+}
+
 /** Every string in the parsed document: what the workflow says, with its comments left out. */
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
@@ -42,35 +46,13 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** Whether the workflow, or a workflow it calls from this repository, names a macOS runner. */
-function usesMacos(name: string, seen: string[] = []): boolean {
-  if (seen.includes(name)) return false;
-  const doc = workflow(name);
-  const called = jobsOf(name).flatMap(([, job]) => (job.uses?.startsWith("./.github/workflows/") ? [job.uses.split("/").pop()!] : []));
-  return strings(doc).some((text) => /macos-/.test(text)) || called.some((callee) => usesMacos(callee, [...seen, name]));
-}
-
-const modeRuns = new Map<string, Record<string, { include: Row[] }>>();
+const modeRuns = new Map<string, Record<string, WithInclude>>();
 
 /** An event of `modeOutputs`: a pull request that changes what decides the keep lists (A11-836). Any other name is the event's own. */
 const KEEP_CHANGE = "pull_request that changes a keep input";
 
-/** What the spike's `mode` job prints for an event, as parsed JSON by output name. The script is run once for each event. */
-function modeOutputs(event: string): Record<string, { include: Row[] }> {
-  if (!modeRuns.has(event)) modeRuns.set(event, runModeJob(event));
-  return modeRuns.get(event)!;
-}
-
-function runModeJob(event: string): Record<string, { include: Row[] }> {
-  const step = stepsOf(workflow(SPIKE).jobs!.mode!).find((s) => s.id === "mode") ?? assert.fail("the mode job has no step `mode`");
-  const dir = mkdtempSync(join(tmpdir(), "ae-mode-"));
-  const output = join(dir, "output"), summary = join(dir, "summary");
-  const inputs = event === KEEP_CHANGE ? { EVENT_NAME: "pull_request", KEEP_INPUTS: "true" } : { EVENT_NAME: event, KEEP_INPUTS: event === "pull_request" ? "false" : "" };
-  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, ...inputs, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
-  assert.equal(ran.status, 0, ran.stderr);
-  const lines = readFileSync(output, "utf8").trim().split("\n");
-  return Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf("=")), JSON.parse(line.slice(line.indexOf("=") + 1))]));
-}
+const macosRows = (event: string): Row[] =>
+  jobsOf(SPIKE).flatMap(([, job]) => (/macos/.test(job["runs-on"] ?? "") ? [{}] : rowsOf(job, event).filter((row) => String(row.runner).startsWith("macos"))));
 
 /** The rows a job of the spike runs for an event: its matrix is `fromJSON(needs.mode.outputs.<name>)`. A job with no matrix is one row. */
 function rowsOf(job: Job, event: string): Row[] {
@@ -80,10 +62,24 @@ function rowsOf(job: Job, event: string): Row[] {
   return modeOutputs(event)[output]!.include;
 }
 
-const macosRows = (event: string): Row[] =>
-  jobsOf(SPIKE).flatMap(([, job]) => (/macos/.test(job["runs-on"] ?? "") ? [{}] : rowsOf(job, event).filter((row) => String(row.runner).startsWith("macos"))));
+/** What the spike's `mode` job prints for an event, as parsed JSON by output name. The script is run once for each event. */
+function modeOutputs(event: string): Record<string, WithInclude> {
+  if (!modeRuns.has(event)) modeRuns.set(event, runModeJob(event));
+  return modeRuns.get(event)!;
+}
 
-// ---- 1: a new push cancels the run it supersedes ---------------------------------------------------------------------------------------------------------------------------------
+function runModeJob(event: string): Record<string, WithInclude> {
+  const step = stepsOf(workflow(SPIKE).jobs!.mode!).find((s) => s.id === "mode") ?? assert.fail("the mode job has no step `mode`");
+  const directory = mkdtempSync(join(tmpdir(), "ae-mode-"));
+  const output = join(directory, "output"), summary = join(directory, "summary");
+  const inputs = event === KEEP_CHANGE ? { EVENT_NAME: "pull_request", KEEP_INPUTS: "true" } : { EVENT_NAME: event, KEEP_INPUTS: event === "pull_request" ? "false" : "" };
+  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, ...inputs, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
+  assert.equal(ran.status, 0, ran.stderr);
+  const lines = readFileSync(output, "utf8").trim().split("\n");
+  return Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf("=")), JSON.parse(line.slice(line.indexOf("=") + 1))]));
+}
+
+// ---- 1: a new push cancels the run it supersedes
 
 test("every workflow with a pull_request trigger has a concurrency group of the pull request that cancels on pull_request", () => {
   // auto-arm.yml (A11-536) is the one exception: its `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7).
@@ -112,7 +108,7 @@ test("a release's call of the spike is in a concurrency group of its own, not th
   assert.match(workflow(SPIKE).concurrency!.group!, /github\.workflow/);
 });
 
-// ---- 2: macOS runs only for a relevant pull request --------------------------------------------------------------------------------------------------------------------------
+// ---- 2: macOS runs only for a relevant pull request
 
 test("a workflow with a macOS job, or one that calls a workflow with one, filters its pull_request by paths, filters its push to the stamp that asks for it, and is not run by the merge queue", () => {
   const costly = names.filter((name) => usesMacos(name));
@@ -165,15 +161,15 @@ test("a workflow that serves its own bundle to `foresay install` lays the mirror
   }
 });
 
-// ---- 3: one build of the bundle for each platform ---------------------------------------------------------------------------------------------------------------------------
+// ---- 3: one build of the bundle for each platform
 
 /** The platform of each build of the bundle that `build.sh` makes in a run of the spike for an event, with the job that makes it. A step that is `if: matrix.build` runs in the rows that build their own bundle only. */
-function buildsOf(event: string): { platform: string; job: string }[] {
+function buildsOf(event: string): BuildsOfResult[] {
   return jobsOf(SPIKE).flatMap(([job, definition]) => stepsOf(definition)
     .filter((step) => /bundle\/build\.sh \$\{\{ matrix\.platform/.test(step.run ?? ""))
     .flatMap((step) => {
-      const ownBuildOnly = /matrix\.build/.test(step.if ?? "") && !/!matrix\.build/.test(step.if ?? "");
-      return rowsOf(definition, event).filter((row) => !ownBuildOnly || row.build === true).map((row) => ({ platform: String(row.platform), job }));
+      const isOwnBuildOnly = /matrix\.build/.test(step.if ?? "") && !/!matrix\.build/.test(step.if ?? "");
+      return rowsOf(definition, event).filter((row) => !isOwnBuildOnly || row.build === true).map((row) => ({ platform: String(row.platform), job }));
     }));
 }
 
@@ -202,7 +198,7 @@ test("linux-arm64 (A11-232) is built, replayed and traced on GitHub's free arm r
       assert.deepEqual(rows.map((row) => row.runner), ["ubuntu-24.04-arm"], `${event}: ${output}`);
     }
     assert.deepEqual(modeOut.trace!.include.filter((row) => row.platform === "linux-arm64").map((row) => row.deps), ["--with-deps"], `${event}: the arm trace installs the browser's system libraries`);
-    assert.ok(!modeOut.demo!.include.some((row) => row.platform === "linux-arm64"), `${event}: a demo row on arm`);
+    assert.ok(modeOut.demo!.include.every((row) => row.platform !== "linux-arm64"), `${event}: a demo row on arm`);
   }
   assert.equal(macosRows("pull_request").length, 1, "the arm rows are not macOS minutes");
   assert.equal(workflow(SPIKE).jobs!.transcripts!.strategy!.matrix, workflow(SPIKE).jobs!.bundle!.strategy!.matrix, "transcripts replays every platform that is built");
@@ -248,14 +244,14 @@ test("every matrix key a job of the spike reads is in every row the mode job mak
   }
 });
 
-// ---- 4: the spike runs on the nightly, on a dispatch and for a release, and nowhere else -------------------------------------------------------------------------------
+// ---- 4: the spike runs on the nightly, on a dispatch and for a release, and nowhere else
 
 test("the spike runs for a pull request that touches it, nightly, on dispatch and by call, and not on a push or the merge queue", () => {
   const on = workflow(SPIKE).on ?? {};
   assert.deepEqual(Object.keys(on).sort(), ["pull_request", "schedule", "workflow_call", "workflow_dispatch"]);
   const paths = on.pull_request!.paths!;
   for (const path of [".github/workflows/middleware-spike.yml", "middleware/bundle/**", "middleware/runtime/**", "middleware/src/**", "middleware/sample-suite/**", ".pnpmfile.cjs", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "pins.env", "emu/**", "q1/**", "q2/**", "q3/**"]) assert.ok(paths.includes(path), path);
-  for (const docs of ["docs/**", "README.md", "middleware/README.md", "middleware/results/**", "middleware/agreement/**"]) assert.ok(!paths.some((path) => path === docs), `${docs} would run the spike`);
+  for (const docs of ["docs/**", "README.md", "middleware/README.md", "middleware/results/**", "middleware/agreement/**"]) assert.ok(paths.every((path) => path !== docs), `${docs} would run the spike`);
   assert.ok(on.pull_request!.types!.includes("ready_for_review"), "a draft that is marked ready runs");
 });
 
@@ -272,7 +268,7 @@ test("the dry run is for a pull request that changes the release machinery, and 
   assert.deepEqual(on.pull_request!.paths, [".github/workflows/release*.yml", "middleware/release/**", "middleware/bundle/write-pins.mjs", "middleware/pins.json"]);
 });
 
-// ---- 5: the measurements run when somebody asks ---------------------------------------------------------------------------------------------------------------------------
+// ---- 5: the measurements run when somebody asks
 
 test("the ten measurement workflows are found, so that the tests below hold each of them", () => {
   assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "production-exam.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
@@ -288,14 +284,14 @@ test("the agreement workflows run when their stamp file is pushed and on dispatc
 
 test("round four's matrix deals the pages into as many shards as shard_pages.py is asked for, so no page is left out of the readings", () => {
   const round = workflow("agreement-round-4.yml");
-  const matrix = round.jobs!.reading!.strategy!.matrix as unknown as { shard: number[] };
-  const asked = Number((round as { env?: Record<string, number> }).env!.SHARDS);
+  const matrix = round.jobs!.reading!.strategy!.matrix as unknown as WithShard;
+  const asked = (round as WithEnvironment).env!.SHARDS;
   assert.deepEqual(matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
 });
 
 test("A11-665: the production exam deals each build's pages into 4 shards, so 8 jobs, at most 5 of them at once", () => {
   const exam = workflow("production-exam.yml");
-  const strategy = exam.jobs!.reading!.strategy as unknown as { "max-parallel": number; matrix: { build: unknown[]; shard: number[] } };
+  const strategy = exam.jobs!.reading!.strategy as unknown as Strategy;
   assert.equal(strategy["max-parallel"], 5);
   assert.deepEqual(strategy.matrix.shard, [1, 2, 3, 4]);
   assert.equal(strategy.matrix.build.length * strategy.matrix.shard.length, 8);
@@ -303,23 +299,23 @@ test("A11-665: the production exam deals each build's pages into 4 shards, so 8 
 
 test("A11-641: the production exam runs at most 5 macOS jobs at once, and deals its pages into as many shards as it asks shard_pages.py for", () => {
   const exam = workflow("production-exam.yml");
-  const strategy = exam.jobs!.reading!.strategy as unknown as { "max-parallel": number; matrix: { shard: number[] } };
+  const strategy = exam.jobs!.reading!.strategy as unknown as WithMatrix;
   assert.ok(strategy["max-parallel"] <= 5, `max-parallel is ${strategy["max-parallel"]}`);
-  const asked = Number((exam as { env?: Record<string, number> }).env!.SHARDS);
+  const asked = (exam as WithEnvironment).env!.SHARDS;
   assert.deepEqual(strategy.matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
 });
 
 /** The production exam's step that names the exam, run as the runner runs it, with a `gh` that answers any request from a list of pushed files, through jq. */
-function namedExam(pushed: string[], over: { ASKED?: string; BEFORE?: string } = {}) {
+function namedExam(pushed: string[], over: NamedExamOver = {}) {
   const step = stepsOf(workflow("production-exam.yml").jobs!.draft!).find((s) => s.id === "exam") ?? assert.fail("the draft job has no step `exam`");
-  const dir = mkdtempSync(join(tmpdir(), "ae-exam-"));
-  const output = join(dir, "output"), files = join(dir, "files.json"), requests = join(dir, "requests");
+  const directory = mkdtempSync(join(tmpdir(), "ae-exam-"));
+  const output = join(directory, "output"), files = join(directory, "files.json"), requests = join(directory, "requests");
   writeFileSync(files, JSON.stringify({ files: pushed.map((filename) => ({ filename })) }));
   writeFileSync(output, "");
   writeFileSync(requests, "");
-  writeFileSync(join(dir, "gh"), `#!/bin/sh\necho "$2" >> "${requests}"\nexec jq -r "$4" "${files}"\n`, { mode: 0o755 });
-  const env = { PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output, REPOSITORY: "o/r", ASKED: "", BEFORE: "a1", SHA: "b2", ...over };
-  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env });
+  writeFileSync(join(directory, "gh"), `#!/bin/sh\necho "$2" >> "${requests}"\nexec jq -r "$4" "${files}"\n`, { mode: 0o755 });
+  const environment = { PATH: `${directory}:${process.env.PATH}`, GITHUB_OUTPUT: output, REPOSITORY: "o/r", ASKED: "", BEFORE: "a1", SHA: "b2", ...over };
+  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env: environment });
   return { status: ran.status, output: readFileSync(output, "utf8").trim(), asked: readFileSync(requests, "utf8").trim() };
 }
 
@@ -358,15 +354,15 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
   }
 });
 
-// ---- 6: the gate passes when the heavy jobs are not run ----------------------------------------------------------------------------------------------------------------
+// ---- 6: the gate passes when the heavy jobs are not run
 
 test("gate needs only jobs that always run: ci.yml has no path filter and no job but the two browser jobs has a condition, and no job of it is another workflow", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
   assert.deepEqual(needs.sort(), ["keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
-  const browserJobs = ["runtime-browser", "sample-suite"];
-  for (const name of needs) assert.equal(ci.jobs![name]!.if, browserJobs.includes(name) ? DRAFT : undefined, name);   // only the browser jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
+  const browserJobs = new Set(["runtime-browser", "sample-suite"]);
+  for (const name of needs) assert.equal(ci.jobs![name]!.if, browserJobs.has(name) ? DRAFT : undefined, name);   // only the browser jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
 
@@ -385,7 +381,7 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   assert.ok(runs.includes("pnpm run test:sample-suite"));
   assert.ok([ci.jobs!.gate!.needs].flat().includes("sample-suite"));
   assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /needs\['sample-suite'\]\.result/);
-  const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+  const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as WithScripts).scripts;
   // Every project of the suite runs here or is named below as one a runner cannot run: `fixtures` ran in no job of the gate, and then `contexts`, `misses`, `site-isolation` and `fields` in none (A11-921).
   const command = scripts["test:sample-suite"]!;
   const run = [...command.matchAll(/--project[= ](\S+)/g)].map((match) => match[1]!);
@@ -396,9 +392,9 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   ];
   assert.deepEqual([...run, ...byHand].sort(), sampleSuiteProjects().sort());
   assert.match(command, /--config[= ]playwright\.plain\.config\.ts(\s|$)/);
-  const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as { include: string[] };
+  const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as Tsconfig;
   assert.ok(tsconfig.include.includes("sample-suite/**/*.ts"));
-  const eslint = readFileSync(join(REPOSITORY, "middleware", "eslint.config.mjs"), "utf8");
+  const eslint = readFileSync(join(REPOSITORY, "middleware", "eslint.config.ts"), "utf8");
   const ignores = /ignores:\s*(\[[^\]]*\])/.exec(eslint);
   assert.ok(ignores, "the config has an ignores list");
   assert.deepEqual((JSON.parse(ignores[1]!) as string[]).filter((entry) => entry.includes("sample-suite")), []);
@@ -429,11 +425,11 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
 const runtimeSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => /suite\.py/.test(s.run ?? "")) ?? assert.fail("runtime-nvda runs no runtime suite");
 
 function runRuntimeSuiteStep(modules: Record<string, string>): number | null {
-  return withDirectory((dir) => {
-    for (const [name, body] of Object.entries(modules)) put(dir, `middleware/runtime/${name}`, `import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ${body}\n`);
-    mkdirSync(join(dir, "middleware", "runtime-suite"), { recursive: true });
-    copyFileSync(join(REPOSITORY, "middleware", "runtime-suite", "suite.py"), join(dir, "middleware", "runtime-suite", "suite.py"));
-    return spawnSync("bash", ["-e", "-c", runtimeSuiteStep().run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: dir } }).status;
+  return withDirectory((directory) => {
+    for (const [name, body] of Object.entries(modules)) put(directory, `middleware/runtime/${name}`, `import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ${body}\n`);
+    mkdirSync(join(directory, "middleware", "runtime-suite"), { recursive: true });
+    copyFileSync(join(REPOSITORY, "middleware", "runtime-suite", "suite.py"), join(directory, "middleware", "runtime-suite", "suite.py"));
+    return spawnSync("bash", ["-e", "-c", runtimeSuiteStep().run!], { cwd: directory, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: directory } }).status;
   });
 }
 
@@ -470,7 +466,7 @@ test("A11-1184: runtime-browser has a browser and NVDA's source, runs every shar
   const suite = steps.find((step) => /suite\.py/.test(step.run ?? "")) ?? assert.fail("runtime-browser runs no runtime suite");
   assert.equal(suite.run, "python3 middleware/runtime-suite/suite.py browser ${{ matrix.shard }}/${{ strategy.job-total }}");
   assert.equal(suite.env?.EMU_DOWNLOADS, "${{ runner.temp }}/full");
-  assert.deepEqual((job.strategy!.matrix as unknown as { shard: number[] }).shard, [1, 2, 3, 4]);
+  assert.deepEqual((job.strategy!.matrix as unknown as WithShard).shard, [1, 2, 3, 4]);
   for (const part of [job, ...steps]) assert.equal(part["continue-on-error"], undefined);
   for (const step of steps) assert.equal(step.if, undefined);
 });
@@ -479,13 +475,13 @@ test("A11-1184: runtime-browser has a browser and NVDA's source, runs every shar
 const agreementSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => s["working-directory"] === "middleware/agreement") ?? assert.fail("runtime-nvda runs nothing in middleware/agreement");
 
 function runAgreementSuiteStep(modules: Record<string, string>): number | null {
-  const dir = mkdtempSync(join(tmpdir(), "ae-agreement-"));
+  const directory = mkdtempSync(join(tmpdir(), "ae-agreement-"));
   try {
-    writeFileSync(join(dir, "paths.py"), "DOWNLOADS = None\n");
-    for (const [name, body] of Object.entries(modules)) writeFileSync(join(dir, name), `from paths import DOWNLOADS\nimport unittest\nclass T(unittest.TestCase):\n    def test_a_row_is_skipped(self):\n        ${body}\n`);
-    return spawnSync("bash", ["-e", "-c", agreementSuiteStep().run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: dir } }).status;
+    writeFileSync(join(directory, "paths.py"), "DOWNLOADS = None\n");
+    for (const [name, body] of Object.entries(modules)) writeFileSync(join(directory, name), `from paths import DOWNLOADS\nimport unittest\nclass T(unittest.TestCase):\n    def test_a_row_is_skipped(self):\n        ${body}\n`);
+    return spawnSync("bash", ["-e", "-c", agreementSuiteStep().run!], { cwd: directory, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: directory } }).status;
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(directory, { recursive: true, force: true });
   }
 }
 
@@ -506,15 +502,13 @@ test("A11-909: every agreement module with a test that needs NVDA's source is on
   assert.deepEqual(needing.filter(({ text }) => !new RegExp(pattern, "m").test(text)).map(({ file }) => file), []);
 });
 
-// ---- 7: auto-arm.yml arms through main's copy, and no workflow rides pull_request_target (A11-536) -------------------------------------------------------------------------
+// ---- 7: auto-arm.yml arms through main's copy, and no workflow rides pull_request_target (A11-536)
 //
 // Since 2026-12-04 18:29Z GitHub refuses to start `pull_request_target` on a public repository unless an Actions policy allows it (https://gh.io/securely-using-pull_request_target): every run ends
 // `startup_failure` with no job. The chairman left that default on (2026-12-05), so `auto-arm.yml` follows a11ign/agent-org#2162: a pull-request event runs the BRANCH'S copy of the file and so reaches only
 // `relay`, which mints nothing and dispatches `main`'s copy; the jobs that mint run on `push` and `workflow_dispatch` on `main`, and the Octo STS policy admits only those.
 
 const POLICY_FILE = join(REPOSITORY, ".github", "chainguard", "auto-arm.sts.yaml");
-type Policy = { subject_pattern: string; claim_pattern: Record<string, string>; permissions: Record<string, string> };
-type Claims = { sub: string; job_workflow_ref: string; event_name: string };
 const policy = parse(readFileSync(POLICY_FILE, "utf8")) as Policy;
 const REPOSITORY_SUB = "repo:a11ign@320310787/announcement-emulator@1423581964";
 const ARM_WORKFLOW = "a11ign/announcement-emulator/.github/workflows/auto-arm.yml";
@@ -524,35 +518,18 @@ const mintsFor = (candidate: Policy, claims: Claims): boolean =>
   fullMatch(candidate.subject_pattern, claims.sub) && Object.entries(candidate.claim_pattern).every(([claim, pattern]) => fullMatch(pattern, claims[claim as keyof Claims] ?? ""));
 const mints = (claims: Claims): boolean => mintsFor(policy, claims);
 
-/**
- * Evaluates the one shape of Actions expression these `if:`s use: `github.<path>` operands, single-quoted strings, `null`/`false`, `==`, `!=`, `&&`, `||`, parentheses and `startsWith`. A missing path is
- * `null` and `==` coerces as Actions does (null, '' and false are all 0), which is why `github.event.inputs.pr == ''` is true on an event that has no inputs.
- */
-function evaluate(expression: string, github: Record<string, unknown>): boolean {
-  const operand = String.raw`(?:github(?:\.[A-Za-z_]+)+|'[^']*'|false|null)`;
-  const pathOf = (name: string) => name.split(".").slice(1).reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], github) ?? null;
-  const js = expression
-    .replace(/\s+/g, " ")
-    .replace(new RegExp(`(${operand}) (==|!=) (${operand})`, "g"), (_whole, left: string, op: string, right: string) => `${op === "!=" ? "!" : ""}eq(${left}, ${right})`)
-    .replace(/github(?:\.[A-Za-z_]+)+/g, (name) => `path(${JSON.stringify(name)})`);
-  const coerce = (value: unknown) => (typeof value === "string" ? (value === "" ? 0 : Number(value)) : value === null ? 0 : Number(value));
-  const eq = (a: unknown, b: unknown) => (typeof a === "string" && typeof b === "string" ? a.toLowerCase() === b.toLowerCase() : coerce(a) === coerce(b));
-  const startsWith = (value: unknown, prefix: string) => typeof value === "string" && value.toLowerCase().startsWith(prefix.toLowerCase());
-  return Boolean(new Function("path", "eq", "startsWith", `return (${js});`)(pathOf, eq, startsWith));
-}
-
 const SELF = "a11ign/announcement-emulator";
-const pullRequestEvent = (over: { action?: string; draft?: boolean; head?: string; labelName?: string; baseChanged?: boolean } = {}) => ({
+const pullRequestEvent = (over: PullRequestEventOver = {}) => ({
   event_name: "pull_request",
   repository: SELF,
   event: {
     action: over.action ?? "opened",
     pull_request: { draft: over.draft ?? false, base: { ref: "main" }, head: { repo: { full_name: over.head ?? SELF } }, number: 56 },
-    ...(over.labelName === undefined ? {} : { label: { name: over.labelName } }),
-    ...(over.baseChanged ? { changes: { base: { ref: { from: "agent/x" } } } } : {}),
+    ...(over.labelName !== undefined && { label: { name: over.labelName } }),
+    ...(over.baseChanged && { changes: { base: { ref: { from: "agent/x" } } } }),
   },
 });
-const reviewEvent = (over: { state?: string; base?: string; head?: string; draft?: boolean } = {}) => ({
+const reviewEvent = (over: ReviewEventOver = {}) => ({
   event_name: "pull_request_review",
   repository: SELF,
   event: {
@@ -565,6 +542,23 @@ const dispatchEvent = (pr: string | null, ref = "refs/heads/main") => ({ event_n
 const pushEvent = () => ({ event_name: "push", repository: SELF, ref: "refs/heads/main", event: {} });
 const armJob = (name: string): Job => workflow(AUTO_ARM).jobs![name] ?? assert.fail(`auto-arm.yml has no job ${name}`);
 const armRuns = (name: string, github: Record<string, unknown>): boolean => evaluate(armJob(name).if ?? assert.fail(`${name} has no if:`), github);
+
+/**
+ * Evaluates the one shape of Actions expression these `if:`s use: `github.<path>` operands, single-quoted strings, `null`/`false`, `==`, `!=`, `&&`, `||`, parentheses and `startsWith`. A missing path is
+ * `null` and `==` coerces as Actions does (null, '' and false are all 0), which is why `github.event.inputs.pr == ''` is true on an event that has no inputs.
+ */
+function evaluate(expression: string, github: Record<string, unknown>): boolean {
+  const operand = String.raw`(?:github(?:\.[A-Za-z_]+)+|'[^']*'|false|null)`;
+  const pathOf = (name: string) => name.split(".").slice(1).reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], github) ?? null;
+  const js = expression
+    .replaceAll(/\s+/g, " ")
+    .replace(new RegExp(`(${operand}) (==|!=) (${operand})`, "g"), (_whole, left: string, op: string, right: string) => `${op === "!=" ? "!" : ""}eq(${left}, ${right})`)
+    .replaceAll(/github(?:\.[A-Za-z_]+)+/g, (name) => `path(${JSON.stringify(name)})`);
+  const coerce = (value: unknown) => (typeof value === "string" ? (value === "" ? 0 : Number(value)) : (value === null ? 0 : Number(value)));
+  const eq = (a: unknown, b: unknown) => (typeof a === "string" && typeof b === "string" ? a.toLowerCase() === b.toLowerCase() : coerce(a) === coerce(b));
+  const startsWith = (value: unknown, prefix: string) => typeof value === "string" && value.toLowerCase().startsWith(prefix.toLowerCase());
+  return Boolean(new Function("path", "eq", "startsWith", `return (${js});`)(pathOf, eq, startsWith));
+}
 const MINTING_JOBS = ["arm", "arm-approved"];
 
 test("A11-536 POSITIVE CONTROL for the expression evaluator: it says yes and no, and reads Actions' null coercion", () => {
@@ -641,7 +635,7 @@ test("A11-536: relay holds one concurrency group per pull request, newest wins, 
   assert.equal(relay.concurrency?.group, "auto-arm-relay-${{ github.event.pull_request.number }}");
   assert.equal(relay.concurrency?.["cancel-in-progress"], true);
   assert.deepEqual(relay.permissions, { actions: "write" }, "relay runs the branch's copy of the file: no id-token, and no write beyond dispatching");
-  assert.ok(!(relay.steps ?? []).some((step) => step.uses?.startsWith("octo-sts/action@")), "relay must not mint: it runs on the branch's merge ref");
+  assert.ok((relay.steps ?? []).every((step) => !step.uses?.startsWith("octo-sts/action@")), "relay must not mint: it runs on the branch's merge ref");
   const handOff = (relay.steps ?? []).map((step) => step.run ?? "").join("\n");
   assert.match(handOff, /gh workflow run auto-arm\.yml .*--ref main/, "the hand-off must name main's copy");
 });
@@ -697,15 +691,15 @@ test("A11-536 POSITIVE CONTROL for the policy matcher: a policy widened to any s
 const MIN_WORKFLOWS = 10;
 const TARGET = "pull_request_target";
 
+const declaresTarget = (text: string): boolean => triggersOf(text).includes(TARGET);
 /** The trigger names a workflow's `on` declares, whichever of the three forms it is written in. A file that does not parse throws: it is never "no triggers". */
 function triggersOf(text: string): string[] {
-  const on = (parse(text) as { on?: unknown } | null)?.on;
+  const on = (parse(text) as WithOn | null)?.on;
   if (typeof on === "string") return [on];
   if (Array.isArray(on)) return on.map(String);
   if (on !== null && typeof on === "object") return Object.keys(on);
   return [];
 }
-const declaresTarget = (text: string): boolean => triggersOf(text).includes(TARGET);
 /** The names of the workflows the guard refuses, from each one's name and text. */
 const offendersIn = (files: [name: string, text: string][]): string[] => files.filter(([, text]) => declaresTarget(text)).map(([name]) => name);
 
@@ -733,7 +727,7 @@ test("A11-536: no workflow declares pull_request_target, and the guard reads thi
   assert.deepEqual(offenders, [], `GitHub never starts pull_request_target on a public repository, so these never run: ${offenders.join(", ")}. Relay it through \`pull_request\` and a dispatch of main's copy (auto-arm.yml), or use workflow_run of ci (dependabot-auto.yml).`);
 });
 
-// ---- 8: a macOS job that got no runner is rerun (A11-837) --------------------------------------------------------------------------------------------------------------------
+// ---- 8: a macOS job that got no runner is rerun (A11-837)
 
 const RERUN = "rerun-no-runner.yml";
 
@@ -745,7 +739,7 @@ test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that 
 
 test("A11-837: the rerun has the permissions it needs and no more, and runs only the default branch's code on a Linux runner", () => {
   assert.deepEqual(Object.keys(workflow(RERUN).on!).sort(), ["schedule", "workflow_run"]);
-  assert.deepEqual((workflow(RERUN) as { permissions?: unknown }).permissions, {});
+  assert.deepEqual((workflow(RERUN) as WithPermissions).permissions, {});
   const jobs = jobsOf(RERUN);
   assert.equal(jobs.length, 1);
   const job = jobs[0]![1];
@@ -758,18 +752,18 @@ test("A11-837: the rerun has the permissions it needs and no more, and runs only
   assert.equal(workflow(RERUN).concurrency!["cancel-in-progress"], false);
 });
 
-// ---- 9: a pull request that moves what decides the keep lists traces macOS, and the gate waits (A11-836) ------------------------------------------------------------------
+// ---- 9: a pull request that moves what decides the keep lists traces macOS, and the gate waits (A11-836)
 
 /** The step of a job that has this id or name. */
-const stepOf = (file: string, job: string, wanted: string): Step & { name?: string } =>
-  (stepsOf(workflow(file).jobs![job]!) as (Step & { name?: string })[]).find((s) => s.id === wanted || s.name === wanted) ?? assert.fail(`${job} of ${file} has no step ${wanted}`);
+const stepOf = (file: string, job: string, wanted: string): Step & WithName =>
+  (stepsOf(workflow(file).jobs![job]!) as (Step & WithName)[]).find((s) => s.id === wanted || s.name === wanted) ?? assert.fail(`${job} of ${file} has no step ${wanted}`);
 
-function withDirectory<T>(use: (dir: string) => T): T {
-  const dir = mkdtempSync(join(tmpdir(), "ae-keep-"));
+function withDirectory<T>(use: WithDirectoryUse<T>): T {
+  const directory = mkdtempSync(join(tmpdir(), "ae-keep-"));
   try {
-    return use(dir);
+    return use(directory);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(directory, { recursive: true, force: true });
   }
 }
 
@@ -779,19 +773,19 @@ function put(root: string, path: string, content: string) {
 }
 
 /** A step's script run over a repository whose last commit changes these files, as a pull request's merge commit does against its first parent. Returns what it wrote to GITHUB_OUTPUT. */
-function askedOfChange(step: Step, changed: string[], env: Record<string, string> = {}, status = 0): string {
-  return withDirectory((dir) => {
-    const git = (...args: string[]) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir }).status, 0, args.join(" "));
+function askedOfChange(step: Step, changed: string[], environment: Record<string, string> = {}, status = 0): string {
+  return withDirectory((directory) => {
+    const git = (...commandLine: string[]) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...commandLine], { cwd: directory }).status, 0, commandLine.join(" "));
     git("init", "-q");
-    mkdirSync(join(dir, "middleware", "bundle"), { recursive: true });
-    copyFileSync(join(REPOSITORY, "middleware", "bundle", "keep_inputs.py"), join(dir, "middleware", "bundle", "keep_inputs.py"));
+    mkdirSync(join(directory, "middleware", "bundle"), { recursive: true });
+    copyFileSync(join(REPOSITORY, "middleware", "bundle", "keep_inputs.py"), join(directory, "middleware", "bundle", "keep_inputs.py"));
     git("add", "-A");
     git("commit", "-qm", "base");
-    for (const path of changed) put(dir, path, "changed\n");
+    for (const path of changed) put(directory, path, "changed\n");
     git("add", "-A");
     git("commit", "-qm", "change");
-    const output = join(dir, "output");
-    const ran = spawnSync("bash", ["-c", step.run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(dir, "summary"), ...env } });
+    const output = join(directory, "output");
+    const ran = spawnSync("bash", ["-c", step.run!], { cwd: directory, encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(directory, "summary"), ...environment } });
     assert.equal(ran.status, status, ran.stdout + ran.stderr);
     return status === 0 ? readFileSync(output, "utf8").trim() : ran.stdout;
   });
@@ -829,11 +823,11 @@ test("A11-836: every file that decides the keep lists starts the spike, or the g
 });
 
 /** Whether `trace` runs, given the results of the jobs it needs. */
-function traceRuns(over: { mode?: string; bundle?: string; draft?: boolean; cancelled?: boolean } = {}): boolean {
-  const expression = workflow(SPIKE).jobs!.trace!.if!.replace(/^\$\{\{|\}\}$/g, "")
+function traceRuns(over: TraceRunsOver = {}): boolean {
+  const expression = workflow(SPIKE).jobs!.trace!.if!.replaceAll(/^\$\{\{|\}\}$/g, "")
     .replace("cancelled()", String(over.cancelled ?? false))
     .replace("needs.mode.result", `'${over.mode ?? "success"}'`)
-    .replace(/needs\.bundle\.result/g, `'${over.bundle ?? "success"}'`);
+    .replaceAll('needs.bundle.result', `'${over.bundle ?? "success"}'`);
   return evaluate(expression, pullRequestEvent({ draft: over.draft ?? false }));
 }
 
@@ -852,33 +846,33 @@ test("A11-836: the bundle job packs and uploads the full layout when the build f
   assert.equal(pack.if, "${{ !cancelled() }}");
   const upload = stepsOf(workflow(SPIKE).jobs!.bundle!).find((s) => artifactName(s) === "full-<platform>")!;
   assert.equal(upload.if, "${{ !cancelled() && steps.full.outputs.written == 'true' }}");
-  for (const written of [true, false]) withDirectory((dir) => {
-    if (written) put(dir, "full/bundle.json", "{}");
-    const output = join(dir, "output");
+  for (const written of [true, false]) withDirectory((directory) => {
+    if (written) put(directory, "full/bundle.json", "{}");
+    const output = join(directory, "output");
     writeFileSync(output, "");
-    const ran = spawnSync("bash", ["-e", "-c", pack.run!.replaceAll("${{ matrix.platform }}", "linux-x64")], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_OUTPUT: output } });
+    const ran = spawnSync("bash", ["-e", "-c", pack.run!.replaceAll("${{ matrix.platform }}", "linux-x64")], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: directory, GITHUB_OUTPUT: output } });
     assert.equal(ran.status, 0, ran.stderr);
     assert.equal(readFileSync(output, "utf8").trim(), written ? "written=true" : "");
-    assert.equal(existsSync(join(dir, "full-out", "full-linux-x64.tar")), written);
+    assert.equal(existsSync(join(directory, "full-out", "full-linux-x64.tar")), written);
   });
 });
 
 test("A11-836: trace with no layout to trace ends without tracing and not red, unless every bundle row passed", () => {
-  const steps = stepsOf(workflow(SPIKE).jobs!.trace!) as (Step & { name?: string; "continue-on-error"?: boolean })[];
+  const steps = stepsOf(workflow(SPIKE).jobs!.trace!) as (Step & StepShape)[];
   const download = steps.find((s) => s.uses?.startsWith("actions/download-artifact@"))!;
   assert.equal(download["continue-on-error"], true);
   const layout = stepOf(SPIKE, "trace", "layout");
   assert.equal(layout.env?.BUNDLE, "${{ needs.bundle.result }}");
   for (const after of [steps.find((s) => s.run?.includes("trace.sh"))!, stepOf(SPIKE, "trace", COMPARE_STEP)]) assert.equal(after.if, "steps.layout.outputs.written == 'true'");
-  const unpacked = (written: boolean, bundle: string) => withDirectory((dir) => {
+  const unpacked = (written: boolean, bundle: string) => withDirectory((directory) => {
     if (written) {
-      put(dir, "full/bundle.json", "{}");
-      mkdirSync(join(dir, "full-tar"));
-      assert.equal(spawnSync("tar", ["-cf", join(dir, "full-tar", "full-linux-x64.tar"), "-C", dir, "full"]).status, 0);
+      put(directory, "full/bundle.json", "{}");
+      mkdirSync(join(directory, "full-tar"));
+      assert.equal(spawnSync("tar", ["-cf", join(directory, "full-tar", "full-linux-x64.tar"), "-C", directory, "full"]).status, 0);
     }
-    const output = join(dir, "output");
+    const output = join(directory, "output");
     writeFileSync(output, "");
-    const ran = spawnSync("bash", ["-e", "-c", layout.run!.replaceAll("${{ matrix.platform }}", "linux-x64")], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_OUTPUT: output, BUNDLE: bundle } });
+    const ran = spawnSync("bash", ["-e", "-c", layout.run!.replaceAll("${{ matrix.platform }}", "linux-x64")], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: directory, GITHUB_OUTPUT: output, BUNDLE: bundle } });
     return { status: ran.status, output: readFileSync(output, "utf8").trim() };
   });
   assert.deepEqual(unpacked(true, "failure"), { status: 0, output: "written=true" });
@@ -887,13 +881,13 @@ test("A11-836: trace with no layout to trace ends without tracing and not red, u
 });
 
 /** The comparison step of `trace`, over a committed list, the list the trace made and the files of the full layout. */
-function compared(committed: string[], made: string[], layout: string[], macosTraced = true) {
+function compared(committed: string[], made: string[], layout: string[], { macosTraced = true } = {}) {
   const step = stepOf(SPIKE, "trace", COMPARE_STEP);
-  return withDirectory((dir) => {
-    put(dir, "committed.txt", committed.map((line) => `${line}\n`).join(""));
-    put(dir, "keep-darwin-arm64.txt", made.map((line) => `${line}\n`).join(""));
-    for (const file of layout) put(dir, `full/${file}`, "");
-    const ran = spawnSync("bash", ["-e", "-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: join(dir, "summary"), PLATFORM: "darwin-arm64", RUN_ID: "42", MACOS_TRACED: String(macosTraced) } });
+  return withDirectory((directory) => {
+    put(directory, "committed.txt", committed.map((line) => `${line}\n`).join(""));
+    put(directory, "keep-darwin-arm64.txt", made.map((line) => `${line}\n`).join(""));
+    for (const file of layout) put(directory, `full/${file}`, "");
+    const ran = spawnSync("bash", ["-e", "-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: directory, GITHUB_STEP_SUMMARY: join(directory, "summary"), PLATFORM: "darwin-arm64", RUN_ID: "42", MACOS_TRACED: String(macosTraced) } });
     return { status: ran.status, output: ran.stdout };
   });
 }
@@ -912,7 +906,7 @@ test("A11-836: the comparison fails on a file the committed list lacks and on on
 });
 
 test("A11-836: a run that traced no macOS does not suggest refresh-keep.sh, which needs all three artifacts", () => {
-  const stale = compared(["nvda-src/a"], ["nvda-src/a", "python/new"], ["nvda-src/a", "python/new"], false);
+  const stale = compared(["nvda-src/a"], ["nvda-src/a", "python/new"], ["nvda-src/a", "python/new"], { macosTraced: false });
   assert.equal(stale.status, 1);
   assert.match(stale.output, /commit it from the artifact keep-darwin-arm64 .*This run traced no macOS/);
   assert.doesNotMatch(stale.output, /refresh-keep/);
@@ -935,11 +929,11 @@ test("A11-836: ci.yml's keep-lists waits on a pull request that changes a keep i
   assert.match(stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!, /for result in [^\n]*needs\['keep-lists'\]\.result[^\n]*; do/);
 });
 
-// ---- the sample suite's parts run side by side -----------------------------------------------------------------------------------------------------------------------------------
+// ---- the sample suite's parts run side by side
 
 test("every step of ci.yml's sample-suite after its set-up runs in exactly one part that the matrix has, and every part runs something", () => {
   const job = workflow("ci.yml").jobs!["sample-suite"]!;
-  const { part: parts } = job.strategy!.matrix as unknown as { part: string[] };
+  const { part: parts } = job.strategy!.matrix as unknown as WithPart;
   const steps = stepsOf(job);
   const setUp = steps.findIndex((step) => step.run?.startsWith("pnpm exec playwright install"));
   assert.ok(setUp > 0, "the set-up ends with the browser's install");

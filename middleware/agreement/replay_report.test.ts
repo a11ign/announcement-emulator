@@ -1,13 +1,18 @@
-// A11-646: replay_report.mjs makes the report of a batch again from the records of a replay, with the package's own format.ts: the same report when the records are the ones the run wrote, and a report in which only the
-// middleware's output of each test (its attachments and flag annotations) and the runtimes' predictor totals have changed when they are not.
-import { test } from "node:test";
+/**
+ * A11-646: replay_report.mjs makes the report of a batch again from the records of a replay, with the package's own format.ts: the same report when the records are the ones the run wrote, and a report in which only the
+ * middleware's output of each test (its attachments and flag annotations) and the runtimes' predictor totals have changed when they are not.
+ */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { annotationsFor, assign, attachments, describe, type Window } from "../src/format.ts";
-import type { RuntimeRecord } from "../src/runtime.ts";
+import { test } from "node:test";
+
+import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
+import type { Window } from "../src/format.types.ts";
+import type { RuntimeRecord } from "../src/runtime.types.ts";
+import type { WithName, WithType } from "./replay_report.types.ts";
 
 const script = join(import.meta.dirname, "replay_report.mjs");
 const OTHER = { name: "test-walk.json", contentType: "application/json", body: Buffer.from('{"stops":3}').toString("base64") };
@@ -34,7 +39,7 @@ function report(says: string[][]) {
       workerIndex: worker, parallelIndex: worker, status: "passed", duration: 4000, errors: [], stdout: [], stderr: [], retry: 0, startTime: new Date(w.start).toISOString(),
       annotations: [], attachments: [OTHER, ...attachments(output).map((a) => ({ name: a.name, contentType: a.contentType, body: a.body.toString("base64") }))],
     };
-    return { title: w.title, ok: true, tags: [], id: `${worker}${n}`, tests: [{ timeout: 30000, annotations: [{ type: "note", description: "the test's own" }, ...annotationsFor(output.flags)], expectedStatus: "passed", status: "expected", results: [result] }] };
+    return { title: w.title, ok: true, tags: [], id: `${worker}${n}`, tests: [{ timeout: 30_000, annotations: [{ type: "note", description: "the test's own" }, ...annotationsFor(output.flags)], expectedStatus: "passed", status: "expected", results: [result] }] };
   }));
   return { config: { workers: 2 }, suites: [{ title: "corpus", specs }], errors: [] };
 }
@@ -42,16 +47,16 @@ function report(says: string[][]) {
 const run = { label: "run", wallMs: 9000, drainMs: 100, workers: [0, 1].map((i) => ({ bootMs: 800 + i, startup: { chromium: "160" }, snapshots: 10, speechMs: 99, sweepMs: [1], keys: 1, focusEvents: 1, unresolvedFocus: 0, earlierTreeFocus: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0, failedSweeps: 0, drawnUnread: 0, treeReads: 77 })), tests: 4, flags: 0, lostEvents: 0, recordsOutsideAnyTest: 0 };
 
 function made(live: unknown, replayed: Record<number, RuntimeRecord[]>, stats: Record<number, object> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "ae-replay-report-"));
+  const directory = mkdtempSync(join(tmpdir(), "ae-replay-report-"));
   try {
-    for (const folder of ["batch", "replay"]) mkdirSync(join(dir, folder));
-    writeFileSync(join(dir, "batch", "report.json"), JSON.stringify(live)); writeFileSync(join(dir, "batch", "run.json"), JSON.stringify(run));
-    for (const [worker, rows] of Object.entries(replayed)) writeFileSync(join(dir, "replay", `records-${worker}.json`), JSON.stringify(rows, null, 1));
-    for (const [worker, totals] of Object.entries(stats)) writeFileSync(join(dir, "replay", `stats-${worker}.json`), JSON.stringify(totals));
-    const done = spawnSync(process.execPath, [script, join(dir, "batch"), join(dir, "replay"), join(dir, "out")], { encoding: "utf8" });
+    for (const folder of ["batch", "replay"]) mkdirSync(join(directory, folder));
+    writeFileSync(join(directory, "batch", "report.json"), JSON.stringify(live)); writeFileSync(join(directory, "batch", "run.json"), JSON.stringify(run));
+    for (const [worker, rows] of Object.entries(replayed)) writeFileSync(join(directory, "replay", `records-${worker}.json`), JSON.stringify(rows, null, 1));
+    for (const [worker, totals] of Object.entries(stats)) writeFileSync(join(directory, "replay", `stats-${worker}.json`), JSON.stringify(totals));
+    const done = spawnSync(process.execPath, [script, join(directory, "batch"), join(directory, "replay"), join(directory, "out")], { encoding: "utf8" });
     assert.equal(done.status, 0, done.stderr);
-    return { report: JSON.parse(readFileSync(join(dir, "out", "report.json"), "utf8")), run: JSON.parse(readFileSync(join(dir, "out", "run.json"), "utf8")) };
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+    return { report: JSON.parse(readFileSync(join(directory, "out", "report.json"), "utf8")), run: JSON.parse(readFileSync(join(directory, "out", "run.json"), "utf8")) };
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 }
 
 const says = [["Home", "silent"], ["Basket", "Pay"]];
@@ -73,8 +78,8 @@ test("records that say other things change the attachments and the flags of the 
   const [was, now] = [live, again].map((r) => r.suites[0]!.specs);
   assert.notDeepEqual(now[0]!.tests[0]!.results[0]!.attachments, was[0]!.tests[0]!.results[0]!.attachments);
   assert.deepEqual(now[2]!.tests[0]!.results[0]!.attachments, was[2]!.tests[0]!.results[0]!.attachments, "the other worker's tests are as they were");
-  assert.deepEqual(now[1]!.tests[0]!.annotations.map((a: { type: string }) => a.type), ["note"], "the flag is gone with the record that raised it");
-  const text = Buffer.from(now[0]!.tests[0]!.results[0]!.attachments.find((a: { name: string }) => a.name === "predicted NVDA speech")!.body, "base64").toString();
+  assert.deepEqual(now[1]!.tests[0]!.annotations.map((a: WithType) => a.type), ["note"], "the flag is gone with the record that raised it");
+  const text = Buffer.from(now[0]!.tests[0]!.results[0]!.attachments.find((a: WithName) => a.name === "predicted NVDA speech")!.body, "base64").toString();
   assert.match(text, /Start/);
   for (const field of ["startTime", "duration", "status", "errors", "workerIndex", "parallelIndex"] as const) assert.deepEqual(now[0]!.tests[0]!.results[0]![field], was[0]!.tests[0]!.results[0]![field], field);
   assert.deepEqual(now[0]!.tests[0]!.results[0]!.attachments[0], OTHER, "an attachment of the suite's own stays");

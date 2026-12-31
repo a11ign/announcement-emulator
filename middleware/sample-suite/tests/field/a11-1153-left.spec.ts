@@ -4,15 +4,20 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
-import { test, expect, type Page } from "@playwright/test";
+
+import { expect, type Page, test } from "@playwright/test";
 import type { JSONReport } from "@playwright/test/reporter";
+
 import { takeNotes } from "../corpus/left.ts";
 import { openPage } from "../corpus/open.ts";
-import { loadAgainAsTheBoxDid } from "../corpus/walk-start.ts";
 import { tabThrough } from "../corpus/walk.ts";
+import { loadAgainAsTheBoxDid } from "../corpus/walk-start.ts";
+import type { WithKind, WithStdout } from "./a11-1153-left.types.ts";
 
-// A11-1153: what the corpus walk notes of a page that goes away between the end of its load and its last Tab (../corpus/left.ts).
-// npx playwright test --config playwright.plain.config.ts --project=field a11-1153
+/**
+ * A11-1153: what the corpus walk notes of a page that goes away between the end of its load and its last Tab (../corpus/left.ts).
+ * npx playwright test --config playwright.plain.config.ts --project=field a11-1153
+ */
 const START = "/a11-1153-left/start.html";
 
 test.beforeEach(async ({ page }) => {
@@ -90,17 +95,16 @@ const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwri
 /** What the corpus project attaches as `test-left.json` for each of `addresses`, run on its own as a11-940-memory-walk.spec.ts runs it. */
 async function attachedBy(addresses: string[], pages: string, output: string): Promise<string[][]> {
   writeFileSync(pages, JSON.stringify(addresses.map((address) => ({ address }))));
-  const env = { ...process.env, CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
-  const args = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=1", "--reporter=json", `--output=${output}`];
-  const { stdout } = await promisify(execFile)(process.execPath, args, { cwd: suite, env, maxBuffer: 1 << 26 }).catch((error: { stdout: string }) => error);
+  const environment = { ...process.env, CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
+  const commandLine = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=1", "--reporter=json", `--output=${output}`];
+  const { stdout } = await promisify(execFile)(process.execPath, commandLine, { cwd: suite, env: environment, maxBuffer: 1 << 26 }).catch((error: WithStdout) => error);
   const specs = (JSON.parse(stdout) as JSONReport).suites.flatMap((s) => s.specs);
   return specs.map((spec) => {
     const body = spec.tests[0]!.results.at(-1)!.attachments.find((a) => a.name === "test-left.json")!.body!;
-    return (JSON.parse(Buffer.from(body, "base64").toString()) as { kind: string }[]).map((note) => note.kind);
+    return (JSON.parse(Buffer.from(body, "base64").toString()) as WithKind[]).map((note) => note.kind);
   });
 }
 
-// eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter as the fixtures asked for: none, since the walk is a run of its own
 test("the corpus walk attaches what left before its last Tab, and nothing that left after it", async ({}, info) => {
   test.setTimeout(240_000);      // two walks in full
   const got = await attachedBy(["/a11-1153/leaves-before-the-walk.html", "/a11-1153/leaves-when-typed-into.html"], info.outputPath("pages.json"), info.outputPath("corpus"));

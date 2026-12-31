@@ -1,6 +1,7 @@
-// A11-798: the pure parts of the exam's page check. The browser part is run by hand against the candidates and its verdicts are committed.
-import { test } from "node:test";
+/** A11-798: the pure parts of the exam's page check. The browser part is run by hand against the candidates and its verdicts are committed. */
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 // @ts-expect-error the check is a plain module with no types
 import { challengeFrames, consentWall, isChallengeTitle, reasonsFor } from "./exam_page_check.mjs";
 

@@ -1,22 +1,18 @@
-import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { after, test } from "node:test";
+
 import { boxFontsConfig, FONTS_FOLDER } from "../sample-suite/tests/corpus/box-fonts.mjs";
+import type { ToClear, WithPort } from "./box-fonts.types.ts";
 
-// A11-971: a corpus reading runs its browser with the boxes' fonts, or is not made.
-const toClear: (() => void)[] = [];
+/** A11-971: a corpus reading runs its browser with the boxes' fonts, or is not made. */
+const toClear: ToClear[] = [];
 after(() => { for (const clear of toClear.splice(0)) clear(); });
-
-function temporary(): string {
-  const folder = mkdtempSync(join(tmpdir(), "box-fonts-"));
-  toClear.push(() => rmSync(folder, { recursive: true, force: true }));
-  return folder;
-}
 
 /** A server of an archive holding one "font". Its first answers are `answers` (a status, "drop" for a cut connection, or "hang" for none), then the archive. `askedAt` holds when each request came. */
 async function archiveServer(...answers: (number | "drop" | "hang")[]) {
@@ -35,8 +31,14 @@ async function archiveServer(...answers: (number | "drop" | "hang")[]) {
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   toClear.push(() => { server.closeAllConnections(); server.close(); });
-  const { port } = server.address() as { port: number };
+  const { port } = server.address() as WithPort;
   return { url: `http://127.0.0.1:${port}/a.tar.gz`, sha256: createHash("sha256").update(bytes).digest("hex"), askedAt, asked: () => askedAt.length };
+}
+
+function temporary(): string {
+  const folder = mkdtempSync(join(tmpdir(), "box-fonts-"));
+  toClear.push(() => rmSync(folder, { recursive: true, force: true }));
+  return folder;
 }
 
 test("the fonts are downloaded once, and the fontconfig file names them for what a box draws", async () => {

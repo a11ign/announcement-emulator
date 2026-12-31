@@ -1,24 +1,18 @@
-import { test, type Page } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
+
 import { calmPage } from "./as-captured.ts";
+import { stopWatching } from "./left.ts";
+import { openPage, REST_CAP_MS } from "./open.ts";
+import { REDRAW_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP, SETTLE_CAP_MS, waitForRedraw, waitForSettle } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { TAB_PACE_MS } from "./walk.ts";
-import { openPage, REST_CAP_MS } from "./open.ts";
-import { stopWatching } from "./left.ts";
-import { waitForRedraw, waitForSettle, REDRAW_CAP_MS, SETTLE_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from "./settle.ts";
-
-// Where a box's walk started from (A11-971). `agreement/capture_viewport.py` puts it on a page of the pages file where both passes of the fleet's records agree.
-// The box's sweeps leave a page scrolled. Where its probes then pressed Tab before its walk, the walk starts where those Tabs left the page, which `agreement/earlier_probes.mjs` measures and writes as `scrollY`
-// (A11-1173). Its Tab walk starts there: a header that is shown only while the page is scrolled down is walked (18627). Nothing here knows about a screen reader.
-// `loadAgain`: every pass of the box loaded the page again before its Tab walk (screenreader-worker `walk-start-reload.ts`): a feed, which had added results while it was swept (A11-991), or any other page, whose history
-// then holds what it wrote there as it was read (A11-1188).
-// `reloaded`: any pass of the box loaded the page again before its Tab walk (A11-1149).
-export type WalkStart = { scrollY: number; loadAgain?: boolean; reloaded?: boolean };
+import type { PlaceAfterProbesOptions, WalkStart } from "./walk-start.types.ts";
 
 /** Whether the box walked the page as its sweeps had left it, with every strip and frame where NVDA had scrolled it: not where it loaded the page again, nor where its records do not say (A11-1149). */
 export const walkedAsSwept = (walkStart?: WalkStart): boolean => walkStart !== undefined && !walkStart.reloaded;
 
 export const SETTLE_MS = 2500;
-// what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling before it is calmed and after)
+/** what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling before it is calmed and after) */
 export const LOAD_AGAIN_CAP_MS = REST_CAP_MS + REDRAW_CAP_MS + SETTLE_CAP_MS + SETTLE_MS;
 
 /** Where the box loaded the page again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
@@ -37,6 +31,20 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
   return loaded;
 }
 
+/** The scroll position of `page` once the box's earlier probes have run on it (A11-1173): from where the sweeps left it (`sweptTo`), for each probe to the document's start and its Tabs, and to the start once more, as the walk goes. */
+export async function placeAfterProbes(page: Page, { sweptTo, earlierTabs }: PlaceAfterProbesOptions): Promise<number> {
+  await scrollToWalkStart(page, { scrollY: sweptTo });
+  for (const tabs of earlierTabs) {
+    await startAtDocumentStart(page);
+    for (let tab = 0; tab < tabs; tab += 1) {
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(TAB_PACE_MS);
+    }
+  }
+  await startAtDocumentStart(page);
+  return page.evaluate(() => window.scrollY);
+}
+
 /** Scrolls down to where the box's walk started, in steps, as the scroll pass does: a page may judge a scroll from each event of it. A page that will not move further (too short, or one that puts itself back) is left
  * where it is, as is one that carries no place. */
 export async function scrollToWalkStart(page: Page, walkStart?: WalkStart): Promise<void> {
@@ -51,18 +59,4 @@ export async function scrollToWalkStart(page: Page, walkStart?: WalkStart): Prom
     if (reached <= at) break;
     at = reached;
   }
-}
-
-/** The scroll position of `page` once the box's earlier probes have run on it (A11-1173): from where the sweeps left it (`sweptTo`), for each probe to the document's start and its Tabs, and to the start once more, as the walk goes. */
-export async function placeAfterProbes(page: Page, { sweptTo, earlierTabs }: { sweptTo: number; earlierTabs: number[] }): Promise<number> {
-  await scrollToWalkStart(page, { scrollY: sweptTo });
-  for (const tabs of earlierTabs) {
-    await startAtDocumentStart(page);
-    for (let tab = 0; tab < tabs; tab += 1) {
-      await page.keyboard.press("Tab");
-      await page.waitForTimeout(TAB_PACE_MS);
-    }
-  }
-  await startAtDocumentStart(page);
-  return page.evaluate(() => window.scrollY);
 }

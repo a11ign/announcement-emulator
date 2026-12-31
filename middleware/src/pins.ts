@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
-export interface Pin { file: string; sha256: string; bytes: number }
-export interface Pins { version: string; bundles: Record<string, Pin> }
+import type { Pin, Pins } from "./pins.types.ts";
 
 /** The pins ship in the package (`pins.json` beside `dist`): the version of the runtime this package drives, and each platform's bundle with the sha256 it must have. */
 export function readPins(url = new URL("../pins.json", import.meta.url)): Pins {

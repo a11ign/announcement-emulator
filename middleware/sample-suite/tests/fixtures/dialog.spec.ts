@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the delete dialog opens and closes", async ({ page }) => {
   await page.goto("/dialog.html");

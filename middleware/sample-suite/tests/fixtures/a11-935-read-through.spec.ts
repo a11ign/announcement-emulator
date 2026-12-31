@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
 import { MAX_PIECES, readThrough } from "../corpus/read-through.ts";
 import { watchTimers } from "../corpus/turning.ts";
 

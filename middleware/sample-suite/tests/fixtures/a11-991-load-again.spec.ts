@@ -1,8 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
-import { scrollThrough } from "../corpus/settle.ts";
-import { loadAgainAsTheBoxDid, LOAD_AGAIN_CAP_MS } from "../corpus/walk-start.ts";
+import { expect, type Page, test } from "@playwright/test";
 
-// The corpus walk loads a feed again before its Tab walk where the box did (A11-991).
+import { scrollThrough } from "../corpus/settle.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid } from "../corpus/walk-start.ts";
+
+/** The corpus walk loads a page again before its Tab walk where the box did (A11-991). */
 const results = (page: Page) => page.getByRole("link", { name: /^Result \d+$/ });
 
 for (const [walkStart, held] of [[{ loadAgain: true, scrollY: 0 }, 10], [{ scrollY: 0 }, 20], [undefined, 20]] as const) {

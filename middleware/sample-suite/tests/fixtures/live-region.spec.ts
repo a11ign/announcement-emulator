@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("adding a mug updates the basket count", async ({ page }) => {
   await page.goto("/basket.html");
