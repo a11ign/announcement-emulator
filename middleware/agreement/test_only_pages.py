@@ -326,9 +326,9 @@ class TheReaderIsNamed(Made):
                 for n in r2.names_of(address(port)): write(os.path.join(records, n), made)
             r2.pack(records, os.path.join(self.root, name))
 
-    def named(self, by_port):
+    def named(self, by_port, only=str(ONE)):
         self.read_with(by_port)
-        _, text, result = self.score(str(ONE), self.a_pass(), self.readings('after'))
+        _, text, result = self.score(only, self.a_pass(), self.readings('after'))
         return [line for line in text.splitlines() if line.startswith('FLEET RECORDS:')], result['fleetRecords']
 
     def test_our_own_reader_by_the_backend_the_record_says(self):
@@ -342,9 +342,13 @@ class TheReaderIsNamed(Made):
     def test_a_record_that_says_neither(self):
         self.assertEqual(self.named({ONE: {'guidepupVersion': 'none'}, GUARD: {'guidepupVersion': 'none'}})[0], ['FLEET RECORDS: reader not said, NVDA not said, worker code not said (4 records)'])
 
-    def test_a_mix_is_one_line_that_lists_each_and_counts_no_page_that_was_not_scored(self):
-        lines = self.named({ONE: self.OWN, TWO: {}, GUARD: self.OLD})[0]      # TWO is neither asked for nor the guard
-        self.assertEqual(lines, ['FLEET RECORDS: guidepup reader, NVDA 2025.1, worker code 5936b675 (2 records); own reader, NVDA 2026.3.2, worker code f7b06d4e (2 records)'])
+    def test_a_mix_is_one_line_that_lists_each_the_kind_with_the_most_records_first(self):
+        lines = self.named({ONE: self.OWN, TWO: self.OWN, GUARD: self.OLD}, f'{ONE},{TWO}')[0]
+        self.assertEqual(lines, ['FLEET RECORDS: own reader, NVDA 2026.3.2, worker code f7b06d4e (4 records); guidepup reader, NVDA 2025.1, worker code 5936b675 (2 records)'])
+
+    def test_no_page_that_was_not_scored_is_counted(self):
+        field = self.named({ONE: self.OWN, TWO: {}, GUARD: self.OWN})[1]      # TWO is neither asked for nor the guard
+        self.assertEqual([kind['records'] for kind in field], [4])
 
 
 class Remember(Made):
