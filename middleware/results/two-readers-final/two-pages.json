@@ -1,0 +1,167 @@
+{
+ "pages": {
+  "18129": {
+   "verdict": "alike",
+   "units": {
+    "alike": 284
+   }
+  },
+  "18149": {
+   "verdict": "cut by the clock",
+   "units": {
+    "alike": 344,
+    "not asked of both": 8
+   }
+  }
+ },
+ "units": {
+  "alike": 628,
+  "not asked of both": 8
+ },
+ "differences": [
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 0,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 1,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 2,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 3,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 4,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 5,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 6,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  },
+  {
+   "port": 18149,
+   "channel": "routeChange",
+   "number": 7,
+   "class": "not asked of both",
+   "values": {
+    "guidepup": {
+     "absent": 3
+    },
+    "own": {
+     "present": 3
+    }
+   },
+   "cut": {
+    "guidepup": 3,
+    "own": 0
+   }
+  }
+ ]
+}

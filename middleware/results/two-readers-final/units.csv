@@ -1,6 +1,6 @@
 port,channel,number,answer,rests on
-18111,routeChange,0,late speech: only ours records it,inference
-18111,routeChange,8,late speech: only ours records it,inference
+18111,routeChange,0,late speech: only ours records it,traced by itself
+18111,routeChange,8,late speech: only ours records it,traced by itself
 18111,transcript,63,guidepup's: a count read part way,"earlier run, by page and channel"
 18164,escape,0,guidepup's: words the page says by itself,"earlier run, by page and channel"
 18166,escape,3,the page's time,"earlier run, by page and channel"
@@ -8,7 +8,7 @@ port,channel,number,answer,rests on
 18166,stops,150,the page's time,"earlier run, by page and channel"
 18170,stops,16,the page's time,"earlier run, by page and channel"
 18170,stops,30,the page's time,"earlier run, by page and channel"
-18170,transcript,49,the page's time,inference
+18170,transcript,49,the page's time,traced by itself
 18176,transcript,146,the page's time,"earlier run, by page and channel"
 18176,transcript,165,the page's time,"earlier run, by page and channel"
 18176,transcript,278,the page's time,"earlier run, by page and channel"
@@ -34,8 +34,8 @@ port,channel,number,answer,rests on
 18632,transcript,55,guidepup's: a count read part way,"earlier run, by page and channel"
 18632,transcript,58,guidepup's: a count read part way,"earlier run, by page and channel"
 18634,links,86,accepted: our reader waits for the count to end,"earlier run, by page and channel"
-18654,focusContext,0,guidepup's: its bare Control,inference
-18654,focusContext,4,guidepup's: its bare Control,inference
+18654,focusContext,0,guidepup's: its bare Control,traced by itself
+18654,focusContext,4,guidepup's: its bare Control,traced by itself
 18654,stops,6,guidepup's: its bare Control,"earlier run, by page and channel"
 18657,transcript,166,the page's time,"earlier run, by page and channel"
 18708,transcript,114,the page's time,"earlier run, by page and channel"
