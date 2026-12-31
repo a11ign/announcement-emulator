@@ -33,8 +33,7 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
  * A walk that left the page leaves the keyboard in the browser's own controls, so the box loads the page again before it presses Escape and types (screenreader-worker `takeKeyboardBack`, A11-882). What the walk's focus
  * put into the page is gone there (A11-1187: a menu that a button's focus adds holds a second copy of a form, which takes the first one's ids, and so its labels). Gives the page that holds it.
  */
-export async function loadAgainWhereTheWalkLeft(page: Page, address: string, { left }: { left: boolean }): Promise<Page> {
-  if (!left) return page;
+export async function loadAgainWhereTheWalkLeft(page: Page, address: string): Promise<Page> {
   console.warn(`keyboard walk of ${address}: a Tab left the page, which is loaded again before Escape and typing`);
   return loadAgain(page, address, { watch: () => {} });      // the walk's last Tab is past: what the page does now is not the walk's page going away
 }

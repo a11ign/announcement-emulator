@@ -56,7 +56,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     let walk = {left: false}, walked = page;
     if (name === 'menu-copy' || name === 'trap') {
       walk = await tabThrough(page, {waitForReading: false, tabs: 6});
-      walked = await loadAgainWhereTheWalkLeft(page, address, walk);
+      if (walk.left) walked = await loadAgainWhereTheWalkLeft(page, address);
     }
     await walked.waitForTimeout(1000);
     if (name !== 'current') {

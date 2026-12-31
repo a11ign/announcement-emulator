@@ -81,7 +81,7 @@ const loadAgainIfLeft = async (page: BrowserPage, address: string, left: boolean
   if (!left || process.platform !== "linux") return page;
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
-  return loadAgainWhereTheWalkLeft(page, address, { left });
+  return loadAgainWhereTheWalkLeft(page, address);
 };
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
