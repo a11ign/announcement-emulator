@@ -28,6 +28,15 @@ The words are our pages' own, so they are committed: `boxes-words.json` holds th
 | square | `Then` / `, x, , , squared, ,` / `follows` |  |
 | water | `Water is` / `, h, , , sub 2, , , o, ,` / `here` |  |
 
+## Step 2: Foresay says them
+
+`middleware/runtime/test_a11_1169_math.py` reads each page above and expects these words, word for word (line by line; where the parts of an utterance are joined is not compared), and the elements lists and Tab stops too.
+
+* `snapshot_pages.py <chrome> ../../../runtime/fixtures/a11-1169/pages.json.gz` keeps what a browser says of each page, and checks the inner HTML made from it against the page's own `innerHTML`. Run with Chromium 155.
+* `record_session.cjs` makes the recorded session with formulas that the keep lists are traced on.
+* **A fleet voice is `en-US`.** NVDA marks a formula as a change of language where MathCAT's language (`en`) is not the voice's, so in a German part it is said as "English". Foresay does so where it is read as the fleet is (`emu/mathcat_standin.py`).
+* **Recorded pages.** No page of owner-12's 16 recordings (both builds) holds the role `math` or `mathMLMath`. Two of its pages (ports 18100 and 18101, both builds) were replayed with `origin/main` and with this change (`compare_replays.py`): all four the same. A recording's own bundle holds no MathCAT, so both sides ran from a lean bundle of this change.
+
 ## What it settles for step 2
 
 * The boxes' NVDA has a math provider: every page with MathML is said.

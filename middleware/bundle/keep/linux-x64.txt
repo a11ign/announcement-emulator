@@ -111,6 +111,16 @@ nvda-src/source/locale/fr/symbols.dic
 nvda-src/source/localesData.py
 nvda-src/source/locationHelper.py
 nvda-src/source/logHandler.py
+nvda-src/source/mathPres/MathCAT/MathCAT.py
+nvda-src/source/mathPres/MathCAT/__init__.py
+nvda-src/source/mathPres/MathCAT/_navNodeMapping.py
+nvda-src/source/mathPres/MathCAT/localization.py
+nvda-src/source/mathPres/MathCAT/navCommands.py
+nvda-src/source/mathPres/MathCAT/preferences.py
+nvda-src/source/mathPres/MathCAT/rulesUtils.py
+nvda-src/source/mathPres/MathCAT/speech.py
+nvda-src/source/mathPres/__init__.py
+nvda-src/source/mathPres/_mathMlNode.py
 nvda-src/source/oleacc.py
 nvda-src/source/queueHandler.py
 nvda-src/source/review.py
@@ -134,6 +144,7 @@ nvda-src/source/speechDictHandler/definitions.py
 nvda-src/source/speechDictHandler/dictFormatUpgrade.py
 nvda-src/source/speechDictHandler/types.py
 nvda-src/source/speechViewer.py
+nvda-src/source/speechXml.py
 nvda-src/source/synthDriverHandler.py
 nvda-src/source/synthDrivers/__init__.py
 nvda-src/source/synthSettingsRing.py
@@ -322,6 +333,9 @@ python/lib/python3.13/uuid.py
 python/lib/python3.13/warnings.py
 python/lib/python3.13/weakref.py
 python/lib/python3.13/xml/__init__.py
+python/lib/python3.13/xml/etree/ElementPath.py
+python/lib/python3.13/xml/etree/ElementTree.py
+python/lib/python3.13/xml/etree/__init__.py
 python/lib/python3.13/xml/parsers/__init__.py
 python/lib/python3.13/xml/parsers/expat.py
 python/lib/python3.13/zipfile/__init__.py

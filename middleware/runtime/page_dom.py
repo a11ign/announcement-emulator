@@ -72,6 +72,13 @@ def editable_nodes(nodes, string):
     return editable
 
 
+# The HTML standard's "serializing HTML fragments", as Blink writes it (it escapes < and > in an attribute too)
+TEXT_ESCAPES = str.maketrans({'&': '&amp;', '\xa0': '&nbsp;', '<': '&lt;', '>': '&gt;'})
+ATTRIBUTE_ESCAPES = str.maketrans({'&': '&amp;', '\xa0': '&nbsp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})
+VOID_ELEMENTS = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+RAW_TEXT_PARENTS = {'STYLE', 'SCRIPT', 'XMP', 'IFRAME', 'NOEMBED', 'NOFRAMES', 'PLAINTEXT', 'NOSCRIPT'}      # in capitals: an HTML element; a <style> in a formula is MathML's and its text is escaped
+
+
 class Dom:
     """The elements of a DOMSnapshot by backendNodeId: tag, attributes, computed style and the box."""
     partial = False      # whether it holds only a part of the page (focus_tree.py `Described`)
@@ -115,11 +122,12 @@ class Dom:
             backends, parents, names, kinds, attributes = nodes['backendNodeId'], nodes['parentIndex'], nodes['nodeName'], nodes['nodeType'], nodes['attributes']; base = s(doc.get('baseURL'))
             node_values = nodes.get('nodeValue') or []
             editable = editable_nodes(nodes, s)
+            shadowed = shadow_marked(nodes)
             lang = document_language(nodes, s, s(doc.get('contentLanguage', -1)), browser_language)
             for i, backend in enumerate(backends):
                 attrs = attributes[i]; parent = parents[i]
                 tag = (s(names[i]) or '').lower()
-                info = {'backend': backend, 'tag': tag, 'type': kinds[i], 'attrs': dict(zip(map(s, attrs[0::2]), map(s, attrs[1::2]))) if attrs else {}, 'parent': parent,
+                info = {'backend': backend, 'tag': tag, 'name': s(names[i]) or '', 'type': kinds[i], 'attrs': dict(zip(map(s, attrs[0::2]), map(s, attrs[1::2]))) if attrs else {}, 'parent': parent,
                         'up': backends[parent] if parent >= 0 else None,      # the backend id of the parent node
                         'lang': lang if parent == -1 else None, 'base': base,
                         # the page's own click listener, which is what makes a node `click`: the flag, but where it does not say (page_raw.py `ASKED_TAGS`), what the page answered.
@@ -127,6 +135,8 @@ class Dom:
                         'clickable': i in clickable and (backend in listeners or (tag not in NATIVE_CLICK_TAGS if unheard else backend not in deaf and tag not in ASKED_TAGS and i not in editable))}
                 if number == 0: info['seq'] = i      # where the node is in the main document, which the snapshot lists in document order: what a node the browser's tree leaves out is placed by (`Converter.top_links`)
                 if kinds[i] == 3 and i < len(node_values): info['text'] = s(node_values[i]) or ''
+                if kinds[i] == 8 and i < len(node_values): info['comment'] = s(node_values[i]) or ''
+                if i in shadowed: info['shadow'] = True
                 if i in contents:
                     self.frame_of_owner[backend] = snapshot['documents'][contents[i]].get('frameId') and strings[snapshot['documents'][contents[i]]['frameId']]
                     owners[contents[i]] = backend
@@ -199,6 +209,28 @@ class Dom:
         self.elements += document_elements(nodes)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
+
+    def inner_html(self, backend):
+        """What the page's `innerHTML` says of an element, which is what Chromium gives of a formula (`AXObject::SerializeMathContent`, ax_object.cc, `GetInnerHTMLString`): the HTML standard's serialization of
+        its children, with no pseudo-element and no shadow tree."""
+        element = self.get(backend)
+        raw = element.get('name') in RAW_TEXT_PARENTS
+        out = []
+        for child in element.get('children', []):
+            node = self.get(child)
+            if 'pseudo' in node or (node.get('shadow') and not element.get('shadow')): continue
+            kind = node.get('type')
+            if kind == 3: out.append(node.get('text', '') if raw else node.get('text', '').translate(TEXT_ESCAPES))
+            elif kind == 8: out.append(f'<!--{node.get("comment", "")}-->')
+            elif kind == 1: out.append(self.outer_html(node))
+        return ''.join(out)
+
+    def outer_html(self, node):
+        written = node['name']
+        name = written.lower() if written.isupper() else written      # an HTML element's name is given in capitals, one of MathML or SVG as it is written
+        attrs = ''.join(f' {key}="{(value or "").translate(ATTRIBUTE_ESCAPES)}"' for key, value in node.get('attrs', {}).items())
+        if written.isupper() and name in VOID_ELEMENTS: return f'<{name}{attrs}>'
+        return f'<{name}{attrs}>{self.inner_html(node["backend"])}</{name}>'
 
     def by_id(self):
         """The elements of the main document by their `id` (the first of each), made once."""

@@ -327,6 +327,7 @@ class PN:
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']
         if raw.get('htmlTag'): a['tag'] = raw['htmlTag']
+        if raw.get('mathContent'): a['math'] = raw['mathContent']      # ax_platform_node_base.cc `kMathContent`: the element's inner HTML, of the roles math and mathMLMath, from which NVDA takes the MathML (ia2Web.py `Math._get_mathMl`)
         if raw.get('placeholder') and raw.get('nameFrom') != 'placeholder': a['placeholder'] = raw['placeholder']      # Chromium's Placeholder(name_from), ax_object.cc:1843: none where the placeholder is the name, else NVDA says it twice (ia2Web.py:183)
         if raw.get('roleDescription'): a['roledescription'] = raw['roleDescription']
         if raw.get('hierarchicalLevel'): a['level'] = str(raw['hierarchicalLevel'])
@@ -783,6 +784,8 @@ class Builder:
         role = pn.ia2_role()
         if role == C['ROLE_SYSTEM_OUTLINE'] and 'treegrid' in a.get('IAccessible2::attribute_xml-roles', '').split():
             role = C['ROLE_SYSTEM_TABLE']      # gecko_ia2.cpp:613-619: an ARIA treegrid is forced from outline to table, early, so all the table logic applies
+        if role == C['ROLE_SYSTEM_EQUATION'] and a.get('IAccessible2::attribute_tag') == 'img':
+            role = C['ROLE_SYSTEM_GRAPHIC']      # gecko_ia2.cpp:621-631: an <img role="math"> is a graphic with its alternative
         a['IAccessible::role'] = str(role)
         states, ia2states = pn.msaa_state(), pn.ia2_state()
         for i in range(32):
@@ -830,10 +833,8 @@ class Builder:
         unneeded_space = bool(text) and not is_editable and all(c not in ('\n', EMBED) and c.isspace() for c in text)
         if not text or is_editable: unneeded_space = False
         render_children = True
-        # gecko_ia2.cpp renders no child of an equation: NVDA says it from its MathML, through a math provider (speech.py, mathPres). No provider is ported, so a <math> element keeps its children, or a formula would be
-        # said as nothing (A11-1056). An element with role="math" is as the source has it.
-        childless_equation = role == C['ROLE_SYSTEM_EQUATION'] and pn.raw.get('htmlTag') != 'math'
-        if unneeded_space or role == C['ROLE_SYSTEM_COMBOBOX'] or is_embedded_app or childless_equation or (name_is_content and name_explicit):
+        # gecko_ia2.cpp:852 renders no child of an equation: NVDA says it from its MathML, through its math provider (speech.py, mathPres; mathcat_standin.py)
+        if unneeded_space or role == C['ROLE_SYSTEM_COMBOBOX'] or is_embedded_app or role == C['ROLE_SYSTEM_EQUATION'] or (name_is_content and name_explicit):
             render_children = False
         # NOT PORTED: renderSelectedItemOnly for ROLE_SYSTEM_LIST (non-readonly) and ROLE_SYSTEM_OUTLINE
         # NOT PORTED: table information (IAccessibleTable2 / TableCell), presentational row/column attributes

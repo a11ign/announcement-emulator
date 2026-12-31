@@ -33,6 +33,6 @@ Items 1, 3, 6, 7, 8 and 9 were corrected against the source after an independent
 | 19 | NVDA keeps what it last said, for a command that repeats it (#19173) | The command is not pressed |
 | 20 | The settings schema goes from 22 to 25 | The three upgrade steps touch braille and the magnifier only |
 | 3 | The three built-in rules that break words up (`fooBar`, `HTTPServer`, `Win32`) match positions and not characters (#20433) | **The output is the same**: both versions' rules were run over all 137,256 strings of one to six of `a B é 1 space _ ²`, and none differed. NVDA changed them for speed |
-| 7 | Maths: a `<math>` element's MathML is read from its `math` attribute first (#20049) | Foresay has no MathML from either source, and speaks as NVDA does without it |
+| 7 | Maths: a `<math>` element's MathML is read from its `math` attribute first (#20049) | Reached since A11-1169: Foresay gives NVDA Chromium's `math` attribute (`emu/standin.py` `ia2_attrs`), and NVDA's own code takes the MathML from it (`middleware/docs/rules.md` `math`) |
 
 No label of a role or a state changed (`controlTypes/`), and neither did the English character descriptions.

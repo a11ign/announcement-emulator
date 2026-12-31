@@ -89,11 +89,11 @@ class TheRoles(unittest.TestCase):
         self.assertEqual(platform(tree, 'mathMLMath').ia2_role(), C['ROLE_SYSTEM_EQUATION'])
         self.assertEqual(platform(tree, 'mathMLFraction').ia2_role(), C['ROLE_SYSTEM_GROUPING'])
 
-    def test_a_formulas_words_are_kept_as_no_math_provider_is_there_to_say_them(self):
+    def test_a_formula_renders_no_child_as_its_math_provider_says_it(self):
         tree = page((PARAGRAPH, 'p', '', text('Area is '), (MATH, 'math', '', (FRACTION, 'mfrac', '', (NUMBER, 'mn', '', text('1')), (NUMBER, 'mn', '', text('2')))), text(' units')))
-        self.assertEqual(words(standin.Builder(standin.build_platform_tree(tree['nodes'])).build().root), 'Area is 12 units')
+        self.assertEqual(words(standin.Builder(standin.build_platform_tree(tree['nodes'])).build().root), 'Area is   units')
 
-    def test_an_element_with_the_math_role_renders_no_child_as_before(self):
+    def test_an_element_with_the_math_role_renders_no_child(self):
         math_role = next(n for n, name in node_facts.ROLES.items() if name == 'math')
         tree = page((PARAGRAPH, 'p', '', (math_role, 'div', 'half', text('1/2'))))
         self.assertNotIn('1/2', words(standin.Builder(standin.build_platform_tree(tree['nodes'])).build().root))
