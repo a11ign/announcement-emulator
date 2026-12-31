@@ -2,15 +2,23 @@
  * What the corpus walk notes of a browser that crashes under it (A11-1191, ../corpus/browser-end.ts): the browser's own events, when its processes are ended by a signal, as 18527's end by SIGTRAP.
  * Each test starts a browser of its own, so that the worker's is never the one ended.
  */
+import { execFile } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import process from "node:process";
+import { promisify } from "node:util";
 
 import { type Browser, chromium, expect, type Page, test } from "@playwright/test";
+import type { JSONReport } from "@playwright/test/reporter";
 
 import { pageOpened, watchBrowserEnd } from "../corpus/browser-end.ts";
-import type { BrowserEndWatch, PhaseNow } from "../corpus/browser-end.types.ts";
-import { isEndedForMemory, kernelEnd, watchMemory } from "../corpus/memory.ts";
+import type { BrowserEnd, BrowserEndWatch, PhaseNow } from "../corpus/browser-end.types.ts";
+import { isEndedForMemory, kernelEnd, treeOf, watchMemory } from "../corpus/memory.ts";
+import type { Processes } from "../corpus/memory.types.ts";
 import { openPage } from "../corpus/open.ts";
-import type { During, Own, Signal } from "./a11-1191-browser-end.types.ts";
+import type { ChildRun, During, Listening, Noted, Own, Reached, Signal, WithStdout } from "./a11-1191-browser-end.types.ts";
 
 async function own(phase: PhaseNow, during: During): Promise<void> {
   const browser = await chromium.launch();
@@ -121,3 +129,92 @@ test("a tab the kernel ended at the copy's limit is no crash", async () => {
     kernelEnd.ended = false;
   });
 });
+
+const suite = join(import.meta.dirname, "..", "..");
+const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwright/test/package.json")), "cli.js");
+const LINKS = '<a href="#one">One</a> <a href="#two">Two</a>';
+const CRASHES = `${LINKS}<script>document.querySelector("a[href='#two']").addEventListener("focus", () => fetch("/reached"), { once: true });</script>`;
+
+test("the corpus walk attaches its browser's crash, and an empty note where it stayed", async ({}, info) => {
+  test.info().skip(process.platform !== "linux", "a browser's processes are signalled");
+  test.setTimeout(240_000);
+  const got = await attachedByTheCorpusWalk(info.outputPath("corpus"), info.outputPath("pages.json"));
+  expect(got).toEqual([[{ ended: "page", phase: "Tab walk" }], []]);
+});
+
+/** What the corpus project attaches as `test-browser-end.json` for the two served pages, run on its own into `output`, with their list written to `pages`. */
+async function attachedByTheCorpusWalk(output: string, pages: string): Promise<Noted[]> {
+  const run: ChildRun = {};
+  const server = servePages(() => { endTabsUnder(run.pid ?? 0); });
+  await new Promise<void>((listening) => { server.listen(0, "127.0.0.1", listening); });
+  const { port } = server.address() as Listening;
+  writeFileSync(pages, JSON.stringify(["crashes", "calm"].map((name) => ({ address: `http://127.0.0.1:${port}/${name}` }))));
+  const running = startCorpusProject(output, pages);
+  run.pid = running.child.pid;
+  const { stdout } = await outputOf(running);
+  server.close();
+  return notedIn(JSON.parse(stdout) as JSONReport);
+}
+
+/** Serves a page that calls `reached` once the Tab walk is on its second link, and a calm one. */
+function servePages(reached: Reached) {
+  return createServer((request, response) => {
+    if (request.url === "/reached") reached();
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(`<!doctype html><title>t</title>${request.url === "/crashes" ? CRASHES : LINKS}`);
+  });
+}
+
+/** Starts the corpus project over `pages` into `output`, outside any Foresay run. */
+function startCorpusProject(output: string, pages: string) {
+  const outer = Object.entries(process.env).filter(([key]) => !key.startsWith("ANNOUNCEMENT_EMULATOR"));
+  const environment = { ...Object.fromEntries(outer), CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
+  const commandLine = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=1", "--reporter=json", `--output=${output}`];
+  return promisify(execFile)(process.execPath, commandLine, { cwd: suite, env: environment, maxBuffer: 1 << 26 });
+}
+
+/** What `running` printed: a run with a failed test ends with an error, and still reports. */
+
+async function outputOf(running: Promise<WithStdout>): Promise<WithStdout> {
+  try {
+    return await running;
+  } catch (error) {
+    return error as WithStdout;
+  }
+}
+
+function notedIn(report: JSONReport): Noted[] {
+  return report.suites.flatMap((s) => s.specs).map((spec) => {
+    const found = spec.tests[0]?.results.at(-1)?.attachments.find((a) => a.name === "test-browser-end.json");
+    return found?.body ? endsIn(found.body) : "not attached";
+  });
+}
+
+function endsIn(body: string): Noted {
+  const ends = JSON.parse(Buffer.from(body, "base64").toString()) as BrowserEnd[];
+  return ends.map(({ ended, phase }) => ({ ended, phase }));
+}
+
+/** Ends every tab under `top` as 18527's ends, by SIGTRAP. */
+function endTabsUnder(top: number): void {
+  const renderers = treeOf(processes(), top).filter((pid) => readOrEmpty(`/proc/${pid}/cmdline`).includes("--type=renderer"));
+  for (const pid of renderers) process.kill(pid, "SIGTRAP");
+}
+
+function processes(): Processes {
+  const listed = readdirSync("/proc").filter((entry) => /^\d+$/.test(entry));
+  return new Map(listed.map((entry) => [Number(entry), { name: "", ppid: parentOf(entry) }]));
+}
+
+function parentOf(pid: string): number {
+  const stat = readOrEmpty(`/proc/${pid}/stat`);
+  return Number(stat.slice(stat.lastIndexOf(")") + 1).trim().split(" ", 2)[1] ?? 0);
+}
+
+function readOrEmpty(path: string): string {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return "";
+  }
+}
