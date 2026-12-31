@@ -7,6 +7,8 @@ import json, os, pathlib, sys, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(RUNTIME.parent.parent / 'emu'))
+import standin
 from test_a11_1110_typed import HAVE, NODE, PYTHON, driven
 from axtree import is_non_atomic_text_field_root
 from predictor import control_note
@@ -44,6 +46,13 @@ class TheFact(unittest.TestCase):
         self.assertFalse(self.marked('genericContainer', element('div', contenteditable='false')))
         self.assertFalse(self.marked('staticText', {'type': 3, 'tag': '#text', 'attrs': {}}, True))
         self.assertFalse(self.marked('textField', {}))      # a node with no element of the page's own
+
+
+class TheStandIn(unittest.TestCase):
+    def test_a_marked_node_has_its_children_whatever_its_role(self):
+        nodes = [{'ix': 0, 'uid': 1, 'depth': 0, 'role': 'slider', 'state': {'editable': True}, 'nameFrom': 'none', 'nonAtomicTextFieldRoot': True},
+                 {'ix': 1, 'uid': 2, 'depth': 1, 'role': 'staticText', 'state': {}, 'nameFrom': 'contents', 'name': 'Go'}]
+        self.assertFalse(standin.build_platform_tree(nodes).is_leaf)      # AXNode::IsLeaf asks this before the role (ax_node.cc:2433)
 
 
 class TheNoteOfAFocus(unittest.TestCase):
