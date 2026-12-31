@@ -22,10 +22,11 @@ const REST_POLL_MS = 50;
 export const LISTENER_CAP_MS = 10_000;
 /** Whether this is an agreement run that has Foresay: its reporter tells each worker of itself in `ANNOUNCEMENT_EMULATOR_RUN` (src/run.ts). Any other run has no listener to wait for. */
 export const foresayListens = (env: Record<string, string | undefined> = process.env) => !!env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS && !!env.ANNOUNCEMENT_EMULATOR_RUN;
-type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number };
+// `watch`: what starts the watch of the page (left.ts). A load after the walk's last Tab starts none.
+type Bounds = { restMs?: number; restCapMs?: number; waitForListener?: boolean; listenerCapMs?: number; watch?: (page: Page) => void };
 
 /** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. */
-export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS }: Bounds = {}): Promise<{ page: Page; opens: number }> {
+export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS, watch = watchForLeaving }: Bounds = {}): Promise<{ page: Page; opens: number }> {
   const context = page.context();
   const viewport = page.viewportSize();      // of the test (a page of its own size, corpus.spec.ts): a new page has the project's
   let current = page;
@@ -36,7 +37,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       const response = await current.goto(address, { waitUntil: "load" });
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
-      watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
+      watch(current);      // from here a page that goes away is noted (left.ts, A11-1153)
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;

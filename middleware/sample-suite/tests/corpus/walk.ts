@@ -19,7 +19,8 @@ const CYCLE = 3;
 // walked (A11-875). The fleet's presses are 686 ms apart at the least and 803 ms at the median. A menu with a delay over this wait is still missed.
 export const TAB_PACE_MS = 300;
 
-export type Walk = { stops: string[]; ended: "cycled" | "cap" };
+// `left`: a Tab within the fleet's cap took the keyboard out of the page, which the document says of itself. The box then loads the page again before its key probes (walk-start.ts, A11-1187).
+export type Walk = { stops: string[]; ended: "cycled" | "cap"; left: boolean };
 
 // In an agreement run the next Tab also waits for the reading of this stop (./reading.ts): a key pressed while a slider still moves is a key the fleet never pressed (18663's slider ignores it, A11-1058).
 
@@ -29,14 +30,17 @@ const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.
 export async function tabThrough(page: Page, { waitForReading = agreementRun, tabs = MAX_STOPS } = {}): Promise<Walk> {
   const stops: string[] = [];
   let cameRound = false;
+  let left = false;
   tabWalk.state = "under way";
   for (let i = 0; i < tabs; i += 1) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(TAB_PACE_MS);
     if (waitForReading) await readingEnded(page);
-    stops.push(await page.evaluate(() => { const el = document.activeElement; return el && el !== document.body ? `${el.tagName}#${el.id}:${(el.textContent ?? "").trim().slice(0, 30)}` : ""; }));
+    const { stop, held } = await page.evaluate(() => { const el = document.activeElement; return { stop: el && el !== document.body ? `${el.tagName}#${el.id}:${(el.textContent ?? "").trim().slice(0, 30)}` : "", held: document.hasFocus() }; });
+    stops.push(stop);
+    left ||= !held && i < FLEET_CAP;
     cameRound ||= cycled(stops);
   }
   tabWalk.state = "done";
-  return { stops, ended: cameRound ? "cycled" : "cap" };
+  return { stops, ended: cameRound ? "cycled" : "cap", left };
 }

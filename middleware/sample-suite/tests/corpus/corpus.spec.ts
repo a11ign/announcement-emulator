@@ -9,7 +9,7 @@ import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { noteFocusTimers } from "./focus-timers.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
-import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
 import { stopWatching, takeNotes } from "./left.ts";
@@ -71,9 +71,16 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 };
 
 // The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is.
+// A walk that left the page has it loaded again, as the box does (A11-1187). A Linux reading's, as the other second load is. The steps below keep the page they have: `openPage` gives another only where the browser
+// crashed on the load, and the test then fails on the closed one.
 const tabThrough = async (page: BrowserPage) => {
   const walk = await pressTabs(page);
   stopWatching();
+  if (walk.left && process.platform === "linux") {
+    const { timeout, title } = test.info();      // 0: none, and none is set
+    if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
+    await loadAgainWhereTheWalkLeft(page, title.slice(TITLE.length), walk);
+  }
   return walk;
 };
 
