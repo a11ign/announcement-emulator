@@ -55,8 +55,9 @@ json.dump({{}}, open('test-results/announcement-emulator/records-0.json', 'w'))
 note('end')
 '''
 
-# writes into each page of the pages file `$1` the build whose project it runs in
+# writes into each page of the pages file `$1` the build whose project it runs in; fails in the project of $NO_WALKS_OF
 MEASURE = '''import json, os, sys
+if os.path.basename(os.getcwd()) == os.environ.get('NO_WALKS_OF'): sys.exit(1)
 with open(sys.argv[1]) as f: pages = json.load(f)
 for page in pages: page['walkStart'] = {'earlierTabs': [1], 'measuredIn': os.path.basename(os.getcwd())}
 with open(sys.argv[1], 'w') as f: json.dump(pages, f)
@@ -78,6 +79,7 @@ class OneQueue(unittest.TestCase):
             if name == 'node': body = f'case "$1" in */earlier_probes.mjs) exec "{sys.executable}" "{measure}" "$2" ;; esac\n' + body
             if name == 'python3':
                 body = (f'case "$1 $2" in */dev_loop.py\\ batches) case "$5" in */batches/"${{NO_PAGES_OF:-none}}") exit 1 ;; esac ;; esac\n'
+                        f'case "$1 $2" in */replay_pass.py\\ meta) [ "$3" != "${{NO_HEADER_OF:-none}}" ] || exit 1 ;; esac\n'
                         f'case "$1 $2" in */own_page.py\\ *|*/dev_loop.py\\ batches|*/dev_loop.py\\ merge|*/dev_loop.py\\ whole) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; esac\n') + body
             real(directory, name, body)
         with mock.patch.object(test_dev_loop, 'write_fake', fake):
@@ -141,12 +143,21 @@ class OneQueue(unittest.TestCase):
             self.assertEqual([build for build in (A, B) if glob.glob(os.path.join(d, 'home', 'readings', '**', build, 'repeated.json'), recursive=True)
                               and self.kept(d, build, 'repeated.json')], [B])
 
-    def test_a_build_that_cannot_be_prepared_is_left_out_and_the_other_is_read(self):
+    def assert_the_second_is_not_prepared(self, **why_not):
         with tempfile.TemporaryDirectory() as d:
-            done, noted = self.a_pass(d, NO_PAGES_OF=B)
+            done, noted = self.a_pass(d, **why_not)
             self.assert_only_the_second_is_lost(d, done, f'{B} could not be prepared: not read')
             self.assertEqual({row['build'] for row in noted}, {A})
             self.assertIn('a reading was not kept, so the pass is not scored', done.stderr)
+
+    def test_a_build_whose_page_files_cannot_be_made_is_left_out_and_the_other_is_read(self):
+        self.assert_the_second_is_not_prepared(NO_PAGES_OF=B)
+
+    def test_a_build_whose_walk_starts_cannot_be_measured_is_left_out_and_the_other_is_read(self):
+        self.assert_the_second_is_not_prepared(NO_WALKS_OF=B)
+
+    def test_a_build_whose_recordings_header_cannot_be_made_is_left_out_and_the_other_is_read(self):
+        self.assert_the_second_is_not_prepared(NO_HEADER_OF=B, args=['--record'])
 
 
 if __name__ == '__main__': unittest.main()
