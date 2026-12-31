@@ -57,7 +57,8 @@ function answeringPage(words: Word[], every: number, still = true) {
     if (typeof arg === "object" && arg !== null && "e" in arg) inDocument(script as (arg: unknown) => void, arg, current);
     return true;
   };
-  return { page: { evaluate, frames: () => [frame] } as unknown as Page, said, asked, navigate: () => { current = document(); } };
+  const waitForTimeout = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+  return { page: { evaluate, waitForTimeout, frames: () => [frame] } as unknown as Page, said, asked, navigate: () => { current = document(); } };
 }
 
 /** Runs what the call evaluates in the page to say something, with `window` and `location` as that document's. */

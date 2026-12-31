@@ -1,5 +1,5 @@
 import process from "node:process";
-import { pageClockHeld } from "./page-clock.ts";
+import { pageClockHeld, STEP_MS } from "./page-clock.ts";
 import type { Frame, JSHandle, Page } from "@playwright/test";
 
 // The fleet goes on after a key only once the page is still (screenreader-worker `waitForScrollToSettle`, `SCROLL_STABLE_MS` 100, `SCROLL_MAX_MS` 1000), then has NVDA say where it is. A key pressed while the page still
@@ -9,11 +9,17 @@ import type { Frame, JSHandle, Page } from "@playwright/test";
 export const agreementRun = !!process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS;
 const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a frame that cannot answer gets this far
 
+/** The same wait where the walk holds the page's clock: the page is asked between its steps, as nothing goes on in it while it stands. */
+async function readingEndedAtThisStep(page: Page, frame: Frame): Promise<void> {
+  const isReading = () => frame.evaluate(() => !!(window as { __aeReading?: () => boolean }).__aeReading?.());
+  for (let left = READING_GUARD_MS; left > 0 && (await isReading()); left -= STEP_MS) await page.waitForTimeout(STEP_MS);
+}
+
 /** Waits until the reading of the focused element has ended, in the frame that holds the focus: each frame on the way down to it is asked, and one with no listener has nothing to wait for. */
 export async function readingEnded(page: Page): Promise<void> {
   try {
     for (let frame: Frame | null = page.mainFrame(); frame; ) {
-      if (pageClockHeld) for (let left = READING_GUARD_MS; left > 0 && (await frame.evaluate(() => !!(window as { __aeReading?: () => boolean }).__aeReading?.())); left -= 50) await page.waitForTimeout(50);
+      if (pageClockHeld) await readingEndedAtThisStep(page, frame);
       else await frame.waitForFunction(() => !(window as { __aeReading?: () => boolean }).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
       const active: JSHandle<Element | null> = await frame.evaluateHandle(() => { let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; return at; });
       frame = (await active.asElement()?.contentFrame()) ?? null;

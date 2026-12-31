@@ -9,7 +9,7 @@ import { test as base, type BrowserContext, type CDPSession, type Page, type Res
 export const pageClockHeld = process.env.AE_PAGE_CLOCK === "1";
 /** What the browser is launched with where the walk draws the frames: base.config.ts. */
 export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-control", "--run-all-compositor-stages-before-draw"];
-const STEP_MS = 50;
+export const STEP_MS = 50;
 const STEP_GUARD_MS = 20_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
 const FIRST_FRAME_MS = 1000;      // the compositor's clock as the page opens
 type Policy = "advance" | "pauseIfNetworkFetchesPending";
