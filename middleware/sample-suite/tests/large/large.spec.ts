@@ -6,12 +6,13 @@ import { openPage } from "../corpus/open.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { tabThrough } from "../corpus/walk.ts";
-import type { LoadAgain, ReadSideways, StartWhereBoxDid } from "./large.types.ts";
+import type { LoadAgain, LoadAgainIfLeft, ReadSideways, StartWhereBoxDid } from "./large.types.ts";
 import pages from "./pages.json" with { type: "json" };
 
 const readSideways: ReadSideways = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: LoadAgain = async (page) => page;      // nor loads a page again (A11-991)
+const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 /**
@@ -35,17 +36,18 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended } = await tabThrough(page);
+    const { stops, ended, hasLeft } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
     const hasNoStop = !stops.some(Boolean);
     await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop: hasNoStop }), contentType: "application/json" });
     if (hasNoStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    const probed = await loadAgainIfLeft(page, address, { hasLeft });
+    await probed.keyboard.press("Escape");
+    await probed.keyboard.press("Escape");
 
-    const field = await walkField(page);
+    const field = await walkField(probed);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);

@@ -27,6 +27,7 @@ IMAGE_ROLES = ('docCover', 'graphicsSymbol', 'image', 'svgRoot')      # ui::IsIm
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
 
 
+NAME_NOT_DRAWN = ('attribute', 'attributeExplicitlyEmpty', 'caption', 'cssAltText', 'prohibited', 'prohibitedAndRedundant', 'relatedElement', 'title', 'popoverTarget', 'interestFor')      # ax::mojom::NameFrom
 def _is_worded(text): return any(c != EMBED and not c.isspace() for c in text or '')
 
 # ---------------------------------------------------------------- layer 2: Windows mapping
@@ -67,7 +68,7 @@ class PN:
 
     @property
     def atomic_text_field(self):
-        return self.role in ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton') and not self.state.get('richlyEditable')
+        return self.role in ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton') and not self.non_atomic_text_field()
 
     @property
     def given(self):
@@ -80,7 +81,7 @@ class PN:
     def is_leaf(self):
         if not self.given: return True      # an image map is an image with nothing in it
         if self.atomic_text_field or self.is_text: return True
-        if self.role == 'textField' or self.state.get('richlyEditable'): return False
+        if self.non_atomic_text_field() or self.state.get('richlyEditable'): return False      # ax_node.cc:2433: a non-atomic field has its children, whatever its role
         if self.role == 'button': return False
         if self.role == 'image': return self.raw.get('htmlTag') != 'img'      # ax_node.cc:2449: a leaf when role="img"/"image" is the author's. chrome.automation does not expose the role attribute, so it is RECONSTRUCTED: an image that is not an <img> element is an ARIA image (an <img> with other children than areas is not a leaf)
         if self.role in ('docCover', 'graphicsSymbol', 'meter', 'scrollBar', 'spinButton', 'slider', 'splitter', 'progressIndicator'): return True
@@ -92,8 +93,8 @@ class PN:
         return False
 
     def non_atomic_text_field(self):
-        """A richly editable root: editable, richly editable, and its parent is not itself editable (AXNodeData::IsNonAtomicTextField)."""
-        return bool(self.state.get('richlyEditable') and self.state.get('editable') and not (self.parent and self.parent.state.get('editable')))
+        """AXNodeData::IsNonAtomicTextField: what Blink marked, which the tree carries (axtree.py `is_non_atomic_text_field_root`)."""
+        return bool(self.raw.get('nonAtomicTextFieldRoot'))
 
     def is_linked_image(self):
         """An image inside a link that goes somewhere, which Chromium marks linked (A11-1083): `AXNodeObject::IsLinked` asks it of links, images and text, with an `href` on the anchor, which is the nearest link above (`AnchorElement`, ax_node_object.cc:6890; a `role="link"` element has none), and
@@ -111,6 +112,7 @@ class PN:
     def text_content(self):  # AXNode::GetTextContentUTF16
         if self.is_text: return self.raw.get('name', '')
         if self.atomic_text_field: return self.raw.get('value', '')
+        if self.is_leaf and self.raw.get('nameFrom') in NAME_NOT_DRAWN: return ''      # AXComputedNodeData::ComputeTextContentUTF8 (ax_computed_node_data.cc:460-486): a leaf named by what it does not draw has no text, so NVDA says an `aria-label`led menu button in a field by its role alone
         return ''.join(k.text_content() for k in self.given if k.role != 'inlineTextBox')
 
     def boundary_starts(self, which):
