@@ -7,7 +7,6 @@
 // Run IN a project of a reading (earlier_probes.sh): its @playwright/test and Chromium, its `base.config.ts` and its `tests/corpus` functions are the walk's own. The pages file is written again: `walkStart.scrollY` is
 // the measured place and `walkStart.sweptTo` the sweeps'. A page that cannot be measured starts where its sweeps ended and says `earlierProbes: "failed"`. An answer is kept in the cache dir, and used again for the same
 // snapshot, viewport, sweeps' place, Tabs, Chromium build and code.
-/* global window */      // inside page.evaluate
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,20 +18,6 @@ import { poolSize, pooled } from "./frozen_record.mjs";
 export const PAGE_CAP_MS = 180_000;      // the last guard: a page whose script never gives the browser back is recorded as not measured
 const SUITE_FILES = ["start.ts", "walk-start.ts", "settle.ts", "as-captured.ts", "open.ts", "walk.ts"];
 
-/** The scroll position of `page` once the box's earlier probes have run on it: from where the sweeps left it (`sweptTo`), for each probe to the document's start and its Tabs, and to the start once more, as the walk goes. */
-export async function placeAfterProbes(page, { sweptTo, earlierTabs }, suite) {
-  await suite.scrollToWalkStart(page, { scrollY: sweptTo });
-  for (const tabs of earlierTabs) {
-    await suite.startAtDocumentStart(page);
-    for (let tab = 0; tab < tabs; tab += 1) {
-      await page.keyboard.press("Tab");
-      await page.waitForTimeout(suite.TAB_PACE_MS);
-    }
-  }
-  await suite.startAtDocumentStart(page);
-  return page.evaluate(() => window.scrollY);
-}
-
 /** One page opened and prepared as the corpus walk prepares it, and measured. */
 async function measureOne(job, { browser, suite, use }) {
   const context = await browser.newContext({ ...use, ...(job.viewport ? { viewport: job.viewport } : {}) });
@@ -43,7 +28,7 @@ async function measureOne(job, { browser, suite, use }) {
     await suite.asCaptured(page);
     await suite.scrollThrough(page);
     await page.waitForTimeout(suite.SETTLE_MS);
-    return placeAfterProbes(page, job, suite);
+    return suite.placeAfterProbes(page, job);
   };
   try {
     const capped = new Promise((_, refuse) => { timer = setTimeout(() => refuse(new Error(`not measured in ${PAGE_CAP_MS / 1000} s`)), PAGE_CAP_MS); });

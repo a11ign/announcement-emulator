@@ -2,9 +2,11 @@
 
 A11-1173: `earlier_probes.mjs` over a browser and suite functions that are only said: a page it cannot measure, its cache, the pages it leaves alone; and when `earlier_probes.sh` runs it at all.
 What the probes' Tabs do to a real page is in `sample-suite/tests/fixtures/a11-1173-walk-start.spec.ts`."""
-import json, os, subprocess, tempfile, unittest
+import json, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import quiet_monitoring                  # noqa: E402,F401
 
 # A browser that opens nothing: a page's scroll position after the probes is what `after` says for its address, and an address it does not know cannot be opened.
 DRIVE = """
@@ -15,10 +17,10 @@ const { writeFileSync } = await import("node:fs");
 const opened = [];
 const browser = { version: () => version, newContext: async (use) => {
   let at;
-  return { close: async () => {}, newPage: async () => ({ keyboard: { press: async () => {} }, waitForTimeout: async () => {}, evaluate: async () => after[at], goto: (address) => { at = address; opened.push([address, use.viewport ?? null]); } }) };
+  return { close: async () => {}, newPage: async () => ({ waitForTimeout: async () => {}, evaluate: async () => after[at], goto: (address) => { at = address; opened.push([address, use.viewport ?? null]); } }) };
 } };
 const none = async () => {};
-const suite = { holdKeysFromThePage: none, asCaptured: none, scrollThrough: none, scrollToWalkStart: none, startAtDocumentStart: none, SETTLE_MS: 0, TAB_PACE_MS: 0,
+const suite = { holdKeysFromThePage: none, asCaptured: none, scrollThrough: none, SETTLE_MS: 0, placeAfterProbes: (page) => page.evaluate(),
   openPage: async (page, address) => { if (kill) writeFileSync(kill, "oom 1\\noom_kill 1\\n"); if (!(address in after)) throw new Error("no page"); page.goto(address); return { page }; } };
 const found = await measure(pages, { browser, suite, use: {}, code, cacheDir, snapshotOf: snapshotsOf(serve) }, 2);
 console.log(JSON.stringify({ ...found, opened }));

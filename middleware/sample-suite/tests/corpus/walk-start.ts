@@ -1,5 +1,7 @@
 import { test, type Page } from "@playwright/test";
 import { calmPage } from "./as-captured.ts";
+import { startAtDocumentStart } from "./start.ts";
+import { TAB_PACE_MS } from "./walk.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
 import { stopWatching } from "./left.ts";
 import { waitForRedraw, waitForSettle, REDRAW_CAP_MS, SETTLE_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from "./settle.ts";
@@ -48,4 +50,18 @@ export async function scrollToWalkStart(page: Page, walkStart?: WalkStart): Prom
     if (reached <= at) break;
     at = reached;
   }
+}
+
+/** The scroll position of `page` once the box's earlier probes have run on it (A11-1173): from where the sweeps left it (`sweptTo`), for each probe to the document's start and its Tabs, and to the start once more, as the walk goes. */
+export async function placeAfterProbes(page: Page, { sweptTo, earlierTabs }: { sweptTo: number; earlierTabs: number[] }): Promise<number> {
+  await scrollToWalkStart(page, { scrollY: sweptTo });
+  for (const tabs of earlierTabs) {
+    await startAtDocumentStart(page);
+    for (let tab = 0; tab < tabs; tab += 1) {
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(TAB_PACE_MS);
+    }
+  }
+  await startAtDocumentStart(page);
+  return page.evaluate(() => window.scrollY);
 }

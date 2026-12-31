@@ -1,14 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
-import { scrollToWalkStart, SETTLE_MS } from "../corpus/walk-start.ts";
-import { asCaptured } from "../corpus/as-captured.ts";
-import { scrollThrough } from "../corpus/settle.ts";
-import { openPage } from "../corpus/open.ts";
+import { placeAfterProbes, scrollToWalkStart } from "../corpus/walk-start.ts";
 import { TAB_PACE_MS } from "../corpus/walk.ts";
-import { placeAfterProbes } from "../../../agreement/earlier_probes.mjs";
 
 // The corpus walk starts where the box's two Tab probes left the page, not where its sweeps did (A11-1173, agreement/earlier_probes.mjs).
-const suite = { holdKeysFromThePage, startAtDocumentStart, scrollToWalkStart, asCaptured, scrollThrough, openPage, SETTLE_MS, TAB_PACE_MS };
 const PROBES = [8, 8];
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
@@ -27,7 +22,7 @@ async function firstStop(page: Page, address: string, scrollY: number) {
 
 async function measured(page: Page, address: string, sweptTo: number, earlierTabs = PROBES): Promise<number> {
   await page.goto(address);
-  return placeAfterProbes(page, { sweptTo, earlierTabs }, suite);
+  return placeAfterProbes(page, { sweptTo, earlierTabs });
 }
 
 const TOP = "/a11-1173/top-header.html";
