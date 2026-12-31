@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><title>Scrolls itself and replaces</title></head><body style="height: 4000px">
+<h1>Scrolls itself and replaces</h1>
+<p><a href="scrolls-itself">Ledger</a></p>
+<script>addEventListener('scroll', () => history.replaceState(null, '', location.href));
+addEventListener('load', () => scrollTo(0, 800));</script>
+</body></html>
