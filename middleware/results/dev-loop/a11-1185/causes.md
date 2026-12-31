@@ -58,4 +58,4 @@ The header's links stand in one order at rest and in another, with a second copy
 
 Added to the end of the "Misses" cell of `sweep-scroll`:
 
-> A11-1185: 18114 `formFields` 1, 18133 `links` 0, 18519 `formFields` 19, 18521 `landmarks` 6 and 18602 `links` 1 agree with the option and not without it. Left with the option: 18602 `graphics` 3 and `formFields` 0, and 18627 `links` (the page's change and NVDA's jump fall a step apart). 18166 `formFields` 0 is not this rule: the measured buffer ends with a blank line after the last control, from a node not yet known.
+> A11-1185: 18114 `formFields` 1, 18133 `links` 0 (without it, in 160 only), 18519 `formFields` 19, 18521 `landmarks` 6 and 18602 `links` 1 agree with the option and not without it. Left with the option: 18602 `graphics` 3 and `formFields` 0, and 18627 `links` (the page's change and NVDA's jump fall a step apart). 18166 `formFields` 0 is not this rule: the measured buffer ends with a blank line after the last control, from a node not yet known.
