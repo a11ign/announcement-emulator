@@ -36,6 +36,17 @@ async function read(page) {
   }
 }
 
+// One action's keys, and where the focus was after each.
+async function act(page, action, { control, key }) {
+  const steps = [];
+  for (const pressedKey of [control ? "Control" : null, key].filter(Boolean)) {
+    await page.keyboard.press(pressedKey);
+    await sleep(ANSWER_MS);
+    steps.push({ action, key: pressedKey, focus: await read(page) });
+  }
+  return steps;
+}
+
 async function pressed(browser, url, { startMs, actions }) {
   const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block" });
   try {
@@ -45,14 +56,9 @@ async function pressed(browser, url, { startMs, actions }) {
     await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     const loaded = Date.now();
     const steps = [];
-    for (const [action, { atMs, control, key }] of actions.entries()) {
-      await sleep(Math.max(0, loaded + startMs + atMs - Date.now()));
-      for (const pressedKey of [control ? "Control" : null, key]) {
-        if (!pressedKey) continue;
-        await page.keyboard.press(pressedKey);
-        await sleep(ANSWER_MS);
-        steps.push({ action, key: pressedKey, focus: await read(page) });
-      }
+    for (const [action, asked] of actions.entries()) {
+      await sleep(Math.max(0, loaded + startMs + asked.atMs - Date.now()));
+      steps.push(...await act(page, action, asked));
     }
     return steps;
   } finally {
