@@ -20,16 +20,9 @@ def as_logged(text):
     return re.sub(f'^{JS_SPACE}+|{JS_SPACE}+$', '', text)
 
 
-def phrase(strings, placeholder=None):
-    """A sequence's strings as `as_logged` has them, joined; one that leaves nothing is dropped. Not where `placeholder`, that of the control spoken of, is white space alone: NVDA says it as an empty string, which the fleet's record keeps (18122)."""
-    keeps_empty = bool(placeholder) and not as_logged(placeholder)
-    return ', '.join(said for said in (as_logged(x) for x in strings if isinstance(x, str)) if said or keeps_empty)
-
-
-def placeholder_to_keep(node):
-    """`speak`'s `placeholder` argument for a focus move to `node`: given where its placeholder is white space alone, the one kind `phrase` acts on, and left out for every other control."""
-    placeholder = node.get('placeholder')
-    return {'placeholder': placeholder} if placeholder and not as_logged(placeholder) else {}
+def phrase(strings):
+    """A sequence's strings as the fleet's records have them (rules.md `empty-piece`): each as `as_logged` has it, joined, and the whole trimmed as the worker trims it. A string that leaves nothing keeps its place, and its comma."""
+    return as_logged(', '.join(as_logged(x) for x in strings if isinstance(x, str)))
 
 
 class SnapshotSession:

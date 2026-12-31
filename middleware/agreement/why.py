@@ -143,7 +143,7 @@ def words_of(row):
 
 
 def said_pieces(utterance):
-    """What an utterance says, without the empty strings that a speech record leaves out and a row keeps."""
+    """What an utterance says, without its empty strings (rules.md `empty-piece`), so that a record's words and its history row's match however they were written down."""
     return [piece for piece in utterance.split(', ') if piece]
 
 
