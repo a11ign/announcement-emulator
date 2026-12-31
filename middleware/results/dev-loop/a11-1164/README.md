@@ -32,3 +32,4 @@ A second load can change other units of those pages.
 
 * The document that stays open: Chromium changes the link in it (after `pushState` to another address, or a click that opens a tab), and what NVDA then says is not captured.
 * The other gaps are listed in the `link-words` row.
+* Another site's frame is read only while it holds the focus, so its links are in no list, visited or not (A11-742).
