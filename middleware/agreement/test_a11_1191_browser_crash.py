@@ -21,7 +21,7 @@ print('up', flush=True)
 if '--stays' not in sys.argv: os.kill(os.getpid(), signal.SIGTRAP)
 '''
 
-# A test for each page of $CORPUS_PAGES, each in a browser of its own. CRASHER's browser ends by a signal the first $CRASHES times it is read in a build; with $WALK_FAILS its browser stays and the walk fails.
+# A test for each page of $CORPUS_PAGES, each in a browser of its own. CRASHER's browser ends by a signal the first $CRASHES times it is read in a build; with $WALK_FAILS the walk of SOUND fails, its browser staying.
 # The note is what the browser's own end says, as sample-suite/tests/corpus/browser-end.ts writes it.
 NPX = '''import json, os, subprocess, sys
 sys.path.insert(0, {here!r})
@@ -30,20 +30,19 @@ listed = json.load(open(os.environ['CORPUS_PAGES']))
 listed = listed if isinstance(listed, list) else listed['sample']
 build = os.path.basename(os.environ['ANNOUNCEMENT_EMULATOR_PATH'])
 with open({log!r}, 'a') as f: f.write(json.dumps([build, [p['address'] for p in listed]]) + '\\n')
-specs, unnamed = [], False
+specs = []
 for address in (p['address'] for p in listed):
     before = sum(address in pages and b == build for b, pages in map(json.loads, open({log!r})))
     crashes = address.endswith(':18527/') and before <= int(os.environ.get('CRASHES', '0'))
-    stays = address.endswith(':18527/') and os.environ.get('WALK_FAILS')
+    fails = address.endswith(':18515/') and os.environ.get('WALK_FAILS')
     ended = subprocess.run([sys.executable, {browser!r}, *([] if crashes else ['--stays'])], capture_output=True).returncode
     ends = [{{'ended': 'browser', 'atMs': 5, 'phase': 'load'}}] if ended < 0 else []
     made = spec(address, GOOD, test_browser_end=ends)
-    if ends or stays: made['tests'][0]['results'][0] = {{'status': 'failed', 'attachments': [attachment('test-browser-end.json', ends)]}}
-    unnamed = unnamed or bool(ends and os.environ.get('UNNAMED'))
+    if ends or fails: made['tests'][0]['results'][0] = {{'status': 'failed', 'attachments': [attachment('test-browser-end.json', ends)]}}
     specs.append(made)
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
 json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': specs}}]}}, open('test-results/report.json', 'w'))
-json.dump({{'workers': [{{'startup': {{'chromium': None if unnamed else build}}}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
+json.dump({{'workers': [{{'startup': {{'chromium': build}}}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
 json.dump({{}}, open('test-results/announcement-emulator/records-0.json', 'w'))
 '''
 
@@ -129,19 +128,14 @@ class Pass(unittest.TestCase):
             self.assertEqual(done.returncode, 3, done.stderr)
             self.assertIn("18527: the browser's process ended (load) (3 readings)", text(d, 'out.unfinished', 'dev-figure.txt'))
 
-    def test_a_failure_that_is_not_the_browsers_crash_is_not_read_again(self):
+    def test_a_failure_that_is_not_the_browsers_crash_is_not_read_again_beside_a_crash_that_is(self):
         with tempfile.TemporaryDirectory() as d:
-            done, made = self.a_pass(d, WALK_FAILS='1')
+            done, made = self.a_pass(d, CRASHES='1', WALK_FAILS='1')
             self.assertEqual(done.returncode, 0, done.stderr)      # the figure's own rule is the one that fails it (lost_pages.py), and it is stood in for here
-            self.assertEqual([pages for _, pages in made], [[CRASHER, SOUND]])
-            self.assertEqual([r['status'] for _, s in own_page.specs(self.kept(d, 'report.json')) for t in s['tests'] for r in t['results']], ['failed', 'passed'])
-            self.assertIn('Readings repeated: 0', text(d, 'out', 'dev-figure.txt'))
-
-    def test_a_browser_that_ended_before_the_runtime_reached_it_does_not_make_the_reading_another_builds(self):
-        with tempfile.TemporaryDirectory() as d:
-            done, made = self.a_pass(d, CRASHES='1', UNNAMED='1')
-            self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertNotIn('another Chromium build', done.stderr)
+            self.assertEqual([pages for _, pages in made], [[CRASHER, SOUND], [CRASHER]])
+            results = {a: s['tests'][0]['results'][-1]['status'] for a, s in own_page.specs(self.kept(d, 'report.json'))}
+            self.assertEqual(results, {CRASHER: 'passed', SOUND: 'failed'})
+            self.assertIn('Readings repeated: 1 (18527)', text(d, 'out', 'dev-figure.txt'))
 
     def test_a_pass_of_a_few_pages_reads_it_again_and_fails_by_name_too(self):
         for crashes, status in (('1', 0), ('9', 1)):
@@ -162,8 +156,13 @@ class Pass(unittest.TestCase):
 class Queue(unittest.TestCase):
     def test_a_run_that_died_and_was_made_again_is_said_with_why(self):
         queue = {'pages': {'a': {'address': CRASHER, 'deaths': 1, 'why': 'its runtime failed', 'state': 'kept'}, 'b': {'address': SOUND, 'deaths': 0, 'state': 'kept'}}}
-        rows = own_page.queued(queue)
+        rows = own_page.with_queued([], queue)
         self.assertEqual(own_page.said(rows), ['Readings repeated: 1 (18527)', 'Read again, and then read:', '  18527: its run died: its runtime failed'])
+
+    def test_a_page_read_again_that_had_also_died_is_one_row_with_both_reasons(self):
+        queue = {'pages': {'a': {'address': 'http://capture-host:18527/', 'deaths': 1, 'why': 'its runtime failed', 'state': 'kept'}}}
+        rows = own_page.with_queued([{'address': CRASHER, 'reasons': ['its page crashed (load)'], 'valid': True}], queue)
+        self.assertEqual(own_page.said(rows), ['Readings repeated: 1 (18527)', 'Read again, and then read:', '  18527: its run died: its runtime failed; its page crashed (load)'])
 
     def test_the_queue_keeps_why_a_run_died(self):
         queue = {'pages': {'p.json': {'address': CRASHER, 'deaths': 0, 'copy': 1}}, 'pending': [], 'say': os.devnull}
@@ -172,6 +171,32 @@ class Queue(unittest.TestCase):
 
 
 class Rows(unittest.TestCase):
+    CRASH = [{'ended': 'page', 'atMs': 5, 'phase': 'load'}]
+
+    def test_the_final_exam_says_no_crash_of_a_page_it_does_not_read_again_for_one(self):
+        crash = report(spec(CRASHER, GOOD, test_browser_end=self.CRASH, test_opens={'opens': 2}))
+        with tempfile.TemporaryDirectory() as d:
+            own_page.write(os.path.join(d, 'report.json'), crash)
+            own_page.write(os.path.join(d, 'run.json'), {'workers': []})
+            own_page.replace_command(d, os.path.join(d, 'repeat'))
+            self.assertEqual(load(d, 'repeated.json'), [])
+
+    def test_a_live_page_that_crashed_gets_a_pages_file_of_its_own(self):
+        live = 'https://www.example.gov/forms/a'
+        with tempfile.TemporaryDirectory() as d:
+            own_page.write(os.path.join(d, 'pages.json'), [{'address': live}])
+            own_page.write(os.path.join(d, 'report.json'), report(spec(live, GOOD, test_browser_end=self.CRASH)))
+            with mock.patch('sys.stdout'), mock.patch('sys.stderr'): own_page.crashed_command(os.path.join(d, 'pages.json'), 1, d, [os.path.join(d, 'report.json')])
+            self.assertEqual(load(d, 'repeatc1-live0.json'), [{'address': live}])
+
+    def test_a_browser_that_ended_before_the_runtime_reached_it_does_not_make_the_reading_another_builds(self):
+        unnamed, named = {'startup': {'chromium': None}}, {'startup': {'chromium': test_dev_loop.A}}
+        crash = report(spec(CRASHER, GOOD, test_browser_end=[{'ended': 'browser', 'atMs': 5, 'phase': 'load'}]))
+        _, run = own_page.merge_runs([crash, report(spec(SOUND, GOOD))], [{'workers': [unnamed]}, {'workers': [named]}])
+        self.assertEqual(run['workers'], [named])
+        _, run = own_page.merge_runs([report(spec(SOUND, GOOD))], [{'workers': [unnamed]}])
+        self.assertEqual(run['workers'], [unnamed])      # with no crash it is still a reading in no build, and not kept
+
     def test_a_page_opened_again_on_its_load_is_said(self):
         rows = own_page.reopened([report(spec(CRASHER, GOOD, test_opens={'opens': 3}), spec(SOUND, GOOD, test_opens={'opens': 1}))])
         self.assertEqual(own_page.said(rows), ['Readings repeated: 0', 'Opened again, the page having crashed on its load: 18527 (3 opens)'])

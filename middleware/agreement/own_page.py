@@ -2,11 +2,11 @@
 A11-1153: a reading that lost part of its page (`lost_part`) is read again and named the same way.
 A11-1191: a page whose browser crashed (browser_crash.py) is read again, alone, at most twice more, and one that crashed in its last reading is named and fails the pass.
 
-    python3 own_page.py again <report.json> <pages file> <out pages file>      writes the pages of the report that are to be read again, and nothing where there are none (--without-crashed: but those `crashed` takes)
+    python3 own_page.py again <report.json> <pages file> <out pages file>      writes the pages of the report that are to be read again, and nothing where there are none (--crashes: but those `crashed` takes)
     python3 own_page.py crashed <pages file> <round> <folder> <report.json>...  writes a pages file for each page whose latest reading in the reports crashed, and prints the files
     python3 own_page.py replace <joined folder> <repeat folder>...             puts each repeated test in the place of the first in the joined report, and writes <joined folder>/repeated.json
     python3 own_page.py queued <repeated.json> <queue.json>                    adds the pages whose run died and was made again (page_queue.py, A11-1150)
-    python3 own_page.py crashes <repeated.json>...                             status 1, and the pages by name, where a page's browser crashed in its last reading
+    python3 own_page.py still-crashed <repeated.json>...                       status 1, and the pages by name, where a page's browser crashed in its last reading
     python3 own_page.py say <repeated.json> ...                                how many readings were repeated, and the pages not read, by name
     python3 own_page.py lost <report.json> ...                                 the readings of each report that would be read again, and why: a check of reports already kept (it writes nothing)
 
@@ -168,9 +168,10 @@ def crashed(reports):
 def crashed_command(pages, number, folder, report_files):
     """A pages file for each crashed page, named to sort after the shared repeat (`repeat/`), which a replay joins by name."""
     found = crashed([load(path) for path in report_files if os.path.isfile(path)])
-    for entry in entries(load(pages), found):
+    for i, entry in enumerate(entries(load(pages), found)):
         address = entry.get('address', entry.get('url'))
-        out = os.path.join(folder, f'repeatc{number}-{name_of(address)}.json')
+        name = name_of(address) if name_of(address).isdigit() else f'live{i}'      # a live page's name is its address, which is no file name
+        out = os.path.join(folder, f'repeatc{number}-{name}.json')
         write(out, [entry])
         print(f"{name_of(address)}: {'; '.join(browser_crash.said(found[address]))}", file=sys.stderr)
         print(out)
@@ -219,16 +220,16 @@ def reading_of(spec):
     return prediction_in(spec), browser_crash.ends_in(spec)
 
 
-def repeats(report, *later, asked=()):
+def repeats(report, *later, asked=(), crashes_too=False):
     """[{address, reasons, valid}] of the pages of `report` that were to be read again, `later` being the reports of the repeats in the order they were made. A page whose last one left no prediction is not valid.
-    A page that crashed also has `readings`, how many it was given (`asked`: the addresses each repeat was made for, one for a repeat that left no report), and `crashed`, whether its last one did too."""
+    With `crashes_too` (dev_loop.sh, A11-1191; the final exam says its repeats as before), a page that crashed also has `readings`, how many it was given (`asked`: the addresses each repeat was made for, one for a repeat that left no report), and `crashed`, whether its last one did too."""
     first = dict(specs(report))
     again = [dict(specs(each)) for each in later]
-    failed, crashes = failures(report), crashed([report])
+    failed, crashes = failures(report), crashed([report]) if crashes_too else {}
     rows = []
     for address in first:
         readings = [reading_of(found[address]) for found in [first, *again] if address in found]
-        ends = [end for _, noted in readings for end in noted]
+        ends = [end for _, noted in readings for end in noted] if crashes_too else []
         if address not in failed and address not in crashes and not ends: continue
         prediction, last = readings[-1]
         reasons = list(dict.fromkeys(failed.get(address, []) + browser_crash.said(ends)))
@@ -250,9 +251,16 @@ def reopened(reports):
     return [{'address': address, 'opens': opens} for address, opens in most.items() if opens > 1]
 
 
-def queued(queue):
-    """[{address, reasons, valid}] of the pages of a queue (page_queue.py) whose run died and was made again."""
-    return [{'address': page['address'], 'reasons': [f"its run died: {page['why']}"], 'valid': page['state'] == 'kept'} for page in queue['pages'].values() if page['deaths']]
+def with_queued(rows, queue):
+    """`rows` with the pages of a queue (page_queue.py) whose run died and was made again: in the page's own row where it has one, matched by name, as the queue names a page with another host."""
+    rows = [dict(row) for row in rows]
+    repeated = {name_of(row['address']): row for row in rows if 'opens' not in row}
+    for page in queue['pages'].values():
+        if not page['deaths']: continue
+        why, row = f"its run died: {page['why']}", repeated.get(name_of(page['address']))
+        if row: row.update(reasons=[why, *row.get('reasons', [])], valid=row['valid'] and page['state'] == 'kept')
+        else: rows.append({'address': page['address'], 'reasons': [why], 'valid': page['state'] == 'kept'})
+    return rows
 
 
 def name_of(address): return str(urllib.parse.urlsplit(address).port or address)
@@ -307,34 +315,34 @@ def asked_of(repeat):
     return {page.get('address', page.get('url')) for page in load(f'{repeat}.json')}
 
 
-def replace_command(joined, *folders):
+def replace_command(joined, *folders, crashes_too=False):
     """The joined reading with each page of a repeat in the place of its first (`merge_runs`, as a replay joins them), and `repeated.json`, which is empty where nothing was to be read again. A repeat that
     was not kept leaves no folder, and its pages keep their reading of before."""
     report_file, run_file = os.path.join(joined, 'report.json'), run_of(joined)
     first = load(report_file)
     there = [folder for folder in folders if os.path.isfile(os.path.join(folder, 'report.json'))]
     later = [load(os.path.join(folder, 'report.json')) for folder in there]
-    write(os.path.join(joined, 'repeated.json'), repeats(first, *later, asked=[asked_of(folder) for folder in folders]) + reopened([first, *later]))
+    write(os.path.join(joined, 'repeated.json'), repeats(first, *later, asked=[asked_of(folder) for folder in folders], crashes_too=crashes_too) + (reopened([first, *later]) if crashes_too else []))
     report, run = merge_runs([first, *later], [load(run_file), *(load(run_of(folder)) for folder in there)])
     write(report_file, report); write(run_file, run)
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('command', choices=['again', 'crashed', 'replace', 'queued', 'say', 'crashes', 'lost']); ap.add_argument('args', nargs='+'); ap.add_argument('--without-crashed', action='store_true')
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('command', choices=['again', 'crashed', 'replace', 'queued', 'say', 'still-crashed', 'lost']); ap.add_argument('args', nargs='+'); ap.add_argument('--crashes', action='store_true', help="dev_loop.sh's: `again` leaves the crashed pages to `crashed`, and `replace` says the crashes")
     a = ap.parse_args(argv)
     if a.command == 'say':
         print('\n'.join(said([row for path in a.args for row in load(path)])))
     elif a.command == 'lost':
         for path in a.args: print('\n'.join([f'{path}:', *check_lines(load(path))]))
     elif a.command == 'replace':
-        replace_command(*a.args)
+        replace_command(*a.args, crashes_too=a.crashes)
     elif a.command == 'crashed':
         pages, number, folder, *reports = a.args
         crashed_command(pages, number, folder, reports)
     elif a.command == 'queued':
         rows, queue = a.args
-        write(rows, load(rows) + queued(load(queue)))
-    elif a.command == 'crashes':
+        write(rows, with_queued(load(rows), load(queue)))
+    elif a.command == 'still-crashed':
         names = [name for path in a.args for name in still_crashed(load(path))]
         if names:
             print(f"own_page.py: the browser crashed in the last reading of {', '.join(dict.fromkeys(names))}: the pass fails", file=sys.stderr)
@@ -342,7 +350,7 @@ def main(argv):
     else:
         report, pages, out = a.args
         first = load(report)
-        skipped = set(crashed([first])) if a.without_crashed else set()
+        skipped = set(crashed([first])) if a.crashes else set()
         for address, reasons in failures(first).items():
             if address not in skipped: print(f"{name_of(address)}: {'; '.join(reasons)}")
         found = pages_to_repeat(first, load(pages), skipped)

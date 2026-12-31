@@ -617,7 +617,7 @@ repeat_contradicted() {
   # aside, since the repeat is a run in the same project
   [ ! -f "$report" ] || cp "$report" "$joined/report.json" || return 1
   [ ! -f "$summary" ] || cp "$summary" "$joined/run.json" || return 1
-  python3 "$HERE/own_page.py" again --without-crashed "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
+  python3 "$HERE/own_page.py" again --crashes "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
   repeated=""
   if [ -f "$again" ]; then
     stamp "reading again in $build" | tee -a "$OUT/read-$build.log"
@@ -634,7 +634,7 @@ repeat_contradicted() {
     for file in $files; do repeated="$repeated ${file%.json}"; read_again "$file"; done
   done
   # shellcheck disable=SC2086
-  python3 "$HERE/own_page.py" replace "$joined" $repeated || return 1
+  python3 "$HERE/own_page.py" replace --crashes "$joined" $repeated || return 1
   [ "$SHARDS" -le 1 ] || python3 "$HERE/own_page.py" queued "$joined/repeated.json" "$queue" || return 1
   mkdir -p "${summary%/*}" || return 1
   [ ! -f "$joined/report.json" ] || cp "$joined/report.json" "$report" || return 1
@@ -666,7 +666,7 @@ fail_crashed() {
   crashed_files=""
   for spec in $BUILDS; do [ ! -f "$READINGS/${spec%%=*}/repeated.json" ] || crashed_files="$crashed_files $READINGS/${spec%%=*}/repeated.json"; done
   # shellcheck disable=SC2086
-  [ -z "$crashed_files" ] || python3 "$HERE/own_page.py" crashes $crashed_files
+  [ -z "$crashed_files" ] || python3 "$HERE/own_page.py" still-crashed $crashed_files
 }
 
 # what each build's reading says of its repeats, added to the file `$1` of the out dir
