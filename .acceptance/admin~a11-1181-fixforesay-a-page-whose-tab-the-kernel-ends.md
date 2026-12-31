@@ -4,7 +4,7 @@ In a copy the kernel holds to a memory limit, a page whose tab it ends now fails
 
 A copy is also offered to the kernel after its tabs, so that the runner is not ended with one.
 
-The first two commands need the middleware's Chromium. The last also needs a user service manager (`copy_limit.sh`), and takes about four minutes.
+The first two commands need the middleware's Chromium. The last also needs a user service manager (`copy_limit.sh`), and takes about four minutes. It reads one page for each step of a reading: load, rest, settle, scroll pass, sideways read, second load, Tab walk, typing.
 
 Acceptance:
 

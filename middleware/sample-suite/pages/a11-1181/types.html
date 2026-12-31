@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<title>Takes memory when it is typed in</title>
+<h1>Takes memory when it is typed in</h1>
+<label>Name <input type="text" id="name"></label>
+<p>It allocates when text is entered in its field. It stops at 1.5 GB, so that a test with no limit on it is safe (A11-1181).</p>
+<script>
+  window.held = [];
+  const grow = () => { for (let i = 0; i < 150; i++) window.held.push(new Uint8Array(10 * 1024 * 1024).fill(1)); };
+  document.getElementById("name").addEventListener("input", grow, { once: true });
+</script>
+</html>

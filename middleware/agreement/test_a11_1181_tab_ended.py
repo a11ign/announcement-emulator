@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1181_tab_ended.py'   (from the repository root)
 
-A11-1181: a page whose tab the kernel ends is over at once. One copy of the corpus walk under a limit (copy_limit.sh), in a real Chromium and with no Foresay, reads four generated pages that each take their memory
-at another step of the reading, and a still page after each. Every one of the four is reported as not read, over the limit, and every still page is read. Before, a tab ended while the walk waited for the page to
+A11-1181: a page whose tab the kernel ends is over at once. One copy of the corpus walk under a limit (copy_limit.sh), in a real Chromium and with no Foresay, reads generated pages that each take their memory
+at another step of the reading, and a still page after each. Every one of them is reported as not read, over the limit, and every still page is read. Before, a tab ended while the walk waited for the page to
 settle was waited on until the test's own time ran out.
 
 Needs what test_a11_1057_two_copies.py needs; skipped without, and failed there where PASS_SCOPE_REQUIRED=1 is set."""
@@ -16,7 +16,16 @@ from test_a11_1057_two_copies import LIMIT_MIB, read_copy, start_copy, walked, w
 from test_pass_scope import WHY_NOT                                                      # noqa: E402
 
 # each page, and the phase of its reading in which its memory is taken
-TAKES = {'loads.html': 'load', 'rests.html': 'load', 'settles.html': 'before the Tab walk', 'tabs.html': 'Tab walk'}
+# Where two share a phase, each page takes its memory only at what its own step does: the scroll pass, the move of its strip, the second load
+TAKES = {'loads.html': 'load', 'rests.html': 'load', 'settles.html': 'before the Tab walk', 'scrolls.html': 'before the Tab walk', 'sideways.html': 'before the Tab walk',
+         'reloads.html': 'before the Tab walk', 'tabs.html': 'Tab walk', 'types.html': 'after the Tab walk'}
+# the walk loads a page again where the pages file says the box did
+LISTING = {'reloads.html': {'walkStart': {'scrollY': 0, 'loadAgain': True}}}
+SIDE_BY_SIDE = 2      # as test_a11_1057_two_copies.py runs them
+# The kernel may end a second process with the tab, the runner or a worker, before the tab's memory is back: no test can report from one, and copy_limit.py reads the copy again without the page. Only such a run
+# is made again, this many times at most. A test that hangs, or that does not lay the kill to its page, does so every time.
+TRIES = 3
+READ_AGAIN = 'read again without it'
 # far under the test's own 270 s, and far over the few seconds a page takes: this says that no time limit ended it
 AT_ONCE_MS = 60_000
 
@@ -75,17 +84,31 @@ class TabEndedByTheKernel(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         self.home = folder.name
 
+    def read_one(self, page, copy):
+        """(report, the log's line, output) of the copy that read `page`, started again where the kernel ended more than a test could answer for."""
+        for attempt in range(1, TRIES + 1):
+            report, logged, output = read_copy(*copy)
+            if READ_AGAIN not in output or attempt == TRIES: return report, logged, output
+            print(f'{page}: more than the tab was ended, read once more: {logged}', file=sys.stderr)
+            copy = self.start(page, f'{page}-{attempt}')
+
+    def start(self, page, name):
+        return start_copy(self, self.home, name, [page, 'still.html'], folder='a11-1181', listing=LISTING)
+
     def test_in_whatever_step_of_the_reading_the_test_ends_at_once_and_the_next_page_is_read(self):
         # one copy for each page: copy_limit.py refuses a run with several pages over the limit
-        for page, phase in TAKES.items():
-            with self.subTest(page):
-                report, logged, output = read_copy(*start_copy(self, self.home, page, [page, 'still.html'], folder='a11-1181'))
-                [taken, still] = walked(report)
-                self.assertEqual((taken[:2], still), ((page, 'failed'), ('still.html', 'passed', None)), output)
-                self.assertEqual((taken[2] and taken[2]['mb'], taken[2] and taken[2]['phase']), (LIMIT_MIB, phase), output)
-                self.assertIn(f'{page}: not read, over its memory limit of {LIMIT_MIB} MB', output)
-                self.assertEqual(logged['kills'], 1, output)      # the page was not opened again
-                self.assertLess(durations({'suites': report['suites']})[0], AT_ONCE_MS, output)
+        takes = list(TAKES.items())
+        for first in range(0, len(takes), SIDE_BY_SIDE):
+            copies = [(page, phase, self.start(page, page)) for page, phase in takes[first:first + SIDE_BY_SIDE]]
+            for page, phase, copy in copies:
+                with self.subTest(page):
+                    report, logged, output = self.read_one(page, copy)
+                    [taken, still] = walked(report)
+                    self.assertEqual((taken[:2], still), ((page, 'failed'), ('still.html', 'passed', None)), output)
+                    self.assertEqual((taken[2] and taken[2]['mb'], taken[2] and taken[2]['phase']), (LIMIT_MIB, phase), output)
+                    self.assertIn(f'{page}: not read, over its memory limit of {LIMIT_MIB} MB', output)
+                    self.assertEqual(logged['kills'], 1, output)      # the page was not opened again
+                    self.assertLess(durations({'suites': report['suites']})[0], AT_ONCE_MS, output)
 
 
 if __name__ == '__main__': unittest.main()

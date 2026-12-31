@@ -115,13 +115,13 @@ class HowACopyEnded(unittest.TestCase):
         self.assertEqual(read_copy(self.project, done), ({'suites': []}, {'kills': 0}, 'what it said\n'))
 
 
-def start_copy(case, home, name, pages, beside='', folder='a11-1057'):
-    """A copy of the sample suite under `home` that reads `pages` (of pages/`folder`) with one worker, held to the limit; `case` cleans up after it. `beside` is a shell command run in the copy beside it."""
+def start_copy(case, home, name, pages, beside='', folder='a11-1057', listing=None):
+    """A copy of the sample suite under `home` that reads `pages` (of pages/`folder`) with one worker, held to the limit; `case` cleans up after it. `beside` is a shell command run in the copy beside it. `listing` is what the pages file says of a page besides its address, by page."""
     project = os.path.join(home, name)
     shutil.copytree(SUITE, project, ignore=shutil.ignore_patterns('node_modules', 'test-results', 'playwright-report'))
     os.symlink(os.path.join(MIDDLEWARE, 'node_modules'), os.path.join(project, 'node_modules'))
     port = free_port()
-    listed = write(os.path.join(project, 'pages.json'), json.dumps([{'address': f'http://127.0.0.1:{port}/{folder}/{page}'} for page in pages]))
+    listed = write(os.path.join(project, 'pages.json'), json.dumps([{'address': f'http://127.0.0.1:{port}/{folder}/{page}', **(listing or {}).get(page, {})} for page in pages]))
     command = f'{beside} exec "{os.path.join(MIDDLEWARE, "node_modules", ".bin", "playwright")}" test --config playwright.plain.config.ts --project=corpus'
     env = {**{k: v for k, v in os.environ.items() if k not in ('CI', 'PASS_SCOPE_MAIN', 'WORKERS', 'AE_RECORD')}, 'CORPUS_PAGES': listed, 'SAMPLE_SUITE_PORT': str(port),
            'COPY_LIMIT_MIB': str(LIMIT_MIB), 'COPY_LIMIT_LOG': os.path.join(project, 'copies.log')}

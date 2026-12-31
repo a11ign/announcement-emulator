@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<title>Takes memory when it is scrolled</title>
+<h1>Takes memory when it is scrolled</h1>
+<a href="#end">To the end</a><div style="height: 5000px"></div><p id="end">The end.</p>
+<p>It allocates when the walk scrolls it down. It stops at 1.5 GB, so that a test with no limit on it is safe (A11-1181).</p>
+<script>
+  window.held = [];
+  const grow = () => { for (let i = 0; i < 150; i++) window.held.push(new Uint8Array(10 * 1024 * 1024).fill(1)); };
+  addEventListener("scroll", grow, { once: true });
+</script>
+</html>
