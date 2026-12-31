@@ -1,45 +1,16 @@
 {
- "note": "What the fleet's NVDA said of sample-suite/pages/a11-1157/opened.html?case=<id>: `atFocus`, the state in what it announced after the button moved the focus to the combo box, and `nvdaTab`, in NVDA+Tab after a Tab to it. NVDA 2026.3.2, Edge 156.0.4314.42, fleet job fj-20261230T174557Z-25088f, 2 passes on 2 boxes, which agree on every case.",
- "said": {
-  "focus": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "focusin": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "frame": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "t0": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "t10": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "t20": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "t50": {
-   "atFocus": "expanded",
-   "nvdaTab": "expanded"
-  },
-  "t100": {
-   "atFocus": "collapsed",
-   "nvdaTab": "expanded"
-  },
-  "t300": {
-   "atFocus": "collapsed",
-   "nvdaTab": "expanded"
-  },
-  "never": {
-   "atFocus": "collapsed",
-   "nvdaTab": "collapsed"
-  }
- }
+ "job": "fj-20261231T044926Z-01d5bc",
+ "nvda": "2026.3.2",
+ "landmarks": [
+  "Comes and goes and comes with words, region, words of nine",
+  "Has no name, region, words of eight",
+  "Holds a link, region, link of seven, same page, link",
+  "Holds text itself, region, text of six",
+  "Part with words comes, region, words of five",
+  "Part with words goes, region, Panel four",
+  "Empty part goes, region, Panel three",
+  "Empty part comes, region, Panel two",
+  "Untouched, region, words of one",
+  "Panels whose parts come and go, heading, level 1"
+ ]
 }
