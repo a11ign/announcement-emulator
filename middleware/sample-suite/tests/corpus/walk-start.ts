@@ -9,8 +9,9 @@ import { waitForRedraw, waitForSettle, REDRAW_CAP_MS, SETTLE_CAP_MS, SCROLL_MAX_
 // Where a box's walk started from (A11-971). `agreement/capture_viewport.py` puts it on a page of the pages file where both passes of the fleet's records agree.
 // The box's sweeps leave a page scrolled. Where its probes then pressed Tab before its walk, the walk starts where those Tabs left the page, which `agreement/earlier_probes.mjs` measures and writes as `scrollY`
 // (A11-1173). Its Tab walk starts there: a header that is shown only while the page is scrolled down is walked (18627). Nothing here knows about a screen reader.
-// `loadAgain`: the page is a feed, which had added results while the box swept it, and the box loaded it again before its Tab walk (screenreader-worker `walk-start-reload.ts`; A11-991).
-// `reloaded`: the box loaded the page again before its Tab walk, a feed or not (A11-1149).
+// `loadAgain`: every pass of the box loaded the page again before its Tab walk (screenreader-worker `walk-start-reload.ts`): a feed, which had added results while it was swept (A11-991), or any other page, whose history
+// then holds what it wrote there as it was read (A11-1188).
+// `reloaded`: any pass of the box loaded the page again before its Tab walk (A11-1149).
 export type WalkStart = { scrollY: number; loadAgain?: boolean; reloaded?: boolean };
 
 /** Whether the box walked the page as its sweeps had left it, with every strip and frame where NVDA had scrolled it: not where it loaded the page again, nor where its records do not say (A11-1149). */
@@ -20,7 +21,7 @@ export const SETTLE_MS = 2500;
 // what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling before it is calmed and after)
 export const LOAD_AGAIN_CAP_MS = REST_CAP_MS + REDRAW_CAP_MS + SETTLE_CAP_MS + SETTLE_MS;
 
-/** Where the box loaded a feed again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
+/** Where the box loaded the page again, loads it again, waits where it is being drawn again (settle.ts), waits for it to settle and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
  * browser crashed on the load). */
 export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStart?: WalkStart): Promise<Page> {
   if (!walkStart?.loadAgain) return page;

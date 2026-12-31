@@ -1,4 +1,5 @@
-"""A11-1188: a page that writes its own address into its history as it is scrolled makes a link to itself `visited` in the NEXT document, once a key has been pressed, in real Chromium.
+"""A11-1188: a page that writes its own address into its history as it is scrolled makes a link to itself `visited` in the NEXT document, once a key has been pressed: the runtime's account, from a real
+Chromium's events.
 
 Chromium enters a history call to the address the page is at only with a user gesture (`navigation_request.cc:9758/10033`, middleware/docs/rules.md `link-words`), and a document knows what was entered before its load. So the
 boxes, which press keys as they read and load such a page again before their Tab walk, say the word there. The runtime is driven as test_a11_1164_live.py drives it. Skips where node, playwright, a Chromium or NVDA's source is

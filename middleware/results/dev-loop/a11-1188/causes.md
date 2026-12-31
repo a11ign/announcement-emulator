@@ -28,7 +28,7 @@ Not measured: whether the box's page also had an entry from the reload itself. T
 
 ## Fix
 
-`capture_viewport.py` marks `walkStart.loadAgain` wherever every capture of the box loaded the page again, a feed or not. The walk (`walk-start.ts`) is unchanged. A11-971 took a general second load back because 18657 lost units; its Decisions bring it back only with 18657's lower sections rendered. 18657 has been loaded again since A11-991 and kept its count there, so this change does not move it.
+`capture_viewport.py` marks `walkStart.loadAgain` wherever every capture of the box loaded the page again, a feed or not. The walk (`walk-start.ts`) is unchanged. A11-971 took a general second load back because 18657 lost units; its Decisions bring it back only with 18657's lower sections rendered. The last full pass (`owner-final`) already loaded 18657 again, as a feed, and agreed on 337 of 337 units in both builds, so this change does not move it.
 
 ## Row for rules.md
 
