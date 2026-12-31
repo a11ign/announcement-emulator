@@ -2,7 +2,7 @@
 import shutil, subprocess, unittest
 from unittest import mock
 
-from two_readers import captures, compare, keys, reasons
+from two_readers import captures, compare, explain, keys, reasons
 from two_readers.design import GUIDEPUP, OWN
 from two_readers.test_explain import EPOCH, a_record, home
 from two_readers.test_late_and_moving import START, Sets, mark
@@ -65,9 +65,9 @@ class TheKeysOfEachReader(Walked):
 
 class WhatWasNotCompared(Walked):
     """Nothing is ruled out of a key that was not pressed on both sides, and the report is written whatever a home holds."""
-    def reasons_with(self, unit_key, compared):
-        side = {'actions': [{'control': False, 'age s': 1}], 'start age s': 1, 'capture': 'x'}
-        tried = {'browser': '1', 'keys compared': compared, 'sides': {GUIDEPUP: side, OWN: side}, 'parts at': None, 'of the keys': False, 'unit key': unit_key}
+    def reasons_with(self, unit_key, compared, parts_at=None, of_the_keys=False):
+        side = {'actions': [{'control': False, 'age s': 1}] * 3, 'start age s': 1, 'capture': 'x'}
+        tried = {'browser': '1', 'keys compared': compared, 'sides': {GUIDEPUP: side, OWN: side}, 'parts at': parts_at, 'of the keys': of_the_keys, 'unit key': unit_key}
         self.both()
         with mock.patch.object(keys, 'of_unit', return_value=tried):
             return self.reasons_of(self.compared_with(mock.Mock()), 'stops')
@@ -84,6 +84,29 @@ class WhatWasNotCompared(Walked):
         with mock.patch.object(keys, 'press', side_effect=RuntimeError('x')) as press:
             for _ in range(2): pressed.tried('stops', by_side, captures.Sides())
         self.assertEqual(press.call_count, 1)
+
+    def test_a_parting_of_the_keys_is_a_reason_only_at_or_before_the_units_key(self):
+        for reason in self.reasons_with(unit_key=1, compared=3, parts_at=1, of_the_keys=True): self.assertTrue(reason['why'].startswith(reasons.KEYS), reason)
+
+    def test_a_parting_after_the_units_key_is_no_reason(self):
+        for reason in self.reasons_with(unit_key=0, compared=3, parts_at=1, of_the_keys=True): self.assertEqual((reason['why'], reason['checked'][-1]), (reasons.NOT_KNOWN, reasons.NOT_PARTED))
+
+    def test_a_parting_of_the_time_is_no_reason(self):
+        for reason in self.reasons_with(unit_key=1, compared=3, parts_at=0): self.assertEqual((reason['why'], reason['checked'][-1]), (reasons.NOT_KNOWN, reasons.NOT_PARTED))
+
+    def test_two_versions_of_one_reader_press_the_same_keys_and_none_are_asked_for(self):
+        unit = {'channel': 'stops', 'phrase': 'x'}
+        self.assertTrue(reasons.keys_apply(unit, captures.Sides()))
+        self.assertFalse(reasons.keys_apply(unit, captures.Sides(('a', 'b'), OWN)))
+
+    def test_the_terminal_names_an_element_by_number_alone(self):
+        focus = {'tag': 'button', 'id': 'close_it', 'role': None, 'name': 'Close', 'href': None}
+        side = {'startMs': 1000, 'start age s': 1, 'key capture': 'x', 'steps': [{'action': 0, 'key': 'Tab', 'focus': focus}]}
+        unit = {'keys': {'browser': '1', 'sides': {GUIDEPUP: side, OWN: side}, 'parts at': None, 'keys compared': 1, 'unit key': 0}}
+        said = '\n'.join(explain.keys_text(unit, words=False))
+        self.assertIn('key 1 Tab: element 1', said)
+        for word in ('button', 'close_it', 'Close'): self.assertNotIn(word, said)
+        self.assertIn("<button> id='close_it' name='Close'", '\n'.join(explain.keys_text(unit, words=True)))
 
     def test_keys_that_take_longer_than_the_bound_are_all_pressed_closer_together(self):
         self.set_of([a_record(start=1, presses=(100, 60_100, 120_100))] * 3, [a_record(start=1, presses=(100, 400))] * 3)
