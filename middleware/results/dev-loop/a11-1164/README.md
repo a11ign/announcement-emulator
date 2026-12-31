@@ -33,3 +33,16 @@ A second load can change other units of those pages.
 * The document that stays open: Chromium changes the link in it (after `pushState` to another address, or a click that opens a tab), and what NVDA then says is not captured.
 * The other gaps are listed in the `link-words` row.
 * Another site's frame is read only while it holds the focus, so its links are in no list, visited or not (A11-742).
+
+## Cases Done-when 2 allows not to be said as visited
+
+Allowed by the Decisions of 2026-12-31 on the [ticket](https://linear.app/a11ign/issue/A11-1164/fixforesay-a-link-the-page-or-the-test-has-already-followed-is-said-as), on the condition that none costs a unit on a development page. Counted over the kept pass `pass-owner-19` (its `units.jsonl`) and the committed captures of the development rounds.
+
+| Case not said as `visited` | Units it costs on a development page |
+| -- | -- |
+| A `target=_top` or `_parent` link, seen from the frame of another origin of the same site that holds it | not counted: no capture follows such a link and loads the frame again |
+| The middle addresses of a redirect chain of three or more | not counted: no recording holds a navigation or its redirects |
+| A frame's link after its top page changed origin within one site | not counted: no capture changes the top page's origin |
+| The links list for a frame of another site | 0: every links-list unit where the box says `visited` is one Foresay lists and agrees on, or one the box's two captures differ on by another word |
+
+Over the three primary rounds the box says `visited` in 120 unit rows of the two builds. 114 agree or differ on another word; 2 of 18710's Tab stops a build differ on it (a second load, above, none of the four). In those rounds' captures, every link said as visited is a `same page` link, which Foresay already says. In the secondary live rounds one capture (round 4, trello.com, which holds a Ryanair consent panel) says `Cookie Policy, visited, link`: it follows no link first, so which case it would be, if any, is not counted.
