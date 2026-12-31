@@ -38,3 +38,34 @@ elements (and on 3 native elements it left the word out).
 ## Cost
 
 The question is in the same round trip as the trees. Its median on a generated page of 40,000 elements is 28 ms (the labels-only question: 1 ms; the DOM snapshot beside it: 664 ms).
+
+# A11-1171, step 2 of 2: 19602's ten units are the page's own timing
+
+No code changed, as the ticket's Decision of 2026-12-31 asks where the answer is the page's own timing or script.
+
+## The question
+
+What do Chromium or NVDA do on 19602 that Foresay does not? Nothing in their rules. The two differ in **when** the node was read.
+
+## What was seen
+
+Chromium 160.0.8195.19, the saved page, one read of each kind on the agents host; the boxes' two kept captures.
+
+| what | when |
+| --- | --- |
+| the page's own script binds a swipe directive's mouse listeners on one element inside each of ten card links | about 400 ms after `load` (`DOMDebugger.getEventListeners` every 100 ms) |
+| Foresay's recorded trees: none of those elements has `click` | the first tree of the loaded page, 801 ms after the first tree |
+| all of them have it | the next tree, 1,598 ms after the first tree, and every later one, before the first scroll and after it |
+| the boxes' worker builds NVDA's buffer again (`browseBufferRefreshed`, the first one) | 15.4 s and 14.5 s after `pageLoaded` |
+
+Foresay keeps what a node said in the first tree of the loaded page until NVDA would render the node again (`keep_read_actions`). NVDA's buffer on the boxes is built long after the listeners are there.
+
+**The check that could have failed.** The same recording (runtime at ea1078f0; `keep_read_actions` is the same on main at 46bb8a7e) replayed twice: as built, none of the card links' phrases says `clickable`; with `keep_read_actions` returning at once, the cards' phrases say it. So the word is lost by keeping the first answer, not by the tree or the listener test. This second replay is not a proposed change.
+
+## The other units
+
+From step 1's reading of the 14 pages (the tables above); not read again, since this step changes no code.
+
+- Cause 2's 40 units: 30 agree (19418, 19791, 19823, 19912, 20083, 20145; 19823 links 29 comes and goes, see above). 10 are left: 19602 links 51 to 60, for the reason here.
+- The 7 units no cause was claimed for: 19243 (1) and 19912 (1) agree; 20085 (2) and 20158 (3) still differ.
+- The pages of the earlier fixes (18663, 18538, 18710, 18141, 18653, 18173): the predictor is unchanged.
