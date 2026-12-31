@@ -2,7 +2,7 @@ import process from "node:process";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { pageOpened, watchBrowserEnd, type BrowserEndWatch } from "../corpus/browser-end.ts";
 import { openPage } from "../corpus/open.ts";
-import { watchMemory, type Phase } from "../corpus/memory.ts";
+import { endedForMemory, kernelEnd, watchMemory, type Phase } from "../corpus/memory.ts";
 
 // What the corpus walk notes of a browser that crashes under it (A11-1191, ../corpus/browser-end.ts): the browser's own events, when its processes are ended by a signal, as 18527's end by SIGTRAP.
 // Each test starts a browser of its own, so that the worker's is never the one ended.
@@ -77,6 +77,9 @@ test("a tab the memory limit ended is no crash", async () => {
     await expect.poll(() => page.isClosed(), { timeout: 20_000 }).toBe(true);
     await expect(memory.finish()).rejects.toThrow(/over the limit/);
     expect(watch.take()).toEqual([]);
+    // the next test's watch starts with no tab ended
+    await (await watchMemory({ browser, context: await browser.newContext(), info: test.info(), address: "the next page" })).finish();
+    expect(endedForMemory()).toBe(false);
   });
 });
 
@@ -86,5 +89,14 @@ test("open.ts opening a page forgets the tab that crashed before it", async () =
     const page = await (await browser.newContext()).newPage();
     await openPage(page, "data:text/html,<p>a page</p>", { restMs: 10, waitForListener: false });
     expect(watch.take()).toEqual([]);
+  });
+});
+
+test("a tab the kernel ended at the copy's limit is no crash", async () => {
+  await own(() => "load", async ({ watch, signal }) => {
+    await signal("renderer");
+    kernelEnd.ended = true;      // as memory.ts says it where the kills of the copy rose
+    expect(watch.take()).toEqual([]);
+    kernelEnd.ended = false;
   });
 });
