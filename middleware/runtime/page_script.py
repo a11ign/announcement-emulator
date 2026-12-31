@@ -550,7 +550,7 @@ LISTENER = r"""(() => {
   // frame, which a `ResizeObserver` new to the root element says (after the frame's `requestAnimationFrame` callbacks). The second frame's, so that a task the focus posted has run, and where an agreement run notes the
   // page's timers, not before one due within BOUND_MS of the focus's handlers has run. A key or a move of the focus ends the wait, ahead of what is told of it; LIMIT_MS is the last guard. `ended` says which: `settled`,
   // `next-key`, `acted`, `moved` or `limit`. The reading waits for it, so the two are told in this order.
-  const BOUND_MS = 50;      // the longest delay of a timer set at the focus whose work the fleet's NVDA still says: `expanded` at 50 ms, `collapsed` at 100 (fixtures/a11-1157/nvda.json)
+  const BOUND_MS = 50;      // the longest delay of a timer set at the focus whose work the fleet's NVDA still says: `expanded` at 50 ms, `collapsed` at 100 (fixtures/a11-1184/opened-nvda.json)
   const Resized = window.ResizeObserver;
   let focusing = null;      // the stop whose note is still to be taken
   const noteNow = w => { const note = controlNote(w.el); return note.control ? {t: Date.now(), ...note} : null; };
