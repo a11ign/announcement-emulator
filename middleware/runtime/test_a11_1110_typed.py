@@ -115,18 +115,18 @@ class TheRule(unittest.TestCase):
             self.assertIs(told(snap, report(value='x'), backend=backend)[0], snap, backend)
 
     def test_a_richly_editable_field_is_compared_without_white_space(self):
-        rich = {'state': {'editable': True, 'richlyEditable': True}}
+        rich = {'nonAtomicTextFieldRoot': True, 'state': {'editable': True, 'richlyEditable': True}}
         snap = tree(900, 90, 'one two', **rich)
         self.assertIs(told(snap, report(value='one\n\ntwo\n'))[0], snap)
 
     def test_a_richly_editable_field_read_empty_is_given_the_noted_text(self):
-        now, node = told(tree(900, 90, state={'editable': True, 'richlyEditable': True}), report(value='Draft'))
+        now, node = told(tree(900, 90, nonAtomicTextFieldRoot=True, state={'editable': True, 'richlyEditable': True}), report(value='Draft'))
         self.assertEqual((node['value'], texts(now)), ('Draft', ['Draft']))
         self.assertEqual(now['nodes'][now['nodes'][-1]['ix']]['name'], 'Draft')
 
     def rich(self, *texts):
         """A rich editor whose texts are each in a paragraph of its own. `texts`: (name, more of the node)."""
-        nodes = [{'ix': 0, 'uid': 1, 'role': 'textField', 'backendId': FIELD, 'depth': 0, 'state': {'editable': True, 'richlyEditable': True}, 'childrenIx': list(range(1, len(texts) + 1))}]
+        nodes = [{'ix': 0, 'uid': 1, 'role': 'textField', 'backendId': FIELD, 'depth': 0, 'nonAtomicTextFieldRoot': True, 'state': {'editable': True, 'richlyEditable': True}, 'childrenIx': list(range(1, len(texts) + 1))}]
         nodes += [{'ix': i, 'uid': i + 1, 'role': 'staticText', 'name': name, 'depth': 1, 'state': {}, 'children': [], **more} for i, (name, more) in enumerate(texts, 1)]
         return {'t': 900, 'ms': 90, 'nodes': nodes, 'focusIx': 0, 'sel': {}}
 
