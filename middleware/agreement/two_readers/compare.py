@@ -167,8 +167,8 @@ def worker_codes(counted, names):
     return {name: dict(sorted(collections.Counter(str(c.worker_code) for by_side in counted.values() for c in by_side[name]).items())) for name in names}
 
 
-def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=(), sides=captures.Sides()):
-    """The comparison of the design's pages. `counted` is {port: {side: [capture]}}, check's split by `sides`, `refused` check's, `ports` the pages, `a_side` the counted captures a side a page needs to be compared.
+def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=(), sides=captures.Sides(), pressed=None):
+    """The comparison of the design's pages. `counted` is {port: {side: [capture]}}, check's split by `sides`, `refused` check's, `ports` the pages, `a_side` the counted captures a side a page needs to be compared, `pressed` a keys.Keys where `--keys` was given.
     Returns (public report, words {port/channel/number: phrase} and {failed capture's name: its message})."""
     pages, rows, words, read, failures, names = {}, [], {}, [], [], {}
     for port in ports:
@@ -188,7 +188,7 @@ def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=(), sid
         for unit in units:      # `k`: which time, from 0, the channel says the unit's words
             unit['k'] = said_before[unit['channel'], unit['phrase']]
             said_before[unit['channel'], unit['phrase']] += 1
-        given = iter(reasons.of_units([unit for unit in units if classify(unit) != ALIKE], by_reader, sides, units))
+        given = iter(reasons.of_units([unit for unit in units if classify(unit) != ALIKE], by_reader, sides, units, pressed))
         for unit in units:
             found = classify(unit)
             classes[found] += 1
