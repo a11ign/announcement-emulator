@@ -7,8 +7,8 @@
 // Run IN a project of a reading (earlier_probes.sh): its @playwright/test and Chromium, its `base.config.ts` and its `tests/corpus` functions are the walk's own. The pages file is written again: `walkStart.scrollY` is
 // the measured place and `walkStart.sweptTo` the sweeps'. A page that cannot be measured starts where its sweeps ended and says `earlierProbes: "failed"`. An answer is kept in the cache dir, and used again for the same
 // snapshot, viewport, sweeps' place, Tabs, Chromium build and code.
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -91,7 +91,7 @@ async function walkStartOf(page, found, tally) {
     if (file && existsSync(file)) { scrollY = JSON.parse(readFileSync(file, "utf8")).scrollY; tally.cached += 1; }
     else {
       scrollY = await measureOne(job, found);
-      if (file) writeFileSync(file, JSON.stringify({ scrollY }));
+      if (file) keep(file, { scrollY });
     }
     if (scrollY !== job.sweptTo) tally.moved += 1;
     return { ...walkStart, scrollY, sweptTo: job.sweptTo };
@@ -101,6 +101,13 @@ async function walkStartOf(page, found, tally) {
     console.warn(`earlier_probes.mjs: ${page.address} was not measured, and starts where its sweeps ended: ${String(error.message ?? error).split("\n", 1)[0]}`);
     return { ...walkStart, scrollY: job.sweptTo, earlierProbes: "failed" };      // never a place an earlier build measured
   }
+}
+
+/** A11-1197: written beside and moved into place, since readings that run side by side share the cache: none may read half an answer. */
+function keep(file, answer) {
+  const part = `${file}.${randomUUID()}.part`;
+  writeFileSync(part, JSON.stringify(answer));
+  renameSync(part, file);
 }
 
 /** The cache file of one job, or nothing where no snapshot says which bytes the page is: it is then measured each time. */
