@@ -1,9 +1,9 @@
 """Our reader at guidepup's pace (A11-1126): the answer for each of the 34 units A11-1050 left unexplained on nine pages, or for the units a file names (A11-1156).
 
-    python3 -m two_readers.pace <kept jobs> <fresh jobs> --kept-code <worker code> --code <worker code> --homes <page home> ...
+    python3 -m two_readers.pace <kept jobs> <fresh jobs> --kept-code <worker code> ... --code <worker code> ... --homes <page home> ...
         [--kept-retries <job id> ...] [--retries <job id> ...] [--units <csv with port,channel,number>] --out <report.json> --detail <words.json>
 
-Run from middleware/agreement. `<kept jobs>` are A11-1050's captures, `<fresh jobs>` hold the new ones, and each set counts by `check.check` under its own worker code. A request with `ownPace`
+Run from middleware/agreement. `<kept jobs>` are A11-1050's captures, `<fresh jobs>` hold the new ones, and each set counts by `check.check` under its own worker codes. A request with `ownPace`
 is a paced capture. A unit is judged by whether a capture has it, as A11-1050 judged it.
 A unit whose answer rests on the paced captures gets none where one of them sent the unit's key more than 5 s after the pace made it due, or where that key cannot be placed: it did not test the page's time there (A11-1156). What `--out` writes holds no page text; `--detail` holds the words and stays on the host (ADR 0047).
 It fails unless there are as many units as asked for (34 without `--units`) and each has one of the three answers."""
@@ -59,14 +59,20 @@ def pace_faults(capture):
                      for point in record.get('checkpoints') or [] if point['ageMs'] - point['askedAgeMs'] > LATE_MS]
 
 
-def key_records(capture):
-    """moments.key_records, and where the capture has no Tab walk to tie our keys' clock to its marks', tied by `capturedAt`, which is when `done` was written (as own-pace.ts ties them)."""
+def tied(capture):
+    """The capture, and where it has no Tab walk to tie our keys' clock to its marks', tied by `capturedAt`, which is when `done` was written (as own-pace.ts ties them)."""
     from two_readers import moments      # moments reads this module
     offset, done, captured = moments.epoch_offset(capture), measure.last_mark(capture, 'done'), capture.get('capturedAt')
     if offset is None and done and captured:
         ended = datetime.datetime.fromisoformat(captured.replace('Z', '+00:00')).timestamp() * 1000
         capture = {**capture, 'diagnostics': [*capture['diagnostics'], {'event': 'walkPresses', 'atMs': done['atMs'], 'walkEndedAtMs': ended}]}
-    return moments.key_records(capture)
+    return capture
+
+
+def key_records(capture):
+    """moments.key_records of the capture, tied."""
+    from two_readers import moments
+    return moments.key_records(tied(capture))
 
 
 def key_lateness(capture, checkpoints):
@@ -288,12 +294,12 @@ def unfinished(result, units=None):
 
 def main(argv):
     ap = argparse.ArgumentParser(prog='two_readers.pace', description=__doc__.split('\n\n')[0])
-    ap.add_argument('kept'); ap.add_argument('fresh'); ap.add_argument('--kept-code', required=True); ap.add_argument('--code', required=True); ap.add_argument('--homes', nargs='+', required=True)
+    ap.add_argument('kept'); ap.add_argument('fresh'); ap.add_argument('--kept-code', nargs='+', action='extend', required=True); ap.add_argument('--code', nargs='+', action='extend', required=True); ap.add_argument('--homes', nargs='+', required=True)
     ap.add_argument('--kept-retries', nargs='+', default=[]); ap.add_argument('--retries', nargs='+', default=[]); ap.add_argument('--out', required=True); ap.add_argument('--detail', required=True)
     ap.add_argument('--units')
     a = ap.parse_args(argv)
     counted = []
-    for jobs, code, retries in ((a.kept, a.kept_code, a.kept_retries), (a.fresh, a.code, a.retries)):
+    for jobs, code, retries in ((a.kept, set(a.kept_code), a.kept_retries), (a.fresh, set(a.code), a.retries)):
         found, refused, _ = cli.counted_of(argparse.Namespace(jobs=jobs, code=code, homes=a.homes, retries=retries), records.current())
         for row in refused:
             if jobs == a.fresh: print(f"{row['capture'].name}: {'; '.join(map(public_refusal, row['reasons']))}")
