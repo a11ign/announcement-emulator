@@ -3,6 +3,7 @@ import { type Page, test } from "@playwright/test";
 import { calmPage } from "./as-captured.ts";
 import { stopWatching } from "./left.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
+import type { Bounds } from "./open.types.ts";
 import { REDRAW_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP, SETTLE_CAP_MS, waitForRedraw, waitForSettle } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { TAB_PACE_MS } from "./walk.ts";
@@ -21,9 +22,25 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
   if (!walkStart?.loadAgain) return page;
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
+  return loadAgain(page, address);
+}
+
+/**
+ * A walk that left the page leaves the keyboard in the browser's own controls, so the box loads the page again before it presses Escape and types (screenreader-worker `takeKeyboardBack`, A11-882). What the walk's focus
+ * put into the page is gone there (A11-1187: a menu that a button's focus adds holds a second copy of a form, which takes the first one's ids, and so its labels). Loads `address` again in `page` and gives the page that holds it.
+ * No watch of the page is started: the walk's last Tab is past, so what the page does now is not the walk's page going away.
+ */
+export async function loadAgainWhereTheWalkLeft(page: Page, address: string): Promise<Page> {
+  console.warn(`keyboard walk of ${address}: a Tab left the page, which is loaded again before Escape and typing`);
+  return loadAgain(page, address, { watch: () => {} });
+}
+
+/** Loads `address` in `page` again, with `bounds` for `openPage`, and attaches how many opens it took where that was more than one, so that the report names the page (agreement/own_page.py, A11-1191). */
+async function loadAgain(page: Page, address: string, bounds: Pick<Bounds, "watch"> = {}): Promise<Page> {
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
   if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
-  const { page: loaded } = await openPage(page, address);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
+  const { page: loaded, opens } = await openPage(page, address, bounds);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
+  if (opens > 1) await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await waitForSettle(loaded);
   await calmPage(loaded);

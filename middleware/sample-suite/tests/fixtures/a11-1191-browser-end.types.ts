@@ -13,7 +13,7 @@ export type Listening = { port: number; };
 
 export type Reached = () => void;
 
-export type Signal = (type: "renderer" | "browser") => Promise<void>;
+export type Signal = (type: "renderer" | "browser", crashing?: Page) => Promise<void>;
 
 export type Own = { browser: Browser; page: Page; watch: BrowserEndWatch; signal: Signal; };
 

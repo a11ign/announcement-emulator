@@ -2,7 +2,7 @@ import process from "node:process";
 
 import type { Frame, Page, Request, Response } from "@playwright/test";
 
-import { pageOpened } from "./browser-end.ts";
+import { endsNoted, pageOpened } from "./browser-end.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
 import type { Bounds, OpenPageResult, PageWithListener,WaitForRestRestedMs, WatchNavigationsResult } from "./open.types.ts";
@@ -10,7 +10,7 @@ import { sentElements } from "./settle.ts";
 
 /**
  * Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
- * So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's,
+ * So the corpus walk opens a crashed page again, on the first load and on a second one (walk-start.ts). Only while it is opened, and only for that crash: every other failure is the test's,
  * a tab the kernel ended at the copy's limit among them (memory.ts).
  */
 export const MAX_OPENS = 3;
@@ -32,11 +32,12 @@ const REST_POLL_MS = 50;
 export const LISTENER_CAP_MS = 10_000;
 /** Whether this is an agreement run that has Foresay: its reporter tells each worker of itself in `ANNOUNCEMENT_EMULATOR_RUN` (src/run.ts). Any other run has no listener to wait for. */
 export const foresayListens = (environment: Record<string, string | undefined> = process.env) => !!environment.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS && !!environment.ANNOUNCEMENT_EMULATOR_RUN;
-/** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. */
-export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS }: Bounds = {}): Promise<OpenPageResult> {
+/** Opens `address` in `page`, and where the browser crashed, in a new page of the same context, `MAX_OPENS` times at most. Gives the page that holds it, at rest, and how many opens that took. `watch` starts the watch of the page at rest. */
+export async function openPage(page: Page, address: string, { restMs = REST_MS, restCapMs = REST_CAP_MS, waitForListener = foresayListens(), listenerCapMs = LISTENER_CAP_MS, watch = watchForLeaving }: Bounds = {}): Promise<OpenPageResult> {
   const context = page.context();
   const viewport = page.viewportSize();      // of the test (a page of its own size, corpus.spec.ts): a new page has the project's
   let current = page;
+  const notedBefore = endsNoted();
   for (let opens = 1; ; opens++) {
     if (waitForListener) await listenerIn(current, address, listenerCapMs);
     const navigations = watchNavigations(current);
@@ -44,8 +45,8 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       const response = await current.goto(address, { waitUntil: "load" });
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
-      watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
-      pageOpened();
+      watch(current);      // from here a page that goes away is noted (left.ts, A11-1153)
+      pageOpened(notedBefore);
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || kernelEnd.ended || !CRASHED.test(String(error))) throw error;

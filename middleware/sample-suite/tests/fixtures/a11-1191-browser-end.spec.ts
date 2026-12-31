@@ -18,6 +18,7 @@ import type { BrowserEnd, BrowserEndWatch, PhaseNow } from "../corpus/browser-en
 import { isEndedForMemory, kernelEnd, treeOf, watchMemory } from "../corpus/memory.ts";
 import type { Processes } from "../corpus/memory.types.ts";
 import { openPage } from "../corpus/open.ts";
+import { loadAgainWhereTheWalkLeft } from "../corpus/walk-start.ts";
 import type { ChildRun, During, Listening, Noted, Own, Reached, Signal, WithStdout } from "./a11-1191-browser-end.types.ts";
 
 async function own(phase: PhaseNow, during: During): Promise<void> {
@@ -41,8 +42,8 @@ async function watched(browser: Browser, phase: PhaseNow): Promise<Own> {
 async function signaller(browser: Browser, page: Page): Promise<Signal> {
   const session = await browser.newBrowserCDPSession();
   const { processInfo } = await session.send("SystemInfo.getProcessInfo");
-  return async (type) => {
-    const ended = type === "renderer" ? page.waitForEvent("crash") : new Promise((done) => browser.once("disconnected", done));
+  return async (type, crashing = page) => {
+    const ended = type === "renderer" ? crashing.waitForEvent("crash") : new Promise((done) => browser.once("disconnected", done));
     const ofType = processInfo.filter((p) => p.type === type);
     for (const { id } of ofType) process.kill(id, "SIGTRAP");
     await ended;
@@ -68,7 +69,7 @@ test("the browser's process ended by a signal is noted", async () => {
 test("a tab that crashed before the page was opened again is not noted", async () => {
   await own(() => "load", async ({ watch, signal }) => {
     await signal("renderer");
-    pageOpened();
+    pageOpened(0);
     expect(watch.take()).toEqual([]);
   });
 });
@@ -76,7 +77,7 @@ test("a tab that crashed before the page was opened again is not noted", async (
 test("a browser that ended before the page was opened stays noted", async () => {
   await own(() => "load", async ({ watch, signal }) => {
     await signal("browser");
-    pageOpened();
+    pageOpened(0);
     expect(watch.take().map((end) => end.ended)).toContain("browser");
   });
 });
@@ -103,13 +104,39 @@ test("a tab the memory limit ended is no crash", async () => {
   });
 });
 
-test("open.ts opening a page forgets the tab that crashed before it", async () => {
-  await own(() => "load", async ({ browser, watch, signal }) => {
-    await signal("renderer");
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    await openPage(page, "data:text/html,<p>a page</p>", { restMs: 10, waitForListener: false });
-    expect(watch.take()).toEqual([]);
+const ONCE = "https://crashes.once/";
+const LOADING = `${ONCE}still-loading.png`;
+
+/** A new page in the context of `page` whose first load of `ONCE` ends its tab by a signal of `browser`, while the document still waits for its image. Make it before a crash: a context with a crashed tab takes no route. */
+async function crashesOnce({ browser, page }: Own): Promise<Page> {
+  const context = page.context();
+  let isFirst = true;
+  await context.route(ONCE, (route) => route.fulfill({ contentType: "text/html", body: `<p>a page</p><img src="${LOADING}" alt="">` }));
+  await context.route(LOADING, async (route) => {
+    if (!isFirst) return route.fulfill({ status: 404 });
+    isFirst = false;
+    const loading = route.request().frame().page();
+    await (await signaller(browser, loading))("renderer", loading);
+  });
+  return context.newPage();
+}
+
+test("open.ts forgets the tab that crashed while it opened the page", async () => {
+  await own(() => "load", async (watchedBrowser) => {
+    const { opens } = await openPage(await crashesOnce(watchedBrowser), ONCE, { restMs: 10, waitForListener: false });
+    expect(opens).toBe(2);
+    expect(watchedBrowser.watch.take()).toEqual([]);
+  });
+});
+
+test("a second load keeps the crash noted before it, and says it opened the page twice", async () => {
+  await own(() => "Tab walk", async (watchedBrowser) => {
+    const second = await crashesOnce(watchedBrowser);
+    await watchedBrowser.signal("renderer");
+    await loadAgainWhereTheWalkLeft(second, ONCE);
+    expect(watchedBrowser.watch.take().map((end) => end.ended)).toEqual(["page"]);
+    const opened = test.info().attachments.filter((a) => a.name === "test-opens.json").map((a) => JSON.parse(String(a.body)) as unknown);
+    expect(opened).toEqual([{ opens: 2 }]);
   });
 });
 

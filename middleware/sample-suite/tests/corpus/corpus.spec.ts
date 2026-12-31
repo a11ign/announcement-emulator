@@ -18,7 +18,8 @@ import { scrollThrough } from "./settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { tabThrough as pressTabs } from "./walk.ts";
-import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept } from "./walk-start.ts";
+import type { Walk } from "./walk.types.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, walkedAsSwept } from "./walk-start.ts";
 
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("pages.json", import.meta.url), "utf8")) as Page[] | Listed;
 const pages = Array.isArray(listed) ? listed : listed.sample;
@@ -86,6 +87,16 @@ const tabThrough = async (page: BrowserPage) => {
   stopWatching();
   return walk;
 };
+/**
+ * Where the walk left the page (`hasLeft`), loads `address` again in `page` before the probes, as the box does (A11-1187), and gives the page that holds it. A Linux reading's, as the other second load is.
+ * Above the constants too: the structure and large projects keep their walk.
+ */
+const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
+  if (!hasLeft || process.platform !== "linux") return page;
+  const { timeout } = test.info();
+  if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
+  return loadAgainWhereTheWalkLeft(page, address);
+};
 
 /**
  * A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
@@ -106,17 +117,18 @@ for (const { address } of pages) {
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
-    const { stops, ended } = await tabThrough(page);
+    const { stops, ended, hasLeft } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
     // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
     const hasNoStop = !stops.some(Boolean);
     await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop: hasNoStop }), contentType: "application/json" });
     if (hasNoStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    const probed = await loadAgainIfLeft(page, address, { hasLeft });
+    await probed.keyboard.press("Escape");
+    await probed.keyboard.press("Escape");
 
-    const field = await walkField(page);
+    const field = await walkField(probed);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);

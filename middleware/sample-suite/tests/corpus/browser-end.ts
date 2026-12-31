@@ -10,21 +10,31 @@ import { forgetEndedTabs, isEndedForMemory } from "./memory.ts";
 
 const tabs: ForgetTabs = {};
 
-/** open.ts, once the page is at rest: a tab that crashed before now was opened again, and its reading is whole. Where no watch runs (the structure and large projects) there is nothing to forget. */
-export function pageOpened(): void {
-  tabs.forget?.();
+/** How much the running watch has noted: what open.ts hands back to `pageOpened`. */
+export function endsNoted(): number {
+  return tabs.count?.() ?? 0;
+}
+
+/**
+ * open.ts, once the page is at rest: a tab that crashed while it was being opened was opened again, and its reading is whole. What was noted before (`notedBefore`, `endsNoted`) stays: a second load (walk-start.ts) does not
+ * make whole what was read before it. Where no watch runs (the structure and large projects) there is nothing to forget.
+ */
+export function pageOpened(notedBefore: number): void {
+  tabs.forgetSince?.(notedBefore);
 }
 
 export function watchBrowserEnd(browser: Browser, context: BrowserContext, phase: PhaseNow): BrowserEndWatch {
   forgetEndedTabs();
   const noted: Noted = { ends: [] };
   const stop = listenForEnds(browser, context, listenersNoting(noted, phase));
-  tabs.forget = () => { noted.ends = noted.ends.filter((end) => end.ended !== "page"); };
+  tabs.count = () => noted.ends.length;
+  tabs.forgetSince = (from) => { noted.ends = noted.ends.filter((end, at) => at < from || end.ended !== "page"); };
   return { take: () => takeNoted(noted, stop) };
 }
 
 function takeNoted(noted: Noted, stop: StopListening): BrowserEnd[] {
-  delete tabs.forget;
+  delete tabs.count;
+  delete tabs.forgetSince;
   stop();
   return isEndedForMemory() ? [] : noted.ends;
 }

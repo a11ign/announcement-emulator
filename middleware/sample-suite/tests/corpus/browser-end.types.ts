@@ -11,7 +11,7 @@ export type PhaseNow = () => Phase;
 
 export type Noted = { ends: BrowserEnd[]; };
 
-export type ForgetTabs = { forget?: () => void; };
+export type ForgetTabs = { count?: () => number; forgetSince?: (from: number) => void; };
 
 export type StopListening = () => void;
 
