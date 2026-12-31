@@ -20,6 +20,9 @@ COPY_USES_MIB=1037
 # this figure, rounded up, and `copies_on` turns cores into copies, rounded down, so that a lease given in full carries what was asked.
 COPY_CORES_PERCENT=120
 
+# The copies a reading takes where each is a container of the compute server (A11-228): copy_pod.py's COPIES, which says how it was measured; a test holds the two equal.
+POD_COPIES=24
+
 # the copies a lease of `$1` cores carries, at least 1
 copies_on() {
   on=$(( $1 * 100 / COPY_CORES_PERCENT )); [ "$on" -ge 1 ] || on=1

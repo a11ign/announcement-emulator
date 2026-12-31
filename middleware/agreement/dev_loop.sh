@@ -356,11 +356,14 @@ shards_for() {
   carried=""; [ -z "$1" ] || carried="$(copies_on "$1")"
   if [ -n "$SHARDS_ASKED" ]; then
     SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
-    if [ "$SHARDS" -gt 16 ]; then lower_to 16 "lowered to the 16 copies a reading may take"; fi
+    most=16; [ "${FORESAY_COPY_IN:-}" != pod ] || most="$POD_COPIES"
+    if [ "$SHARDS" -gt "$most" ]; then lower_to "$most" "lowered to the $most copies a reading may take"; fi
   elif [ -n "$carried" ]; then
     SHARDS=8; SHARDS_FROM="default"
     # WORKERS is not named where the lease's cores alone cut below it
     if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt 8 ] && { [ "$WORKERS" -le "$carried" ] || [ -n "${DEV_LOOP_LOWERED:-}" ]; }; then lower_to "$WORKERS" "lowered to WORKERS=$WORKERS"; fi
+  elif [ "${FORESAY_COPY_IN:-}" = pod ]; then
+    SHARDS="$POD_COPIES"; SHARDS_FROM="default: the $POD_COPIES containers the server was measured to carry"      # the cluster's queue is what holds copies back there, not a lease
   else
     SHARDS=1; SHARDS_FROM="default: no budget"
   fi
@@ -757,8 +760,17 @@ name_reading() {
   fi
 }
 
+# A11-228: what scores reads NVDA's words for roles and states from its source (q3/shapes.py). A computer that only reads pages has no $EMU_DOWNLOADS, and has the pinned source in the bundle its copies read with
+nvda_to_score_by() {
+  [ ! -d "${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}/nvda-src/source" ] || return 0
+  for bundled in "$HOME_DIR"/cache/*/*/; do
+    [ ! -d "$bundled/nvda-src/source" ] || { export EMU_DOWNLOADS="${bundled%/}"; return 0; }
+  done
+}
+
 # ---- scored round by round, as the committed tooling scores a round, then added up
 score() {
+  nvda_to_score_by
   scored_args=""
   linux_readings=""      # readings made elsewhere are scored beside the Linux pass that filled this out dir
   if [ -n "$SCORE_ONLY" ] && [ "${READING:-$LINUX}" != "$LINUX" ]; then
@@ -814,6 +826,7 @@ read_and_score_pages() {
   [ "$read_status" -ne 0 ] || name_reading      # a build that was not read leaves the reading, and what is scored of it, unfinished
   printf '{ "pass": "%s", "only": "%s", "workers": %s, "readings": "%s" }\n' "${PASS:-}" "$ASKED" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$READINGS" > "$OUT/pass.json"
   stamp "scoring these pages, before and after"
+  nvda_to_score_by
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   say_repeated "$OUT/only-pages.txt"
   wall=$(( $(date +%s) - START ))
