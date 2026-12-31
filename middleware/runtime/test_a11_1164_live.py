@@ -24,6 +24,7 @@ CASES = {
     'new-tab': [['goto', 'new-tab'], ['click', 'a'], ['goto', 'new-tab'], MEASURE],
     'blank-window': [['goto', 'blank-window'], ['open', ''], ['goto', 'blank-window'], MEASURE],
     'scripted-window': [['goto', 'blank-window'], ['open', 'arrived'], ['goto', 'blank-window'], MEASURE],
+    'frame-to-top': [['goto', 'framed'], ['embed'], ['goto', 'framed'], MEASURE],
     'second-context': [['goto', 'clicked'], ['click', 'a'], ['context'], ['goto', 'clicked'], MEASURE],
 }
 # for each measured document, whether it says `visited`
@@ -35,6 +36,7 @@ EXPECTED = {
     'gotos': [False],      # a history call with no gesture, and no entry loaded again: an address the test opened
     'key': [False, True],
     'new-tab': [True],
+    'frame-to-top': [True],      # a link of another site's frame that loads the top page is entered for the frame
     'blank-window': [False],      # the page opens a window with no address, and the test takes it to the link's
     'scripted-window': [True],      # the page's script takes it there
     'second-context': [False],
@@ -69,7 +71,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     let page;
     const open = async () => {
       const context = await browser.newContext();
-      await context.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${new URL(route.request().url()).pathname.slice(1)}.html`, 'utf8')}));
+      await context.route(/^https:\/\/(pages|other|third)\.test\//, (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${new URL(route.request().url()).pathname.slice(1)}.html`, 'utf8')}));
       contexts.push(context);
       page = await context.newPage();
     };
@@ -79,6 +81,11 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     for (const [what, value] of steps) {
       if (what === 'context') await open();
       else if (what === 'press') await page.keyboard.press(value);
+      else if (what === 'embed') {      // the link of the frame of another site, which loads in the top page
+        await page.frameLocator('iframe').locator('a').click();
+        await page.waitForURL('https://third.test/**');
+        await page.waitForTimeout(1500);
+      }
       else if (what === 'open') {      // the page's script opens a blank window: it navigates it to `value`, or the test does where there is none
         const opened = page.context().waitForEvent('page');
         await page.evaluate((to) => { const blank = window.open(''); if (to) setTimeout(() => { blank.location.href = to; }, 500); }, value);
@@ -136,7 +143,9 @@ class FollowedLinks(unittest.TestCase):
                 for number, (document, visited) in enumerate(zip(measured, expected)):
                     where = f'{name}, document {number}: {document["focus"]} {document["repeat"]} {listed(document["sweeps"])}'
                     self.assertEqual(document['errors'], [], where)
-                    for said in (document['focus'], document['repeat'], listed(document['sweeps'])):
+                    # a frame of another site is read only while it holds the focus, so its links are in no list, visited or not
+                    lists = [] if name == 'frame-to-top' else [listed(document['sweeps'])]
+                    for said in (document['focus'], document['repeat'], *lists):
                         self.assertTrue(said, where)
                         self.assertEqual('visited' in json.dumps(said), visited, where)
 

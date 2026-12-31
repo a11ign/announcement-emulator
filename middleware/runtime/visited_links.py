@@ -93,11 +93,12 @@ class VisitedLinks:
                 for held in (self.documents, self.asked, self.started): held.pop(frame, None)
             self.context_of.pop(page, None); self.openers.pop(page, None)
 
-    def requested(self, page, frame, address, reason, disposition):
-        """`Page.frameRequestedNavigation`: a navigation the page made, which a test's `goto` and `page.reload()` are not."""
+    def requested(self, page, frame, address, reason, disposition, asker=None):
+        """`Page.frameRequestedNavigation`: a navigation the page made, which a test's `goto` and `page.reload()` are not. `frame` is the one that navigates; `asker`, the one that asked, where the browser says it is another
+        (a `target=_top` link in a frame of another site, told on that frame's own session)."""
         if reason == 'initialFrameNavigation' or disposition != 'currentTab': return      # a new tab is told by its opener
         with self.lock:
-            top, by = self.documents.get(page), self.documents.get(frame)
+            top, by = self.documents.get(page), self.documents.get(asker or frame)
             if top is not None and by is not None: self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'loader': None}
 
     def starting(self, frame, address, loader, kind):

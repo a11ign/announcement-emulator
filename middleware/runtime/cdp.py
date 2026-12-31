@@ -190,7 +190,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         if method == 'Page.windowOpen': self.visited_links.opening(page, params['url'])
         elif method == 'Page.frameDetached':
             if params['reason'] == 'remove': self.visited_links.removed(params['frameId'])      # `swap`: it has moved to a process of its own
-        elif method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'])
+        elif method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'], asker=frame and frame['id'])
         elif method == 'Page.frameStartedNavigating': self.visited_links.starting(params['frameId'], params['url'], params['loaderId'], params['navigationType'])
         elif method == 'Page.frameNavigated': self.visited_links.committed(page, params['frame'])
         else:

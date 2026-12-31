@@ -319,6 +319,14 @@ class TheRuntimesConnection(unittest.TestCase):
             self.c._handle(told('Page.frameDetached', frameId='inner', reason=reason))
             self.assertEqual('inner' in self.c.visited_links.documents, held, reason)
 
+    def test_a_link_of_another_site_s_frame_that_loads_the_top_page_is_entered_for_the_frame(self):
+        links = self.c.visited_links; third = 'https://third.test/x'
+        self.c.frames = {'f': {'page': 's', 'id': 'oopif', 'number': 1}}
+        self.c._handle(told('Page.frameNavigated', 'f', frame={'id': 'oopif', 'url': OTHER + '/', 'securityOrigin': OTHER}))
+        self.c._handle(told('Page.frameRequestedNavigation', 'f', frameId=PAGE, url=third, reason='anchorClick', disposition='currentTab'))
+        self.c._handle(told('Page.frameNavigated', frame={'id': PAGE, 'url': third, 'securityOrigin': 'https://third.test'}))
+        self.assertTrue(links.accounts['c1'].knows(third, SITE, OTHER, links.accounts['c1'].made))
+
     def test_a_page_that_closes_leaves_its_entries_and_not_its_documents(self):
         self.c.page_numbers = {}; self.c.visited_links.moved_within(PAGE, PAGE, X); self.c._detached('s')
         links = self.c.visited_links
