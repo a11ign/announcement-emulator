@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import { homedir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 export const ARCHIVE_URL = "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz";
@@ -39,15 +40,38 @@ ${rules.join("\n")}
 `;
 }
 
-async function download(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`the server answered ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
+// a runner starts without the fonts, so one dropped connection would stop its whole reading (A11-1179)
+const RETRY_WAITS_MS = [1000, 3000];
+// for one try: three of them last about what one try did with fetch's own limit of 300 s
+const TRY_TIMEOUT_MS = 100_000;
+
+async function downloadOnce(url, timeoutMs) {
+  let status;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    status = response.status;
+    if (response.ok) return Buffer.from(await response.arrayBuffer());
+  } catch (cause) {
+    throw Object.assign(new Error(`the connection failed: ${cause.cause?.message || cause.message}`, { cause }), { mayPass: true });
+  }
+  throw Object.assign(new Error(`the server answered ${status}`), { mayPass: status === 429 || status >= 500 });
+}
+
+// a failed connection, a 429 or a 5xx is tried again after each of the waits; any other answer is final
+async function download(url, { waitsMs, timeoutMs }) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await downloadOnce(url, timeoutMs);
+    } catch (error) {
+      if (!error.mayPass || tries > waitsMs.length) throw new Error(`${error.message} (tries: ${tries})`, { cause: error });
+      await sleep(waitsMs[tries - 1]);
+    }
+  }
 }
 
 // Unpacked in a folder of this run's own and moved into place in one rename, because shards start together: the fonts' folder is never there in part.
-async function fetchFonts(folder, url, sha256) {
-  const bytes = await download(url);
+async function fetchFonts(folder, url, sha256, tries) {
+  const bytes = await download(url, tries);
   const found = createHash("sha256").update(bytes).digest("hex");
   if (found !== sha256) throw new Error(`the archive's sha256 is ${found}, not ${sha256}`);
   const unpacking = mkdtempSync(join(folder, "unpacking-"));
@@ -70,10 +94,10 @@ function moveUnlessThere(from, to) {
 }
 
 /** Gives the path of the fontconfig file that adds the boxes' fonts to the host's, downloading the fonts where `folder` does not hold them yet. Throws where they cannot be had. */
-export async function boxFontsConfig({ folder = HOME_FOLDER, url = ARCHIVE_URL, sha256 = ARCHIVE_SHA256 } = {}) {
+export async function boxFontsConfig({ folder = HOME_FOLDER, url = ARCHIVE_URL, sha256 = ARCHIVE_SHA256, retryWaitsMs = RETRY_WAITS_MS, tryTimeoutMs = TRY_TIMEOUT_MS } = {}) {
   mkdirSync(folder, { recursive: true });
   if (!existsSync(join(folder, FONTS_FOLDER))) {
-    await fetchFonts(folder, url, sha256).catch((cause) => {
+    await fetchFonts(folder, url, sha256, { waitsMs: retryWaitsMs, timeoutMs: tryTimeoutMs }).catch((cause) => {
       throw new Error(`the boxes' fonts could not be had from ${url}, so this corpus reading is not made: ${cause.message}`, { cause });
     });
   }
