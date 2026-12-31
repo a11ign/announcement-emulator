@@ -46,7 +46,7 @@ def fetch(call_many):
     The page runs on between those commands, so a `load` can end after the trees were read and before the state was. `document.readyState` is therefore also asked ahead of the trees, and a document that had not
     completed then is not said to be complete: NVDA builds its buffer of a loaded document (`virtualBuffers/__init__.py` `event_documentLoadComplete`, NVDA 2026.3.2), and Chromium sets `complete`, fires `load` and
     says the load complete in one call (`document.cc` `Document::CheckCompletedInternal`, 160.0.8195.19), so a tree asked for once it reads `complete` is of the loaded document."""
-    before, ax, dom, metrics, evaluated, frames, asked = call_many([
+    ready, ax, dom, metrics, evaluated, frames, asked = call_many([
         ('Runtime.evaluate', {'expression': READY_JS, 'returnByValue': True}),
         ('Accessibility.getFullAXTree', {}),
         ('DOMSnapshot.captureSnapshot', {'computedStyles': STYLES}),      # without includeDOMRects: the rects it adds (offset, client, scroll) are read by nothing here, and cost a third of the call
@@ -59,8 +59,8 @@ def fetch(call_many):
     inner = call_many([('Accessibility.getFullAXTree', {'frameId': f}) for f in children]) if children else []
     if 'value' not in evaluated.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
     state = json.loads(evaluated['result']['value'])
-    began = before.get('result', {}).get('value', 'complete')      # no value: the page is closing, and what the state says stands
-    if began != 'complete': state['readyState'] = began
+    ready_ahead = ready.get('result', {}).get('value', 'complete')      # no value: the page is closing, and what the state says stands
+    if ready_ahead != 'complete': state['readyState'] = ready_ahead
     try: (listeners, deaf), unheard = page_listeners(asked, dom), None
     except ValueError as error: listeners, deaf, unheard = [], [], f'{type(error).__name__}: {error}'
     return {'remade': remade(call_many) if state.get('remade') else [], 'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': state, 'frames': {f: r['nodes'] for f, r in zip(children, inner)},

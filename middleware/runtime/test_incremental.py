@@ -346,7 +346,7 @@ class Reading(unittest.TestCase):
         looks = []
         original = browser.answer
         def answer(method, params):
-            if method == 'Runtime.evaluate' and 'readyState' in params['expression']:
+            if method == 'Runtime.evaluate' and 'readyState' in params['expression'] and params['expression'] != page_raw.READY_JS:
                 looks.append(1)
                 if len(looks) == 3: browser.raw['page']['readyState'] = 'complete'
             return original(method, params)

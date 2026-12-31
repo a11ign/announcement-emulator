@@ -87,8 +87,8 @@ def related_by(nodes):
 
 class Page:
     """What is held of one page between reads: the AX nodes by id, the page's elements, the answer of the probe the last full read began with, and the frames: their ids, the AX nodes of their trees and what their probes said."""
-    def __init__(self, ax, dom, probe, viewport, frames=None, frame_probes=None):
-        self.signature = signature(ax)
+    def __init__(self, ax, dom, probe, viewport, frames=None, frame_probes=None, loading=False):
+        self.signature = signature(ax); self.loading = loading      # `loading`: the trees were asked for before the document had loaded (page_raw.py `fetch`)
         self.frames = frames or {}; self.frame_ids = list(self.frames); self.frame_probes = frame_probes or {}
         self.frame_ax = page_raw.prefix_frames(self.frames)[0]      # the nodes of the frames' trees by their prefixed ids, as `Converter.patch` finds them
         self.ax = {n['nodeId']: n for n in ax}; self.dom = dom; self.probe = probe; self.run = 0; self.viewport = viewport
@@ -160,7 +160,7 @@ class Reader:
 
     def back_off(self, reason):
         """A page that changed again and again is read whole, so the probe, which walks all its elements, is of no use: it is left out for 1, 2, 4... reads (MAX_BACKOFF) after FUTILE full reads in a row that its changes asked for."""
-        if reason in ('first', 'document', 'loadComplete', 'settling', 'no probe', 'keyframe') or self.page is None: self.futile = 0; return
+        if reason in ('first', 'document', 'loaded', 'loadComplete', 'settling', 'no probe', 'keyframe') or self.page is None: self.futile = 0; return
         if reason == AFTER_BACK_OFF: return      # the first read after the probe was left out is whole, for there is nothing to compare with: it says nothing of the page
         self.futile += 1
         if self.futile >= FUTILE: self.skip = min(2 ** (self.futile - FUTILE), MAX_BACKOFF)
@@ -184,6 +184,7 @@ class Reader:
         for frame in state['frames']:
             if self.frame_changed(frame, state['frame_probes'].get(frame)): return 'a frame changed'
         if probe['doc'] != self.page.probe['doc']: return 'document'
+        if self.page.loading and state['page']['readyState'] == 'complete': return 'loaded'      # what a load adds with no change of the page, a click listener say, is in no probe: the trees held are not the loaded page's (A11-1190)
         if self.unsettled: return 'settling'      # the browser may not have made all its tree of a document it was asked for just now: the next whole read is compared with this one
         if probe['muts'] != self.page.probe['muts']: return 'mutation'
         if probe['soft'] is None: return 'an element that is gone'
@@ -218,7 +219,7 @@ class Reader:
         converted = self.converter.convert(raw, retain=True)
         done = time.perf_counter()
         before = self.page
-        self.page = Page(raw['ax'], raw['_dom'], probe if asked else None, raw['viewport'], raw.get('frames'), frame_probes)
+        self.page = Page(raw['ax'], raw['_dom'], probe if asked else None, raw['viewport'], raw.get('frames'), frame_probes, loading=raw['page']['readyState'] != 'complete')
         self.settle(reason, before)
         self.force = None; self.hints = {}; self.visits = set()
         self.cost = {'how': 'full', 'reason': reason, 'fetchMs': round((fetched - began) * 1000, 1), 'convertMs': round((done - fetched) * 1000, 1), 'nodes': len(converted['nodes'])}
@@ -472,7 +473,7 @@ class Reader:
         if found:
             self.mismatches = found; self.ax_found = ax_differences(self.page.ax, {n['nodeId']: n for n in raw['ax']})
             self.converter.uids = twin.uids; self.converter.next_uid = twin.next_uid
-            self.page = Page(raw['ax'], raw['_dom'], self.page.probe, raw['viewport'], raw.get('frames'), self.page.frame_probes)
+            self.page = Page(raw['ax'], raw['_dom'], self.page.probe, raw['viewport'], raw.get('frames'), self.page.frame_probes, loading=raw['page']['readyState'] != 'complete')
             self.converter.convert(raw, retain=True)      # what a later patch brings up to date is the page as it is
             return fresh
         return converted

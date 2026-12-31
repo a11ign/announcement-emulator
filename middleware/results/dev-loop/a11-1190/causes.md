@@ -12,7 +12,7 @@ Two things, in this order.
 * In the recorded session of 160, the read that was first marked loaded was asked for before `pageshow` had been heard (its `why` has `readystatechange` alone; the next read's has `loadComplete` and `pageshow`). So its trees were very likely of a loading page.
 * `keep_read_actions` then kept that read's missing `click` as what NVDA's buffer holds. Chromium sends nothing for an added listener (`content/browser/accessibility/browser_accessibility_manager_win.cc`, `DEFAULT_ACTION_VERB_CHANGED` unused).
 * The rule: NVDA builds its buffer of a loaded document (`source/virtualBuffers/__init__.py:613`, NVDA 2026.3.2). Chromium sets `complete` and fires `load` and the accessibility load-complete in one call (`third_party/blink/renderer/core/dom/document.cc`, `Document::CheckCompletedInternal`: `:4529` and `:4532` in 159, `:4543` and `:4546` in 160). A tree asked for once `document.readyState` reads `complete` is of the loaded document; one asked for before is not.
-* The fix asks `document.readyState` ahead of the trees.
+* The fix asks `document.readyState` ahead of the trees. Trees held from a loading page are also read whole again once it reads `complete` (`middleware/runtime/incremental.py` `reason`): an incremental read asks no listener again, and would have marked them loaded.
 
 ### The page's listeners arrive after `load` (not fixed: the page's own timing)
 

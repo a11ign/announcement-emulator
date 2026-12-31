@@ -3,8 +3,9 @@
 import json, pathlib, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import axtree, page_raw
+import axtree, incremental, page_raw
 from test_a11_883_clickable import clicks
+from test_incremental import Browser, load
 from predictor.read_again import is_loading
 
 
@@ -60,6 +61,23 @@ class ALoadThatEndsWhileTheTreeIsRead(unittest.TestCase):
 
     def test_a_listener_added_after_the_loaded_page_was_read_is_not_said(self):
         self.assertEqual(clicks(read(), read(listening=True)), set())
+
+
+class TheTreesHeldFromALoadingPage(unittest.TestCase):
+    def reads(self, *ready_states):
+        """How each read of one page was made and whether its tree says it is loaded, with `document.readyState` as given at each. Nothing else of the page changes, as when a load only adds listeners."""
+        raw = load(); browser = Browser(raw); reader = incremental.Reader(); made = []
+        for ready in ready_states:
+            browser.raw['page'] = dict(browser.raw['page'], readyState=ready)
+            tree = reader.read(browser.call_many, browser.context_of)
+            made.append((reader.cost['reason'], tree['nodes'][0]['docLoaded']))
+        return made
+
+    def test_they_are_read_again_once_the_document_has_loaded(self):
+        self.assertEqual(self.reads('interactive', 'interactive', 'complete', 'complete')[2:], [('loaded', True), (None, True)])
+
+    def test_those_of_a_loaded_page_are_brought_up_to_date(self):
+        self.assertEqual(self.reads('complete', 'complete', 'complete')[2], (None, True))
 
 
 if __name__ == '__main__':
