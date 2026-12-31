@@ -343,4 +343,164 @@ class TheRuntimesConnection(unittest.TestCase):
             self.assertEqual(resolution.with_visited({'nodes': [node(1, 'link', X)]})['nodes'][0]['state'], expected, context)
 
 
+THIRD = 'https://third.test/x'      # of neither site, so that the address's own link to itself says nothing here
+
+
+class AFrameInThePagesProcess(unittest.TestCase):
+    """The browser names no asker for a frame of another origin that it keeps in the page's process (A11-1184): the document loaded is asked for its referrer."""
+    def setUp(self):
+        self.c = reader(); self.c.installed = {PAGE}; self.c.target_of = {'s': PAGE}; self.c.page_numbers = {}
+        self.links = self.c.visited_links; self.links.attached(PAGE, 'c1')
+        self.commit(SITE + '/', SITE)
+
+    def commit(self, address, origin, frame=PAGE, **more):
+        self.c._handle(told('Page.frameNavigated', frame={'id': frame, 'url': address, 'securityOrigin': origin, **more}))
+
+    def framed(self, origin=OTHER): self.commit(origin + '/inner', origin, frame='inner')
+
+    def follow(self, address=THIRD, frame=PAGE, session='s', **more):
+        self.c._handle(told('Page.frameRequestedNavigation', session, frameId=frame, url=address, reason='anchorClick', disposition='currentTab'))
+        before = len(self.c.ws.sent)
+        self.commit(address, 'https://third.test', frame, **more)
+        return self.c.ws.sent[before:]
+
+    def answer(self, asked, **result): self.c._handle({'id': asked['id'], 'result': result})
+
+    def world(self, sent):
+        """The browser makes the world asked for; what is then asked in it."""
+        self.answer(sent[0], executionContextId=9)
+        return self.c.ws.sent[-1]
+
+    def known(self, frame_origin, address=THIRD):
+        account = self.links.accounts['c1']
+        return account.knows(address, SITE, frame_origin, account.made)
+
+    def entered_for(self, origin):
+        self.assertEqual((self.known(SITE), self.known(OTHER)), (origin == SITE, origin == OTHER))
+
+    def test_the_document_is_asked_in_its_own_frame(self):
+        self.framed()
+        sent = self.follow()
+        self.assertEqual([(m['method'], m['params'], m['sessionId']) for m in sent], [('Page.createIsolatedWorld', {'frameId': PAGE}, 's')])
+        asked = self.world(sent)
+        self.assertEqual((asked['method'], asked['params']), ('Runtime.evaluate', {'expression': 'document.referrer', 'returnByValue': True, 'contextId': 9}))
+
+    def test_a_referrer_of_the_frame_s_origin_enters_it_for_the_frame(self):
+        self.framed()
+        self.answer(self.world(self.follow()), result={'value': OTHER + '/'})
+        self.entered_for(OTHER)
+
+    def test_the_top_page_s_own_link_is_its_own_though_such_a_frame_is_there(self):
+        self.framed()
+        self.answer(self.world(self.follow()), result={'value': SITE + '/'})
+        self.entered_for(SITE)
+
+    def test_no_referrer_or_one_the_page_did_not_hold_leaves_the_origin_taken(self):
+        for referrer in ('', 'https://elsewhere.test/'):
+            self.setUp(); self.framed()
+            self.answer(self.world(self.follow()), result={'value': referrer})
+            self.entered_for(SITE)
+            self.assertFalse(self.known('https://elsewhere.test'), referrer)
+
+    def test_and_so_does_a_world_or_a_referrer_the_browser_does_not_give(self):
+        self.framed()
+        self.answer(self.follow()[0])
+        self.entered_for(SITE)
+        self.setUp(); self.framed()
+        self.c._handle({'id': self.world(self.follow())['id'], 'error': {'message': 'gone'}})
+        self.entered_for(SITE)
+
+    def test_and_a_connection_that_takes_no_question(self):
+        self.framed()
+        def refused(message): raise ConnectionError('closed')
+        self.c.ws.send = refused
+        self.follow()
+        self.entered_for(SITE)
+
+    def test_a_page_that_closes_unanswered_leaves_the_origin_taken(self):
+        self.framed(); self.follow()
+        self.c._detached('s')
+        self.entered_for(SITE)
+
+    def test_an_answer_after_the_next_commit_does_not_count(self):
+        self.framed()
+        asked = self.world(self.follow())
+        self.commit(SITE + '/next', SITE)
+        self.entered_for(SITE)
+        self.answer(asked, result={'value': OTHER + '/'})
+        self.entered_for(SITE)
+
+    def test_nor_for_the_question_the_next_commit_asks(self):
+        self.framed()
+        first = self.world(self.follow())
+        self.follow(SITE + '/again')
+        self.answer(first, result={'value': OTHER + '/'})
+        account = self.links.accounts['c1']      # the second's top page is the one the first loaded
+        self.assertFalse(account.knows(SITE + '/again', 'https://third.test', OTHER, account.made))
+
+    def test_a_frame_that_is_removed_unanswered_leaves_the_origin_taken(self):
+        self.framed(); self.follow(frame='inner')
+        self.c._handle(told('Page.frameDetached', frameId='inner', reason='remove'))
+        self.assertTrue(self.known(OTHER))      # the frame's own origin, taken for a link it follows itself
+
+    def test_and_so_does_a_page_the_account_is_told_has_closed(self):
+        self.framed(); self.follow()
+        self.links.closed(PAGE)
+        self.entered_for(SITE)
+
+    def test_the_entry_takes_the_place_of_the_commit(self):
+        self.framed()
+        asked = self.world(self.follow())
+        as_of = self.links.as_of_now(PAGE)      # the document that was loaded
+        self.answer(asked, result={'value': OTHER + '/'})
+        self.assertEqual(as_of[0][PAGE].upto, self.links.accounts['c1'].entries[THIRD, SITE, OTHER])
+
+    def test_both_ends_of_a_redirect_are_entered_for_the_frame(self):
+        self.framed()
+        self.c._handle(told('Page.frameRequestedNavigation', frameId=PAGE, url=X, reason='anchorClick', disposition='currentTab'))
+        before = len(self.c.ws.sent)
+        self.commit(THIRD, 'https://third.test')
+        self.answer(self.world(self.c.ws.sent[before:]), result={'value': OTHER + '/'})
+        self.assertEqual((self.known(OTHER, X), self.known(OTHER)), (True, True))
+
+    def test_a_page_with_no_document_of_another_origin_is_asked_nothing(self):
+        self.framed(SITE)
+        self.assertEqual(self.follow(), [])
+        self.entered_for(SITE)
+
+    def test_a_frame_of_another_page_does_not_count(self):
+        self.links.attached('tab', 'c1'); committed(self.links, OTHER + '/', frame='tab', page='tab', origin=OTHER)
+        self.assertEqual(self.follow(), [])
+
+    def test_an_asker_the_session_names_is_kept(self):
+        self.framed()
+        self.c.frames = {'f': {'page': 's', 'id': 'oopif', 'number': 1}}
+        self.c._handle(told('Page.frameNavigated', 'f', frame={'id': 'oopif', 'url': OTHER + '/', 'securityOrigin': OTHER}))
+        self.assertEqual(self.follow(session='f'), [])
+        self.entered_for(OTHER)
+
+    def test_a_reload_is_asked_nothing_and_stays_the_frame_s_own(self):
+        self.framed()      # after a reload the referrer is the reloaded document's own address: nothing to ask
+        self.c._handle(told('Page.frameRequestedNavigation', frameId='inner', url=OTHER + '/inner', reason='reload', disposition='currentTab'))
+        before = len(self.c.ws.sent)
+        self.commit(OTHER + '/inner', OTHER, frame='inner')
+        self.assertEqual(self.c.ws.sent[before:], [])
+        self.assertTrue(self.known(OTHER, OTHER + '/inner'))
+
+    def test_the_address_s_link_to_itself_does_not_wait_for_the_answer(self):
+        self.framed(); self.follow()
+        account = self.links.accounts['c1']
+        self.assertTrue(account.knows(THIRD, 'https://third.test', 'https://third.test', self.links.documents[PAGE].upto))
+
+    def test_the_page_is_read_again_where_the_answer_changes_the_origin(self):
+        for referrer, wanted in ((OTHER + '/', {'s': {'referrer'}}), (SITE + '/', {}), ('', {})):
+            self.setUp(); self.framed()
+            self.answer(self.world(self.follow()), result={'value': referrer})
+            self.assertEqual(self.c.wanted, wanted, referrer)
+
+    def test_a_page_that_is_not_reached_is_asked_nothing(self):
+        self.framed()
+        self.assertEqual(self.follow(unreachableUrl=THIRD), [])
+
+
 if __name__ == '__main__': unittest.main()

@@ -27,6 +27,8 @@ CASES = {
     'frame-to-top': [['goto', 'framed'], ['embed'], ['goto', 'framed'], MEASURE],
     'second-context': [['goto', 'clicked'], ['click', 'a'], ['context'], ['goto', 'clicked'], MEASURE],
 }
+# Playwright's headless shell keeps a frame of another site in the page's process; this runs it in a process of its own, where the browser names it as the asker (A11-1184)
+ISOLATED = {'frame-to-top-isolated': CASES['frame-to-top']}
 # for each measured document, whether it says `visited`
 EXPECTED = {
     'opened': [False, False, False],
@@ -48,13 +50,13 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, pages, out, cases] = process.argv.slice(1);
+const [python, main, pages, out, cases, ...flags] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 
 (async () => {
   const port = await freePort();
   let browser;
-  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`, ...flags]}); }
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const got = {};
   for (const [name, steps] of Object.entries(JSON.parse(cases))) {
@@ -133,10 +135,11 @@ class FollowedLinks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory(); cls.addClassCleanup(cls.folder.cleanup)
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGES), cls.folder.name, json.dumps(CASES))
+        launched = lambda cases, *flags: driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGES), cls.folder.name, json.dumps(cases), *flags)
+        cls.got = {**launched(CASES), **launched(ISOLATED, '--site-per-process')}
 
     def test_the_words_at_the_tab_stop_at_nvda_tab_and_in_the_links_list(self):
-        for name, expected in EXPECTED.items():
+        for name, expected in {**EXPECTED, 'frame-to-top-isolated': EXPECTED['frame-to-top']}.items():
             with self.subTest(name):
                 measured = self.got[name]['documents']
                 self.assertEqual(len(measured), len(expected))
@@ -144,13 +147,13 @@ class FollowedLinks(unittest.TestCase):
                     where = f'{name}, document {number}: {document["focus"]} {document["repeat"]} {listed(document["sweeps"])}'
                     self.assertEqual(document['errors'], [], where)
                     # a frame of another site is read only while it holds the focus, so its links are in no list, visited or not
-                    lists = [] if name == 'frame-to-top' else [listed(document['sweeps'])]
+                    lists = [] if name.startswith('frame-to-top') else [listed(document['sweeps'])]
                     for said in (document['focus'], document['repeat'], *lists):
                         self.assertTrue(said, where)
                         self.assertEqual('visited' in json.dumps(said), visited, where)
 
     def test_a_replay_of_each_recording_says_what_was_said_live(self):
-        for name in CASES:
+        for name in {**CASES, **ISOLATED}:
             with self.subTest(name):
                 records = replay_file(pathlib.Path(self.folder.name) / f'{name}.jsonl.gz')['records']
                 replayed = [r['text'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus']

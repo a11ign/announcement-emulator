@@ -7,6 +7,10 @@ The rule is Chromium's (lines are 159 / 160; middleware/docs/rules.md `link-word
 * a same-document navigation to the address the page is already at, without a user gesture, is not entered (`navigation_request.cc:9758/10033`);
 * frames loaded with the page are left out (`history_tab_helper.cc:528-536`, 160).
 
+Who asked is named by the browser only for a frame in a process of its own. A frame kept in the page's process is told on the page's session (Playwright's headless shell, unless site isolation is asked for), so where the
+page holds documents of other origins than the one taken, the document that the navigation loads (a reload apart) is asked for its referrer (A11-1184): `committed` returns the question and `referred` takes the answer. No referrer (`noreferrer`, a
+`no-referrer` policy, https to http), or one of an origin the page did not hold, leaves the origin that was taken.
+
 A document knows the entries made up to and including the navigation that loaded it: its links do not change while it is open.
 """
 import threading
@@ -34,10 +38,16 @@ class Account:
 
     def enter(self, address, top, frame, place=None):
         """`address` as followed from a document of the origin `frame` under a top-level page of the origin `top`."""
-        if urlsplit(address).scheme not in ENTERED_SCHEMES: return
         place = place or self.place()
-        for key in ((address, top, frame), (address, origin_of(address), origin_of(address))):
-            self.entries[key] = min(place, self.entries.get(key, place))
+        self._hold((address, top, frame), place)
+        self.enter_own(address, place)
+
+    def enter_own(self, address, place):
+        """`address` as a link of its own site to itself, which every entry is too."""
+        self._hold((address, origin_of(address), origin_of(address)), place)
+
+    def _hold(self, key, place):
+        if urlsplit(key[0]).scheme in ENTERED_SCHEMES: self.entries[key] = min(place, self.entries.get(key, place))
 
     def knows(self, address, top, frame, upto):
         place = self.entries.get((address, top, frame))
@@ -64,6 +74,7 @@ class VisitedLinks:
             self.asked = {}      # frame -> the navigation the page asked for, until it commits
             self.started = {}      # frame -> (how the browser says the navigation under way was started, its address)
             self.blank = set()      # pages whose script has just opened a window with no address
+            self.unanswered = {}      # frame -> the question of who asked for the document it holds, until it is answered
 
     def attached(self, page, context, opener=None, opener_frame=None):
         with self.lock:
@@ -84,12 +95,14 @@ class VisitedLinks:
     def removed(self, frame):
         """A frame taken out of its page."""
         with self.lock:
+            self._settle(frame)
             for held in (self.documents, self.asked, self.started): held.pop(frame, None)
 
     def closed(self, page):
         """The page's frames are forgotten; what it followed stays with its context."""
         with self.lock:
             for frame in [frame for frame, document in self.documents.items() if document.page == page]:
+                self._settle(frame)
                 for held in (self.documents, self.asked, self.started): held.pop(frame, None)
             self.context_of.pop(page, None); self.openers.pop(page, None)
 
@@ -99,7 +112,11 @@ class VisitedLinks:
         if reason == 'initialFrameNavigation' or disposition != 'currentTab': return      # a new tab is told by its opener
         with self.lock:
             top, by = self.documents.get(page), self.documents.get(asker or frame)
-            if top is not None and by is not None: self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'loader': None}
+            if top is None or by is None: return
+            origins = {document.origin for document in self.documents.values() if document.page == page}
+            # a frame kept in the page's process may have asked. Not of a reload: the referrer of what it loads is that document's own address, which names no asker
+            unsure = asker is None and reason != 'reload' and origins != {by.origin}
+            self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'origins': origins if unsure else None, 'loader': None}
 
     def starting(self, frame, address, loader, kind):
         """`Page.frameStartedNavigating`: what the page asked for is dropped where another navigation takes its place."""
@@ -111,17 +128,42 @@ class VisitedLinks:
             else: del self.asked[frame]
 
     def committed(self, page, frame):
-        """`Page.frameNavigated`: `frame` holds a new document. Its entries are made here, and not when the navigation was asked for, so that a download or a cancelled one makes none."""
+        """`Page.frameNavigated`: `frame` holds a new document. Its entries are made here, and not when the navigation was asked for, so that a download or a cancelled one makes none. Returns None, or what to give `referred`
+        where who asked is not known: the entries then take the place of the commit, not of the answer."""
         ident, address = frame['id'], frame['url'] + frame.get('urlFragment', '')
         with self.lock:
-            account = self._account(page)
+            self._settle(ident)      # the document that was asked is gone
+            account, question = self._account(page), None
             asked, (kind, begun) = self.asked.pop(ident, None), self.started.pop(ident, (None, address))
             opened = self.openers.pop(page, None) if ident == page else None
             if not frame.get('unreachableUrl'):
-                self._enter_followed(account, opened, asked, begun, address)
+                if asked and asked['origins']: question = self._hold_for_referrer(account, ident, asked, address)
+                else: self._enter_followed(account, opened, asked, begun, address)
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
             self.documents.pop(ident, None)      # the latest is last
             self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
+            return question
+
+    def _hold_for_referrer(self, account, frame, asked, address):
+        """The question of who asked, with what is known without its answer entered."""
+        question = self.unanswered[frame] = {**asked, 'frame': frame, 'account': account, 'addresses': (asked['address'], address), 'place': account.place()}
+        for followed in question['addresses']: account.enter_own(followed, question['place'])      # whoever asked
+        return question
+
+    def referred(self, question, referrer):
+        """The answer to what `committed` returned: `document.referrer` of the document that was asked, or None where there is none. It counts only while the frame still holds that document. True where the entries are for
+        another origin than the one taken: a tree read before this answer may lack a mark."""
+        with self.lock:
+            return self.unanswered.get(question['frame']) is question and self._settle(question['frame'], referrer)
+
+    def _settle(self, frame, referrer=None):
+        """Makes the entries that wait for `frame`'s answer, with the lock held: for the origin of `referrer` where the page held it, else for the one that was taken."""
+        question = self.unanswered.pop(frame, None)
+        if question is None: return False
+        origin = origin_of(referrer) if referrer else None
+        by = origin if origin in question['origins'] else question['by']
+        for followed in question['addresses']: question['account'].enter(followed, question['top'], by, question['place'])
+        return by != question['by']
 
     @staticmethod
     def _enter_followed(account, opened, asked, begun, address):
