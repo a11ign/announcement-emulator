@@ -27,6 +27,19 @@ Two things, in this order.
 * This is the pattern of 18166 `formFields` 0 (A11-1185), whose Decisions give the end of a page to the owner's change. Nothing was changed for it here.
 * Not known: which node of the measured browser makes the blank line.
 
+## Readings
+
+Compute server, 31 December 2026: `main` `24c8d303` (`a11-1190-base3`) and the change `88a12885` (`a11-1190-final3`), one reading of each. The second pair of columns is Foresay's lists of those readings aligned with our own reader's units of the last full pass (`fleet_text_1`); that alignment is not the measure, and leaves the same units of 18120 and 18124 `links` 46 to 53 unmatched on both sides, which the measure and the last full pass agree on.
+
+| Page | Build | Server's count, before → after | Aligned with our reader, before → after |
+| --- | --- | --- | --- |
+| 18538 | 160 | 160 → 165 of 165 | 89 → 94 of 97 |
+| 18538 | 159 | 165 → 165 of 165 | 94 → 94 of 97 |
+| 18120 | each | 142 → 142 of 144 | 79 → 79 of 89 |
+| 18124 | each | 142 → 142 of 144 | 79 → 79 of 89 |
+
+No unit that agreed was lost. The guard pages 18663, 18710, 18141, 18653 and 18173 agree in every unit before and after, and the reading's own guard pages gained no miss. 18538 agreed in 159 without the change: it depends on the page's timing, as above, so one reading does not show that it will agree every time.
+
 ## Row for rules.md
 
 In the `clickable` row of `middleware/docs/rules.md`, pasted by this ticket with the rows of A11-1186 (`field-value`), A11-1188 (`link-words`) and A11-1189 (`stop-order`).
