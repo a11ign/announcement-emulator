@@ -1,8 +1,9 @@
 """python3 -m unittest test_frame_window   (from middleware/runtime)
 
 A frame's document that takes the focus is judged by the window as the stop before left it. The browser scrolls to nothing as it gives a frame the focus, and the tree in force can be older than the scroll before."""
-import unittest
+import gzip, json, os, unittest
 
+import axtree, page_raw
 from predictor import off_screen
 from test_focus_geometry import Geometry, VIEWPORT
 from test_lost_events import focused, page_tree
@@ -44,6 +45,28 @@ class TheWindowAFrameIsJudgedBy(unittest.TestCase):
     def test_a_frame_fixed_to_the_window_is_not_moved_by_the_scroll(self):
         self.assertTrue(off(tree(500, top=500), reading(900, 5000)))
         self.assertFalse(off(tree(500, top=500, pinned=True), reading(900, 5000)))
+
+
+class AFrameFixedToTheWindow(unittest.TestCase):
+    def frames(self, position):
+        """The two frames of a recorded page, by name, as the converter gives them; the one named `Other` has the CSS `position` given."""
+        with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'devtools', 'frames.json.gz'), 'rt') as f: raw = json.load(f)
+        name = lambda n: (n.get('role', {}).get('value'), n.get('name', {}).get('value'))
+        backend = next(n['backendDOMNodeId'] for n in raw['ax'] if name(n) == ('Iframe', 'Other'))
+        page = raw['dom']['documents'][0]
+        row = page['layout']['nodeIndex'].index(page['nodes']['backendNodeId'].index(backend))
+        raw['dom']['strings'] += ['', position]
+        styles, at, empty = page['layout']['styles'][row], page_raw.STYLES.index('position'), len(raw['dom']['strings']) - 2
+        styles += [empty] * (at + 1 - len(styles))      # the page was recorded when fewer styles were read
+        styles[at] = empty + 1
+        return {n['name']: n for n in axtree.Converter().convert(raw)['nodes'] if n['role'] == 'iframe'}
+
+    def test_the_tree_marks_it_and_no_other(self):
+        frames = self.frames('fixed')
+        self.assertIs(frames['Other']['pinned'], True)
+        self.assertNotIn('pinned', frames['Tabs example'])
+
+    def test_one_that_scrolls_with_the_page_is_not_marked(self): self.assertNotIn('pinned', self.frames('absolute')['Other'])
 
 
 class TheReadingThatSaysWhereTheWindowStands(unittest.TestCase):
