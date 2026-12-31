@@ -3,7 +3,8 @@
     python3 copy_limit.py run --workers <n> --each-mib <MiB> -- <command>...
 
 The command runs in a systemd scope of its own, beside the caller's, with `MemoryMax` of <MiB> for each worker, no swap and `OOMPolicy=continue`, under pass_scope.py, so that it ends when this process does, and so
-with the pass that holds it. The session bus is disabled for it, so that its browser cannot leave. The limits are read back inside the scope before the command starts.
+with the pass that holds it. The session bus is disabled for it, so that its browser cannot leave. The limits are read back inside the scope before the command starts. With $FORESAY_COPY_IN `pod` a container of
+the compute server's cluster takes the scope's place (copy_pod.py), and the rest is the same.
 
 Over the limit the kernel ends one process, normally a page's tab. The corpus walk's test says so for its page (sample-suite/tests/corpus/memory.ts). A process ended that no test accounts for (a runtime, the
 browser) leaves the run not to be trusted: the page that was open then is named in $COPY_LIMIT_OVER and the command is run again, and its test reports that page without opening it. Where several pages were open,
@@ -16,7 +17,7 @@ import argparse, glob, json, os, re, subprocess, sys, tempfile, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import pass_scope      # noqa: E402
+import copy_pod, pass_scope      # noqa: E402
 try: from monitor import events      # A11-1062: what a pass reports, where it does
 except ImportError: events = None
 
@@ -65,6 +66,9 @@ def systemd_env(env):
     return out
 
 
+def inside_words(limit, status_file, command): return [os.path.abspath(__file__), 'inside', '--limit', str(limit), '--status', status_file, '--', *command]
+
+
 def scope_command(limit, status_file, command, env):
     ask = ['systemd-run', '--user', '--scope', '--quiet', '--collect']
     # as pass_scope.sh: a caller outside the user manager has no slice to hand on
@@ -72,7 +76,7 @@ def scope_command(limit, status_file, command, env):
     ends_with = ['--with', str(os.getpid())]      # this process is the pass's where there is one, so the copy ends with it, and with the pass
     supervisor = os.path.join(HERE, 'pass_scope.py')
     return [*ask, '-p', f'MemoryMax={limit}', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue',
-            sys.executable, supervisor, 'run', *ends_with, '--', sys.executable, os.path.abspath(__file__), 'inside', '--limit', str(limit), '--status', status_file, '--', *command]
+            sys.executable, supervisor, 'run', *ends_with, '--', sys.executable, *inside_words(limit, status_file, command)]
 
 
 def attempt(workers, each_mib, over, command, env):
@@ -83,9 +87,10 @@ def attempt(workers, each_mib, over, command, env):
         os.mkdir(notes)
         given = {**env, 'COPY_LIMIT_NOTES': notes, 'COPY_LIMIT_OVER': json.dumps(over), 'WORKERS': str(workers)}
         given.setdefault('COPY_LIMIT_BUS', env.get(BUS, ''))
-        done = subprocess.run(scope_command(limit, status_file, command, given), env=systemd_env(given), check=False, close_fds=False)
+        if env.get('FORESAY_COPY_IN') == 'pod': ended = copy_pod.run(limit, folder, ['python3', *inside_words(limit, status_file, command)], given)
+        else: ended = subprocess.run(scope_command(limit, status_file, command, given), env=systemd_env(given), check=False, close_fds=False).returncode
         status = json.loads(read(status_file)) if os.path.exists(status_file) else None
-        return done.returncode, status, [json.loads(read(path)) for path in sorted(glob.glob(os.path.join(notes, '*.json')))]
+        return ended, status, [json.loads(read(path)) for path in sorted(glob.glob(os.path.join(notes, '*.json')))]
 
 
 # ---- what was killed, and on which page
