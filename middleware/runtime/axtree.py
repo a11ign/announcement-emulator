@@ -40,6 +40,21 @@ HTML_WHITE_SPACE = ' \t\n\f\r'      # what HTML calls white space: not a no-brea
 
 # ------------------------------------------------------------------------------------------------ the conversion
 
+def sets_contenteditable(attrs):
+    """Whether the element's own attribute makes it editable, whichever kind of editing it allows (AXNodeObject::HasContentEditableAttributeSet, ax_node_object.cc:5239 at 160)."""
+    return 'contenteditable' in attrs and (attrs['contenteditable'] or '').lower() in ('', 'true', 'plaintext-only')
+
+
+def is_non_atomic_text_field_root(role, d, attrs, editable):
+    """Chromium's `kNonAtomicTextFieldRoot` (AXObject::Serialize, ax_object.cc:1331-1338 at 160, 1272-1279 at 159): a text field whose children the platform gives a screen reader. It is one by being an ARIA text field
+    (`IsARIATextField`, :3457) or the root of what is editable (`AXNodeObject::IsEditableRoot`, ax_node_object.cc:5205: a contenteditable host, `plaintext-only` too, or the body of an editable document), not by
+    which kind of editing it allows. An `<input>` and a `<textarea>` never are one."""
+    tag = d.get('tag')
+    if d.get('type') != 1 or tag in ('input', 'textarea'): return False
+    if role in ('textField', 'searchBox'): return True
+    return bool(editable) and (sets_contenteditable(attrs) or tag == 'body')
+
+
 class Unpatchable(Exception):
     """A list of nodes cannot be brought up to date from the nodes that changed: the page is converted whole."""
 
@@ -408,7 +423,8 @@ class Converter(TreeSets):
         editable = props.get('editable')
         if editable in ('plaintext', 'richtext'): state['editable'] = True
         if editable == 'richtext': state['richlyEditable'] = True
-        if props.get('multiline') or (editable == 'richtext' and attrs.get('contenteditable') in ('', 'true') and attrs.get('aria-multiline') != 'false' and role in ('genericContainer', 'textField')): state['multiline'] = True      # an editing host of the page's own is a block of lines
+        if is_non_atomic_text_field_root(role, d, attrs, state.get('editable')): out['nonAtomicTextFieldRoot'] = True
+        if props.get('multiline') or (state.get('editable') and d.get('tag') != 'input' and sets_contenteditable(attrs) and attrs.get('aria-multiline') != 'false' and role in ('genericContainer', 'textField')): state['multiline'] = True      # an editing host of the page's own is a block of lines
         if is_required(props, d): state['required'] = True
         if props.get('multiselectable'): state['multiselectable'] = True
         if props.get('orientation') in ('vertical', 'horizontal'): state[props['orientation']] = True

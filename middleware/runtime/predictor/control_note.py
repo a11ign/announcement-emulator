@@ -111,18 +111,20 @@ def descendants(snap, node):
     return list(subtree(snap, node))[1:]
 
 
-def is_rich(node): return bool(node.get('state', {}).get('richlyEditable'))
+def is_non_atomic(node):
+    """Whether the field's text is in the nodes under it, which NVDA reads, and not in its value alone: a non-atomic field (axtree.py `is_non_atomic_text_field_root`)."""
+    return bool(node.get('nonAtomicTextFieldRoot'))
 
 
 def typed_texts(snap, node):
-    """The texts under the field that are what its value holds. A richly editable one is laid out by the page, and also holds what CSS draws (no DOM node behind it) and what the page hides: neither is typed."""
+    """The texts under the field that are what its value holds. A non-atomic one is laid out by the page, and also holds what CSS draws (no DOM node behind it) and what the page hides: neither is typed."""
     texts = [n for n in descendants(snap, node) if n['role'] == 'staticText']
-    return [n for n in texts if n.get('backendId') is not None and not n.get('ariaHidden')] if is_rich(node) else texts
+    return [n for n in texts if n.get('backendId') is not None and not n.get('ariaHidden')] if is_non_atomic(node) else texts
 
 
 def holds(snap, node, value):
-    """Whether the tree already has `value` in the field. The text of a richly editable one is compared without white space, which is the page's layout."""
-    if not is_rich(node): return (node.get('value') or '') == value
+    """Whether the tree already has `value` in the field. The text of a non-atomic one is compared without white space, which is the page's layout."""
+    if not is_non_atomic(node): return (node.get('value') or '') == value
     return squashed(''.join(n.get('name') or '' for n in typed_texts(snap, node))) == squashed(value)
 
 
@@ -153,7 +155,7 @@ def with_value(snap, node, told, value, selection):
     nodes = [told if n is node else dict(n, name=said[n['uid']], **marks(said[n['uid']])) if n['uid'] in said else n for n in snap['nodes']]
     snap = dict(snap, nodes=nodes, sel={'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0})
     if gone: snap = without_elements(snap, gone)
-    if value and not said and is_rich(told): snap = with_text(snap, node_of(snap, told['uid']), value)      # any other field is a leaf to NVDA: its value is its text
+    if value and not said and is_non_atomic(told): snap = with_text(snap, node_of(snap, told['uid']), value)      # any other field is a leaf to NVDA: its value is its text
     index_children(snap)
     return snap, node_of(snap, told['uid'])
 

@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Editing hosts (A11-1186)</title>
+<!-- One field for each `?case=`: an editor of each kind of editing with a button in a part that is not editable, and the fields whose words must not change. -->
+<h1>Editors</h1>
+<main></main>
+<script>
+const inner = '<span contenteditable="false">Insert your <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Change flavor: PCRE">PCRE</button> expression here</span>';
+const host = (editable) => '<div role="textbox" aria-multiline="true" aria-label="Notes" tabindex="0"' + editable + '>' + inner + '</div>';
+const cases = {
+  rich: host(' contenteditable="true"'),
+  plaintext: host(' contenteditable="plaintext-only"'),
+  empty: host(' contenteditable=""'),
+  aria: host(''),
+  bare: '<div contenteditable="plaintext-only" aria-label="Notes">' + inner + '</div>',
+  nobutton: '<div role="textbox" aria-multiline="true" aria-label="Notes" contenteditable="plaintext-only">Insert your expression here</div>',
+  placeholder: '<div role="textbox" aria-label="Notes" aria-placeholder="Write here" contenteditable="plaintext-only"></div>',
+  input: '<input aria-label="Notes" value="Insert your expression here">',
+  editableinput: '<input aria-label="Notes" contenteditable="true" value="Insert your expression here">',
+  textarea: '<textarea aria-label="Notes">Insert your expression here</textarea>',
+};
+document.querySelector('main').innerHTML = cases[new URLSearchParams(location.search).get('case')] || '';
+</script>
