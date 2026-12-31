@@ -137,7 +137,7 @@ class VisitedLinks:
             asked, (kind, begun) = self.asked.pop(ident, None), self.started.pop(ident, (None, address))
             opened = self.openers.pop(page, None) if ident == page else None
             if not frame.get('unreachableUrl'):
-                if asked and asked['origins'] and not opened: question = self._hold_for_referrer(account, ident, asked, address)
+                if asked and asked['origins']: question = self._hold_for_referrer(account, ident, asked, address)
                 else: self._enter_followed(account, opened, asked, begun, address)
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
             self.documents.pop(ident, None)      # the latest is last
