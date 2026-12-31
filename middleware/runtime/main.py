@@ -366,6 +366,7 @@ def main():
             if record: record.step('tick', arrived=time.time())
             feed.tick(busy)
             if held_clock:
+                if predictor.walk_is_at_work(): continue
                 if (not busy() and not feed.ordered.held) or (cdp and inbox.empty() and cdp.waits_for_page_time()):
                     if cdp: cdp.stand(page_time.now is None)
                     for answer in held_clock: answer()
