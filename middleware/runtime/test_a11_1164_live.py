@@ -1,0 +1,139 @@
+"""A11-1164: a link that the page or the test has followed is said as `visited`, in real Chromium.
+
+One generated page of fixtures/a11-1164 for each row of the ticket's table. A test drives a normal Playwright context, and for each document it measures, the words of the links list, of a Tab stop and of NVDA+Tab are read
+from the runtime. Each recording is replayed and compared with what was said live. Skips where node, playwright, a Chromium or NVDA's source is missing."""
+import json, pathlib, tempfile, unittest
+
+from test_replay import HAVE, PYTHON, replay_file
+from test_a11_1110_typed import NODE, driven
+
+RUNTIME = pathlib.Path(__file__).resolve().parent
+PAGES = RUNTIME / 'fixtures' / 'a11-1164'
+
+# `measure` reads the document that is open. A step with a page loads it.
+MEASURE = ['measure']
+CASES = {
+    'opened': [['goto', 'opened'], MEASURE, ['goto', 'opened'], MEASURE, ['reload'], MEASURE],
+    'replace-own': [['goto', 'replace-own'], MEASURE, ['reload'], MEASURE],
+    'push-own': [['goto', 'push-own'], MEASURE, ['reload'], MEASURE],
+    'replace-none': [['goto', 'replace-none'], MEASURE, ['reload'], MEASURE],
+    'fragment': [['goto', 'fragment'], MEASURE, ['goto', 'fragment'], MEASURE, ['reload'], MEASURE],
+    'clicked': [['goto', 'clicked'], MEASURE, ['click', 'a'], ['goto', 'clicked'], MEASURE],
+    'gotos': [['goto', 'replace-own'], ['goto', 'replace-own'], MEASURE],
+    'key': [['goto', 'key'], ['press', 'r'], MEASURE, ['goto', 'key'], MEASURE],
+    'new-tab': [['goto', 'new-tab'], ['click', 'a'], ['goto', 'new-tab'], MEASURE],
+    'second-context': [['goto', 'clicked'], ['click', 'a'], ['context'], ['goto', 'clicked'], MEASURE],
+}
+# for each measured document, whether it says `visited`
+EXPECTED = {
+    'opened': [False, False, False],
+    'replace-own': [False, True], 'push-own': [False, True], 'replace-none': [False, True],      # the page's own history call
+    'fragment': [False, False, False],      # the address set has a fragment and the link's has not
+    'clicked': [False, True],
+    'gotos': [False],      # a history call with no gesture, and no entry loaded again: an address the test opened
+    'key': [False, True],
+    'new-tab': [True],
+    'second-context': [False],
+}
+
+DRIVE = r"""
+const {chromium} = require('@playwright/test');
+const {spawn} = require('node:child_process');
+const {createInterface} = require('node:readline');
+const {readFileSync} = require('node:fs');
+const net = require('node:net');
+const [python, main, pages, out, cases] = process.argv.slice(1);
+const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
+
+(async () => {
+  const port = await freePort();
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
+  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const got = {};
+  for (const [name, steps] of Object.entries(JSON.parse(cases))) {
+    const runtime = spawn(python, ['-I', main, '--cdp', String(port), '--report-focus'], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, AE_RECORD: `${out}/${name}.jsonl.gz`}});
+    const records = [];
+    let heard = () => {};
+    createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
+    const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
+    const drain = async () => { const drained = until((m) => m.type === 'drained'); runtime.stdin.write('{"cmd": "drain", "id": 1}\n'); await drained; };
+    const ended = new Promise((resolve) => runtime.on('exit', resolve));
+    await until((m) => m.type === 'ready');
+    const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
+    const contexts = [];
+    let page;
+    const open = async () => {
+      const context = await browser.newContext();
+      await context.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${new URL(route.request().url()).pathname.slice(1)}.html`, 'utf8')}));
+      contexts.push(context);
+      page = await context.newPage();
+    };
+    await open();
+    await attached;
+    got[name] = {documents: [], focus: []};
+    for (const [what, value] of steps) {
+      if (what === 'context') await open();
+      else if (what === 'press') await page.keyboard.press(value);
+      else if (what === 'measure') {
+        const before = records.length;
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(1000);
+        await drain();
+        const focus = records.slice(before).filter((r) => r.kind === 'speech' && r.cause === 'focus');
+        got[name].documents.push({sweeps: records.filter((r) => r.kind === 'sweep' && r.url === page.url()).slice(-1), focus: focus.map((r) => r.text), repeat: focus.map((r) => r.repeatFocus),
+                        errors: records.filter((r) => r.kind === 'error').map((r) => r.message)});
+      } else {
+        const popup = what === 'click' && await page.getAttribute(value, 'target') ? page.context().waitForEvent('page') : null;
+        if (what === 'goto') await page.goto(`https://pages.test/${value}`);
+        else if (what === 'reload') await page.reload();
+        else { const followed = popup ? null : page.waitForEvent('load'); await page.click(value); await followed; }
+        if (popup) await (await popup).waitForLoadState();
+        await page.waitForTimeout(1500);      // the load has gone quiet
+      }
+    }
+    await drain();
+    got[name].focus = records.filter((r) => r.kind === 'speech' && r.cause === 'focus').map((r) => r.text);
+    runtime.stdin.end('{"cmd": "quit"}\n');
+    await ended;
+    for (const context of contexts) await context.close();
+  }
+  await browser.close();
+  console.log(JSON.stringify(got));
+})();
+"""
+
+
+def listed(sweeps):
+    """What the links list of the address's last sweep says: a document that lists as the one before it did is not swept again."""
+    return [item for sweep in sweeps for item in sweep['lists'].get('links', [])]
+
+
+@unittest.skipUnless(HAVE and NODE, "needs node, the emulator's virtualenv and NVDA's source (setup.sh)")
+class FollowedLinks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory(); cls.addClassCleanup(cls.folder.cleanup)
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGES), cls.folder.name, json.dumps(CASES))
+
+    def test_the_words_at_the_tab_stop_at_nvda_tab_and_in_the_links_list(self):
+        for name, expected in EXPECTED.items():
+            with self.subTest(name):
+                measured = self.got[name]['documents']
+                self.assertEqual(len(measured), len(expected))
+                for number, (document, visited) in enumerate(zip(measured, expected)):
+                    where = f'{name}, document {number}: {document["focus"]} {document["repeat"]} {listed(document["sweeps"])}'
+                    self.assertEqual(document['errors'], [], where)
+                    for said in (document['focus'], document['repeat'], listed(document['sweeps'])):
+                        self.assertTrue(said, where)
+                        self.assertEqual('visited' in json.dumps(said), visited, where)
+
+    def test_a_replay_of_each_recording_says_what_was_said_live(self):
+        for name in CASES:
+            with self.subTest(name):
+                records = replay_file(pathlib.Path(self.folder.name) / f'{name}.jsonl.gz')['records']
+                replayed = [r['text'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus']
+                self.assertEqual(replayed, self.got[name]['focus'])
+
+
+if __name__ == '__main__': unittest.main()

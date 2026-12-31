@@ -1,0 +1,173 @@
+"""Which links Chromium would hold as visited for a person with a normal profile (A11-1164). The protocol's accessibility tree does not say, and a Playwright context keeps no history, so an account is kept here from what the
+browser says of each navigation (cdp.py feeds it), and the link nodes of a tree are marked from it. Plain data in and out, with no connection of its own.
+
+The rule is Chromium's (lines are 159 / 160; middleware/docs/rules.md `link-words`):
+* a link is looked up by its whole address with the fragment, the top-level site and the origin of its frame (`visited_link_state.cc`), and an address is also entered as a link of its own site to itself (`visited_link.cc:9-24`);
+* an entry needs a top-level address and a frame address, the frame's being the origin of the document that asked for the navigation, which a test's `goto` has not (`history_backend.cc:287/288`, `history_tab_helper.cc`);
+* a same-document navigation to the address the page is already at, without a user gesture, is not entered (`navigation_request.cc:9758/10033`);
+* frames loaded with the page are left out (`history_tab_helper.cc:528-536`, 160).
+
+A document knows the entries made up to and including the navigation that loaded it: its links do not change while it is open.
+"""
+import threading
+from urllib.parse import urlsplit
+
+ENTERED_SCHEMES = ('http', 'https', 'file')      # what is in a history: not `about:`, `data:` or `javascript:`
+# `frameStartedNavigating`'s types: a history entry that is loaded again, and a move within the document that the browser began and not the page
+LOADED_AGAIN = ('reload', 'historyDifferentDocument', 'historySameDocument')
+BROWSERS_MOVE = ('sameDocument', 'historySameDocument')
+
+
+def origin_of(address):
+    """The origin of an address, which stands for its site too: a site needs the public suffix list."""
+    parts = urlsplit(address)
+    return f'{parts.scheme}://{parts.netloc}'
+
+
+class Account:
+    """The entries of one browser context, each with its place in the order they were made."""
+    def __init__(self): self.entries = {}; self.made = 0; self.held_back = {}      # `held_back`: (page, address) -> the origins of a history call that waits for its entry to be loaded again
+
+    def place(self):
+        self.made += 1
+        return self.made
+
+    def enter(self, address, top, frame, place=None):
+        """`address` as followed from a document of the origin `frame` under a top-level page of the origin `top`."""
+        if urlsplit(address).scheme not in ENTERED_SCHEMES: return
+        place = place or self.place()
+        for key in ((address, top, frame), (address, origin_of(address), origin_of(address))):
+            self.entries[key] = min(place, self.entries.get(key, place))
+
+    def knows(self, address, top, frame, upto):
+        place = self.entries.get((address, top, frame))
+        return place is not None and place <= upto
+
+
+class Document:
+    """What is in one frame: the page that holds it, its address now, its origin, and the last entry it knows."""
+    def __init__(self, page, address, origin, upto): self.page, self.address, self.origin, self.upto = page, address, origin, upto
+
+
+class VisitedLinks:
+    """A page is named by its DevTools target, which is also the id of its main frame. Told from the thread that reads the socket, and asked from the threads that read trees."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.forget_all()
+
+    def forget_all(self):
+        """The connection to the browser is lost: nothing it said holds for the next one."""
+        with self.lock:
+            self.accounts = {}      # browser context -> Account
+            self.context_of = {}; self.openers = {}      # page -> its context; a page another page opened -> (top origin, frame origin), until its first document
+            self.documents = {}      # frame -> Document, the latest last
+            self.asked = {}      # frame -> the navigation the page asked for, until it commits
+            self.started = {}      # frame -> how the browser says the navigation under way was started
+
+    def attached(self, page, context, opener=None, opener_frame=None):
+        with self.lock:
+            self.context_of[page] = context
+            by = self.documents.get(opener_frame) or self.documents.get(opener)
+            if by is not None and opener in self.documents: self.openers[page] = (self.documents[opener].origin, by.origin)
+
+    def closed(self, page):
+        """The page's frames are forgotten; what it followed stays with its context."""
+        with self.lock:
+            for frame in [frame for frame, document in self.documents.items() if document.page == page]:
+                for held in (self.documents, self.asked, self.started): held.pop(frame, None)
+            self.context_of.pop(page, None); self.openers.pop(page, None)
+
+    def requested(self, page, frame, address, reason, disposition):
+        """`Page.frameRequestedNavigation`: a navigation the page made, which a test's `goto` and `page.reload()` are not."""
+        if reason == 'initialFrameNavigation' or disposition != 'currentTab': return      # a new tab is told by its opener
+        with self.lock:
+            top, by = self.documents.get(page), self.documents.get(frame)
+            if top is not None and by is not None: self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'loader': None}
+
+    def starting(self, frame, address, loader, kind):
+        """`Page.frameStartedNavigating`: what the page asked for is dropped where another navigation takes its place."""
+        with self.lock:
+            self.started[frame] = kind
+            asked = self.asked.get(frame)
+            if asked is None: return
+            if asked['loader'] is None and asked['address'] == address: asked['loader'] = loader
+            else: del self.asked[frame]
+
+    def committed(self, page, frame):
+        """`Page.frameNavigated`: `frame` holds a new document. Its entries are made here, and not when the navigation was asked for, so that a download or a cancelled one makes none."""
+        ident, address = frame['id'], frame['url'] + frame.get('urlFragment', '')
+        with self.lock:
+            account = self._account(page)
+            asked, kind = self.asked.pop(ident, None), self.started.pop(ident, None)
+            opened = self.openers.pop(page, None) if ident == page else None
+            if not frame.get('unreachableUrl'):
+                if opened: account.enter(address, *opened)
+                elif asked:
+                    for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
+                if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
+            self.documents.pop(ident, None)      # the latest is last
+            self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
+
+    def moved_within(self, page, frame, address):
+        """`Page.navigatedWithinDocument`: a history call or a move to a fragment. Returns None, or what to give `gesture` where the call was to the address the document was at, and counts only if the page had a user
+        gesture."""
+        with self.lock:
+            document, top = self.documents.get(frame), self.documents.get(page)
+            if document is None or top is None: return None
+            before, document.address = document.address, address
+            account = self._account(page)
+            kind = self.started.get(frame)
+            if kind in BROWSERS_MOVE:      # a test's `goto`, or back and forward: no entry is made. A kind of another document's navigation is left for its commit
+                del self.started[frame]
+                if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
+                return None
+            if address != before:
+                account.enter(address, top.origin, document.origin)
+                return None
+            account.held_back[page, address] = (top.origin, document.origin)
+            return account, address, top.origin, document.origin, account.place()
+
+    def gesture(self, held, had_one):
+        """The answer to what `moved_within` returned: the entry takes the place of the call, not of the answer."""
+        account, address, top, frame, place = held
+        if had_one:
+            with self.lock: account.enter(address, top, frame, place)
+
+    def _account(self, page): return self.accounts.setdefault(self.context_of.get(page), Account())
+
+    def _loaded_again(self, account, page, address):
+        held = account.held_back.pop((page, address), None)
+        if held: account.enter(address, *held)
+
+    # ---------------------------------------------------------------------------------------- the marks
+
+    def marked(self, page, tree):
+        """`tree` with `visited` on each link that its document knows as followed, in `nodes` and `topLinks`. The marked nodes are copies: the tree's reader keeps its own between reads."""
+        with self.lock:
+            top = self.documents.get(page)
+            if top is None: return tree
+            account = self._account(page)
+            by_address = {document.address: document for document in self.documents.values() if document.page == page}
+            nodes, holders, documents = [], [], []      # `holders`: (depth, Document) of each document above the node; `documents`: the one of each node
+            for node in tree['nodes']:
+                while holders and holders[-1][0] >= node['depth']: holders.pop()
+                if node['role'] == 'rootWebArea': holders.append((node['depth'], by_address.get(node.get('url')) if holders else top))
+                documents.append(holders[-1][1] if holders else top)
+                nodes.append(self._mark(account, top, documents[-1], node))
+            out = {**tree, 'nodes': nodes}
+            if tree.get('topLinks'):
+                out['topLinks'] = [{**link, 'nodes': [self._mark(account, top, documents[link['parentIx']], node) for node in link['nodes']]} for link in tree['topLinks']]
+            return out
+
+    def marked_nodes(self, page, frame, nodes):
+        """`nodes` of a part of the tree of `frame`'s document (a `focusin`'s `focusTree`), marked."""
+        with self.lock:
+            top, document = self.documents.get(page), self.documents.get(frame or page)
+            if top is None: return nodes
+            account = self._account(page)
+            return [self._mark(account, top, document, node) for node in nodes]
+
+    @staticmethod
+    def _mark(account, top, document, node):
+        if document is None or node['role'] != 'link' or not node.get('url') or not account.knows(node['url'], top.origin, document.origin, document.upto): return node
+        return {**node, 'state': {**node['state'], 'visited': True}}

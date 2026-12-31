@@ -1,5 +1,5 @@
 """A11-866: a link whose `href` is written empty is `visited`. Blink counts it as visited without asking the browser's history, so it is so on a fleet box whose history was just cleared, and NVDA says the word.
-A link to the same address written any other way is visited only by history, which Foresay does not have.
+A link to the same address written any other way is visited only by history, which the converter does not have: the runtime keeps its own account and marks the tree after (visited_links.py, A11-1164).
 
 A button that was off the screen as the focus reached it is told after the page has scrolled to it, and is restricted as it was when the focus moved, not as the later tree has it."""
 import types, unittest

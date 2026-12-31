@@ -137,7 +137,12 @@ class Resolution:
         try: found = focus_tree.capture(self.event['backendNodeId'], self.answers['relatives'], self.answers['subtree'], self.answers['described'])
         except (KeyError, IndexError, TypeError, ValueError) as error:      # an answer of a shape the converter does not read: the focus tree is an addition, and the event is told without it
             self.event['focusTreeError'] = type(error).__name__; return
-        if found: self.event['focusTree'] = found
+        if found: self.event['focusTree'] = self.with_visited(found)
+
+    def with_visited(self, found):
+        """The focus tree with its links marked as the trees' are (visited_links.py): those of the document the `focusin` was in."""
+        frame = next((frame for frame, context in self.cdp._contexts_of(self.session).items() if context == self.context), None)
+        return {**found, 'nodes': self.cdp.visited_links.marked_nodes(self.cdp.target_of.get(self.session), frame, found['nodes'])}
 
     def how_it_ended(self):
         """`node` where the browser named the element's DOM node, `ignored` where it is out of the accessibility tree, else `failed`: it answered, and named no node."""

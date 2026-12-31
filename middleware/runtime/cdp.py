@@ -17,6 +17,7 @@ from tab_hold import TabHolds
 from asked_page import AskedPage
 from predictor.clock import is_time      # what the predictor orders events by
 from resolution import Resolution
+from visited_links import VisitedLinks
 
 # How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock. The delivery of the binding call takes tens of milliseconds, and a page that is busy, or a runtime that is reading a
 # tree or sweeping, takes seconds over a burst of them: at 1000 the first Tabs of a walk of 18176 were dated by their receipt, later than the page's own time that the Tabs after them kept, and the predictor told them in the
@@ -87,6 +88,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
+        self.visited_links = VisitedLinks()      # the links a normal profile would hold as visited (A11-1164); `visited` above is the elements the focus has been on
         self.held = {}      # a page's session -> the call whose walk it is read for alone (`ask_page`, A11-1155)
         self.calling = {}      # a page's session -> the call that the document now in it made: no other may hold the page
         self.retried = {}      # a page's session -> how many reads of the question out have been made again
@@ -108,7 +110,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         while not self.stopped:
             self.ws = self._connect()
             if self.ws is None: return
-            self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.frames.clear(); self.frame_count.clear(); self.focus_frame.clear(); self.generation += 1
+            self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.frames.clear(); self.frame_count.clear(); self.focus_frame.clear(); self.visited_links.forget_all(); self.generation += 1
             if self.page_readers and self.generation > 1: self.page_readers.restart()      # the processes of the browser before are of no use
             with self.wake: self.wanted.clear(); self.held.clear(); self.calling.clear()      # the tree reader takes from them under this lock
             try:
@@ -130,7 +132,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         elif method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] != 'page' and m['params'].get('waitingForDebugger'):
             self._send('Runtime.runIfWaitingForDebugger', {}, m['params']['sessionId'])      # a worker, a frame of no page that is read: not read here, and not to be kept waiting
         if method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] == 'page':
-            self.target_of[m['params']['sessionId']] = m['params']['targetInfo']['targetId']; self.url_of[m['params']['targetInfo']['targetId']] = m['params']['targetInfo']['url']
+            info = m['params']['targetInfo']
+            self.target_of[m['params']['sessionId']] = info['targetId']; self.url_of[info['targetId']] = info['url']
+            if info['targetId'] not in self.installed: self.visited_links.attached(info['targetId'], info.get('browserContextId'), info.get('openerId'), info.get('openerFrameId'))
             self._install(m['params']['sessionId'], m['params']['targetInfo']['targetId'])
         elif method == 'Target.targetCreated' and m['params']['targetInfo']['type'] == 'page' and m['params']['targetInfo']['targetId'] not in self.installed:
             self._send('Target.attachToTarget', {'targetId': m['params']['targetInfo']['targetId'], 'flatten': True})
@@ -140,6 +144,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             self._track_context(m)
             if method == 'Runtime.executionContextsCleared' and m.get('sessionId') in self.target_of: self._new_document(m['sessionId'])      # the page's own document is gone, not a frame's
         elif method == 'Debugger.paused': self._paused(m.get('sessionId'), m['params'])
+        elif method in ('Page.frameRequestedNavigation', 'Page.frameStartedNavigating', 'Page.frameNavigated', 'Page.navigatedWithinDocument'): self._navigated(m.get('sessionId'), method, m['params'])
         elif method == 'Page.frameStoppedLoading': self._loaded_frame(m.get('sessionId'), m['params']['frameId'])
         elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
             target = self.target_of.get(m.get('sessionId'))
@@ -177,6 +182,26 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             elif event.get('e') == 'asked-left': self._deliver(event)      # the test has stopped waiting: there is no tree to read
             else: self._deliver(event); self._want(session, event.get('e'))
 
+    def _navigated(self, session, method, params):
+        """What the browser says of a navigation in a page, or in a frame of another site, told to the account of the links followed (visited_links.py)."""
+        frame = self.frames.get(session)
+        page = self.target_of.get(frame['page'] if frame else session)
+        if page is None: return
+        if method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'])
+        elif method == 'Page.frameStartedNavigating': self.visited_links.starting(params['frameId'], params['url'], params['loaderId'], params['navigationType'])
+        elif method == 'Page.frameNavigated': self.visited_links.committed(page, params['frame'])
+        else:
+            held = self.visited_links.moved_within(page, params['frameId'], params['url'])
+            if held: self._ask_gesture(session, params['frameId'], held)
+
+    def _ask_gesture(self, session, frame_id, held):
+        """Asks the page whether it has a user gesture, as the event arrives and without giving it one. No answer is taken as none."""
+        context = self._contexts_of(session).get(frame_id)
+        where = {'contextId': context} if context is not None else {}
+        def answered(message): self.visited_links.gesture(held, message.get('result', {}).get('result', {}).get('value') is True)
+        try: self._post('Runtime.evaluate', {'expression': 'navigator.userActivation.isActive', 'returnByValue': True, **where}, session, then=answered)
+        except (RuntimeError, ConnectionError, OSError): pass
+
     def _detached(self, gone):
         """A page or frame that is closed answers nothing more: what waits for it is told so, and nothing is kept of it. With the last session of a page the predictor is told that the page has closed (`closed`, once, and only of a
         page it has heard of: one with a number). A tree read in flight is let finish, as it may be the page's only one (`_serve`)."""
@@ -191,7 +216,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         sessions = (gone, *its_frames)
         for session in sessions: self._fail_session(session)
         for session in sessions: self._forget_session(session)      # after what waited has been told: an answer that ends a `Resolution` asks for a tree again
-        if closed: self._forget_target(target)
+        if closed: self._forget_target(target); self.visited_links.closed(target)
         if number is not None: self._tell_closed(number)
 
     def _detach_all(self):
@@ -421,6 +446,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         if cost.get('unheard'): self._tell_failed(generation, target, cost['unheard'])      # the tree is handed on, with the flag's word where the page's was wanted
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
+        converted = self.visited_links.marked(target, converted)
         took = time.time() - started
         with self.wake:      # numbered and handed on in one step: `Ordered` (main.py) starts from the first number it is given, and drops a lower one that comes after it
             unheard = (generation, target) not in self.page_numbers
