@@ -327,7 +327,7 @@ class PN:
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']
         if raw.get('htmlTag'): a['tag'] = raw['htmlTag']
-        if raw.get('mathContent'): a['math'] = raw['mathContent']      # ax_platform_node_base.cc:1543: the element's inner HTML, of the roles math and mathMLMath, from which NVDA takes the MathML (ia2Web.py `Math._get_mathMl`)
+        if raw.get('mathContent'): a['math'] = raw['mathContent']      # ax_platform_node_base.cc `kMathContent`: the element's inner HTML, of the roles math and mathMLMath, from which NVDA takes the MathML (ia2Web.py `Math._get_mathMl`)
         if raw.get('placeholder') and raw.get('nameFrom') != 'placeholder': a['placeholder'] = raw['placeholder']      # Chromium's Placeholder(name_from), ax_object.cc:1843: none where the placeholder is the name, else NVDA says it twice (ia2Web.py:183)
         if raw.get('roleDescription'): a['roledescription'] = raw['roleDescription']
         if raw.get('hierarchicalLevel'): a['level'] = str(raw['hierarchicalLevel'])

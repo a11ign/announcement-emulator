@@ -48,7 +48,7 @@ MISSING = object()
 INTERNAL = ('_props', '_dom', '_submit')      # what `node` leaves for the passes after it, and they take away
 PATCHABLE = {'state', 'color', 'backgroundColor', 'fontFamily', 'fontSize', 'bold', 'italic', 'underline', 'lineThrough', 'textSelStart', 'textSelEnd', 'docLoaded', 'docLoadingProgress', 'docUrl', 'url',
              'name', 'nameFrom', 'description', 'descriptionFrom', 'mathContent'}      # what `patch` takes from a node made again
-MATH_ROLES = ('math', 'mathMLMath')      # Chromium serializes the inner HTML of these (ax_object.cc:2064)
+MATH_ROLES = ('math', 'mathMLMath')      # Chromium serializes the inner HTML of these (`AXObject::SerializeMathContent`)
 TEXTUAL = ('staticText', 'inlineTextBox', 'lineBreak')      # the name of these is the text of the page, and the text marks of every node above are made of it: a node of another role has a name that is no one's text
 
 

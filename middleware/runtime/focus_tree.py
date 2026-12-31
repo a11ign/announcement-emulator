@@ -40,7 +40,7 @@ class Described(page_dom.Dom):
         lang = attributes.get('lang') or lang      # the nearest lang attribute above that is not empty, as `Dom` reads it
         backend = node.get('backendNodeId')
         kind = node.get('nodeType')
-        words = {{3: 'text', 8: 'comment'}[kind]: node.get('nodeValue') or ''} if kind in (3, 8) else {}      # what a formula's inner HTML is made of
+        words = {key: node.get('nodeValue') or '' for key, of_kind in (('text', 3), ('comment', 8)) if kind == of_kind}      # what a formula's inner HTML is made of
         self.by_backend[backend] = {**words, 'backend': backend, 'name': node.get('nodeName') or '', 'tag': (node.get('nodeName') or '').lower(), 'type': kind, 'attrs': attributes, 'parent': -1, 'up': up, 'lang': None, 'base': '', 'clickable': False,
                                     'language': lang, 'form': form, 'children': [child.get('backendNodeId') for child in node.get('children') or []]}      # form: the nearest <form> above, as far as the subtree holds one (those over it are the same for all of it)
         if self.by_backend[backend]['tag'] == 'form': form = backend

@@ -79,9 +79,6 @@ VOID_ELEMENTS = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'li
 RAW_TEXT_PARENTS = {'STYLE', 'SCRIPT', 'XMP', 'IFRAME', 'NOEMBED', 'NOFRAMES', 'PLAINTEXT', 'NOSCRIPT'}      # in capitals: an HTML element; a <style> in a formula is MathML's and its text is escaped
 
 
-def escape(text, table): return text.translate(table)
-
-
 class Dom:
     """The elements of a DOMSnapshot by backendNodeId: tag, attributes, computed style and the box."""
     partial = False      # whether it holds only a part of the page (focus_tree.py `Described`)
@@ -214,7 +211,7 @@ class Dom:
     def get(self, backend): return self.by_backend.get(backend) or {}
 
     def inner_html(self, backend):
-        """What the page's `innerHTML` says of an element, which is what Chromium gives of a formula (`AXObject::SerializeMathContent`, ax_object.cc:2057, `GetInnerHTMLString`): the HTML standard's serialization of
+        """What the page's `innerHTML` says of an element, which is what Chromium gives of a formula (`AXObject::SerializeMathContent`, ax_object.cc, `GetInnerHTMLString`): the HTML standard's serialization of
         its children, with no pseudo-element and no shadow tree."""
         element = self.get(backend)
         raw = element.get('name') in RAW_TEXT_PARENTS
@@ -223,7 +220,7 @@ class Dom:
             node = self.get(child)
             if 'pseudo' in node or (node.get('shadow') and not element.get('shadow')): continue
             kind = node.get('type')
-            if kind == 3: out.append(node.get('text', '') if raw else escape(node.get('text', ''), TEXT_ESCAPES))
+            if kind == 3: out.append(node.get('text', '') if raw else node.get('text', '').translate(TEXT_ESCAPES))
             elif kind == 8: out.append(f'<!--{node.get("comment", "")}-->')
             elif kind == 1: out.append(self.outer_html(node))
         return ''.join(out)
@@ -231,7 +228,7 @@ class Dom:
     def outer_html(self, node):
         written = node['name']
         name = written.lower() if written.isupper() else written      # an HTML element's name is given in capitals, one of MathML or SVG as it is written
-        attrs = ''.join(f' {key}="{escape(value or "", ATTRIBUTE_ESCAPES)}"' for key, value in node.get('attrs', {}).items())
+        attrs = ''.join(f' {key}="{(value or "").translate(ATTRIBUTE_ESCAPES)}"' for key, value in node.get('attrs', {}).items())
         if written.isupper() and name in VOID_ELEMENTS: return f'<{name}{attrs}>'
         return f'<{name}{attrs}>{self.inner_html(node["backend"])}</{name}>'
 

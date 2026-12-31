@@ -1,5 +1,5 @@
 """NVDA's own math provider, MathCAT, started where NVDA run from source would start it (A11-1169): `mathPres.initialize()` (core.py), with NVDA's provider unmodified over the library and the rules of
-include/nvda-mathcat/assets (middleware/bundle/mathcat/install.sh). Three things it does on Windows are stood in here:
+include/nvda-mathcat/assets (middleware/bundle/mathcat/install.sh). What differs from NVDA on Windows is stood in here (`start` adds the fleet's voice language, and goes on without a formula where the system's C library is too old for the library):
 
 * the speech style is looked for with a Windows path (`localization.getSpeechStyleFromDirectory` globs `...\\*_Rules.yaml`): without this NVDA finds no style and says "1 over 2" where it says "1 half";
 * the speech rate is divided by (`convertSSMLTextForNVDA`), and the test suite's synthesizer says 0, after which nothing of a formula is said;
