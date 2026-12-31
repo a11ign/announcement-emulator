@@ -952,7 +952,8 @@ class ShardedReading(unittest.TestCase):
             pe.write_json(os.path.join(home, 'results', 'frozen-pages.json'), {'sample': [page(n) for n in range(6)]}); pe.write_json(os.path.join(exam, 'serve.json'), {'bind': SERVER})
             log, ran = os.path.join(home, 'atomaut.log'), os.path.join(home, 'ran.log')
             with open(os.path.join(home, 'memory.high'), 'w') as f: f.write('max\n')      # the pass is held to nothing, whatever group the test runs in
-            for name, body in (('atomaut', f'echo "$*" >> "{log}"'),
+            # a copy runs in place: its memory limit is a systemd scope (copy_limit.sh), which this test is not about and not every host can make
+            for name, body in (('atomaut', f'echo "$*" >> "{log}"'), ('sh', 'case "$1" in */copy_limit.sh) shift 2; exec "$@" ;; esac\nexec /bin/sh "$@"'),
                                ('npx', f'echo "start" >> "{ran}"; echo "port=${{SAMPLE_SUITE_PORT-none}}" >> "{ran}"; echo "config=$(cat base.config.ts)" >> "{ran}"; sleep 1; echo "end" >> "{ran}"')):
                 with open(os.path.join(bin_dir, name), 'w') as f: f.write(f'#!/bin/sh\n{body}\n')
                 os.chmod(os.path.join(bin_dir, name), 0o755)
