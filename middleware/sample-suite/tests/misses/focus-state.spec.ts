@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-660: three words NVDA says of a Tab stop that the prediction left out. A skip link that shows itself on :focus is on the screen; a link in an off-canvas drawer and a skip link at left:-9999px are `off screen`;
 // a filled field has its text selected by the Tab that reaches it; a search box opens its list as it takes the focus (`expanded`). The pause after each key is the corpus walk's (A11-623): the page is read between two stops, as it is when a test leaves it.

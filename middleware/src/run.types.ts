@@ -1,0 +1,2 @@
+/** What the reporter (in Playwright's main process) tells the config (loaded again in each worker) through the environment: the workers are started after it has set it. */
+export interface RunEnv { bundle: string; dir: string; /** One for each worker slot (`parallelIndex`): what that slot's browser is launched with. *//** One for each worker slot (`parallelIndex`): what that slot's browser is launched with. */ marks: string[]; verify: boolean; sweeps: boolean; scrollAsNvda?: boolean; }

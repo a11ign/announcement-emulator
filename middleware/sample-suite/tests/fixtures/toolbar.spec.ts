@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the toolbar buttons can be reached by keyboard", async ({ page }) => {
   await page.goto("/unnamed-control.html");

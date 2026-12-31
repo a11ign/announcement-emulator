@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-622: round three's Tab stops that the prediction said otherwise than NVDA does. A focusable list item is named from its content only while it has the focus (ucas.com), a link the browser
 // scrolled to is on the screen when NVDA is told of it, and one it cannot scroll to (left of the page, or in a box fixed beyond the window) is `off screen` (independent.co.uk).

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // Four tests on a page of thousands of rows, one after the other: a read of its tree takes seconds, and each test's events need a tree of its own page before the page closes (A11-598).
 // Not part of CI: it takes minutes. `npx foresay test --project=heavy --workers 1 heavy.spec`, then each runtime's `lostEvents` in test-results/announcement-emulator/run.json.

@@ -1,11 +1,14 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { parse } from "yaml";
+
+import type { WithBuilds, WithSha256File, Workflow } from "./release-workflow.types.ts";
 
 // The release is rehearsed on every pull request that changes it (release-dry-run.yml), and the scripts it runs are tested here on scratch copies with fixture files: no network, no bundle, no browser.
 // The workflows are read as YAML and never as words, so a comment that explains why there is no `id-token: write` cannot satisfy a search for one.
@@ -13,9 +16,6 @@ import { parse } from "yaml";
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 const read = (path: string) => readFileSync(join(REPOSITORY, path), "utf8");
 
-type Step = { id?: string; uses?: string; with?: Record<string, unknown>; run?: string };
-type Job = { if?: string; uses?: string; with?: Record<string, unknown>; needs?: string | string[]; outputs?: Record<string, string>; permissions?: Record<string, string>; concurrency?: { group?: string; "cancel-in-progress"?: boolean }; strategy?: { matrix?: { include?: Record<string, unknown>[] } }; steps?: Step[] };
-type Workflow = { on?: Record<string, { paths?: string[]; branches?: string[] } | null>; permissions?: Record<string, string>; jobs?: Record<string, Job> };
 const workflow = (name: string): Workflow => parse(read(`.github/workflows/${name}`)) as Workflow;
 
 /** Every permissions block of a workflow: its own and each job's. */
@@ -60,7 +60,7 @@ test("the dry run is not part of the merge gate", () => {
   assert.ok(!JSON.stringify(ci).includes("release"), "ci.yml names a release job");
 });
 
-// ---- release.yml: the real path, behind `private` -----------------------------------------------------------------------------------------------------------------------------------
+// ---- release.yml: the real path, behind `private`
 
 const RELEASE = workflow("release.yml");
 const TOOLCHAIN_SHA = /^hey-proxie\/toolchain\/\.github\/workflows\/release-per-merge\.yml@[0-9a-f]{40}$/;
@@ -131,7 +131,7 @@ test("plan fails, and sets no output, when the package.json is missing or unread
   }
 });
 
-// ---- after-version.sh and gather.sh, on scratch copies ------------------------------------------------------------------------------------------------------------------------------------
+// ---- after-version.sh and gather.sh, on scratch copies
 
 const SUMS = { "linux-x64": "ab".repeat(32), "darwin-arm64": "cd".repeat(32) };
 const fileOf = (platform: string) => `announcement-emulator-bundle-${platform}.tar.xz`;
@@ -150,7 +150,7 @@ function scratch(listed: Record<string, string> = SUMS) {
   mkdirSync(join(files, "assets"), { recursive: true }); mkdirSync(join(files, "pins"));
   for (const [platform, sha256] of Object.entries(SUMS)) writeFileSync(join(files, "pins", `pin-${platform}.json`), JSON.stringify({ platform, file: fileOf(platform), sha256, bytes: 7 }));
   writeFileSync(join(files, "assets", "SHA256SUMS"), Object.entries(listed).map(([platform, sha]) => `${sha}  ${fileOf(platform)}\n`).join(""));
-  return { root, files, run: (env: Record<string, string> = { RELEASE_FILES: files }) => spawnSync("sh", [join(root, "middleware/release/after-version.sh")], { encoding: "utf8", env: { ...process.env, RELEASE_FILES: "", ...env } }) };
+  return { root, files, run: (environment: Record<string, string> = { RELEASE_FILES: files }) => spawnSync("sh", [join(root, "middleware/release/after-version.sh")], { encoding: "utf8", env: { ...process.env, RELEASE_FILES: "", ...environment } }) };
 }
 
 test("after-version.sh pins the sums of the release files and appends the measured agreement to the entry of the version", () => {
@@ -159,10 +159,10 @@ test("after-version.sh pins the sums of the release files and appends the measur
   assert.equal(done.status, 0, done.stderr);
   const pins = JSON.parse(readFileSync(join(root, "middleware/pins.json"), "utf8"));
   assert.equal(pins.version, "1.2.3");
-  assert.deepEqual(Object.fromEntries(Object.entries(pins.bundles as Record<string, { sha256: string; file: string }>).map(([p, b]) => [p, [b.sha256, b.file]])), Object.fromEntries(Object.entries(SUMS).map(([p, s]) => [p, [s, fileOf(p)]])));
+  assert.deepEqual(Object.fromEntries(Object.entries(pins.bundles as Record<string, WithSha256File>).map(([p, b]) => [p, [b.sha256, b.file]])), Object.fromEntries(Object.entries(SUMS).map(([p, s]) => [p, [s, fileOf(p)]])));
   const changelog = readFileSync(join(root, "middleware/CHANGELOG.md"), "utf8");
   assert.match(changelog, /- a: first\n\n### Measured agreement\n\n/);
-  const [build] = (JSON.parse(read("middleware/supported-versions.json")) as { builds: { chromium: string; playwright: string[] }[] }).builds;
+  const [build] = (JSON.parse(read("middleware/supported-versions.json")) as WithBuilds).builds;
   assert.ok(changelog.includes(`Playwright ${build!.playwright.join(", ")}: Chromium ${build!.chromium}`));
   assert.ok(!existsSync(join(root, "middleware/pins.json.new")));
 });
@@ -200,23 +200,23 @@ test("after-version.sh fails when no bundle was built", () => {
 
 /** Legs as the two build jobs upload them, merged into one directory: archives, their .sha256 files, pins and the reproducibility records. */
 function legs(only?: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), "ae-legs-"));
+  const directory = mkdtempSync(join(tmpdir(), "ae-legs-"));
   for (const platform of only ?? Object.keys(SUMS)) {
-    writeFileSync(join(dir, fileOf(platform)), `bundle ${platform}`);
-    const sha256 = spawnSync("sha256sum", [join(dir, fileOf(platform))], { encoding: "utf8" }).stdout.split(" ")[0]!;
-    writeFileSync(join(dir, `${fileOf(platform)}.sha256`), `${sha256}  ${fileOf(platform)}\n`);
-    writeFileSync(join(dir, `pin-${platform}.json`), JSON.stringify({ platform, file: fileOf(platform), sha256, bytes: 8 }));
-    writeFileSync(join(dir, `reproducible-${platform}.json`), JSON.stringify({ platform, reproducible: true, required: platform === "linux-x64" }));
+    writeFileSync(join(directory, fileOf(platform)), `bundle ${platform}`);
+    const sha256 = spawnSync("sha256sum", [join(directory, fileOf(platform))], { encoding: "utf8" }).stdout.split(" ", 1)[0]!;
+    writeFileSync(join(directory, `${fileOf(platform)}.sha256`), `${sha256}  ${fileOf(platform)}\n`);
+    writeFileSync(join(directory, `pin-${platform}.json`), JSON.stringify({ platform, file: fileOf(platform), sha256, bytes: 8 }));
+    writeFileSync(join(directory, `reproducible-${platform}.json`), JSON.stringify({ platform, reproducible: true, required: platform === "linux-x64" }));
   }
-  return dir;
+  return directory;
 }
-const gather = (dir: string, out = mkdtempSync(join(tmpdir(), "ae-files-"))) => ({ out, done: spawnSync("sh", [join(REPOSITORY, "middleware/release/gather.sh"), dir, out], { encoding: "utf8" }) });
+const gather = (directory: string, out = mkdtempSync(join(tmpdir(), "ae-files-"))) => ({ out, done: spawnSync("sh", [join(REPOSITORY, "middleware/release/gather.sh"), directory, out], { encoding: "utf8" }) });
 
 test("gather.sh lays the legs out as the release-files artifact, with a SHA256SUMS that names every bundle and that sha256sum accepts", () => {
   const { out, done } = gather(legs());
   assert.equal(done.status, 0, done.stderr);
   const sums = readFileSync(join(out, "assets", "SHA256SUMS"), "utf8").trim().split("\n");
-  assert.deepEqual(sums.map((l) => l.split("  ")[1]), [fileOf("darwin-arm64"), fileOf("linux-x64")]);
+  assert.deepEqual(sums.map((l) => l.split("  ", 2)[1]), [fileOf("darwin-arm64"), fileOf("linux-x64")]);
   for (const platform of Object.keys(SUMS)) for (const path of [`assets/${fileOf(platform)}`, `assets/${fileOf(platform)}.sha256`, `pins/pin-${platform}.json`, `report/reproducible-${platform}.json`]) assert.ok(existsSync(join(out, path)), path);
   assert.equal(spawnSync("sha256sum", ["-c", "SHA256SUMS"], { cwd: join(out, "assets") }).status, 0);
 });
@@ -232,11 +232,11 @@ test("gather.sh fails for a bundle that has no pin and for a pin that is not its
   assert.match(done.stderr, /linux-x64 pins/);
 });
 
-// ---- install-check.sh, with npm and Playwright stubbed -----------------------------------------------------------------------------------------------------------------------------------
+// ---- install-check.sh, with npm and Playwright stubbed
 
 /** `uname -s` and `uname -m` on each platform that has a bundle. */
 const MACHINES = { "linux-x64": ["Linux", "x86_64"], "linux-arm64": ["Linux", "aarch64"], "darwin-arm64": ["Darwin", "arm64"] } as const;
-const [NEWEST] = (JSON.parse(read("middleware/supported-versions.json")) as { builds: { chromium: string; playwright: string[] }[] }).builds;
+const [NEWEST] = (JSON.parse(read("middleware/supported-versions.json")) as WithBuilds).builds;
 
 /** The steps of the check in the order they must run; `expectation` is what the sample suite's report is held to. */
 const steps = (expectation: string) => ["npx foresay install", "npx foresay doctor", "npx playwright test --project=fixtures", `node check-report.mjs ${expectation} ${NEWEST!.chromium}`];
@@ -248,7 +248,7 @@ const steps = (expectation: string) => ["npx foresay install", "npx foresay doct
 function installCheck({ platform = "linux-x64" as keyof typeof MACHINES, failing = "", copyFails = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "ae-install-"));
   const bin = join(root, "bin"), dry = join(root, "dry"), files = join(root, "files"), calls = join(root, "calls"), log = join(root, "log");
-  for (const dir of [bin, dry, join(files, "assets")]) mkdirSync(dir, { recursive: true });
+  for (const directory of [bin, dry, join(files, "assets")]) mkdirSync(directory, { recursive: true });
   writeFileSync(join(dry, "version"), "1.2.3\n"); writeFileSync(join(files, "assets", "SHA256SUMS"), "");
   const stub = (name: string, body: string) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   const record = (name: string) => `call="${name} $*"; echo "$call" >> "${calls}"; [ "$call" != "${failing}" ] || exit 1`;

@@ -1,7 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-// The two small local pages of the sample suite walked at the pace of a test that waits for the page (A11-229, step 2): a form filled in key by key, and a live region that changes while the focus is on its button.
-// There is no network in it, so the middleware's incremental reads of the tree can be recorded from it (middleware/runtime/fixtures/incremental) and run in CI.
+/**
+ * The two small local pages of the sample suite walked at the pace of a test that waits for the page (A11-229, step 2): a form filled in key by key, and a live region that changes while the focus is on its button.
+ * There is no network in it, so the middleware's incremental reads of the tree can be recorded from it (middleware/runtime/fixtures/incremental) and run in CI.
+ */
 const PAUSE_MS = 300;
 
 test("a form is filled in key by key", async ({ page }) => {

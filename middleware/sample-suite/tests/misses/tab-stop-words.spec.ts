@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-607: the words of a Tab stop. A native <select> has no "N of M", a field named by its placeholder says it once, and a link is "same page" by the address of the page it is on,
 // also when the same worker read other pages before it: the earlier pages here are what made NVDA+Tab judge a link by an address that was no longer the page's.

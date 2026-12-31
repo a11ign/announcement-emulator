@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // A11-234: a page with a frame inside a frame. The structure sweep lists the frames as NVDA's quick navigation does: each with the first line of what it holds.
 test("a page of nested frames is opened and tabbed into", async ({ page }) => {
