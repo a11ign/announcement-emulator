@@ -2,7 +2,7 @@
 page's handlers have all run (rules.md `stop-states`).
 
 Pure tests of what the runtime does with the message; the page script's own message in a real Chromium; and the words of the runtime with real NVDA over the generated page sample-suite/pages/a11-1157, against what the
-fleet's NVDA said of it (fixtures/a11-1157/nvda.json). The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names another Chromium to run and
+fleet's NVDA said of it (fixtures/a11-1184/opened-nvda.json). The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME` names another Chromium to run and
 `AE_FOCUS_LOADS` how often each case is loaded (once by default)."""
 import json, os, pathlib, sys, unittest
 
@@ -18,7 +18,7 @@ from predictor.trees import node_of
 import types
 
 PAGE = MIDDLEWARE / 'sample-suite' / 'pages' / 'a11-1157' / 'opened.html'
-NVDA = RUNTIME / 'fixtures' / 'a11-1157' / 'nvda.json'
+NVDA = RUNTIME / 'fixtures' / 'a11-1184' / 'opened-nvda.json'
 CASES = ('focus', 'focusin', 'frame', 't0', 't10', 't20', 't50', 't100', 't300', 'never')
 # opened after the next Tab of this run, which ends the page's reading, so NVDA+Tab's moment is not compared
 LATER_THAN_THE_READING = ('t100', 't300')

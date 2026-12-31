@@ -192,7 +192,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if params['reason'] == 'remove': self.visited_links.removed(params['frameId'])      # `swap`: it has moved to a process of its own
         elif method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'], asker=frame and frame['id'])
         elif method == 'Page.frameStartedNavigating': self.visited_links.starting(params['frameId'], params['url'], params['loaderId'], params['navigationType'])
-        elif method == 'Page.frameNavigated': self.visited_links.committed(page, params['frame'])
+        elif method == 'Page.frameNavigated':
+            question = self.visited_links.committed(page, params['frame'])
+            if question: self._ask_referrer(session, params['frame']['id'], question)
         else:
             held = self.visited_links.moved_within(page, params['frameId'], params['url'])
             if held: self._ask_gesture(session, params['frameId'], held)
@@ -204,6 +206,19 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         def answered(message): self.visited_links.gesture(held, message.get('result', {}).get('result', {}).get('value') is True)
         try: self._post('Runtime.evaluate', {'expression': 'navigator.userActivation.isActive', 'returnByValue': True, **where}, session, then=answered)
         except (RuntimeError, ConnectionError, OSError): pass
+
+    def _ask_referrer(self, session, frame_id, question):
+        """Asks the document that `frame_id` now holds who its referrer is, in a world made in that frame: the browser names the frame's own context only after the commit."""
+        def answered(message):
+            if self.visited_links.referred(question, message.get('result', {}).get('result', {}).get('value')): self._want(session, 'referrer')      # read again: a tree may have been marked before this
+        def post(method, params, then):
+            try: self._post(method, params, session, then=then)
+            except (RuntimeError, ConnectionError, OSError): answered({})
+        def made(message):
+            context = message.get('result', {}).get('executionContextId')
+            if context is None: return answered({})
+            post('Runtime.evaluate', {'expression': 'document.referrer', 'returnByValue': True, 'contextId': context}, answered)
+        post('Page.createIsolatedWorld', {'frameId': frame_id}, made)
 
     def _detached(self, gone):
         """A page or frame that is closed answers nothing more: what waits for it is told so, and nothing is kept of it. With the last session of a page the predictor is told that the page has closed (`closed`, once, and only of a
