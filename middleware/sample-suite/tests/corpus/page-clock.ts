@@ -12,10 +12,9 @@ export const DRAWN_BY_THE_WALK = ["--deterministic-mode", "--enable-begin-frame-
 export const STEP_MS = 50;
 const STEP_GUARD_MS = 60_000;      // a step the browser never ends (a file that never comes): the page's time is then moved without waiting for its files
 const LOAD_LIMIT_MS = 30_000;      // Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up
-const FIRST_FRAME_MS = 1000;      // the compositor's clock as the page opens
 type Policy = "advance" | "pauseIfNetworkFetchesPending";
 
-type Clock = { page: Page; cdp: CDPSession; began: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void>; files: () => string[] };
+type Clock = { page: Page; cdp: CDPSession; began: number; ticks: number; now: number; policy: Policy; foresay: Foresay | undefined; isMoving: boolean; waits: Set<() => void>; files: () => string[] };
 const clocks = new WeakMap<BrowserContext, Clock>();      // one a context: earlier_probes.mjs reads many pages at once
 const clockOf = (page: Page) => clocks.get(page.context());
 /** The time the walk of `page` goes by: the page's where its clock is held. */
@@ -54,7 +53,8 @@ function letWaitingScriptsEnd(readsInARow: number): void {
     return ahead;
   };
   performance.now = () => page() + look();
-  Date.now = () => date() + Math.floor(look());
+  let told = 0;
+  Date.now = () => (told = Math.max(told, date() + Math.floor(look())));      // both parts are whole, and what is taken off is not
   window.Date = new Proxy(Date, { construct: (target, given, asked) => Reflect.construct(target, given.length ? given : [Date.now()], asked) as object });
 }
 
@@ -166,7 +166,7 @@ async function step(clock: Clock): Promise<void> {
     console.log(`page-clock: a step of ${clock.page.url()} did not end in ${STEP_GUARD_MS} ms, and its time goes on without the files it waits for:\n  ${clock.files().join("\n  ") || "none"}`);
   }
   clock.now += STEP_MS;
-  await inTurn(() => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: FIRST_FRAME_MS + (clock.now - clock.began), interval: STEP_MS }));
+  await inTurn(() => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: clock.ticks + (clock.now - clock.began), interval: STEP_MS }));
   const stepped = Date.now();
   await clock.foresay?.tell(clock.now);
   if (process.env.AE_CLOCK_LOG) console.log(`CLOCK ${policy} ${clock.now} step ${stepped - before} ms, Foresay ${Date.now() - stepped} ms`);
@@ -189,9 +189,10 @@ async function hold(page: Page): Promise<Clock> {
   const run = process.env.ANNOUNCEMENT_EMULATOR_RUN;
   const foresay = earlier?.foresay ?? (run ? await reachForesay((JSON.parse(run) as { marks: string[] }).marks[base.info().parallelIndex]!) : undefined);
   const start = Math.ceil(Math.max(Date.now(), earlier?.now ?? 0) / 1000) * 1000;      // a whole second: a fraction of one is rounded in the runtime's sums, and by which way it is could say whether a wait is over
-  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: () => [] };
+  const clock: Clock = { page, cdp: await page.context().newCDPSession(page), began: start, ticks: 0, now: start, policy: "pauseIfNetworkFetchesPending", foresay, isMoving: false, waits: new Set(), files: () => [] };
   clocks.set(page.context(), clock);
-  await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 });
+  // a frame is dated on the page's own time: a script compares requestAnimationFrame's time with performance.now()
+  clock.ticks = (await clock.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause", initialVirtualTime: start / 1000 })).virtualTimeTicksBase;
   clock.files = await giveInOrder(clock.cdp);
   page.waitForTimeout = (ms) => wait(clock, ms);
   return clock;

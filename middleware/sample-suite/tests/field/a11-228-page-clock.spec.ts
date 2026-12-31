@@ -185,3 +185,29 @@ test("a script that looks at the clock until some time has passed ends, after as
     server.close();
   }
 });
+
+test("a frame is dated on the page's own time, as a script reads it", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const server = createServer((_, response) => { response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>frames</title><p>frames</p>"); });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const context = await browser.newContext();
+    const page = await drawnPage(context);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    await page.evaluate(() => {
+      const seen: number[][] = [];
+      Object.assign(window, { seen });
+      const draw = (at: number) => { seen.push([at, performance.now()]); if (seen.length < 10) requestAnimationFrame(draw); };
+      requestAnimationFrame(draw);
+    });
+    await page.waitForTimeout(1000);
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[][] }).seen);
+    expect(seen.length).toBe(10);
+    for (const [frame, script] of seen) expect(Math.abs(frame! - script!), JSON.stringify(seen)).toBeLessThanOrEqual(1);
+    for (const [i, [frame]] of seen.entries()) if (i) expect(frame! - seen[i - 1]![0]!).toBeCloseTo(50, 0);
+    await letGo(context);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
