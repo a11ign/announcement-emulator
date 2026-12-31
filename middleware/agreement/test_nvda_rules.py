@@ -67,7 +67,7 @@ class Rules(Host):
         rows = [*both(0, 'a, link', 'a, visited, link'), *both(1, 'b, link', 'b, visited, link', port=18002)]
         text = self.reported(rows)['tickets'][0]['description']
         self.assertEqual([line for line in text.splitlines() if line.startswith('Rule:')], ['Rule: link-words'])
-        for said in ('`source/virtualBuffers/gecko_ia2.py:175`', '`ui/accessibility/platform/ax_platform_node_win.cc:8156/8156`', 'Foresay (approximates): NVDA', '`middleware/runtime/axtree.py:355`',
+        for said in ('`source/virtualBuffers/gecko_ia2.py:175`', '`ui/accessibility/platform/ax_platform_node_win.cc:8156/8156`', 'Foresay (approximates): NVDA', '`middleware/runtime/axtree.py:423`',
                      '- 18001 stops 0\n', '- 18002 stops 1\n', f'now, 160.0.8195.19: 2 on 2; now, 159.0.8154.6: 2 on 2', 'placed by its symptom'):
             self.assertIn(said, text)
 
