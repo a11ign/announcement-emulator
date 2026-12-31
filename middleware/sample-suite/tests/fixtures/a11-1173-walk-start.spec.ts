@@ -56,6 +56,10 @@ test("a page whose eighth Tab lands well down: the start follows that stop", asy
   expect(await measured(page, address, swept, [3])).toBeLessThan(start);
 });
 
+test("a page whose top scrolls away: the start is brought back to it after the last probe", async ({ page }) => {
+  expect(await measured(page, "/a11-1173/spaced-from-top.html", 8000)).toBeLessThan(100);
+});
+
 test("a page with fewer than eight stops: the Tabs go round, and the start is among its stops", async ({ page }) => {
   const address = "/a11-1173/few-stops.html";
   const start = await measured(page, address, 7000);

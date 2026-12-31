@@ -76,13 +76,12 @@ def recorded_walk_start(record):
 def walk_start_of(records):
     """The walk start every pass of a page recorded, or None where the passes differ, one does not say, or one is missing: neither of two that differ is known to be the right one. `loadAgain` only where every pass says it,
     and passes that differ on it alone still give their `scrollY`.
-    `earlierTabs` only where every pass has the same, and no pass loaded the page again."""
+    `earlierTabs` only where every pass has the same: a pass that loaded the page again has none, since that load comes after the probes and wipes out where they left the page."""
     found = [recorded_walk_start(record) for record in records]
     if len(found) != capture_fleet.PASSES or None in found or len({start['scrollY'] for start in found}) != 1: return None
-    reloaded = any(start.get('reloaded') for start in found)      # that load comes after the probes, and wipes out where they left the page
     earlier = found[0].get('earlierTabs')
-    return {'scrollY': found[0]['scrollY'], **({'reloaded': True} if reloaded else {}), **({'loadAgain': True} if all(start.get('loadAgain') for start in found) else {}),
-            **({'earlierTabs': earlier} if earlier and not reloaded and all(start.get('earlierTabs') == earlier for start in found) else {})}
+    return {'scrollY': found[0]['scrollY'], **({'reloaded': True} if any(start.get('reloaded') for start in found) else {}), **({'loadAgain': True} if all(start.get('loadAgain') for start in found) else {}),
+            **({'earlierTabs': earlier} if earlier and all(start.get('earlierTabs') == earlier for start in found) else {})}
 
 
 def with_viewports(pages, records_of):
