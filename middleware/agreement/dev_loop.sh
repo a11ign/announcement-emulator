@@ -724,6 +724,7 @@ read_pages() {
     [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS cores are leased, which carry $SHARDS of 8 copies: started outside a lease, this script asks for its own"
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
+    measure_walk_starts "$project" "$workers" || { echo "dev_loop.sh: the walk starts in $build were not measured: not read" >&2; status=1; continue; }
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
     [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
@@ -753,6 +754,14 @@ read_pages() {
   [ "$status" -ne 0 ] || rm -rf "${CORPUS_FINISHED:?}"
   if [ -n "$RECORD" ] && [ "$status" -eq 0 ]; then keep_recordings; fi
   return $status
+}
+
+# A11-1173: a page the box pressed Tab on before its walk starts where those Tabs left it, measured in this build's Chromium on the served pages
+measure_walk_starts() {
+  serve_files="${FROZEN_HOME:+$FROZEN_HOME/serve.json}"
+  for folder in ${EXTRA_HOMES:-}; do serve_files="$serve_files $HOME/.local/share/a11ign/$folder/serve.json"; done
+  # shellcheck disable=SC2086
+  sh "$HERE/earlier_probes.sh" "$1" "$SERVED_PAGES" "$HOME_DIR/cache/earlier-probes" "$2" $serve_files
 }
 
 # ---- the recordings of a pass: which they are and what they were made with (recordings.json), and the one `replay_pass.sh` takes when it is not told
