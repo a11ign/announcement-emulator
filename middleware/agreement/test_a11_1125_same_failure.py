@@ -140,7 +140,8 @@ class SameFailure(Loop):
         done = self.full(**env)
         self.assertEqual(done.wait(240), 0, self.output())
         self.assertNotIn(ENDED, self.output())
-        self.assertEqual(len(lines(self.begun)), 2 * PAGES, 'every page of both builds')
+        logs = ''.join(f'\n--- read-{build}.log\n{read(log)[-4000:]}' for build in (A, B) for log in [os.path.join(self.out, f'read-{build}.log')] if os.path.exists(log))
+        self.assertEqual(len(lines(self.begun)), 2 * PAGES, f'every page of both builds; begun: {lines(self.begun)}\n{self.output()}{logs}')      # seen once short by one page in CI: say which
         self.assertFalse(os.path.exists(os.path.join(self.loop, 'finished-pages')), 'the errors are not kept after a reading that ended well')
         self.assert_nothing_is_left()
 
