@@ -2,7 +2,7 @@
 // corpus.spec.ts watches from before the first open to the test's end and attaches what was noted, also where the test threw; agreement/browser_crash.py reads it, and the page is read again.
 // Nothing here knows about a screen reader.
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { endedForMemory, type Phase } from "./memory.ts";
+import { endedForMemory, forgetEndedTabs, type Phase } from "./memory.ts";
 
 export type BrowserEnd = { ended: "page" | "browser"; atMs: number; phase: Phase };
 export type BrowserEndWatch = {
@@ -18,6 +18,7 @@ export function pageOpened(): void {
 }
 
 export function watchBrowserEnd(browser: Browser, context: BrowserContext, phase: () => Phase): BrowserEndWatch {
+  forgetEndedTabs();      // a tab an earlier test of the worker lost to its memory says nothing of this one
   const began = Date.now();
   let ends: BrowserEnd[] = [];
   const note = (ended: BrowserEnd["ended"]) => () => { ends.push({ ended, atMs: Date.now() - began, phase: phase() }); };

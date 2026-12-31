@@ -92,6 +92,14 @@ test("open.ts opening a page forgets the tab that crashed before it", async () =
   });
 });
 
+test("a tab ended for memory in an earlier test of the worker does not hide this one's crash", async () => {
+  kernelEnd.ended = true;      // left by a test before, as the module outlives it
+  await own(() => "load", async ({ watch, signal }) => {
+    await signal("renderer");
+    expect(watch.take().map((end) => end.ended)).toEqual(["page"]);
+  });
+});
+
 test("a tab the kernel ended at the copy's limit is no crash", async () => {
   await own(() => "load", async ({ watch, signal }) => {
     await signal("renderer");
