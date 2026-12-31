@@ -66,6 +66,8 @@ def editable_nodes(nodes, string):
     """The numbers, in one document of a DOMSnapshot, of the nodes a `contenteditable` attribute makes editable: the nearest one above a node, or its own, decides. `string` is the snapshot's string by its number.
     A document made editable by `designMode` has no attribute to read: only asking the page says so (page_raw.py `LISTENERS_JS`)."""
     editable = set()
+    names = {name for attributes in nodes['attributes'] for name in attributes[0::2]}
+    if 'contenteditable' not in map(string, names): return editable      # no element has the attribute, so there is nothing to ask each node
     for i, (attributes, parent) in enumerate(zip(nodes['attributes'], nodes['parentIndex'])):      # a node is listed after the one that holds it
         says = next(((string(value) or '').lower() for name, value in zip(attributes[0::2], attributes[1::2]) if string(name) == 'contenteditable'), None)
         if says in ('', 'true', 'plaintext-only') or (says != 'false' and parent in editable): editable.add(i)
@@ -278,15 +280,23 @@ class Dom:
     def is_pinned(self, backend):
         """Whether no scroll of the page moves the element: it is `position: fixed`, or inside such a box, and no element above that box holds it (`holds_fixed`), which would scroll with it. Only of the main
         document: the boxes of a frame's are the frame's own, which the page's scroll says nothing of."""
-        element = self.get(backend)
-        if 'seq' not in element: return False
-        pinned = False
-        while element:
-            style = element.get('style', {})
-            if holds_fixed(element): pinned = False
-            if style.get('position') == 'fixed': pinned = True
-            element = self.get(element.get('up'))
-        return pinned
+        if 'seq' not in self.get(backend): return False
+        def says(_, element):
+            if element.get('style', {}).get('position') == 'fixed': return True
+            return False if holds_fixed(element) else None
+        return self._highest_says('_pinned', backend, says) is True
+
+    def _highest_says(self, name, backend, says):
+        """What `says(number, element)` answers of the highest element at or above `backend` of which it is not None. Kept under `name` for each element on the way (until `forget_answers`): every node of a tree
+        is asked, and each would walk to the root again (A11-1192)."""
+        known = self.__dict__.setdefault(name, {}); path = []
+        while backend not in known and (element := self.get(backend)):
+            path.append((backend, element)); backend = element.get('up')
+        answer = known.get(backend)
+        for number, element in reversed(path):
+            if answer is None: answer = says(number, element)
+            known[number] = answer
+        return answer
 
     # `off screen` is decided in `predictor/off_screen.py`
     def is_offscreen(self, backend, viewport, focusable):
@@ -362,7 +372,7 @@ class Dom:
 
     def forget_answers(self):
         """What was answered of each node from attributes and styles that have since changed (`incremental.py`)."""
-        for name in ('_containers', '_ignored'): self.__dict__.pop(name, None)
+        for name in ('_containers', '_ignored', '_pinned', '_hidden'): self.__dict__.pop(name, None)
 
     def clips_contents(self, backend):
         """Whether the element's box cuts off what it holds (`clips`)."""
@@ -401,9 +411,4 @@ class Dom:
 
     def hidden_by(self, backend):
         """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
-        found = None
-        while backend is not None:
-            element = self.get(backend)
-            if is_aria_hidden(element): found = backend
-            backend = element.get('up')
-        return found
+        return self._highest_says('_hidden', backend, lambda number, element: number if is_aria_hidden(element) else None)
