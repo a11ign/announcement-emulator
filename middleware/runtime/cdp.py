@@ -361,7 +361,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         nodes is read in 1.5 s alone and 4 s beside a sweep, which is longer than a test that walks it lasts, and a page that is closed before it has been read has no prediction at all."""
         while True:
             began = [r.urgent_since for r in list(self.reading.values())]      # each read once: its own thread clears it
-            if not any(since is not None and time.time() - since <= limit for since in began): return
+            if not any(since is not None and time.monotonic() - since <= limit for since in began): return
             time.sleep(0.02)
 
     def _tell(self, reader, session):

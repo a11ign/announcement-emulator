@@ -1,3 +1,4 @@
+import { now } from "./page-clock.ts";
 import type { Page } from "@playwright/test";
 
 // The page as the fleet's walk finds it: drawn all the way down. A page that keeps its lower part out of its accessibility tree until it is scrolled near (18419: a load swept at 1.5 s of quiet read 684 nodes and 15 headings,
@@ -22,8 +23,8 @@ export async function waitForRedraw(page: Page, capMs: number = REDRAW_CAP_MS): 
   if (sent === undefined) return false;
   const isShort = async () => (await page.evaluate(() => document.getElementsByTagName("*").length)) < sent * REDRAW_SHARE;
   if (!(await isShort())) return false;
-  const deadline = Date.now() + capMs;
-  while (Date.now() < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
+  const deadline = now() + capMs;
+  while (now() < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
   return true;
 }
 
@@ -101,10 +102,10 @@ export async function waitForSettle(page: Page, { capMs = SETTLE_CAP_MS }: { cap
   crashed.catch(() => {});      // a crash between two reads is the next call's to report
   page.once("crash", onCrash);
   const read = () => Promise.race([session.send("Accessibility.getFullAXTree").then(({ nodes }) => censusShape(nodes), () => null), crashed]);
-  const deadline = Date.now() + capMs;
+  const deadline = now() + capMs;
   let previous: string | null = null;
   try {
-    while (Date.now() < deadline) {
+    while (now() < deadline) {
       const shape = await read();
       if (shape !== null && shape === previous) return true;
       previous = shape;

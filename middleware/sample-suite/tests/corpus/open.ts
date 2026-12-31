@@ -1,5 +1,6 @@
 import process from "node:process";
 import type { Frame, Page, Request, Response } from "@playwright/test";
+import { gotoHeld, now, pageClockHeld } from "./page-clock.ts";
 import { sentElements } from "./settle.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
@@ -33,7 +34,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     if (waitForListener) await listenerIn(current, address, listenerCapMs);
     const navigations = watchNavigations(current);
     try {
-      const response = await current.goto(address, { waitUntil: "load" });
+      const response = await (pageClockHeld ? gotoHeld(current, address) : current.goto(address, { waitUntil: "load" }));
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watchForLeaving(current);      // from here a page that goes away is noted (left.ts, A11-1153)
@@ -61,17 +62,17 @@ async function listenerIn(page: Page, address: string, capMs: number): Promise<v
 
 /** Watches the main frame's navigations: how long it has had none, with none under way, and the response of the last document it was given. Started before the `goto`, which a page may leave before it returns. */
 function watchNavigations(page: Page): { restedMs: () => number; lastResponse: () => Response | undefined; stop: () => void } {
-  let at = Date.now();
+  let at = now();
   let lastDocument: Response | undefined;
   const underWay = new Set<Request>();      // asked for, and not yet answered in full: a slow server leaves the old page standing
   const isMains = (request: Request) => request.isNavigationRequest() && request.frame() === page.mainFrame();
-  const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = Date.now(); };
-  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = Date.now(); } };
-  const ended = (request: Request) => { if (underWay.delete(request)) at = Date.now(); };
+  const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = now(); };
+  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = now(); } };
+  const ended = (request: Request) => { if (underWay.delete(request)) at = now(); };
   const answered = (response: Response) => { if (isMains(response.request()) && becomesDocument(response)) lastDocument = response; };
   page.on("framenavigated", moved).on("request", asked).on("requestfinished", ended).on("requestfailed", ended).on("response", answered);
   return {
-    restedMs: () => (underWay.size ? 0 : Date.now() - at),
+    restedMs: () => (underWay.size ? 0 : now() - at),
     lastResponse: () => lastDocument,
     stop: () => { page.off("framenavigated", moved).off("request", asked).off("requestfinished", ended).off("requestfailed", ended).off("response", answered); },
   };
@@ -85,13 +86,13 @@ function becomesDocument(response: Response): boolean {
 }
 
 async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Pick<Bounds, "restMs" | "restCapMs">>): Promise<void> {
-  const deadline = Date.now() + restCapMs;
+  const deadline = now() + restCapMs;
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);
-  while (Date.now() < deadline) {
+  while (now() < deadline) {
     if (page.isClosed()) throw new Error(`openPage: ${page.url()} was closed before it came to rest`);      // memory.ts closes a page over its limit
     if (restedMs() >= restMs && (await isLoaded())) return;
-    await new Promise((done) => setTimeout(done, REST_POLL_MS));
+    await (pageClockHeld ? page.waitForTimeout(REST_POLL_MS) : new Promise((done) => setTimeout(done, REST_POLL_MS)));
   }
   console.warn(`openPage: ${page.url()} did not come to rest in ${restCapMs} ms, and is read as it is`);
 }

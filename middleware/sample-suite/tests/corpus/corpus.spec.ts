@@ -12,6 +12,7 @@ import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
+import { letGo, pageClockHeld } from "./page-clock.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
@@ -36,6 +37,7 @@ test.beforeEach(async ({ browser, context }, info) => {
   memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
 });
 test.afterEach(() => memory?.finish());
+test.afterEach(letGo);      // the page's clock, where the walk holds it (page-clock.ts)
 
 // Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
 test.beforeEach(() => { takeNotes(); });
@@ -107,6 +109,6 @@ for (const { address } of pages) {
     const field = await walkField(page);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
-    if (reach.reached !== "none") await typeInto(field, TYPED);
+    if (reach.reached !== "none") { await typeInto(field, TYPED); if (pageClockHeld) await page.waitForTimeout(1000); }
   });
 }

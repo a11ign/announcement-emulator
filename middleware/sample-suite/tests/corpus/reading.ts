@@ -1,4 +1,5 @@
 import process from "node:process";
+import { pageClockHeld } from "./page-clock.ts";
 import type { Frame, JSHandle, Page } from "@playwright/test";
 
 // The fleet goes on after a key only once the page is still (screenreader-worker `waitForScrollToSettle`, `SCROLL_STABLE_MS` 100, `SCROLL_MAX_MS` 1000), then has NVDA say where it is. A key pressed while the page still
@@ -12,7 +13,8 @@ const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a 
 export async function readingEnded(page: Page): Promise<void> {
   try {
     for (let frame: Frame | null = page.mainFrame(); frame; ) {
-      await frame.waitForFunction(() => !(window as { __aeReading?: () => boolean }).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
+      if (pageClockHeld) for (let left = READING_GUARD_MS; left > 0 && (await frame.evaluate(() => !!(window as { __aeReading?: () => boolean }).__aeReading?.())); left -= 50) await page.waitForTimeout(50);
+      else await frame.waitForFunction(() => !(window as { __aeReading?: () => boolean }).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
       const active: JSHandle<Element | null> = await frame.evaluateHandle(() => { let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; return at; });
       frame = (await active.asElement()?.contentFrame()) ?? null;
     }

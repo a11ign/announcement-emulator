@@ -1,3 +1,4 @@
+import { now } from "./page-clock.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 
 // A page that turns (a slider, a banner that rotates) is read where it comes to rest (A11-935). The fleet's sweeps begin some time after the page was served (the median of the boxes' first sweep is 61 s), by which a
@@ -59,27 +60,27 @@ export type Turning = { waitedMs: number; capped: boolean };
 /** Waits while the page turns, to `capMs` after its load at most, and never longer than `capMs` (a page that loads itself again starts its clock again). Gives how long it waited, and whether the page was still turning
  * at the cap, which is also said in the run's output. */
 export async function waitForTurning(page: Page, { capMs = TURNING_CAP_MS }: { capMs?: number } = {}): Promise<Turning> {
-  const began = Date.now();
+  const began = now();
   let shown = "";
   let origin: number | undefined;      // the document the last look met
   let changed = began;
   for (;;) {
-    const now = await page.evaluate(look, TIMERS).catch((error: Error) => {
+    const seen = await page.evaluate(look, TIMERS).catch((error: Error) => {
       if (/context was destroyed/.test(error.message)) return { periods: [MIN_PERIOD_MS], parsing: false, origin: undefined, sinceLoadMs: 0, shown: "" };      // the page is loading again
       throw error;
     });
-    const waitedMs = Date.now() - began;
+    const waitedMs = now() - began;
     // a document still being parsed may have its timer yet to set (a page that has just loaded itself again): it is looked at again
-    const noTimers = now.periods.length === 0;
-    if (noTimers && !now.parsing) return { waitedMs, capped: false };
-    const another = now.origin === undefined || now.origin !== origin;      // no document met is not the same one twice
-    if (noTimers || another || now.shown !== shown) [shown, origin, changed] = [now.shown, now.origin, Date.now()];
-    else if (Date.now() - changed >= 2 * Math.max(...now.periods)) return { waitedMs, capped: false };
-    if (now.sinceLoadMs >= capMs || waitedMs >= capMs) {
+    const noTimers = seen.periods.length === 0;
+    if (noTimers && !seen.parsing) return { waitedMs, capped: false };
+    const another = seen.origin === undefined || seen.origin !== origin;      // no document met is not the same one twice
+    if (noTimers || another || seen.shown !== shown) [shown, origin, changed] = [seen.shown, seen.origin, now()];
+    else if (now() - changed >= 2 * Math.max(...seen.periods)) return { waitedMs, capped: false };
+    if (seen.sinceLoadMs >= capMs || waitedMs >= capMs) {
       console.warn(`waitForTurning: ${page.url()} was still turning ${capMs} ms after its load, and is read as it is`);
       return { waitedMs, capped: true };
     }
-    await page.waitForTimeout(Math.min(TURNING_POLL_MS, capMs - Math.max(now.sinceLoadMs, waitedMs)));
+    await page.waitForTimeout(Math.min(TURNING_POLL_MS, capMs - Math.max(seen.sinceLoadMs, waitedMs)));
   }
 }
 

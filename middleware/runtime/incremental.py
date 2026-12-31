@@ -152,8 +152,8 @@ class Reader:
     def after_load(self, call_many, probe, state, before):
         """The first read of a document of HEAVY elements or more that is still loading waits for it, up to LOAD_WAIT seconds: a read of twenty thousand nodes takes seconds, the tree of a page that has not loaded is not
         spoken from (predictor/) and the page is read again as soon as it has, so that a test that is over before the second read is over has no prediction at all."""
-        began = time.time()
-        while probe is not None and probe.get('elements', 0) >= HEAVY and state['page']['readyState'] != 'complete' and time.time() - began < LOAD_WAIT:
+        began = time.monotonic()
+        while probe is not None and probe.get('elements', 0) >= HEAVY and state['page']['readyState'] != 'complete' and time.monotonic() - began < LOAD_WAIT:
             time.sleep(0.1)
             probe, state = self.look(call_many, self.page is None, before)
         return probe, state
@@ -203,7 +203,7 @@ class Reader:
 
     # ---- a full read
     def full(self, call_many, reason, probe=None, state=None, asked=True):
-        self.urgent_since = time.time() if reason in ('first', 'document') else None
+        self.urgent_since = time.monotonic() if reason in ('first', 'document') else None
         try: return self.read_whole(call_many, reason, probe, state, asked)
         finally: self.urgent_since = None
 
