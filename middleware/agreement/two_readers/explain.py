@@ -1,6 +1,6 @@
 """Why two readers differ, as far as what is kept shows it (A11-1136): no box, no new capture.
 
-    python3 -m two_readers.explain <page port> [<channel> <unit number>] [--jobs <dir>] [--records <dir>] [--homes <page home> ...] [--out <dir>] [--show] [--foresay <out dir>]
+    python3 -m two_readers.explain <page port> [<channel> <unit number>] [--jobs <dir>] [--records <dir>] [--homes <page home> ...] [--out <dir>] [--show] [--keys] [--foresay <out dir>]
 
 Run from middleware/agreement. For each unit that separates the readers it puts side by side what every kept capture says, the page's age, whether what changes follows it, what happened around it, and the page's own
 code for the element; for a key's answer, the words that came after their step closed beside how long the other side listens; for a place that held different words, which item each capture met and when.
@@ -8,12 +8,14 @@ It prints evidence and never a verdict. The full text and the JSON hold page tex
 
 `--sides code --code <worker code> <worker code>` sets two versions of one reader against each other (A11-1178), and `--reader` names it where the kept captures of those versions are of both.
 
+`--keys` (A11-1178), off by default, serves the saved page on loopback and presses each side's own keys in plain Chromium, for a unit that follows key presses: where the focus is after each (two_readers.keys).
+
 `--foresay <out dir>` (A11-1137), off by default, adds what Foresay says at each unit and its history, by `why.py`: <out dir> is a pass whose readings were recorded. It replays the page once, which takes minutes."""
 import argparse, collections, json, os, sys, tempfile
 
 import measure
 
-from two_readers import captures, channels, compare, moments, pace, page_code, records
+from two_readers import captures, channels, compare, keys, moments, pace, page_code, records
 from two_readers.design import GUIDEPUP, OWN, READERS
 
 RECORDS = os.path.join(os.path.expanduser('~'), '.local', 'share', 'a11ign', 'fleet-records')
@@ -324,7 +326,7 @@ def items_of(rows):
     return [{'words': words, 'met': found} for words, found in met.items()] if len(met) > 1 else []
 
 
-def explain_unit(unit, page, foresay=None):
+def explain_unit(unit, page, foresay=None, pressed=None):
     place = place_of(unit, page)
     said = said_at(unit, place, page)
     press = reference_stop(unit, place, [(c, page.read[identity(c)]['stops']) for c in page.captures])
@@ -340,13 +342,16 @@ def explain_unit(unit, page, foresay=None):
     out['items'] = items_of(rows)
     late = late_of(unit, said, page)
     if late is not None: out['late words'], out['listens'] = late, listening(page)
+    if pressed and unit['channel'] in keys.FOLLOWS_KEYS:
+        read = {c.name: page.read[identity(c)] for found in page.numbering.values() for c in found}
+        out['keys'] = keys.of_unit(pressed.tried(unit['channel'], page.numbering, page.sides), unit, page.numbering, read, place)
     out['missing'] = missing_of(out)
     if not found_something(out): out['found'] = NO_CAUSE
     if foresay: out['foresay'] = foresay.at(unit['channel'], place)
     return out
 
 
-def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None, sides=captures.Sides()):
+def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None, sides=captures.Sides(), pressed=None):
     """{page, units} for the units `wanted` [(channel, number)], by default every one that separates the sides. A unit that fails is named with its error. `foresay_out` is a pass to say Foresay's side from."""
     foresay = Foresay(foresay_out, port) if foresay_out else None
     page = Page(port, numbering, evidence, homes, sides)
@@ -357,7 +362,7 @@ def explain(port, numbering, evidence, homes, wanted=None, foresay_out=None, sid
     for channel, number in wanted:
         try:
             if (channel, number) not in units: raise ValueError('the set has no such unit')
-            out['units'].append(explain_unit(units[(channel, number)], page, foresay))
+            out['units'].append(explain_unit(units[(channel, number)], page, foresay, pressed))
         except Exception as e: out['units'].append({'channel': channel, 'number': number, 'error': f'{type(e).__name__}: {e}'})      # one unit's failure does not lose the others
     return out
 
@@ -390,6 +395,35 @@ def place_line(place, words):
 def span(values, unit='s'):
     found = [v for v in values if v is not None]
     return f'{min(found)} to {max(found)} {unit}' if found else 'missing'
+
+
+def focus_text(focus, number, words):
+    """An element by the number it has in this output; without `words`, nothing of the page."""
+    if focus is None: return 'no element'
+    if not words: return f'element {number}'
+    named = ''.join(f' {name}={focus[name]!r}' for name in ('id', 'role', 'name') if focus[name])
+    return f"element {number} <{focus['tag']}>{named}"
+
+
+def keys_text(unit, words):
+    """Where each side's keys left the focus, up to the unit's key or where they part, whichever is later."""
+    tried = unit.get('keys')
+    if not tried: return []
+    head = '9. The keys without a reader'
+    if 'missing' in tried: return [head, f"  missing: {tried['missing']}"] + ([f"    {tried['why']}"] if words and tried.get('why') else [])
+    out, numbers = [f"{head}, in Chromium {tried['browser']}"], {}
+    shown = max((i for i in (tried['unit key'], tried['parts at']) if i is not None), default=None)
+    for side, one in tried['sides'].items():
+        out.append(f"  {side}: started at page age {one['startMs'] / 1000} s (the capture's part at {one['start age s']} s); keys of {one['key capture'] if words else 'a capture'}")
+        for step in one['steps']:
+            if shown is not None and step['action'] > shown: break
+            number = None if step['focus'] is None else numbers.setdefault(keys.element(step['focus']), len(numbers) + 1)
+            out.append(f"    key {step['action'] + 1} {step['key']}: {focus_text(step['focus'], number, words)}")
+    at = tried['parts at']
+    if at is None: out.append(f"  the sides do not part: after each of the {tried['keys compared']} keys compared the focus is on the same element")
+    else: out.append(f"  the sides part first after key {at + 1}" + ('' if tried['of the keys'] else "; the same keys at the other side's times part too, so it is not put down to the keys"))
+    if tried['unit key'] is None: out.append('  which key the unit follows cannot be told')
+    return out
 
 
 def items_text(items, words):
@@ -448,7 +482,7 @@ def unit_text(unit, words):
     for title, found in (('names the element', code['places']), ('on the whole page, plays, pauses or moves the focus', code['on the whole page'])):
         out.append(f'  {title}: {len(found)}')
         out += [f'    {place_line(place, words)}' for place in found[:SHOWN_PLACES]]
-    out += items_text(unit['items'], words) + late_text(unit, words)
+    out += items_text(unit['items'], words) + late_text(unit, words) + keys_text(unit, words)
     out += [f'  missing: {what}' for what in (unit['missing'] if words else [])]
     if not words: out.append(f"  {len(unit['missing'])} things are missing, listed in the full output")
     if unit.get('found'): out.append(f"  {unit['found']}. Looked at: {', '.join(LOOKED_AT)}")
@@ -499,7 +533,7 @@ def write(result, out):
     return paths
 
 
-def of_comparison(rows, counted, jobs, root, homes, out, sides=captures.Sides()):
+def of_comparison(rows, counted, jobs, root, homes, out, sides=captures.Sides(), pressed=None):
     """`compare`'s run of this: every unit it classes as separating the sides, on the captures it counted, into `<out>/<page>/`. Returns a line for each unit and page that could not be explained; none stops the others."""
     wanted = collections.defaultdict(list)
     for row in rows:
@@ -508,7 +542,7 @@ def of_comparison(rows, counted, jobs, root, homes, out, sides=captures.Sides())
     evidence, failed = kept(root, set(wanted)), []
     for port, units in sorted(wanted.items()):
         try:
-            result = {'set': os.path.abspath(jobs), **explain(port, counted[port], [c for _, c in evidence if c.port == port], homes, units, sides=sides)}
+            result = {'set': os.path.abspath(jobs), **explain(port, counted[port], [c for _, c in evidence if c.port == port], homes, units, sides=sides, pressed=pressed)}
             write(result, os.path.join(out, str(port)))
         except Exception as e:      # the type alone: a message can quote the page (ADR 0047)
             failed += [f"{port} {channel} {number}: not explained, {type(e).__name__}" for channel, number in units]
@@ -532,7 +566,7 @@ def sides_of(ap, a, found):
 def main(argv):
     ap = argparse.ArgumentParser(prog='two_readers.explain', description=__doc__.split('\n\n')[0])
     ap.add_argument('page', type=int); ap.add_argument('channel', nargs='?', choices=channels.CHANNELS); ap.add_argument('unit', nargs='?', type=int)
-    ap.add_argument('--jobs'); ap.add_argument('--records', default=RECORDS); ap.add_argument('--homes', nargs='+'); ap.add_argument('--out'); ap.add_argument('--show', action='store_true'); ap.add_argument('--foresay', metavar='OUT_DIR')
+    ap.add_argument('--jobs'); ap.add_argument('--records', default=RECORDS); ap.add_argument('--homes', nargs='+'); ap.add_argument('--out'); ap.add_argument('--show', action='store_true'); ap.add_argument('--foresay', metavar='OUT_DIR'); ap.add_argument('--keys', action='store_true')
     ap.add_argument('--sides', choices=('reader', 'code'), default='reader'); ap.add_argument('--code', nargs='+', action='extend'); ap.add_argument('--reader', choices=READERS)
     a = ap.parse_args(argv)
     if (a.channel is None) != (a.unit is None): ap.error('a channel and a unit number go together')
@@ -544,7 +578,7 @@ def main(argv):
     try: name, numbering = numbering_captures(found, a.jobs, sides)
     except ValueError as e: sys.exit(f'two_readers.explain: {e}')
     homes = a.homes or page_code.known_homes()
-    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)], a.foresay, sides)}
+    result = {'set': name, **explain(a.page, numbering, [c for _, c in found], homes, None if a.channel is None else [(a.channel, a.unit)], a.foresay, sides, keys.Keys(homes) if a.keys else None)}
     paths = write(result, out)
     print(text(result, words=a.show), end='')
     print('\n'.join(paths))
