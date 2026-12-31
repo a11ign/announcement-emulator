@@ -150,3 +150,38 @@ for (const [path, ran] of [["", ["after", "frame", "frame", "frame", "worker"]],
     server.close();
   }
 });
+
+test("a script that looks at the clock until some time has passed ends, after as many looks each time, and the time never goes back", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const server = createServer((_, response) => { response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>waits</title>"); });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const seen: unknown[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const context = await browser.newContext();
+      const page = await drawnPage(context);
+      await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+      seen.push(await page.evaluate(() => [() => performance.now(), () => Date.now(), () => new Date().getTime(), () => +new Date()].map((look) => {
+        const began = look();
+        let looks = 0;
+        while (look() - began < 100) looks += 1;
+        return looks;
+      })));
+      const before = await page.evaluate(() => [performance.now(), Date.now()]);
+      await page.waitForTimeout(100);      // less than was added
+      const after = await page.evaluate(() => [performance.now(), Date.now()]);
+      expect(after[0]).toBeGreaterThanOrEqual(before[0]!);
+      expect(after[1]).toBeGreaterThanOrEqual(before[1]!);
+      await page.waitForTimeout(1000);
+      expect(await page.evaluate(() => performance.now()), "what was added is taken off again").toBeCloseTo(now(page) - (await page.evaluate(() => performance.timeOrigin)), -1);
+      expect(await page.evaluate(() => [new Date(0).getTime(), new Date(2026, 0).getFullYear(), new Date() instanceof Date, typeof Date()])).toEqual([0, 2026, true, "string"]);
+      await letGo(context);
+      await context.close();
+    }
+    expect((seen[0] as number[])[0]).toBeGreaterThan(9000);
+    expect(seen[1]).toEqual(seen[0]);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

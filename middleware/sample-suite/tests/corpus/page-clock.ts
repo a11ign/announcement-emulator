@@ -31,6 +31,33 @@ async function idOf(context: BrowserContext, browser: CDPSession): Promise<strin
   return targetInfo.browserContextId!;
 }
 
+const READS_IN_A_ROW = 10_000;
+/**
+ * In the page: has its time go on, by a millisecond for each further look at the clock, where a script has looked this many times and found it standing. The browser moves the time between two tasks and never within
+ * one, so a script that looks at the clock until some time has passed would not end. Counted in looks, it is the same in every reading; what was added is taken off as the browser's own time goes on, so that it never goes back.
+ */
+function letWaitingScriptsEnd(readsInARow: number): void {
+  const page = performance.now.bind(performance);
+  const date = Date.now.bind(Date);
+  let last = 0;
+  let reads = 0;
+  let ahead = 0;
+  const look = () => {
+    const at = page();
+    if (at !== last) {
+      ahead = Math.max(0, ahead - (at - last));
+      reads = 0;
+    }
+    last = at;
+    reads += 1;
+    if (reads > readsInARow) ahead += 1;
+    return ahead;
+  };
+  performance.now = () => page() + look();
+  Date.now = () => date() + Math.floor(look());
+  window.Date = new Proxy(Date, { construct: (target, given, asked) => Reflect.construct(target, given.length ? given : [Date.now()], asked) as object });
+}
+
 /** A page whose frames are drawn when they are asked for: only a target made for it can be, and Playwright makes none. */
 export async function drawnPage(context: BrowserContext): Promise<Page> {
   const browser = await context.browser()!.newBrowserCDPSession();
@@ -39,6 +66,7 @@ export async function drawnPage(context: BrowserContext): Promise<Page> {
   await browser.send("Target.createTarget", { url: "about:blank", browserContextId, enableBeginFrameControl: true });
   const page = await made;
   await browser.detach();
+  await page.addInitScript(letWaitingScriptsEnd, READS_IN_A_ROW);
   return page;
 }
 export const newPage = (context: BrowserContext): Promise<Page> => (pageClockHeld ? drawnPage(context) : context.newPage());
