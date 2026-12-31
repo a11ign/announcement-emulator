@@ -41,9 +41,12 @@ def tree(*urls, address=SITE + '/'):
     return {'nodes': [node(0, 'rootWebArea', address), *(node(1, 'link', url) for url in urls)], 'url': address}
 
 
+def mark(links, read, page=PAGE): return links.marked(page, read, links.as_of_now(page))
+
+
 def visited(links, *urls, page=PAGE):
     """Which of `urls` the open document of `page` says are visited."""
-    return [n['url'] for n in links.marked(page, tree(*urls))['nodes'][1:] if n['state'].get('visited')]
+    return [n['url'] for n in mark(links, tree(*urls), page)['nodes'][1:] if n['state'].get('visited')]
 
 
 def next_document(links, *urls):
@@ -70,12 +73,12 @@ class WhatIsEntered(unittest.TestCase):
         clicked(links, third, frame='inner')
         loaded(links, SITE + '/next'); committed(links, OTHER + '/inner', frame='inner', origin=OTHER)
         both = {'nodes': [node(0, 'rootWebArea', SITE + '/next'), node(1, 'link', third), node(1, 'iframe'), node(2, 'rootWebArea', OTHER + '/inner'), node(3, 'link', third), node(1, 'link', third)]}
-        self.assertEqual([n['state'].get('visited', False) for n in links.marked(PAGE, both)['nodes']], [False, False, False, False, True, False])
+        self.assertEqual([n['state'].get('visited', False) for n in mark(links, both)['nodes']], [False, False, False, False, True, False])
 
     def test_a_frame_the_runtime_heard_no_document_of_marks_nothing(self):
         links = started(); clicked(links, X)
         unknown = {'nodes': [node(0, 'rootWebArea', X), node(1, 'iframe'), node(2, 'rootWebArea', OTHER), node(3, 'link', X)]}
-        self.assertEqual(links.marked(PAGE, unknown)['nodes'][3]['state'], {})
+        self.assertEqual(mark(links, unknown)['nodes'][3]['state'], {})
 
     def test_an_address_is_also_a_link_of_its_own_site_to_itself(self):
         account = Account(); account.enter(OTHER + '/a', SITE, SITE)
@@ -128,6 +131,32 @@ class WhatIsEntered(unittest.TestCase):
         links = started(); links.attached('tab', 'c1')
         committed(links, X, frame='tab', page='tab')
         self.assertEqual(next_document(links, X), [])
+
+    def test_a_redirect_in_a_new_tab_enters_what_was_clicked_too(self):
+        links = started(); links.attached('tab', 'c1', PAGE, PAGE)
+        links.starting('tab', X, 'L', 'differentDocument')
+        committed(links, SITE + '/y', frame='tab', page='tab')
+        self.assertEqual(next_document(links, X, SITE + '/y'), [X, SITE + '/y'])
+
+    def test_a_blank_window_the_test_then_navigates_enters_nothing(self):
+        for blank in ('', 'about:blank'):
+            links = started(); links.opening(PAGE, blank); links.attached('tab', 'c1', PAGE, PAGE)
+            loaded(links, X, frame='tab', page='tab')
+            self.assertEqual(next_document(links, X), [], blank)
+
+    def test_and_one_the_opener_s_script_navigates_does(self):
+        links = started(); links.opening(PAGE, ''); links.attached('tab', 'c1', PAGE, PAGE)
+        clicked(links, X, frame='tab', page='tab', reason='scriptInitiated')
+        self.assertEqual(next_document(links, X), [X])
+
+    def test_a_blank_window_is_the_next_page_only(self):
+        links = started(); links.opening(PAGE, ''); links.attached('one', 'c1', PAGE); links.attached('two', 'c1', PAGE)
+        committed(links, X, frame='two', page='two')
+        self.assertEqual(next_document(links, X), [X])
+
+    def test_a_frame_that_is_removed_is_forgotten(self):
+        links = started(); committed(links, OTHER + '/inner', frame='inner', origin=OTHER); links.removed('inner')
+        self.assertEqual(list(links.documents), [PAGE])
 
     def test_two_contexts_are_kept_apart_and_the_pages_of_one_share(self):
         links = started(); links.attached('same', 'c1'); links.attached('apart', 'c2'); clicked(links, X)
@@ -189,32 +218,41 @@ class WithinADocument(unittest.TestCase):
 
 
 class TheMarks(unittest.TestCase):
+    def test_a_navigation_that_commits_during_a_read_does_not_mark_the_tree_of_the_document_before(self):
+        links = started(); as_of = links.as_of_now(PAGE)
+        clicked(links, X)
+        self.assertEqual(links.marked(PAGE, tree(X), as_of)['nodes'][1]['state'], {})
+
+    def test_a_page_closed_during_a_read_still_has_its_marks(self):
+        links = started(); clicked(links, X); as_of = links.as_of_now(PAGE); links.closed(PAGE)
+        self.assertEqual(links.marked(PAGE, tree(X), as_of)['nodes'][1]['state'], {'visited': True})
+
     def test_the_readers_own_nodes_are_left_as_they_were(self):
         links = started(); clicked(links, X)
-        read = tree(X); out = links.marked(PAGE, read)
+        read = tree(X); out = mark(links, read)
         self.assertEqual((read['nodes'][1]['state'], out['nodes'][1]['state']), ({}, {'visited': True}))
 
     def test_what_is_no_link_is_not_marked(self):
         links = started(); clicked(links, X)
         image = {'nodes': [node(0, 'rootWebArea', X), node(1, 'image', X)]}
-        self.assertEqual(links.marked(PAGE, image)['nodes'][1]['state'], {})
+        self.assertEqual(mark(links, image)['nodes'][1]['state'], {})
 
     def test_a_link_to_the_top_that_the_tree_leaves_out_is_marked(self):
         links = started(); clicked(links, X)
-        out = links.marked(PAGE, {**tree(), 'topLinks': [{'parentIx': 0, 'before': None, 'nodes': [node(1, 'link', X)]}]})
+        out = mark(links, {**tree(), 'topLinks': [{'parentIx': 0, 'before': None, 'nodes': [node(1, 'link', X)]}]})
         self.assertEqual(out['topLinks'][0]['nodes'][0]['state'], {'visited': True})
 
     def test_a_focus_tree_is_marked_for_its_frame(self):
         links = started(); clicked(links, X)
-        [marked] = links.marked_nodes(PAGE, None, [node(1, 'link', X)])
+        [marked] = links.marked_nodes(PAGE, None, [node(1, 'link', X)], links.as_of_now(PAGE))
         self.assertEqual(marked['state'], {'visited': True})
-        self.assertEqual(links.marked_nodes(PAGE, 'unheard', [node(1, 'link', X)])[0]['state'], {})
+        self.assertEqual(links.marked_nodes(PAGE, 'unheard', [node(1, 'link', X)], links.as_of_now(PAGE))[0]['state'], {})
 
     def test_a_document_that_differs_only_in_a_visited_link_is_another_state_to_sweep(self):
         plain = tree(X); plain['focusIx'] = -1
         for i, n in enumerate(plain['nodes']): n.update(ix=i, childrenIx=[1] if not i else [])
         links = started(); clicked(links, X)
-        self.assertNotEqual(tree_signature(links.marked(PAGE, plain)), tree_signature(plain))
+        self.assertNotEqual(tree_signature(mark(links, plain)), tree_signature(plain))
 
 
 def told(method, session='s', **params): return {'method': method, 'sessionId': session, 'params': params}
@@ -250,6 +288,14 @@ class TheRuntimesConnection(unittest.TestCase):
         self.c._handle(told('Page.frameNavigated', 'f', frame={'id': 'oopif', 'url': OTHER + '/', 'securityOrigin': OTHER}))
         self.assertEqual(self.c.visited_links.documents['oopif'].page, PAGE)
 
+    def test_a_window_opened_blank_and_a_frame_removed_are_heard(self):
+        self.c._handle(told('Page.windowOpen', url=''))
+        self.assertEqual(self.c.visited_links.blank, {PAGE})
+        self.c._handle(told('Page.frameNavigated', frame={'id': 'inner', 'url': OTHER + '/', 'securityOrigin': OTHER}))
+        for reason, held in (('swap', True), ('remove', False)):
+            self.c._handle(told('Page.frameDetached', frameId='inner', reason=reason))
+            self.assertEqual('inner' in self.c.visited_links.documents, held, reason)
+
     def test_a_page_that_closes_leaves_its_entries_and_not_its_documents(self):
         self.c.page_numbers = {}; self.c.visited_links.moved_within(PAGE, PAGE, X); self.c._detached('s')
         links = self.c.visited_links
@@ -262,7 +308,7 @@ class TheRuntimesConnection(unittest.TestCase):
         self.c.contexts = {'s': {'inner': 3, PAGE: 1}}
         committed(links, OTHER + '/', frame='inner', origin=OTHER)
         for context, expected in ((1, {'visited': True}), (3, {})):
-            resolution = Resolution(self.c, 's', {}, {}); resolution.context = context
+            resolution = Resolution(self.c, 's', {}, {}); resolution.context = context; resolution.as_of = links.as_of_now(PAGE)
             self.assertEqual(resolution.with_visited({'nodes': [node(1, 'link', X)]})['nodes'][0]['state'], expected, context)
 
 

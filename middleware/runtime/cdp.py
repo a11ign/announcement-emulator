@@ -144,7 +144,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             self._track_context(m)
             if method == 'Runtime.executionContextsCleared' and m.get('sessionId') in self.target_of: self._new_document(m['sessionId'])      # the page's own document is gone, not a frame's
         elif method == 'Debugger.paused': self._paused(m.get('sessionId'), m['params'])
-        elif method in ('Page.frameRequestedNavigation', 'Page.frameStartedNavigating', 'Page.frameNavigated', 'Page.navigatedWithinDocument'): self._navigated(m.get('sessionId'), method, m['params'])
+        elif method in ('Page.frameRequestedNavigation', 'Page.frameStartedNavigating', 'Page.frameNavigated', 'Page.navigatedWithinDocument', 'Page.frameDetached', 'Page.windowOpen'): self._navigated(m.get('sessionId'), method, m['params'])
         elif method == 'Page.frameStoppedLoading': self._loaded_frame(m.get('sessionId'), m['params']['frameId'])
         elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
             target = self.target_of.get(m.get('sessionId'))
@@ -187,7 +187,10 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         frame = self.frames.get(session)
         page = self.target_of.get(frame['page'] if frame else session)
         if page is None: return
-        if method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'])
+        if method == 'Page.windowOpen': self.visited_links.opening(page, params['url'])
+        elif method == 'Page.frameDetached':
+            if params['reason'] == 'remove': self.visited_links.removed(params['frameId'])      # `swap`: it has moved to a process of its own
+        elif method == 'Page.frameRequestedNavigation': self.visited_links.requested(page, params['frameId'], params['url'], params['reason'], params['disposition'])
         elif method == 'Page.frameStartedNavigating': self.visited_links.starting(params['frameId'], params['url'], params['loaderId'], params['navigationType'])
         elif method == 'Page.frameNavigated': self.visited_links.committed(page, params['frame'])
         else:
@@ -438,7 +441,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if not self._attached(target): self._drop_reader((generation, target))      # closed while it was read, however the read ended: a reader may have been taken for it since `_detached`
 
     def _read_and_hand_on(self, session, target, generation, why):
-        started = time.time(); cost = {}
+        started = time.time(); cost = {}; as_of = self.visited_links.as_of_now(target)
         try: converted = self._read_frame(session, self._read(session, target, generation, cost), cost)
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e, session, why)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
@@ -446,7 +449,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         if cost.get('unheard'): self._tell_failed(generation, target, cost['unheard'])      # the tree is handed on, with the flag's word where the page's was wanted
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
-        converted = self.visited_links.marked(target, converted)
+        converted = self.visited_links.marked(target, converted, as_of)
         took = time.time() - started
         with self.wake:      # numbered and handed on in one step: `Ordered` (main.py) starts from the first number it is given, and drops a lower one that comes after it
             unheard = (generation, target) not in self.page_numbers

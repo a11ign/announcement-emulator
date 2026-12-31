@@ -62,13 +62,29 @@ class VisitedLinks:
             self.context_of = {}; self.openers = {}      # page -> its context; a page another page opened -> (top origin, frame origin), until its first document
             self.documents = {}      # frame -> Document, the latest last
             self.asked = {}      # frame -> the navigation the page asked for, until it commits
-            self.started = {}      # frame -> how the browser says the navigation under way was started
+            self.started = {}      # frame -> (how the browser says the navigation under way was started, its address)
+            self.blank = set()      # pages whose script has just opened a window with no address
 
     def attached(self, page, context, opener=None, opener_frame=None):
         with self.lock:
             self.context_of[page] = context
-            by = self.documents.get(opener_frame) or self.documents.get(opener)
-            if by is not None and opener in self.documents: self.openers[page] = (self.documents[opener].origin, by.origin)
+            top = self.documents.get(opener)
+            if top is None: return
+            by = self.documents.get(opener_frame) or top
+            if opener not in self.blank: self.openers[page] = (top.origin, by.origin)
+            else:      # the window is the opener's blank document until something navigates it: the opener's script, which says so (`requested`), or the test, which does not
+                self.blank.discard(opener)
+                self.documents[page] = Document(page, 'about:blank', by.origin, 0)
+
+    def opening(self, page, address):
+        """`Page.windowOpen`, which comes before the new page does."""
+        with self.lock:
+            if address in ('', 'about:blank'): self.blank.add(page)
+
+    def removed(self, frame):
+        """A frame taken out of its page."""
+        with self.lock:
+            for held in (self.documents, self.asked, self.started): held.pop(frame, None)
 
     def closed(self, page):
         """The page's frames are forgotten; what it followed stays with its context."""
@@ -87,7 +103,7 @@ class VisitedLinks:
     def starting(self, frame, address, loader, kind):
         """`Page.frameStartedNavigating`: what the page asked for is dropped where another navigation takes its place."""
         with self.lock:
-            self.started[frame] = kind
+            self.started[frame] = (kind, address)
             asked = self.asked.get(frame)
             if asked is None: return
             if asked['loader'] is None and asked['address'] == address: asked['loader'] = loader
@@ -98,10 +114,11 @@ class VisitedLinks:
         ident, address = frame['id'], frame['url'] + frame.get('urlFragment', '')
         with self.lock:
             account = self._account(page)
-            asked, kind = self.asked.pop(ident, None), self.started.pop(ident, None)
+            asked, (kind, begun) = self.asked.pop(ident, None), self.started.pop(ident, (None, address))
             opened = self.openers.pop(page, None) if ident == page else None
             if not frame.get('unreachableUrl'):
-                if opened: account.enter(address, *opened)
+                if opened:
+                    for followed in (begun, address): account.enter(followed, *opened)      # `begun`: what was clicked, where it redirects
                 elif asked:
                     for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
@@ -116,7 +133,7 @@ class VisitedLinks:
             if document is None or top is None: return None
             before, document.address = document.address, address
             account = self._account(page)
-            kind = self.started.get(frame)
+            kind = self.started.get(frame, (None,))[0]
             if kind in BROWSERS_MOVE:      # a test's `goto`, or back and forward: no entry is made. A kind of another document's navigation is left for its commit
                 del self.started[frame]
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
@@ -141,13 +158,17 @@ class VisitedLinks:
 
     # ---------------------------------------------------------------------------------------- the marks
 
-    def marked(self, page, tree):
-        """`tree` with `visited` on each link that its document knows as followed, in `nodes` and `topLinks`. The marked nodes are copies: the tree's reader keeps its own between reads."""
+    def as_of_now(self, page):
+        """The documents `page` holds and its context's account, to be taken as a read begins: a navigation that commits during the read does not mark the tree of the document before it."""
+        with self.lock: return {frame: document for frame, document in self.documents.items() if document.page == page}, self._account(page)
+
+    def marked(self, page, tree, as_of):
+        """`tree` with `visited` on each link that its document knows as followed, in `nodes` and `topLinks`; `as_of` is what `as_of_now` gave as it was read. The marked nodes are copies: the tree's reader keeps its own between reads."""
+        held, account = as_of
         with self.lock:
-            top = self.documents.get(page)
+            top = held.get(page)
             if top is None: return tree
-            account = self._account(page)
-            by_address = {document.address: document for document in self.documents.values() if document.page == page}
+            by_address = {document.address: document for document in held.values()}
             nodes, holders, documents = [], [], []      # `holders`: (depth, Document) of each document above the node; `documents`: the one of each node
             for node in tree['nodes']:
                 while holders and holders[-1][0] >= node['depth']: holders.pop()
@@ -159,12 +180,12 @@ class VisitedLinks:
                 out['topLinks'] = [{**link, 'nodes': [self._mark(account, top, documents[link['parentIx']], node) for node in link['nodes']]} for link in tree['topLinks']]
             return out
 
-    def marked_nodes(self, page, frame, nodes):
+    def marked_nodes(self, page, frame, nodes, as_of):
         """`nodes` of a part of the tree of `frame`'s document (a `focusin`'s `focusTree`), marked."""
+        held, account = as_of
         with self.lock:
-            top, document = self.documents.get(page), self.documents.get(frame or page)
+            top, document = held.get(page), held.get(frame or page)
             if top is None: return nodes
-            account = self._account(page)
             return [self._mark(account, top, document, node) for node in nodes]
 
     @staticmethod

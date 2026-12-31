@@ -22,6 +22,8 @@ CASES = {
     'gotos': [['goto', 'replace-own'], ['goto', 'replace-own'], MEASURE],
     'key': [['goto', 'key'], ['press', 'r'], MEASURE, ['goto', 'key'], MEASURE],
     'new-tab': [['goto', 'new-tab'], ['click', 'a'], ['goto', 'new-tab'], MEASURE],
+    'blank-window': [['goto', 'blank-window'], ['open', ''], ['goto', 'blank-window'], MEASURE],
+    'scripted-window': [['goto', 'blank-window'], ['open', 'arrived'], ['goto', 'blank-window'], MEASURE],
     'second-context': [['goto', 'clicked'], ['click', 'a'], ['context'], ['goto', 'clicked'], MEASURE],
 }
 # for each measured document, whether it says `visited`
@@ -33,6 +35,8 @@ EXPECTED = {
     'gotos': [False],      # a history call with no gesture, and no entry loaded again: an address the test opened
     'key': [False, True],
     'new-tab': [True],
+    'blank-window': [False],      # the page opens a window with no address, and the test takes it to the link's
+    'scripted-window': [True],      # the page's script takes it there
     'second-context': [False],
 }
 
@@ -75,6 +79,14 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     for (const [what, value] of steps) {
       if (what === 'context') await open();
       else if (what === 'press') await page.keyboard.press(value);
+      else if (what === 'open') {      // the page's script opens a blank window: it navigates it to `value`, or the test does where there is none
+        const opened = page.context().waitForEvent('page');
+        await page.evaluate((to) => { const blank = window.open(''); if (to) setTimeout(() => { blank.location.href = to; }, 500); }, value);
+        const popup = await opened;
+        if (value) await popup.waitForURL('**/' + value);
+        else await popup.goto('https://pages.test/arrived');
+        await page.waitForTimeout(1000);
+      }
       else if (what === 'measure') {
         const before = records.length;
         await page.keyboard.press('Tab');
