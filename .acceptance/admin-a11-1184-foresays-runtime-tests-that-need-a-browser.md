@@ -1,9 +1,9 @@
-# CI runs every runtime test that needs a browser and NVDA's source, and a test that skips in every job is red (A11-1184, step 2 of 2)
+# A link of a frame in the page's process is visited for the frame's origin, and the at-the-focus test reads its own table (A11-1184, step 1 of 2)
 
-A new job, `runtime-browser`, runs the modules of `middleware/runtime` that need a browser, found by what they need (`middleware/runtime-suite/suite.py`), in four shards, and fails on any skip. `runtime-nvda` now fails on a skip in any other module. So no test can skip in every job. `ci-shape.test.ts` holds the workflow's shape and runs `runtime-nvda`'s step over stand-in modules.
+The browser names who asked for a navigation only for a frame in a process of its own. For one kept in the page's process, the loaded document is asked for its referrer (`middleware/runtime/visited_links.py`, `cdp.py`). The NVDA table that `test_a11_1157_at_the_focus.py` compares with was overwritten in `cc5e1a30`; it is back as `fixtures/a11-1184/opened-nvda.json`. The live tests need Chromium, Playwright and NVDA's source, and skip without them: read the count of skips.
 
 Acceptance:
 
 ```bash
-python3 -B -m unittest discover -s middleware/runtime-suite -t middleware/runtime-suite -p 'test_*.py' && node --test middleware/src/ci-shape.test.ts
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1164_visited_links.py' && python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1164_live.py' && python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1157_at_the_focus.py'
 ```
