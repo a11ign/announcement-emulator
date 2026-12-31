@@ -78,6 +78,17 @@ class WhatWasNotCompared(Walked):
     def test_a_unit_inside_them_was_tried_and_did_not_part(self):
         for reason in self.reasons_with(unit_key=1, compared=2): self.assertEqual(reason['checked'][-1], reasons.NOT_PARTED)
 
+    def test_a_part_is_followed_to_its_last_key_pressed_or_not(self):
+        tried = {'sides': {GUIDEPUP: {'keys in all': 5, 'actions': [1]}, OWN: {'keys in all': 4, 'actions': [1]}}}
+        self.assertEqual(keys.key_of_unit({'channel': 'escape'}, tried, None, []), 3)
+
+    def test_one_run_is_asked_for_once(self):
+        by_side = self.both()
+        pressed = keys.Keys([home(self.folder)])
+        with mock.patch.object(keys, 'press', side_effect=RuntimeError('x')) as press:
+            for _ in range(2): pressed.tried('stops', by_side, captures.Sides())
+        self.assertEqual(press.call_count, 1)
+
     def test_keys_past_the_bound_are_not_pressed_and_still_counted(self):
         self.set_of([a_record(start=1, presses=(100, 70_000))] * 3, [a_record(start=1, presses=(100, 400))] * 3)
         found = keys.side_keys('stops', GUIDEPUP, self.loaded()[18900], captures.Sides())
