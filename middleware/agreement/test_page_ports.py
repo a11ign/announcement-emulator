@@ -243,7 +243,7 @@ class AReadingOfABorrowedServer(ShellSteps):
     """dev_loop.sh's read_pages, borrowing through its serve_extra_homes; the browsers' part is stubbed."""
     BUILD = '1.2.3'
 
-    def read(self, during_the_reading):
+    def read(self, during_the_reading, measure=':'):
         project = os.path.join(self.root, 'loop', 'projects', self.BUILD); os.makedirs(project)
         os.makedirs(os.path.join(self.root, 'out'))
         reading = os.path.join(project, 'test-results', 'announcement-emulator')
@@ -251,6 +251,7 @@ class AReadingOfABorrowedServer(ShellSteps):
         code = ('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; READINGS="$ROOT/readings"; OWN_HOMES=""; BORROWED=""\n'
                 f'BUILDS="{self.BUILD}=0"; LINUX=devtools-linux; ONLY=""; RECORD=""\n'
                 'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
+                f'measure_walk_starts() {{ {measure}; }}\n'      # A11-1173: its browser is stubbed too
                 'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
                 f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
                 + self.function('serve_extra_homes') + self.function('served_identity') + self.function('ran_in_build') + self.function('keep_repeated') + self.function('keep_build') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
@@ -271,6 +272,13 @@ class AReadingOfABorrowedServer(ShellSteps):
         result, kept = self.read(':')
         self.assertEqual((result.stdout, kept), ('status:0\n', True), result.stderr)
         self.assertIn('is borrowed', result.stderr)
+
+    def test_a_build_whose_walk_starts_were_not_measured_is_not_read(self):
+        """A11-1173."""
+        self.serve()
+        result, kept = self.read('echo was-read', measure='false')
+        self.assertEqual((result.stdout, kept), ('status:1\n', False), result.stderr)
+        self.assertIn(f'the walk starts in {self.BUILD} were not measured: not read', result.stderr)
 
     def test_a_reading_during_which_the_server_was_stopped_is_not_kept(self):
         other = self.serve()

@@ -96,7 +96,8 @@ import speechDictHandler; speechDictHandler.initialize()
 import characterProcessing; characterProcessing.initialize()
 sys.path.insert(0, str(boot.R / 'nvda-src/tests/system/libraries/SystemTestSpy'))
 import speechSpySynthDriver as _spy_mod
-_synth = _spy_mod.SpeechSpySynthDriver()
+import mathcat_standin
+_synth = mathcat_standin.synthesizer(_spy_mod.SpeechSpySynthDriver)()
 if os.environ.get('EMU_FLEET_VOICES'):      # Q3 (q3/emulate.py): the fleet's voices, not the spy's (en, es, fr, la) that the system tests of Q2 rely on. "(not supported)" is the synthesizer's own answer, languageIsSupported()
     _synth.availableLanguages = set(boot.kernel32_standin.instance.synthesizer_languages)
 synthDriverHandler._curSynth = _synth
@@ -109,6 +110,7 @@ speech.sayAll.initialize(speech.speak, speech.speakObject, speech.getTextInfoSpe
 speech.filter_speechSequence.register(speech.getSpeechSequenceWithLangs)
 speech.pre_speech.register(speech._setLastSpeechString)      # NVDA 2026.3 keeps what it last said, for the command that repeats it
 speech.speech.cancelSpeech = lambda *a, **k: None
+mathcat_standin.start()      # NVDA's math provider, once, with the settings read and the synthesizer set (A11-1169)
 
 
 class Gesture:

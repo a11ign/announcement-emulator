@@ -112,8 +112,9 @@ def swept_nodes(snap):
 
 
 def tree_signature(snap):
-    """What a screen reader reads of a state: roles and names, in order. Two states with the same signature are one state to a sweep."""
-    rows = [(n['role'], n.get('name') or '', n.get('value') or '') for n in swept_nodes(snap) if n['role'] not in ('inlineTextBox', 'lineBreak')]
+    """What a screen reader reads of a state: roles, names and which links are visited, in order. Two states with the same signature are one state to a sweep: a document loaded again, with a link that is now visited, is
+    listed again (A11-1164)."""
+    rows = [(n['role'], n.get('name') or '', n.get('value') or '', *(('visited',) if n.get('state', {}).get('visited') else ())) for n in swept_nodes(snap) if n['role'] not in ('inlineTextBox', 'lineBreak')]
     return hashlib.sha1(json.dumps(rows).encode()).hexdigest()[:16]
 
 

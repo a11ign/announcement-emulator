@@ -171,6 +171,7 @@ read_side() {
     workers="$(pick_workers)"
     stamp "reading $side in $build with $workers workers"
     rm -rf "${dest:?}"      # a reading that is not kept leaves no earlier one to be scored in its place
+    sh "$HERE/earlier_probes.sh" "$project" "$pages" "$HOME_DIR/cache/earlier-probes" "$workers" "$HOME_DIR/serve.json"      # A11-1173
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$host" ] || python3 "$HERE/served_by.py" identity "$HOME_DIR/served-before.json" "$HOME_DIR/serve.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
