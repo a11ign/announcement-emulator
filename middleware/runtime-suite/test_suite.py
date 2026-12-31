@@ -52,6 +52,12 @@ class OverStandIns(unittest.TestCase):
             for run, head in ((self.shard, BROWSER), (lambda modules: self.ran(suite.nvda, modules), '')):
                 with self.subTest(source=source, head=head): self.assertEqual(run({'test_a': head + source})[0], 1)
 
+    def test_a_module_in_which_no_test_runs_fails_both(self):
+        orphan = 'def test_orphan(): assert False\n'      # no TestCase holds it, so unittest finds no test
+        self.assertIn('no test ran', self.shard({'test_a': BROWSER + orphan})[1])
+        for head in ('', BROWSER):
+            with self.subTest(head=head): self.assertEqual(self.ran(suite.nvda, {'test_a': head + orphan})[0], 1)
+
     def test_a_shard_that_was_dealt_nothing_fails(self):
         status, printed = self.ran(lambda folder: suite.browser('2/2', folder), {'test_a': module('pass', BROWSER)})
         self.assertEqual(status, 1)
@@ -59,7 +65,7 @@ class OverStandIns(unittest.TestCase):
 
     def test_a_module_that_runs_alone_runs_after_the_others(self):
         alone = BROWSER + "RUNS_ALONE = 'it times a browser'\n"
-        status, printed = self.shard({'test_a': module("print('ran alone')", alone), 'test_b': module("print('ran beside others')", BROWSER)})
+        status, printed = self.shard({'test_a': module("print('ran alone')", alone), 'test_b': module("time.sleep(1); print('ran beside others')", BROWSER + 'import time\n')})
         self.assertEqual(status, 0)
         self.assertLess(printed.index('ran beside others'), printed.index('ran alone'))
 

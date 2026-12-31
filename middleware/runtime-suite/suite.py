@@ -83,19 +83,20 @@ def run_module(folder, module):
 def complaints(module, result, may_skip):
     """Why `module` fails the run, if it does. Where it may not skip, every test found must have run."""
     if result is None: return [f'{module}: its process ended without a result']
-    found = [] if result['passed'] else [f'{module}: failed']
-    if may_skip: return found
-    found += [f'{module}: {test} was skipped: {why}' for test, why in result['skipped']]
-    if result['ran'] < result['found']: found.append(f"{module}: {result['ran']} of its {result['found']} tests ran")
-    return found
+    reasons = [] if result['passed'] else [f'{module}: failed']
+    if not result['ran'] and not result['skipped']: reasons.append(f'{module}: no test ran')      # `python3 -m unittest` ends with an error there too
+    if may_skip: return reasons
+    reasons += [f'{module}: {test} was skipped: {why}' for test, why in result['skipped']]
+    if result['ran'] < result['found']: reasons.append(f"{module}: {result['ran']} of its {result['found']} tests ran")
+    return reasons
 
 
-def run(folder, modules, found, at_once, may_skip):
+def run(folder, modules, source_of, at_once, may_skip):
     """Runs `modules`, `at_once` at a time and then those that run alone; 0 when none gives a complaint."""
     if not modules:
         print('::error::no test module to run')
         return 1
-    together = [module for module in modules if not runs_alone(found[module])]
+    together = [module for module in modules if not runs_alone(source_of[module])]
     failures, took = [], []
     for group, workers in ((together, at_once), ([module for module in modules if module not in together], 1)):
         with ThreadPoolExecutor(workers) as pool:
