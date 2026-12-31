@@ -435,7 +435,8 @@ class AFrameInThePagesProcess(unittest.TestCase):
         first = self.world(self.follow())
         self.follow(SITE + '/again')
         self.answer(first, result={'value': OTHER + '/'})
-        self.assertFalse(self.known(OTHER, SITE + '/again'))
+        account = self.links.accounts['c1']      # the second's top page is the one the first loaded
+        self.assertFalse(account.knows(SITE + '/again', 'https://third.test', OTHER, account.made))
 
     def test_a_frame_that_is_removed_unanswered_leaves_the_origin_taken(self):
         self.framed(); self.follow(frame='inner')
