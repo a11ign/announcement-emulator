@@ -182,7 +182,8 @@ test("the page hears no key of NVDA's Control+Home, and hears the test's own Con
 
   expect(atTheStart).not.toContain("keydown Control");
   expect(atTheStart).not.toContain("keyup Control");
-  expect((await all()).slice(atTheStart.length)).toEqual(["keydown Control", "keyup Control"]);
+  const afterwards = await all();
+  expect(afterwards.slice(atTheStart.length)).toEqual(["keydown Control", "keyup Control"]);
 });
 
 for (const name of ["moves-on-focus", "moves-on-timer"]) {

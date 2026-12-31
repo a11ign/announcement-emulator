@@ -122,7 +122,7 @@ async function focusTakesTyping(page: Page): Promise<boolean> {
   });
 }
 
-/** The next press of `key`, with the `modifiers` held for it, is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
+/** The next press of `key`, with the `modifiers` held for it (let go after it, so the last one's `keyup` ends the keeping), is heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. */
 async function keepFromThePage(page: Page, key: string, ...modifiers: string[]): Promise<void> {
   await page.evaluate((kept) => {
     const keys = globalThis.__heldFromThePage!;
@@ -130,7 +130,6 @@ async function keepFromThePage(page: Page, key: string, ...modifiers: string[]):
       if (!kept.includes(event.key)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      // a modifier is let go after the key it was held for
       if (event.type === "keyup" && event.key === kept.at(-1)) for (const type of ["keydown", "keyup"] as const) keys[type].delete(taken);
     };
     for (const type of ["keydown", "keyup"] as const) keys[type].add(taken);
