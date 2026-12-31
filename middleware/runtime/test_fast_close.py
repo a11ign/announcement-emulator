@@ -6,13 +6,16 @@ Nothing here needs NVDA or a browser: the browser is a fake one, in a process of
 
     python test_fast_close.py --fake-browser [--fast-close]
 stdout: {"port": n}, then nothing.
-stdin:  {"tick": page} | {"changed": page} | {"loaded": page} | {"close": page} | {"relaunch": true}; the browser ends when this does.
+stdin:  {"tick": page} | {"changed": page} | {"loaded": page} | {"answer": page} | {"close": page} | {"close_once_read": page} | {"relaunch": true}; the browser ends when this does.
 """
 import base64, hashlib, json, os, queue, socket, struct, subprocess, sys, threading, time, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp
+import page_raw
+import page_reader
 import page_script
 import devtools
 import main
@@ -20,9 +23,7 @@ from test_incremental import Browser, load
 from wsclient import GUID, WebSocket
 
 PAGES = ('A', 'B')
-HOG = 3.0      # seconds the runtime holds Python's lock with the large page's tree: longer than the small page lasts
-LASTS = 1.0    # seconds the small page lasts from when its tree was first asked for
-LATE = 0.3     # seconds before its first answers: by then the lock is held
+HOG = 3.0      # seconds the runtime holds Python's lock with the large page's tree: the time a process of its own has to read the small one, which closes as the hold ends
 
 
 def page_of(name):
@@ -56,13 +57,15 @@ class Page:
     def __init__(self, name):
         self.name = name; self.browser = Browser(page_of(name)); self.open = True; self.asked = False
         self.gate = threading.Event(); self.gate.set(); self.answers = queue.Queue()
+        self.once_read = None      # called once the last answer of a whole read has been sent
         threading.Thread(target=self._answer, daemon=True).start()
 
     def _answer(self):
         while True:
-            connection, message = self.answers.get()
+            connection, message, last = self.answers.get()
             self.gate.wait()
             connection.send(message)
+            if last and self.once_read: self.once_read()
 
 
 class FakeBrowser:
@@ -115,15 +118,14 @@ class FakeBrowser:
         if not page.open: return refuse()
         if method == 'Runtime.runIfWaitingForDebugger': reply({}); return self._tick(connection, session)
         if method.endswith(('.enable', '.addBinding', '.addScriptToEvaluateOnNewDocument')) or params.get('expression') == page_script.LISTENER: return reply({})
-        self._read(connection, page, {'id': message['id'], 'sessionId': session, 'result': page.browser.answer(method, params)})
+        last = params.get('expression') == page_raw.LISTENERS_JS      # the last question of a whole read (page_raw.py `fetch`)
+        self._read(connection, page, {'id': message['id'], 'sessionId': session, 'result': page.browser.answer(method, params)}, last)
 
-    def _read(self, connection, page, answer):
+    def _read(self, connection, page, answer, last):
         first, page.asked = not page.asked, True
-        page.answers.put((connection, answer))
-        if first and self.fast_close and page.name == 'B':      # the small page's tree has been asked for: now the large one is answered, and the small page has a second to live
+        page.answers.put((connection, answer, last))
+        if first and self.fast_close and page.name == 'B':      # the small page's tree has been asked for: now the large one is answered; the small one waits to be told
             self.pages['A'].gate.set()
-            threading.Timer(LATE, page.gate.set).start()
-            threading.Timer(LASTS, self.close, args=(page.name,)).start()
 
     def _tick(self, connection, session):
         connection.send({'method': 'Runtime.bindingCalled', 'sessionId': session, 'params': {'name': '__ae', 'payload': json.dumps({'e': 'tick', 'why': 'installed'})}})
@@ -140,6 +142,14 @@ class FakeBrowser:
         """The browser says a node changed, to every connection that has the page but the one that installed the listener."""
         for connection, session in self._sessions_of(name):
             if not connection.installs: connection.send({'method': 'Accessibility.nodesUpdated', 'sessionId': session, 'params': {'nodes': []}})
+
+    def answer(self, name):
+        """The page's reads are answered from now on."""
+        self.pages[name].gate.set()
+
+    def close_once_read(self, name):
+        """The page closes by itself as soon as a whole read of it has been answered."""
+        self.pages[name].once_read = lambda: self.close(name)
 
     def close(self, name):
         self.pages[name].open = False
@@ -187,22 +197,32 @@ def hog_of(seconds):
 
 
 class AFastTestAfterALargePage(unittest.TestCase):
-    """Page A stands for the very large page, page B for the small one of the test that closes within a second."""
-    def read_both(self, while_a_is_handed_on=lambda: None):
+    """Page A stands for the very large page, page B for the small one of the test that closes soon after. No clock closes B: each test says by what B's life ends."""
+    def read_both(self, while_a_is_handed_on):
+        # A busy host can take longer than the product allows to start a reader process, and the runtime would then read the page itself, which these tests are there to catch.
+        patch = mock.patch.object(page_reader, 'ATTACH_LIMIT', main.DRAIN_LIMIT); patch.start(); self.addCleanup(patch.stop)
         browser = RunningBrowser(fast_close=True); self.addCleanup(browser.close)
-        handed_on = threading.Event()
+        handed_on, closed = threading.Event(), threading.Event()
         def on_tree(snap):
-            if snap['title'] == 'A': while_a_is_handed_on()
+            if snap['title'] == 'A': while_a_is_handed_on(browser)
             if snap['title'] == 'B': handed_on.set()
-        connected = cdp.Cdp(devtools.AtPort(browser.port), lambda event: None, on_tree); self.addCleanup(connected.stop)
+        def on_event(event):
+            if event['e'] == 'closed': closed.set()      # B's: no test closes A
+        connected = cdp.Cdp(devtools.AtPort(browser.port), on_event, on_tree); self.addCleanup(connected.stop)
         self.assertTrue(handed_on.wait(main.DRAIN_LIMIT), f'no tree of the page that closed was handed on: {connected.reads}')
         self.assertEqual(connected.reads.get('inProcess', 0), 0, 'a tree was read in the runtime process')
+        self.assertTrue(closed.wait(main.DRAIN_LIMIT), 'the small page was never closed, so nothing was read of a page that closes')
 
     def test_it_has_a_tree_though_the_runtime_holds_pythons_lock_with_the_large_page(self):
-        self.read_both(hog_of(HOG))
+        hog = hog_of(HOG)      # measured before there is a browser to keep waiting
+        def hold(browser):
+            browser.say('answer', 'B'); hog(); browser.say('close', 'B')
+        self.read_both(hold)
 
     def test_it_has_a_tree_when_nothing_holds_the_lock(self):
-        self.read_both()
+        def close_in_flight(browser):
+            browser.say('close_once_read', 'B'); browser.say('answer', 'B')
+        self.read_both(close_in_flight)
 
 
 if __name__ == '__main__':
