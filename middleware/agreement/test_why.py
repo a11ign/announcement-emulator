@@ -1,6 +1,6 @@
 """why.py (A11-1137). Every text here is made up: no captured page is committed.
 
-`OnARecordedPage` makes a pass of the generated pages of runtime/fixtures/a11-1137, replays one with the history on and reads the answer. It skips without NVDA's source and the emulator's virtualenv."""
+`OnARecordedPage` makes a pass of the generated pages of runtime/fixtures/a11-1137, replays one with the history on and reads the answer. It skips without the NVDA source `pins.env` pins (test_pinned_nvda.py) and the emulator's virtualenv."""
 import base64, contextlib, datetime, gzip, io, json, os, pathlib, sys, tempfile, unittest
 from unittest import mock
 
@@ -9,10 +9,11 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu
 from paths import DOWNLOADS
 import quiet_monitoring  # noqa: F401
 import why
+from test_pinned_nvda import have_pinned_nvda
 
 FIXTURES = pathlib.Path(HERE, '..', 'runtime', 'fixtures', 'a11-1137')
 PYTHON = next((p for p in (DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python', DOWNLOADS / 'python' / 'bin' / 'python3') if p.exists()), None)
-HAVE = PYTHON is not None and (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+HAVE = PYTHON is not None and have_pinned_nvda(DOWNLOADS)
 BUILD, OLDER = '160.0.8195.19', '159.0.8154.6'
 PORT = 18001
 

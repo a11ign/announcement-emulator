@@ -8,7 +8,8 @@ sys.path.insert(0, str(ROOT / 'emu'))
 import test_pinned_nvda as pinned
 
 FLAGS = (('middleware/runtime', 'test_replay', 'HAVE'), ('middleware/runtime', 'test_main', 'HAVE'), ('middleware/runtime', 'test_relations', 'HAVE'),
-         ('emu/langnames', 'test_langnames', 'HAVE_NVDA'), ('emu/gatefixes', 'test_gatefixes', 'HAVE_EMULATOR'))
+         ('emu/langnames', 'test_langnames', 'HAVE_NVDA'), ('emu/gatefixes', 'test_gatefixes', 'HAVE_EMULATOR'),
+         ('middleware/agreement', 'test_why', 'HAVE'))
 PINNED = pinned.pinned_version()
 OLD = (2026, 1, 1)
 
