@@ -4,11 +4,13 @@ Step 1: a Tab that no `focusin` answered and no tree was read after is answered 
 
 Step 2: a stop whose focus the page dropped before the next key is repeated (NVDA+Tab) as the document.
 
-No NVDA: the stand-ins of `test_a11_909_silent_tab.py`."""
-import json, pathlib, re, shutil, subprocess, unittest
+No NVDA: the stand-ins of `test_a11_909_silent_tab.py`. What a key says of the document is read in a real Chromium, and that test skips where node, playwright or a Chromium is missing."""
+import unittest
 
+import page_script
 from predictor import off_screen as predictor_off_screen
 from predictor import page as predictor_page
+from test_a11_1110_typed import NODE, driven
 from test_a11_909_silent_tab import Telling, field, tree
 from test_lost_events import focus, key
 from test_node_loss import node
@@ -90,20 +92,37 @@ class TheNextKeyAnswers(Telling):
         self.assertNotIn((10, 0, [], 'what NVDA+Tab says'), self.stops())
 
 
+KEYS = r"""
+const {chromium} = require('@playwright/test');
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
+  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const page = await browser.newPage();
+  const keys = [];
+  await page.exposeFunction('__ae', (sent) => { const event = JSON.parse(sent); if (event.e === 'keydown') keys.push(event.at); });
+  await page.addInitScript(require('node:fs').readFileSync(0, 'utf8'));
+  await page.route('https://pages.test/', (route) => route.fulfill({contentType: 'text/html', body: '<title>Books | Shop</title><button>Buy</button>'}));
+  await page.goto('https://pages.test/');
+  await page.keyboard.press('Shift');
+  await page.evaluate(() => { document.title = 'Shop'; });
+  await page.keyboard.press('Shift');
+  await page.focus('button');
+  await page.keyboard.press('Shift');
+  await browser.close();
+  console.log(JSON.stringify(keys));
+})();
+"""
+
+
+@unittest.skipUnless(NODE, 'needs node')
 class WhatTheKeySays(unittest.TestCase):
-    """The page script's own `where`, run in Node over a document made for it."""
-    def at(self, has_focus):
-        node = shutil.which('node')
-        if node is None: self.skipTest('needs node')
-        where = re.search(r'^ *const where = .*$', (pathlib.Path(__file__).parent / 'page_script.py').read_text(encoding='utf-8'), re.M).group(0)
-        program = f"const body = {{tagName: 'BODY'}}, link = {{tagName: 'A'}}, document = {{title: 'Shop', body, activeElement: {has_focus}}};\n{where}\nconsole.log(JSON.stringify(where()));"
-        return json.loads(subprocess.run([node, '-e', program], capture_output=True, text=True, check=True, timeout=20).stdout)
-
-    def test_a_key_on_the_document_brings_the_pages_title(self):
-        self.assertEqual(self.at('body'), {'tag': 'BODY', 'type': None, 'editable': False, 'title': 'Shop'})
-
-    def test_a_key_on_an_element_brings_none(self):
-        self.assertEqual(self.at('link'), {'tag': 'A', 'type': None, 'editable': False})
+    """page_script.py `LISTENER` in a real Chromium, with what it sends of each key collected."""
+    def test_a_key_on_the_document_brings_the_title_the_page_has_then_and_one_on_an_element_none(self):
+        before, after, on_the_button = driven(KEYS, stdin=page_script.LISTENER)
+        self.assertEqual((before['tag'], before['title']), ('BODY', 'Books | Shop'))
+        self.assertEqual((after['tag'], after['title']), ('BODY', 'Shop'))
+        self.assertEqual((on_the_button['tag'], 'title' in on_the_button), ('BUTTON', False))
 
 
 class AStopThePageDropped(Telling):
