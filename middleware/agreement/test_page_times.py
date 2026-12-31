@@ -45,11 +45,15 @@ class Times(unittest.TestCase):
 
 
 class Expected(Times):
-    def test_each_build_is_the_longest_copy_of_its_queue_and_an_unknown_page_counts_as_the_median(self):
+    def test_the_pages_of_every_build_wait_together_and_an_unknown_one_counts_as_its_build_s_median(self):
         self.known({1: 100, 2: 60, 3: 50})
         found = pt.expected([address(p) for p in (1, 2, 3, 4)], [BUILD], 2, pt.load())
         self.assertEqual(found, (150, 1, 4))      # in turn 60 (the unknown), 100, 60, 50: one copy has 60 and 60, the other 100 and then 50
-        self.assertEqual(pt.expected([address(p) for p in (1, 2, 3, 4)], [BUILD, OTHER], 2, pt.load()), (300, 2, 8))
+        self.assertEqual(pt.expected([address(p) for p in (1, 2, 3, 4)], [BUILD, OTHER], 2, pt.load()), (270, 2, 8))      # not 150 twice: no copy waits for a build to end
+
+    def test_an_unknown_page_of_one_build_counts_as_that_build_s_median_and_not_the_other_s(self):
+        write(self.times, {'builds': {BUILD: {address(1): 100}, OTHER: {address(1): 10}}, 'rest': {}})
+        self.assertEqual(pt.expected([address(1)], [BUILD, OTHER], 1, pt.load()), (110, 0, 2))
 
     def test_with_no_time_of_any_page_there_is_none(self):
         self.assertIsNone(pt.expected([address(1)], [BUILD], 2, pt.load()))
@@ -115,9 +119,16 @@ class Kept(Times):
         self.assertIn("this reading's times are not kept", err.getvalue())
 
     def test_the_rest_of_a_pass_is_its_time_less_its_queues_spans(self):
-        queue = os.path.join(self.d, 'queue.json'); write(queue, self.queue())
-        self.assertEqual(self.run_main('rest', 'only', '--seconds', 1000, queue, queue)[0], 0)
+        queue, later = os.path.join(self.d, 'queue.json'), os.path.join(self.d, 'later.json')
+        write(queue, self.queue()); write(later, {**self.queue(), 'firstStart': 400.0, 'lastEnd': 700.0})
+        self.assertEqual(self.run_main('rest', 'only', '--seconds', 1000, queue, later)[0], 0)
         self.assertEqual(read(self.times)['rest'], {'only': 400})
+
+    def test_the_rest_of_a_pass_counts_once_the_time_that_two_queues_were_read_over(self):
+        first, second = os.path.join(self.d, 'queue-1.json'), os.path.join(self.d, 'queue-2.json')
+        write(first, self.queue()); write(second, {**self.queue(), 'firstStart': 200.0, 'lastEnd': 600.0})
+        self.assertEqual(self.run_main('rest', 'only', '--seconds', 1000, first, second)[0], 0)
+        self.assertEqual(read(self.times)['rest'], {'only': 500})      # 100 s to 600 s were read over
 
     def test_pass_json_gets_what_was_expected_and_idle(self):
         saved = os.path.join(self.d, 'pass.json'); write(saved, {'wallSeconds': 5})
@@ -143,6 +154,15 @@ class Seed(Times):
         saved = os.path.join(self.d, 'pass.json'); write(saved, {'wallSeconds': 1000})
         self.assertEqual(self.run_main('seed', readings, '--pass-json', saved)[0], 0)
         self.assertEqual(read(self.times), {'builds': {BUILD: {address(1): 70, address(2): 30}}, 'rest': {'full': 400}})
+
+    def test_two_builds_read_side_by_side_take_the_time_they_cover(self):
+        readings = os.path.join(self.d, 'pass-8')
+        for build, ended in ((BUILD, '23:10:00'), (OTHER, '23:08:00')):
+            write(os.path.join(readings, build, 'report.json'), {'suites': [{'specs': [spec(1, 70)]}]})
+            write(os.path.join(readings, build, 'times.json'), {'startedAt': '2026-12-29T23:00:00Z', 'finishedAt': f'2026-12-29T{ended}Z'})
+        saved = os.path.join(self.d, 'pass.json'); write(saved, {'wallSeconds': 1000})
+        self.assertEqual(self.run_main('seed', readings, '--pass-json', saved)[0], 0)
+        self.assertEqual(read(self.times)['rest'], {'full': 400})
 
     def test_a_folder_with_no_report_is_refused(self):
         self.assertEqual(self.run_main('seed', self.d)[0], 2)

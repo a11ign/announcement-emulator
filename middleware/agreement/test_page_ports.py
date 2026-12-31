@@ -249,12 +249,13 @@ class AReadingOfABorrowedServer(ShellSteps):
         reading = os.path.join(project, 'test-results', 'announcement-emulator')
         run = json.dumps({'workers': [{'startup': {'chromium': self.BUILD}}]})
         code = ('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; READINGS="$ROOT/readings"; OWN_HOMES=""; BORROWED=""\n'
-                f'BUILDS="{self.BUILD}=0"; LINUX=devtools-linux; ONLY=""; RECORD=""\n'
-                'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
+                f'BUILDS="{self.BUILD}=0"; LINUX=devtools-linux; ONLY=""; RECORD=""; SHARDS_ASKED=2; COPY_LIMIT_LOG=""\n'
+                'serve_frozen() { SERVED_PAGES="$PAGES"; serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
+                'queue_build() { open_build || return 1; loops=1; }; read_queued_pages() { :; }\n'      # the queue of the pages and its copies are stubbed
                 f'measure_walk_starts() {{ {measure}; }}\n'      # A11-1173: its browser is stubbed too
                 'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
                 f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
-                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('ran_in_build') + self.function('keep_repeated') + self.function('keep_build') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('ran_in_build') + self.function('keep_repeated') + self.function('keep_build') + ''.join(map(self.function, ('use_build', 'use_queue', 'open_build', 'finish_build', 'read_queue'))) + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
         result = self.shell(code)
         kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
         return result, kept

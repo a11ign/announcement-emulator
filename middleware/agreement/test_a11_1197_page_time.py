@@ -59,12 +59,13 @@ class PageTime(unittest.TestCase):
 
     @classmethod
     def page_queue(cls, verb, *words):
-        return subprocess.run([sys.executable, os.path.join(HERE, 'page_queue.py'), verb, cls.queue, *words], env=cls.env, cwd=cls.home, capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+        first = [words[0], cls.queue] if verb == 'take' else [cls.queue, *words]
+        return subprocess.run([sys.executable, os.path.join(HERE, 'page_queue.py'), verb, *first], env=cls.env, cwd=cls.home, capture_output=True, text=True, check=True, timeout=60).stdout.strip()
 
     @classmethod
     def loop(cls, copy, admitted_after):
         """As dev_loop.sh's `copy_loop`, for one page."""
-        file = cls.page_queue('take', str(copy))
+        file = cls.page_queue('take', str(copy)).split()[1]
         project = os.path.join(cls.home, f'project-{copy}'); os.mkdir(project)
         run = subprocess.run([sys.executable, os.path.join(HERE, 'copy_limit.py'), 'run', '--workers', '1', '--each-mib', '100', '--', 'sh', '-c', PAGE, file.removesuffix('.json')], cwd=project,
                              env={**cls.env, 'FORESAY_COPY': str(copy), 'ADMITTED_AFTER': str(admitted_after)}, capture_output=True, text=True, check=False, timeout=60)

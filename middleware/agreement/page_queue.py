@@ -1,15 +1,15 @@
-"""A11-1150: the pages of one build's reading, one to a file (`dev_loop.py batches <pages> 1 <folder>`), which its copies take one at a time as they come free (dev_loop.sh).
+"""A11-1150: the pages of one build's reading, one to a file (`dev_loop.py batches <pages> 1 <folder>`), in a queue of the build's own. The copies take one at a time as they come free, across the queues of every build of the pass (A11-1194, dev_loop.sh).
 
     python3 page_queue.py init <queue.json> --build <b> --copies <n> --say <log> [--copies-log <log>] [--bind <address>] <page file>...
-    python3 page_queue.py take <queue.json> <copy>                      prints the page file the copy reads next, or nothing where there is none for it
+    python3 page_queue.py take <copy> <queue.json>...                   prints the queue and the page file the copy reads next, or nothing where there is none for it
     python3 page_queue.py done <queue.json> <copy> <page file> <status> how its run ended
-    python3 page_queue.py reclaim <queue.json>                          after the loops have ended: prints `more` where one more loop is to read what is left
+    python3 page_queue.py reclaim <queue.json>...                       after the loops have ended: prints `more` where one more loop is to read what is left of any queue
     python3 page_queue.py kept <queue.json>                             the folders of the runs that are the reading, in the set's order; status 1 where a page has not exactly one
-    python3 page_queue.py idle <queue.json>                             the copy-minutes that were idle
+    python3 page_queue.py idle <queue.json> [--among <queue.json>...]   the copy-minutes that were idle; of queues read together, told of the one whose page ended last
 
 A run of a page is dead where its status is not 0, it left no `report.json` or `run.json`, or its runtime failed, and where its loop ended with the page still taken. A dead page goes back to the front once, for another
-copy than the one it died on, and its run's folder is moved out of the build's batches, so that it is never joined or replayed. A second death stands: a run that left no report keeps the build from being kept, and
-one whose runtime failed spoils the reading, as before. A copy that has had REFUSE_AT pages a kill at the memory limit was blamed on (copy_limit.py) ends the build's reading."""
+copy than the one it died on, ahead of every other queue's pages, and its run's folder is moved out of the build's batches, so that it is never joined or replayed. A second death stands: a run that left no report keeps the build from being kept, and
+one whose runtime failed spoils the reading, as before. A copy that has had REFUSE_AT of a build's pages a kill at the memory limit was blamed on (copy_limit.py) ends that build's reading."""
 import argparse, contextlib, fcntl, json, os, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +36,12 @@ def held(path):
         save(path, queue)
 
 
+@contextlib.contextmanager
+def held_all(paths):
+    """Each queue under its lock, taken in the order given: every copy is given the same order, so none waits on another's."""
+    with contextlib.ExitStack() as stack: yield [stack.enter_context(held(path)) for path in paths]
+
+
 def say(queue, text):
     print(f'page_queue.py: {text}', file=sys.stderr, flush=True)
     with open(queue['say'], 'a', encoding='utf-8') as f: f.write(f'page_queue.py: {text}\n')
@@ -49,23 +55,30 @@ def init(path, build, copies, say_to, copies_log, bind, files):
     addresses = [page_times.named(load(file)[0]['address'], bind) for file in files]
     times = page_times.load_or_say()
     known = [page_times.time_of(address, build, times) for address in addresses]
-    pages = {file: {'address': address, 'state': 'pending', 'deaths': 0, 'diedOn': None, 'copy': None, 'seconds': None} for file, address in zip(files, addresses)}
-    save(path, {'build': build, 'copies': copies, 'say': say_to, 'copiesLog': copies_log, 'from': size_of(copies_log),
+    pages = {file: {'address': address, 'known': time_known, 'state': 'pending', 'deaths': 0, 'diedOn': None, 'copy': None, 'seconds': None} for file, address, time_known in zip(files, addresses, known)}
+    save(path, {'build': build, 'copies': copies, 'say': say_to, 'copiesLog': copies_log, 'blamed': {},
                 'set': files, 'pending': [files[i] for i in page_times.order(known)], 'pages': pages, 'takes': 0, 'takesAtReclaim': 0, 'refused': False, 'firstStart': None, 'lastEnd': None, 'busy': 0.0})
 
 
-def take(queue, copy, now):
-    """The next page file for this copy, or None. It never takes again a page that died on it."""
+def next_of(queue, copy):
+    """The page file this queue would give the copy, or None. It never gives again a page that died on it."""
     if queue['refused']: return None
-    file = next((f for f in queue['pending'] if queue['pages'][f]['diedOn'] != copy), None)
-    if file is None: return None
+    return next((f for f in queue['pending'] if queue['pages'][f]['diedOn'] != copy), None)
+
+
+def take(queues, copy, now):
+    """(the place of the queue, the next page file) for this copy, or None. A tie goes to the queue named first. A page that died is at the front of its queue and, having been taken before every page still pending, is the slowest of them all."""
+    found = [(page_times.rank(queue['pages'][file]['known']), place, file) for place, queue in enumerate(queues) if (file := next_of(queue, copy))]
+    if not found: return None
+    _, place, file = min(found)
+    queue = queues[place]
     queue['pending'].remove(file)
     page = queue['pages'][file]
     if page['diedOn'] is not None: say(queue, f"copy {page['diedOn']} died on page {page_times.port(page['address'])}: read again by copy {copy}")
     page.update(state='taken', copy=copy, started=now, logFrom=size_of(queue['copiesLog']))
     queue['takes'] += 1
     queue['firstStart'] = queue['firstStart'] or now
-    return file
+    return place, file
 
 
 def folder_of(file): return file.removesuffix('.json')
@@ -91,13 +104,16 @@ def lines_of(queue, copy, start):
     return [line for line in lines if line.get('copy') == str(copy)]
 
 
-def blamed_on(queue, copy):
-    """The pages that the runs of this copy, in this build, lost a process at the memory limit on."""
-    return sorted({address for line in lines_of(queue, copy, queue['from']) for address in line.get('blamed', [])})
+def note_blamed(queue, copy, page):
+    """Adds the pages the run of `page`, which just ended, lost a process at the memory limit on, and returns those of every run of this copy in this build. That run's lines alone are read: the copy reads other builds' pages between."""
+    blamed = queue['blamed'].get(str(copy), [])
+    here = {address for line in lines_of(queue, copy, page['logFrom']) for address in line.get('blamed', [])}
+    queue['blamed'][str(copy)] = sorted(here.union(blamed))
+    return queue['blamed'][str(copy)]
 
 
-def refuse_over_limit(queue, copy):
-    blamed = blamed_on(queue, copy)
+def refuse_over_limit(queue, copy, page):
+    blamed = note_blamed(queue, copy, page)
     if len(blamed) < copy_limit.REFUSE_AT or queue['refused']: return
     queue['refused'] = True
     say(queue, f"the reading is refused: processes were killed at the memory limit on {', '.join(blamed)}")
@@ -137,16 +153,17 @@ def done(queue, copy, file, status, now):
         # A11-1197: the time the copy waited for room is not the page's: it would order the next reading by the queue, and foretell its end too late
         waited = sum(line.get('waited', 0) for line in lines_of(queue, copy, page['logFrom']))
         page.update(state='kept', seconds=round(max(0.0, now - page['started'] - waited), 1))
-    refuse_over_limit(queue, copy)
+    refuse_over_limit(queue, copy, page)
 
 
-def reclaim(queue):
-    """Every loop has ended: a page still taken died with its loop. True where one more loop is to read what is pending: not where the last one took nothing."""
-    for file, page in queue['pages'].items():
-        if page['state'] == 'taken': died(queue, file, 'its loop ended', False)
-    more = bool(queue['pending']) and not queue['refused'] and queue['takes'] > queue['takesAtReclaim']
-    queue['takesAtReclaim'] = queue['takes']
-    return more
+def reclaim(queues):
+    """Every loop has ended: a page still taken died with its loop. True where one more loop is to read what is pending: not where the last one took nothing. The loops are all queues' alike, so what one took of any queue counts for each."""
+    for queue in queues:
+        for file, page in queue['pages'].items():
+            if page['state'] == 'taken': died(queue, file, 'its loop ended', False)
+    took = any(queue['takes'] > queue['takesAtReclaim'] for queue in queues)
+    for queue in queues: queue['takesAtReclaim'] = queue['takes']
+    return took and any(queue['pending'] and not queue['refused'] for queue in queues)
 
 
 def kept(queue):
@@ -161,18 +178,22 @@ def kept(queue):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('init'); p.add_argument('queue'); p.add_argument('--build', required=True); p.add_argument('--copies', type=int, required=True); p.add_argument('--say', required=True); p.add_argument('--copies-log'); p.add_argument('--bind'); p.add_argument('files', nargs='+')
-    p = sub.add_parser('take'); p.add_argument('queue'); p.add_argument('copy', type=int)
+    p = sub.add_parser('take'); p.add_argument('copy', type=int); p.add_argument('queues', nargs='+')
     p = sub.add_parser('done'); p.add_argument('queue'); p.add_argument('copy', type=int); p.add_argument('file'); p.add_argument('status', type=int)
-    for name in ('reclaim', 'kept', 'idle'): sub.add_parser(name).add_argument('queue')
+    sub.add_parser('reclaim').add_argument('queues', nargs='+')
+    sub.add_parser('kept').add_argument('queue')
+    p = sub.add_parser('idle'); p.add_argument('queue'); p.add_argument('--among', nargs='+')
     a = ap.parse_args(argv)
     if a.command == 'init': init(a.queue, a.build, a.copies, a.say, a.copies_log, a.bind, a.files)
     elif a.command == 'take':
-        with held(a.queue) as queue: print(take(queue, a.copy, time.time()) or '')
+        with held_all(a.queues) as queues:
+            taken = take(queues, a.copy, time.time())
+            print(f'{a.queues[taken[0]]} {taken[1]}' if taken else '')
     elif a.command == 'done':
         with held(a.queue) as queue: done(queue, a.copy, a.file, a.status, time.time())
     elif a.command == 'reclaim':
-        with held(a.queue) as queue: print('more' if reclaim(queue) else '')
-    elif a.command == 'idle': print(f'{page_times.idle_minutes(load(a.queue)):.1f}')
+        with held_all(a.queues) as queues: print('more' if reclaim(queues) else '')
+    elif a.command == 'idle': print(f'{page_times.idle_share(load(a.queue), [load(path) for path in a.among or [a.queue]]):.1f}')
     else:
         folders, wrong = kept(load(a.queue))
         if wrong: print(f"page_queue.py: {'; '.join(wrong)}", file=sys.stderr); return 1

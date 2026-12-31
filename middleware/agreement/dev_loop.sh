@@ -27,7 +27,7 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Without shards, Playwright's own workers are the copies: the corpus project is fullyParallel and reads one worker to each COPY_MIB (budget.sh) of the run's share (2 to 8; under `atomaut budget run` no more copies than
-# the cores leased carry, at COPY_CORES_PERCENT each (A11-1090), the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read by default in min(8, the copies the lease carries) SHARDS (the opening line of each build says how many and why); SHARDS=<n> (up to 16; more than 8 reads alone) overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. With shards each copy takes a page at a time from a queue, the slowest first, and each page is a run of its own (A11-1150, page_queue.py); without, the pages are read DEV_LOOP_BATCH (five to a worker) to a run. Each run has a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# the cores leased carry, at COPY_CORES_PERCENT each (A11-1090), the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read by default in min(8, the copies the lease carries) SHARDS (the opening line of each build says how many and why); SHARDS=<n> (up to 16; more than 8 reads alone) overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. With shards each copy takes a page at a time from the queues of every build, the slowest first, and each page is a run of its own (A11-1150, A11-1194, page_queue.py); without, the builds are read in turn and the pages are read DEV_LOOP_BATCH (five to a worker) to a run. Each run has a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 # The scope runs under pass_scope.py (A11-874): however the pass ends, nothing it started is left running. It works in <out dir>.unfinished, moved into <out dir> once it is finished, and reads into readings/unfinished/,
 # renamed to readings/pass-<n> once every build was read. A pass that failed leaves what <out dir> holds as it was. No script deletes unfinished readings.
 set -eu
@@ -517,57 +517,105 @@ join_logs() {
   for pages in $files; do cat "${pages%.json}.log" >> "$OUT/read-$build.log" 2>/dev/null || true; done
 }
 
+# ---- the build `$1` (or its spec, <build>=<@playwright/test version>) is the one being read: its project, its pages file and the folder of its batches
+use_build() {
+  spec="$1"; build="${spec%%=*}"; project="$HOME_DIR/projects/$build"
+  batches="$HOME_DIR/batches"; build_pages="$SERVED_PAGES"; queue=""; META=""
+}
+# A11-1194: in a queue's reading the builds are read side by side, so each has a folder, a queue and a pages file of its own (measure_walk_starts writes each build's own places into it), and, with --record, its header
+use_queue() {
+  batches="$HOME_DIR/batches/$build"; build_pages="$batches/served-pages.json"; queue="$HOME_DIR/queue-$build.json"
+  [ ! -f "$batches/meta" ] || META="$(cat "$batches/meta")"
+}
+join_queued_logs() {      # each build's runs into its own log
+  for spec in $queued; do use_build "$spec"; use_queue; files="$(echo "$batches"/pages-*.json)"; join_logs; done
+}
+
 # A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with browsers and
 # runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads. With SHARDS (A11-738) that many copies run side by side (never more than pages), each a loop in a copy of the project of its own, and
 # (A11-1150) each takes its next page from a queue when it is free (page_queue.py), the slowest first: a run for each page, with a browser and runtime of its own. The scope's MemoryHigh slows them all before the host is short.
-copy_loop() {      # copy `$1` reads pages of the queue until there is none for it
+# A11-1194: every build of the pass has such a queue, and a free copy takes the next page across them, so that no copy waits while another build's pages do.
+copy_loop() {      # copy `$1` reads pages of the queues until there is none for it, each in a copy of its build's project, made when the copy first takes a page of that build
   export FORESAY_COPY="$1"
-  while page="$(python3 "$HERE/page_queue.py" take "$queue" "$1")" && [ -n "$page" ]; do
+  # shellcheck disable=SC2086
+  while taken="$(python3 "$HERE/page_queue.py" take "$1" $queues)" && [ -n "$taken" ]; do
+    page="${taken#* }"; name="${taken%% *}"; name="${name##*/queue-}"
+    use_build "${name%.json}"; use_queue
+    [ -d "$batches/project-$1" ] || cp -R "$project" "$batches/project-$1" || return 1
     status=0; read_batch "$page" "$batches/project-$1" 1 "${page%.json}.log" || status=$?
     python3 "$HERE/page_queue.py" done "$queue" "$1" "$page" "$status" || return 1
   done
 }
-# starts copy `$1` in a copy of the project of its own; its PID is added to `pids`
+# starts copy `$1`; its PID is added to `pids`
 start_copy() {
-  copy="$batches/project-$1"; rm -rf "${copy:?}"; cp -R "$project" "$copy" || return 1
   ( copy_loop "$1" ) &
   pids="$pids $!"
 }
+# the queue of the build being read: its page files, its recordings' header and the queue itself. `loops` is the copies to start: no more than the pages of a build
+queue_build() {
+  mkdir -p "$batches" && cp "$SERVED_PAGES" "$build_pages" || return 1
+  : > "$OUT/read-$build.log"
+  open_build || return 1
+  # A11-1150: the runs of a queue share the build's header, made once: making it for each page would wait for another reading's build, page after page
+  if [ -n "$RECORD" ]; then record_header > "$batches/meta" || return 1; fi
+  files="$(python3 "$HERE/dev_loop.py" batches "$build_pages" 1 "$batches")" || return 1
+  loops=0; for pages in $files; do loops=$((loops + 1)); done
+  [ "$loops" -le "$SHARDS" ] || loops="$SHARDS"
+  # shellcheck disable=SC2086
+  python3 "$HERE/page_queue.py" init "$queue" --build "$build" --copies "$loops" --say "$OUT/read-$build.log" --copies-log "$COPY_LIMIT_LOG" ${BIND:+--bind "$BIND"} $files
+}
+# the pages of the queues in `queues`, read by `loops` copies
+read_queued_pages() {
+  pids=""; n=0
+  while [ "$n" -lt "$loops" ]; do n=$((n + 1)); start_copy "$n"; done
+  # shellcheck disable=SC2086
+  await_runs "$n" $pids
+  end_if_alike join_queued_logs      # before any page is read again, and before the copies are removed: the browsers of an ended reading may still be writing there
+  # what a loop that ended left, and a page that only a copy it had died on could have taken
+  # shellcheck disable=SC2086
+  while [ -n "$(python3 "$HERE/page_queue.py" reclaim $queues)" ]; do
+    n=$((n + 1)); pids=""; start_copy "$n"
+    # shellcheck disable=SC2086
+    await_runs "$loops" $pids
+    end_if_alike join_queued_logs
+  done
+}
+# every build of the specs `$@`, read from the queue and then finished one by one. A build that cannot be prepared is left out, and the others are read
+read_queue() {
+  rm -rf "${HOME_DIR:?}/batches"; mkdir -p "$HOME_DIR/batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
+  queued=""; queues=""; most_loops=0
+  [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"      # once, before the first page: the builds are read over the same time
+  for spec in "$@"; do
+    use_build "$spec"; use_queue
+    queue_build || { echo "dev_loop.sh: $build could not be prepared: not read" >&2; status=1; continue; }
+    queued="$queued $spec"; queues="$queues $queue"
+    [ "$loops" -le "$most_loops" ] || most_loops="$loops"
+  done
+  [ -n "$queued" ] || return 0
+  loops="$most_loops"; started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  read_queued_pages
+  QUEUES="$queues"
+  for spec in $queued; do
+    use_build "$spec"; use_queue
+    finish_build
+  done
+}
 read_corpus() {
-  batches="$HOME_DIR/batches"; rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
-  : > "$OUT/read-$build.log"; kept=""; build_widest="$workers"
-  [ "$SHARDS" -le 1 ] || build_widest=0      # shards: the count is of those launched, set below
-  size="${DEV_LOOP_BATCH:-$((5 * workers))}"
-  [ "$SHARDS" -le 1 ] || size=1      # a queue: a file for each page
-  META=""      # A11-1150: a queue's runs share the build's header, made once: making it for each page would wait for another reading's build, page after page
-  if [ "$SHARDS" -gt 1 ] && [ -n "$RECORD" ]; then META="$(record_header)" || exit 1; fi
-  files="$(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$size" "$batches")" || return 1
-  if [ "$SHARDS" -gt 1 ]; then
-    queue="$HOME_DIR/queue-$build.json"; loops=0; for pages in $files; do loops=$((loops + 1)); done
-    [ "$loops" -le "$SHARDS" ] || loops="$SHARDS"
-    # shellcheck disable=SC2086
-    python3 "$HERE/page_queue.py" init "$queue" --build "$build" --copies "$loops" --say "$OUT/read-$build.log" --copies-log "$COPY_LIMIT_LOG" ${BIND:+--bind "$BIND"} $files || return 1
-    pids=""; n=0
-    while [ "$n" -lt "$loops" ]; do n=$((n + 1)); start_copy "$n" || return 1; done
-    build_widest="$n"      # one worker to a copy
-    # shellcheck disable=SC2086
-    await_runs "$n" $pids
-    end_if_alike join_logs      # before any page is read again, and before the copies are removed: the browsers of an ended reading may still be writing there
-    # what a loop that ended left, and a page that only a copy it had died on could have taken
-    while [ -n "$(python3 "$HERE/page_queue.py" reclaim "$queue")" ]; do
-      n=$((n + 1)); pids=""; start_copy "$n" || return 1
-      # shellcheck disable=SC2086
-      await_runs "$build_widest" $pids
-      end_if_alike join_logs
-    done
-    join_logs
+  kept=""
+  if [ -n "$queue" ]; then      # its pages were read from the queue (read_queue)
+    build_widest="$loops"      # one worker to a copy
+    files="$(echo "$batches"/pages-*.json)"; join_logs
     rm -rf "${batches:?}"/project-*
-    QUEUES="$QUEUES $queue"
-    idle="$(python3 "$HERE/page_queue.py" idle "$queue")" || return 1
+    # shellcheck disable=SC2086
+    idle="$(python3 "$HERE/page_queue.py" idle "$queue" --among $queues)" || return 1
     echo "idle copy-minutes in $build: $idle"
     IDLE="$IDLE --idle $build=$idle"
     kept="$(python3 "$HERE/page_queue.py" kept "$queue")" || { echo "dev_loop.sh: not every page of $build was read once" >&2; return 1; }
   else
+    rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
+    : > "$OUT/read-$build.log"; build_widest="$workers"
+    size="${DEV_LOOP_BATCH:-$((5 * workers))}"
+    files="$(python3 "$HERE/dev_loop.py" batches "$build_pages" "$size" "$batches")" || return 1
     first=1
     for pages in $files; do
       if [ -z "$first" ]; then      # between batches the board is asked again (A11-783); the batches themselves keep the size the first pick gave
@@ -588,7 +636,7 @@ read_corpus() {
   fi
   (cd "$project" && rm -rf test-results playwright-report)
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
+  python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || return 1
   repeat_contradicted || return 1
   python3 "$HERE/page_times.py" slowest "$project/test-results/report.json" "$build" || echo "dev_loop.sh: the slowest pages of $build were not named" >&2
 }
@@ -617,7 +665,7 @@ repeat_contradicted() {
   # aside, since the repeat is a run in the same project
   [ ! -f "$report" ] || cp "$report" "$joined/report.json" || return 1
   [ ! -f "$summary" ] || cp "$summary" "$joined/run.json" || return 1
-  python3 "$HERE/own_page.py" again --crashes "$joined/report.json" "$SERVED_PAGES" "$again" || return 1
+  python3 "$HERE/own_page.py" again --crashes "$joined/report.json" "$build_pages" "$again" || return 1
   repeated=""
   if [ -f "$again" ]; then
     stamp "reading again in $build" | tee -a "$OUT/read-$build.log"
@@ -629,7 +677,7 @@ repeat_contradicted() {
     reports="$joined/report.json"
     for folder in $repeated; do reports="$reports $folder/report.json"; done
     # shellcheck disable=SC2086
-    files="$(python3 "$HERE/own_page.py" crashed "$SERVED_PAGES" "$round" "$batches" $reports 2>> "$OUT/read-$build.log")" || return 1
+    files="$(python3 "$HERE/own_page.py" crashed "$build_pages" "$round" "$batches" $reports 2>> "$OUT/read-$build.log")" || return 1
     [ -n "$files" ] || break
     stamp "reading again in $build what the browser crashed on" | tee -a "$OUT/read-$build.log"
     for file in $files; do repeated="$repeated ${file%.json}"; read_again "$file"; done
@@ -657,9 +705,9 @@ plan_sweeps() {
 
 # the pages of this build's reading that were read again (own_page.py), into the file `$1`, without this host's address
 keep_repeated() {
-  [ -f "$HOME_DIR/batches/joined/repeated.json" ] || return 0
-  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$HOME_DIR/batches/joined/repeated.json" "$BIND" "$1"
-  else cp "$HOME_DIR/batches/joined/repeated.json" "$1"; fi
+  [ -f "$batches/joined/repeated.json" ] || return 0
+  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$batches/joined/repeated.json" "$BIND" "$1"
+  else cp "$batches/joined/repeated.json" "$1"; fi
 }
 
 # A11-1191: a page whose browser crashed in its last reading fails the pass, in whichever builds it did
@@ -706,7 +754,43 @@ keep_spoiled_recordings() {
   echo "dev_loop.sh: what its runtimes recorded is kept: replay it with replay_pass.sh <new out dir> --recordings $spoiled" >&2
 }
 
-# ---- one reading of every page, in each build, in the order given
+# ---- what comes before a build's first page: its opening line, a project with no earlier run's results, and its walk starts
+open_build() {
+  if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
+  else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
+  [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS cores are leased, which carry $SHARDS of 8 copies: started outside a lease, this script asks for its own"
+  (cd "$project" && rm -rf test-results playwright-report)
+  measure_walk_starts "$project" "$workers" || { echo "dev_loop.sh: the walk starts in $build were not measured: not read" >&2; return 1; }
+}
+
+# ---- the build's pages are read: what was read is joined, checked and kept. A build that is not kept sets `status`, and the next is still finished
+finish_build() {
+  read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
+  [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
+  [ -n "$read_ok" ] || { status=1; return 0; }      # a batch that left nothing: the batches before it are not the reading
+  finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  if ! ran_in_build "$project/test-results/announcement-emulator/run.json"; then
+    echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; return 0
+  fi
+  if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
+    echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2
+    keep_spoiled_recordings
+    status=1; return 0
+  fi
+  if [ -f "${BORROWED:-}" ] && ! python3 "$HERE/page_ports.py" check "$BIND" "$BORROWED"; then      # A11-873: its owner stops a borrowed server
+    echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; return 0
+  fi
+  if [ -n "$BIND" ]; then      # A11-941: a reading during which the pages came to be served by other code is of two sets of pages
+    served_identity "$HOME_DIR/served-after.json"
+    cmp -s "$HOME_DIR/served-before.json" "$HOME_DIR/served-after.json" || { echo "dev_loop.sh: what served the saved pages changed during the reading in $build: not kept" >&2; status=1; return 0; }
+  fi
+  keep_build "$READINGS" after
+  # A11-1150: each page's time, for the next reading's order, and the idle figure. A reading made to measure copies does not time the next
+  [ -z "$queue" ] || python3 "$HERE/page_times.py" kept "$queue" "$build" ${COPIES:+--no-times} --among $queues || true
+  (cd "$project" && rm -rf test-results playwright-report)
+}
+
+# ---- one reading of every page, in each build
 read_pages() {
   widest=0; QUEUES=""; IDLE=""
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
@@ -718,39 +802,16 @@ read_pages() {
   python3 "$HERE/dev_loop.py" free-space || true
   serve_frozen
   plan_sweeps
-  for spec in $BUILDS; do
-    build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
-    choose_shards      # each build is a new ask
-    if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
-    else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS cores are leased, which carry $SHARDS of 8 copies: started outside a lease, this script asks for its own"
-    (cd "$project" && rm -rf test-results playwright-report)
+  # shellcheck disable=SC2086
+  set -- $BUILDS
+  while [ $# -gt 0 ]; do
+    choose_shards      # each build read in batches is a new ask; the builds read from the queue share their copies, and one ask
+    if [ "$SHARDS" -gt 1 ]; then read_queue "$@"; break; fi
+    use_build "$1"; shift
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
-    measure_walk_starts "$project" "$workers" || { echo "dev_loop.sh: the walk starts in $build were not measured: not read" >&2; status=1; continue; }
+    open_build || { status=1; continue; }
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
-    [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
-    [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading
-    finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    if ! ran_in_build "$project/test-results/announcement-emulator/run.json"; then
-      echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
-    fi
-    if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
-      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2
-      keep_spoiled_recordings
-      status=1; continue
-    fi
-    if [ -f "${BORROWED:-}" ] && ! python3 "$HERE/page_ports.py" check "$BIND" "$BORROWED"; then      # A11-873: its owner stops a borrowed server
-      echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; continue
-    fi
-    if [ -n "$BIND" ]; then      # A11-941: a reading during which the pages came to be served by other code is of two sets of pages
-      served_identity "$HOME_DIR/served-after.json"
-      cmp -s "$HOME_DIR/served-before.json" "$HOME_DIR/served-after.json" || { echo "dev_loop.sh: what served the saved pages changed during the reading in $build: not kept" >&2; status=1; continue; }
-    fi
-    keep_build "$READINGS" after
-    # A11-1150: each page's time, for the next reading's order, and the idle figure. A reading made to measure copies does not time the next
-    [ "$SHARDS" -le 1 ] || python3 "$HERE/page_times.py" kept "$HOME_DIR/queue-$build.json" "$build" ${COPIES:+--no-times} || true
-    (cd "$project" && rm -rf test-results playwright-report)
+    finish_build
   done
   rm -rf "${HOME_DIR:?}/batches"
   [ "$status" -ne 0 ] || rm -rf "${CORPUS_FINISHED:?}"
@@ -763,7 +824,7 @@ measure_walk_starts() {
   serve_files="${FROZEN_HOME:+$FROZEN_HOME/serve.json}"
   for folder in ${EXTRA_HOMES:-}; do serve_files="$serve_files $HOME/.local/share/a11ign/$folder/serve.json"; done
   # shellcheck disable=SC2086
-  sh "$HERE/earlier_probes.sh" "$1" "$SERVED_PAGES" "$HOME_DIR/cache/earlier-probes" "$2" $serve_files
+  sh "$HERE/earlier_probes.sh" "$1" "$build_pages" "$HOME_DIR/cache/earlier-probes" "$2" $serve_files
 }
 
 # ---- the recordings of a pass: which they are and what they were made with (recordings.json), and the one `replay_pass.sh` takes when it is not told
