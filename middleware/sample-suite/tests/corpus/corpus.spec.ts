@@ -85,7 +85,8 @@ const tabThrough = async (page: BrowserPage) => {
 const TYPED = "123456";
 
 for (const { address } of pages) {
-  test(`keyboard walk of ${address}`, async ({ page: first }) => {
+  // In one step, so that Playwright knows the step of every call: it looks for that of a call in none through all those before it.
+  test(`keyboard walk of ${address}`, ({ page: first }) => test.step("the walk", async () => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
@@ -110,5 +111,5 @@ for (const { address } of pages) {
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") { await typeInto(field, TYPED); if (pageClockHeld) await page.waitForTimeout(1000); }
-  });
+  }));
 }

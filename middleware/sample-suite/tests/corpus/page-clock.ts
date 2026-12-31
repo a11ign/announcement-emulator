@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import net from "node:net";
 import process from "node:process";
 import { createInterface } from "node:readline";
@@ -113,14 +114,17 @@ async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
     next();
   };
   const goOn = (requestId: string) => void cdp.send("Fetch.continueRequest", { requestId }).catch(() => {});      // a request the page has given up is over by itself
+  // What a listener does belongs to the step this was called in: Playwright looks for the step of a call that is in none through every call before it, which took most of a long page's reading.
+  const inStep = AsyncLocalStorage.snapshot();
   cdp.on("Page.frameDetached", ({ frameId, reason }) => {
     if (reason !== "remove") return;      // a frame that goes to another process ("swap") is still the page's
     gone.add(frameId);
-    for (const each of asked.filter(({ frame }) => frame === frameId)) over(each.id);
+    for (const each of asked.filter(({ frame }) => frame === frameId)) inStep(over, each.id);
   });
-  cdp.on("Network.loadingFinished", ({ requestId }) => over(requestId));
-  cdp.on("Network.loadingFailed", ({ requestId }) => over(requestId));
-  cdp.on("Fetch.requestPaused", async ({ requestId, networkId, resourceType, responseStatusCode, responseErrorReason, request, frameId }) => {
+  cdp.on("Network.loadingFinished", ({ requestId }) => inStep(over, requestId));
+  cdp.on("Network.loadingFailed", ({ requestId }) => inStep(over, requestId));
+  type Paused = Parameters<Parameters<typeof cdp.on<"Fetch.requestPaused">>[1]>[0];
+  const paused = async ({ requestId, networkId, resourceType, responseStatusCode, responseErrorReason, request, frameId }: Paused) => {
     const isAnswered = responseStatusCode !== undefined || responseErrorReason !== undefined;
     if (resourceType === "Ping") return void cdp.send("Fetch.fulfillRequest", { requestId, responseCode: 204 }).catch(() => {});      // a beacon: no page is told how it was answered, and its time stands until it is
     if (!networkId || ENDLESS.has(resourceType)) return goOn(requestId);
@@ -138,7 +142,8 @@ async function giveInOrder(cdp: CDPSession): Promise<() => string[]> {
     if (!asked.includes(known)) return goOn(requestId);
     known.give = () => goOn(requestId);
     next();
-  });
+  };
+  cdp.on("Fetch.requestPaused", (event) => inStep(paused, event));
   await cdp.send("Page.enable");
   await cdp.send("Network.enable");
   await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
