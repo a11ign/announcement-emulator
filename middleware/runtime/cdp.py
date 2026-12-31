@@ -209,10 +209,11 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
 
     def _ask_referrer(self, session, frame_id, question):
         """Asks the document that `frame_id` now holds who its referrer is, in a world made in that frame: the browser names the frame's own context only after the commit."""
+        def answered(message):
+            if self.visited_links.referred(question, message.get('result', {}).get('result', {}).get('value')): self._want(session, 'referrer')      # read again: a tree may have been marked before this
         def post(method, params, then):
             try: self._post(method, params, session, then=then)
             except (RuntimeError, ConnectionError, OSError): answered({})
-        def answered(message): self.visited_links.referred(question, message.get('result', {}).get('result', {}).get('value'))
         def made(message):
             context = message.get('result', {}).get('executionContextId')
             if context is None: return answered({})

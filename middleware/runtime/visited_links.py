@@ -8,7 +8,7 @@ The rule is Chromium's (lines are 159 / 160; middleware/docs/rules.md `link-word
 * frames loaded with the page are left out (`history_tab_helper.cc:528-536`, 160).
 
 Who asked is named by the browser only for a frame in a process of its own. A frame kept in the page's process is told on the page's session (Playwright's headless shell, unless site isolation is asked for), so where the
-page holds documents of other origins than the one taken, the document that the navigation loads is asked for its referrer (A11-1184): `committed` returns the question and `referred` takes the answer. No referrer (`noreferrer`, a
+page holds documents of other origins than the one taken, the document that the navigation loads (a reload apart) is asked for its referrer (A11-1184): `committed` returns the question and `referred` takes the answer. No referrer (`noreferrer`, a
 `no-referrer` policy, https to http), or one of an origin the page did not hold, leaves the origin that was taken.
 
 A document knows the entries made up to and including the navigation that loaded it: its links do not change while it is open.
@@ -38,10 +38,16 @@ class Account:
 
     def enter(self, address, top, frame, place=None):
         """`address` as followed from a document of the origin `frame` under a top-level page of the origin `top`."""
-        if urlsplit(address).scheme not in ENTERED_SCHEMES: return
         place = place or self.place()
-        for key in ((address, top, frame), (address, origin_of(address), origin_of(address))):
-            self.entries[key] = min(place, self.entries.get(key, place))
+        self._hold((address, top, frame), place)
+        self.enter_own(address, place)
+
+    def enter_own(self, address, place):
+        """`address` as a link of its own site to itself, which every entry is too."""
+        self._hold((address, origin_of(address), origin_of(address)), place)
+
+    def _hold(self, key, place):
+        if urlsplit(key[0]).scheme in ENTERED_SCHEMES: self.entries[key] = min(place, self.entries.get(key, place))
 
     def knows(self, address, top, frame, upto):
         place = self.entries.get((address, top, frame))
@@ -108,8 +114,9 @@ class VisitedLinks:
             top, by = self.documents.get(page), self.documents.get(asker or frame)
             if top is None or by is None: return
             origins = {document.origin for document in self.documents.values() if document.page == page}
-            unsure = asker is None and origins != {by.origin}      # a frame kept in the page's process may have asked
-            self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'held': origins if unsure else None, 'loader': None}
+            # a frame kept in the page's process may have asked. Not of a reload: its referrer is that of the load it repeats
+            unsure = asker is None and reason != 'reload' and origins != {by.origin}
+            self.asked[frame] = {'address': address, 'top': top.origin, 'by': by.origin, 'origins': origins if unsure else None, 'loader': None}
 
     def starting(self, frame, address, loader, kind):
         """`Page.frameStartedNavigating`: what the page asked for is dropped where another navigation takes its place."""
@@ -130,27 +137,33 @@ class VisitedLinks:
             asked, (kind, begun) = self.asked.pop(ident, None), self.started.pop(ident, (None, address))
             opened = self.openers.pop(page, None) if ident == page else None
             if not frame.get('unreachableUrl'):
-                if asked and asked['held'] and not opened:
-                    question = self.unanswered[ident] = {'frame': ident, 'account': account, 'addresses': (asked['address'], address), 'asked': asked, 'place': account.place()}
+                if asked and asked['origins'] and not opened: question = self._hold_for_referrer(account, ident, asked, address)
                 else: self._enter_followed(account, opened, asked, begun, address)
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
             self.documents.pop(ident, None)      # the latest is last
             self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
             return question
 
+    def _hold_for_referrer(self, account, frame, asked, address):
+        """The question of who asked, with what is known without its answer entered."""
+        question = self.unanswered[frame] = {**asked, 'frame': frame, 'account': account, 'addresses': (asked['address'], address), 'place': account.place()}
+        for followed in question['addresses']: account.enter_own(followed, question['place'])      # whoever asked
+        return question
+
     def referred(self, question, referrer):
-        """The answer to what `committed` returned: `document.referrer` of the document that was asked, or None where there is none. It counts only while the frame still holds that document."""
+        """The answer to what `committed` returned: `document.referrer` of the document that was asked, or None where there is none. It counts only while the frame still holds that document. True where the entries are for
+        another origin than the one taken: a tree read before this answer may lack a mark."""
         with self.lock:
-            if self.unanswered.get(question['frame']) is question: self._settle(question['frame'], referrer)
+            return self.unanswered.get(question['frame']) is question and self._settle(question['frame'], referrer)
 
     def _settle(self, frame, referrer=None):
         """Makes the entries that wait for `frame`'s answer, with the lock held: for the origin of `referrer` where the page held it, else for the one that was taken."""
         question = self.unanswered.pop(frame, None)
-        if question is None: return
-        asked = question['asked']
-        referred = origin_of(referrer) if referrer else None
-        by = referred if referred in asked['held'] else asked['by']
-        for followed in question['addresses']: question['account'].enter(followed, asked['top'], by, question['place'])
+        if question is None: return False
+        origin = origin_of(referrer) if referrer else None
+        by = origin if origin in question['origins'] else question['by']
+        for followed in question['addresses']: question['account'].enter(followed, question['top'], by, question['place'])
+        return by != question['by']
 
     @staticmethod
     def _enter_followed(account, opened, asked, begun, address):

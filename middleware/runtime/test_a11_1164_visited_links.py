@@ -471,6 +471,25 @@ class AFrameInThePagesProcess(unittest.TestCase):
         self.assertEqual(self.follow(session='f'), [])
         self.entered_for(OTHER)
 
+    def test_a_reload_is_asked_nothing_and_stays_the_frame_s_own(self):
+        self.framed()      # a reload's referrer is the page that loaded it first, which would take the frame's own reload from it
+        self.c._handle(told('Page.frameRequestedNavigation', frameId='inner', url=OTHER + '/inner', reason='reload', disposition='currentTab'))
+        before = len(self.c.ws.sent)
+        self.commit(OTHER + '/inner', OTHER, frame='inner')
+        self.assertEqual(self.c.ws.sent[before:], [])
+        self.assertTrue(self.known(OTHER, OTHER + '/inner'))
+
+    def test_the_address_s_link_to_itself_does_not_wait_for_the_answer(self):
+        self.framed(); self.follow()
+        account = self.links.accounts['c1']
+        self.assertTrue(account.knows(THIRD, 'https://third.test', 'https://third.test', self.links.documents[PAGE].upto))
+
+    def test_the_page_is_read_again_where_the_answer_changes_the_origin(self):
+        for referrer, wanted in ((OTHER + '/', {'s': {'referrer'}}), (SITE + '/', {}), ('', {})):
+            self.setUp(); self.framed()
+            self.answer(self.world(self.follow()), result={'value': referrer})
+            self.assertEqual(self.c.wanted, wanted, referrer)
+
     def test_a_page_that_is_not_reached_is_asked_nothing(self):
         self.framed()
         self.assertEqual(self.follow(unreachableUrl=THIRD), [])
