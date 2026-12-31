@@ -5,7 +5,7 @@ at another step of the reading, and a still page after each. Every one of them i
 settle was waited on until the test's own time ran out.
 
 Needs what test_a11_1057_two_copies.py needs; skipped without, and failed there where PASS_SCOPE_REQUIRED=1 is set."""
-import io, os, subprocess, sys, tempfile, unittest
+import io, os, signal, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,10 +22,11 @@ TAKES = {'loads.html': 'load', 'rests.html': 'load', 'settles.html': 'before the
 # the walk loads a page again where the pages file says the box did
 LISTING = {'reloads.html': {'walkStart': {'scrollY': 0, 'loadAgain': True}}}
 SIDE_BY_SIDE = 2      # as test_a11_1057_two_copies.py runs them
-# The kernel may end a second process with the tab, the runner or a worker, before the tab's memory is back: no test can report from one, and copy_limit.py reads the copy again without the page. Only such a run
-# is made again, this many times at most. A test that hangs, or that does not lay the kill to its page, does so every time.
+# The kernel may end a second process with the tab before the tab's memory is back. Of the runner or a worker no test can report, and copy_limit.py reads the copy again without the page; where it was copy_limit.py
+# itself, the copy ends with KILLED and no report. Only such a run is made again, this many times at most. A test that hangs, or that does not lay the kill to its page, does so every time.
 TRIES = 3
 READ_AGAIN = 'read again without it'
+KILLED = 128 + signal.SIGKILL      # as copy_limit.sh hands it on
 # far under the test's own 270 s, and far over the few seconds a page takes: this says that no time limit ended it
 AT_ONCE_MS = 60_000
 
@@ -76,6 +77,32 @@ class WhatIsWritten(unittest.TestCase):
         self.assertIn('the copy keeps its oom_score_adj', said.getvalue())
 
 
+class ReadOnceMore(unittest.TestCase):
+    """Which copies `read_one` starts again, over copies that ended as given: no scope and no browser, so it is never skipped."""
+    READ = ({'suites': []}, {'kills': 1}, '')
+
+    def read(self, *endings):
+        """(what `read_one` gave, how often it started a copy again) where the copies ended with these statuses, one after the other; 0 is a copy that reports."""
+        case, left = TabEndedByTheKernel(), list(endings)
+        def start(*_): return 'a folder', mock.Mock(returncode=left.pop(0))
+        def read_copy_that_ended(_, done):
+            if done.returncode: raise AssertionError(f'exit code {done.returncode}')
+            return self.READ
+        with mock.patch.object(case, 'start', side_effect=start) as again, mock.patch(f'{__name__}.read_copy', read_copy_that_ended), mock.patch('sys.stderr', new_callable=io.StringIO):
+            first = start()
+            try: return case.read_one('a page', first), again.call_count
+            except AssertionError as failed: return str(failed), again.call_count
+
+    def test_a_copy_the_kernel_ended_whole_is_started_again(self):
+        self.assertEqual(self.read(KILLED, 0), (self.READ, 1))
+
+    def test_it_is_not_started_again_for_ever(self):
+        self.assertEqual(self.read(*[KILLED] * TRIES), ('exit code 137', TRIES - 1))
+
+    def test_a_copy_that_ended_otherwise_with_no_report_fails_at_once(self):
+        self.assertEqual(self.read(1), ('exit code 1', 0))
+
+
 class TabEndedByTheKernel(unittest.TestCase):
     def setUp(self):
         if why := why_not():
@@ -87,8 +114,12 @@ class TabEndedByTheKernel(unittest.TestCase):
     def read_one(self, page, copy):
         """(report, the log's line, output) of the copy that read `page`, started again where the kernel ended more than a test could answer for."""
         for attempt in range(1, TRIES + 1):
-            report, logged, output = read_copy(*copy)
-            if READ_AGAIN not in output or attempt == TRIES: return report, logged, output
+            try:
+                report, logged, output = read_copy(*copy)
+                if READ_AGAIN not in output or attempt == TRIES: return report, logged, output
+            except AssertionError:
+                if copy[1].returncode != KILLED or attempt == TRIES: raise
+                logged = f'the copy itself, status {KILLED}'
             print(f'{page}: more than the tab was ended, read once more: {logged}', file=sys.stderr)
             copy = self.start(page, f'{page}-{attempt}')
 
