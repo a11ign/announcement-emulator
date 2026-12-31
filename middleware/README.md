@@ -15,6 +15,7 @@ Foresay attaches to the Playwright tests you already have and adds to each test'
 - **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download) (on a minimal image it also needs `libatomic1`).
 - **`@playwright/test` 1.40 or later**, with tests in a **Chromium** project and Playwright's Chromium installed.
 - **A platform with a runtime:** Linux x64 or arm64 (glibc), or macOS on Apple silicon. There is none for Windows or for Intel Macs.
+- **On Linux, glibc 2.34 or later for formulas** (Ubuntu 22.04, Debian 12). On an older one Foresay runs, warns once, and says nothing of a formula.
 - **On Linux, a `tar` that can read xz.** Install `xz-utils` on a minimal image or container.
 
 ## Quick start

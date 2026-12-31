@@ -1,11 +1,11 @@
-# MathCAT, NVDA's math provider, is in the layout and the bundles, and the boxes' words for a formula are committed (A11-1169, step 1 of 2)
+# Foresay says a formula through NVDA's math provider (A11-1169, step 2 of 2)
 
-`setup.sh` and `middleware/bundle/build.sh` put the rules NVDA pins and the library of its crate version (0.7.2) where NVDA looks for them, and `build.sh` refuses a lean bundle whose MathCAT does not speak (`middleware/bundle/mathcat/check.py`). No speech changes.
+The stand-in starts NVDA's own MathCAT provider and gives it the MathML Chromium gives NVDA (the element's inner HTML), so each of the 21 pages of our own is said as the boxes said it (`middleware/results/dev-loop/a11-1169/`, job `fj-20261231T003922Z-2791a7`). An equation renders no child, and an `<img role="math">` is a graphic.
 
-The test below stands in for the library, git and cargo, so it needs no download. The real library is run by `build.sh` on each platform in CI. What the boxes said is in `middleware/results/dev-loop/a11-1169/` (job `fj-20261231T003922Z-2791a7`).
+The block below runs what needs no download: the inner HTML, the incremental reading and the start. The made pages and the recorded session need NVDA's source and run in CI's `runtime-nvda` job (`test_a11_1169_math.py`, `AsTheBoxesSaidThem` and `TheRecordedSession`), where a test that skips fails the job.
 
 Acceptance:
 
 ```bash
-python3 -B -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_mathcat.py'
+cd middleware/runtime && python3 -B -m unittest -v test_a11_1169_math
 ```

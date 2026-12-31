@@ -6,7 +6,7 @@ import gzip, json, pathlib, re, subprocess, sys, tempfile, types, unittest
 from unittest import mock
 
 import axtree, page_dom
-from test_replay import DOWNLOADS, HAVE, HERE, PYTHON, ROOT
+from test_replay import DOWNLOADS, HAVE, HERE, PYTHON, ROOT, replay_file
 
 sys.path.insert(0, str(ROOT / 'emu'))
 import mathcat_standin      # noqa: E402
@@ -81,6 +81,16 @@ class AsTheBoxesSaidThem(unittest.TestCase):
         self.assertEqual(said[1:], ['Then', 'Invalid math formatting found', 'follows', 'The next line.'])
 
 
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class TheRecordedSession(unittest.TestCase):
+    """`fixtures/a11-1169/session.jsonl.gz` (`results/dev-loop/a11-1169/record_session.cjs`): a run of the runtime over a page with formulas, which the keep lists are traced on."""
+
+    def test_the_formulas_of_a_run_are_said_where_it_reads_and_where_it_sweeps(self):
+        records = replay_file(HERE / 'fixtures' / 'a11-1169' / 'session.jsonl.gz')['records']
+        self.assertEqual([r['text'] for r in records if r.get('cause') == 'focus'], ['The, 1 half, math, rule, same page, link'])
+        self.assertEqual(next(r['lists']['links'] for r in records if r['kind'] == 'sweep'), ['The, , 1 half, , , , math, rule, same page, link'])
+
+
 def snapshot(*children, name='MATH'):
     """A DOMSnapshot of a `<div>` (backend 1) that holds `children`, each `(nodeType, nodeName, value, attributes, *children)`."""
     strings, rows = [], []
@@ -142,3 +152,25 @@ class AStartWithNoLibrary(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty, mock.patch.dict(sys.modules, {'NVDAState': types.SimpleNamespace(ReadPaths=types.SimpleNamespace(mathCATDir=empty))}):
             with self.assertRaisesRegex(RuntimeError, r'libmathcat_py\.so, Rules missing.*setup\.sh'):
                 mathcat_standin.start()
+
+
+class ACLibraryOlderThanTheMathProviderNeeds(unittest.TestCase):
+    """The upstream library needs glibc 2.34, which Debian 11 has not: the runtime starts all the same, and says that formulas are not said."""
+
+    def start(self, error):
+        class Refuses:
+            def find_spec(self, name, path=None, target=None):
+                if name == 'mathPres' or name.startswith('mathPres.'): raise ImportError(error)
+
+        with tempfile.TemporaryDirectory() as assets:
+            (pathlib.Path(assets) / 'libmathcat_py.so').touch(); (pathlib.Path(assets) / 'Rules').mkdir()
+            modules = {'NVDAState': types.SimpleNamespace(ReadPaths=types.SimpleNamespace(mathCATDir=assets)), 'gui': types.SimpleNamespace(blockAction=types.SimpleNamespace())}
+            with mock.patch.dict(sys.modules, modules), mock.patch.object(sys, 'meta_path', [Refuses(), *sys.meta_path]), mock.patch.object(sys, 'path', list(sys.path)), mock.patch.object(sys, 'stderr') as stderr:
+                mathcat_standin.start()
+        return ''.join(call.args[0] for call in stderr.write.call_args_list)
+
+    def test_the_start_goes_on_and_says_what_is_lost(self):
+        self.assertIn('formulas are not said', self.start("/lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34' not found"))
+
+    def test_any_other_library_that_does_not_load_ends_the_start(self):
+        with self.assertRaisesRegex(ImportError, 'undefined symbol'): self.start('undefined symbol: PyInit')

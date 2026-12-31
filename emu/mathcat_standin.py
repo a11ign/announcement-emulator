@@ -42,7 +42,11 @@ def start():
     if assets not in sys.path: sys.path.append(assets)      # NVDA's own start adds the folder of libmathcat_py
     import gui
     gui.blockAction.when = lambda *context: lambda script: script      # MathCAT imports `globalCommands`, whose scripts are declared under it: with `gui` stood in, every start would print NVDA's warning of a script that is not one
-    from mathPres.MathCAT import MathCAT, localization      # an import that fails says why: the library itself, a C library older than it needs
+    try: from mathPres.MathCAT import MathCAT, localization
+    except ImportError as error:      # any other failure is a broken layout, and ends the start with its own words
+        if 'GLIBC_' not in str(error): raise
+        print(f'foresay: formulas are not said: NVDA\'s math provider needs a newer C library than this system has (glibc 2.34): {error}', file=sys.stderr, flush=True)
+        return
     localization.glob = types.SimpleNamespace(glob=lambda pattern: glob.glob(pattern.replace('\\', os.sep)))
     MathCAT.libmathcat = Errors(MathCAT.libmathcat)
     if os.environ.get('EMU_FLEET_VOICES'):      # as the fleet is read (emu/driver.py): its voice is `en-US` and MathCAT's language `en`, so a formula is marked as a change of language (`convertSSMLTextForNVDA`): in a German part it is said as "English"
