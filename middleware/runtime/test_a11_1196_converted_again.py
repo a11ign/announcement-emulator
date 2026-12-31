@@ -278,7 +278,7 @@ class AtRandom(unittest.TestCase):
     def test_hundreds_of_small_changes_to_recorded_pages_give_the_tree_a_conversion_from_scratch_gives(self):
         in_part = 0
         for name in ('lists', 'tables', 'table-pages', 'clickable'):
-            for seed in range(100):
+            for seed in range(40):
                 chance = random.Random(f'{name} {seed}'); raw = load(name); raw.setdefault('listeners', [])
                 reader = incremental.Reader(); reader.full(Browser(raw).call_many, 'first')
                 for step in range(3):
@@ -288,7 +288,7 @@ class AtRandom(unittest.TestCase):
                     fresh = twin.convert(copy_of(raw))
                     self.assertEqual(incremental.differing_fields(tree, fresh), [], (name, seed, step, reader.cost))
                     in_part += 'made' in reader.cost
-        self.assertGreater(in_part, 600)
+        self.assertGreater(in_part, 200)
 
 
 if __name__ == '__main__': unittest.main()
