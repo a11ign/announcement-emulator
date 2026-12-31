@@ -16,7 +16,9 @@ const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="tru
 
 /** True where NVDA leaves one of `elements` out of its buffer, so that its edit-field key cannot land on it. NVDA renders no children of a combo box (`renderChildren = false` for `ROLE_SYSTEM_COMBOBOX`,
  * nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp, 2026.3.2) but its first accessible child, and that one only where it is a focusable text box (`getTextBoxInComboBox`). A combo box with no combo box
- * around it is in the buffer, and the key lands on it (A11-1009, 18139: "From" is a combo box in a combo box, and the box typed into "Depart Date"). Runs in the page, so it takes nothing from this file. */
+ * around it is in the buffer, and the key lands on it (A11-1009, 18139: "From" is a combo box in a combo box, and the box typed into "Depart Date"). It renders no children either of a dialog or an application inside
+ * the document (`isEmbeddedApp`, gecko_ia2.cpp:748-855; Chromium gives an `alertdialog` and a `<dialog>` the role of a dialog), and makes no buffer for them (A11-1157, 18630: the site's search is in a menu that is a
+ * dialog, and the box typed into the field after it). Runs in the page, so it takes nothing from this file. */
 function leftOutOfBuffer(elements: Element[]): boolean {
   const roleOf = (of: Element) => of.getAttribute("role")?.trim().split(/\s+/)[0] ?? "";
   // only a shadow root has a `host`: `document.host` is whatever element a page has named `host`
@@ -36,6 +38,7 @@ function leftOutOfBuffer(elements: Element[]): boolean {
   // an element with no role, name or focus of its own is not in the accessibility tree: its children stand where it does
   const isLookedThrough = (of: Element) => (of.matches("div, span, slot, i, a:not([href])") || of.tagName.includes("-"))
     && ["", "none", "presentation", "generic"].includes(roleOf(of)) && !isNamed(of) && !of.hasAttribute("tabindex");
+  const isEmbeddedApp = (of: Element) => ["dialog", "alertdialog", "application"].includes(roleOf(of).toLowerCase()) || (of.matches("dialog") && !roleOf(of));
   const firstAccessibleChild = (of: Element): Node | null => {
     for (const child of childrenOf(of)) {
       if (child instanceof Text && child.data.trim() && !isInvisible(of)) return child;
@@ -50,7 +53,10 @@ function leftOutOfBuffer(elements: Element[]): boolean {
   const textBox = 'textarea, input:not([type]), input[type="text" i], input[type="search" i], input[type="email" i], input[type="url" i], input[type="tel" i], [role="textbox"], [role="searchbox"]';
   return elements.some((element) => {
     const comboBoxes: Element[] = [];
-    for (let around = parentOf(element); around; around = parentOf(around)) if (roleOf(around) === "combobox") comboBoxes.push(around);
+    for (let around = parentOf(element); around; around = parentOf(around)) {
+      if (isEmbeddedApp(around)) return true;
+      if (roleOf(around) === "combobox") comboBoxes.push(around);
+    }
     if (!comboBoxes.length) return false;
     const isPlainTextBox = element.matches(textBox) && ["", "textbox", "searchbox"].includes(roleOf(element)) && !element.matches("[list], :disabled");
     // a combo box around the nearest one renders none of it: the nearest is no text box
