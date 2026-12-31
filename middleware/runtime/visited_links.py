@@ -117,13 +117,18 @@ class VisitedLinks:
             asked, (kind, begun) = self.asked.pop(ident, None), self.started.pop(ident, (None, address))
             opened = self.openers.pop(page, None) if ident == page else None
             if not frame.get('unreachableUrl'):
-                if opened:
-                    for followed in (begun, address): account.enter(followed, *opened)      # `begun`: what was clicked, where it redirects
-                elif asked:
-                    for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
+                self._enter_followed(account, opened, asked, begun, address)
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
             self.documents.pop(ident, None)      # the latest is last
             self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
+
+    @staticmethod
+    def _enter_followed(account, opened, asked, begun, address):
+        """The entries of a navigation that ended at `address`: none where neither an opener nor the page asked for it. Both ends of a redirect are entered: `begun`, what was clicked, and where it led."""
+        if opened:
+            for followed in (begun, address): account.enter(followed, *opened)
+        elif asked:
+            for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
 
     def moved_within(self, page, frame, address):
         """`Page.navigatedWithinDocument`: a history call or a move to a fragment. Returns None, or what to give `gesture` where the call was to the address the document was at, and counts only if the page had a user
@@ -168,17 +173,22 @@ class VisitedLinks:
         with self.lock:
             top = held.get(page)
             if top is None: return tree
-            by_address = {document.address: document for document in held.values()}
-            nodes, holders, documents = [], [], []      # `holders`: (depth, Document) of each document above the node; `documents`: the one of each node
-            for node in tree['nodes']:
-                while holders and holders[-1][0] >= node['depth']: holders.pop()
-                if node['role'] == 'rootWebArea': holders.append((node['depth'], by_address.get(node.get('url')) if holders else top))
-                documents.append(holders[-1][1] if holders else top)
-                nodes.append(self._mark(account, top, documents[-1], node))
-            out = {**tree, 'nodes': nodes}
+            documents = self._documents_of(tree['nodes'], held, top)
+            out = {**tree, 'nodes': [self._mark(account, top, document, node) for node, document in zip(tree['nodes'], documents)]}
             if tree.get('topLinks'):
                 out['topLinks'] = [{**link, 'nodes': [self._mark(account, top, documents[link['parentIx']], node) for node in link['nodes']]} for link in tree['topLinks']]
             return out
+
+    @staticmethod
+    def _documents_of(nodes, held, top):
+        """The Document of each node of a tree, in the tree's order: that of the nearest `rootWebArea` above it, which for a frame is known by its address. None under a frame whose document is not known."""
+        by_address = {document.address: document for document in held.values()}
+        holders, documents = [], []      # `holders`: (depth, Document) of each document above the node
+        for node in nodes:
+            while holders and holders[-1][0] >= node['depth']: holders.pop()
+            if node['role'] == 'rootWebArea': holders.append((node['depth'], by_address.get(node.get('url')) if holders else top))
+            documents.append(holders[-1][1] if holders else top)
+        return documents
 
     def marked_nodes(self, page, frame, nodes, as_of):
         """`nodes` of a part of the tree of `frame`'s document (a `focusin`'s `focusTree`), marked."""
