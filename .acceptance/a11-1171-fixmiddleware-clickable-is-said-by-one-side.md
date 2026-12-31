@@ -1,14 +1,13 @@
-# A node's click action: what is left on 19602 is the page's own timing (A11-1171, step 2 of 2)
+# A node's click action is Chromium's, not DOMSnapshot's (A11-1171, step 1 of 2)
 
-No behaviour changes. The report and the `clickable` row of `rules.md` say why Foresay leaves `clickable` off ten links of one page: the page's script adds the listeners after `load`, Foresay keeps what it read before that, and the boxes' NVDA builds its buffer about 15 s after `load`.
+Foresay says `clickable` of an `<object>`, an `<embed>` or editable content only where the page listens on it, not of a disabled element, and of a range or an `<a>` with a role of its own that the page listens on. Where the page's answer cannot be read, the flag's word stands, as before, and the failed read is told.
 
-The block below holds the rule the finding rests on: a node keeps the action of the first tree of the loaded page.
+The generated pages (`middleware/sample-suite/pages/a11-1171/`) were captured in two passes, on two boxes.
 
 Acceptance:
 
 ```bash
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_883_clickable.py'
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_998_clickable.py'
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1027_clickable.py'
-grep -q "19602's ten units are the page's own timing" middleware/results/dev-loop/a11-1171/report.md
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1171_click_action.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_axtree.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_incremental.py'
 ```
