@@ -11,7 +11,7 @@ import pages from "./pages.json" with { type: "json" };
 
 const readSideways: ReadSideways = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
-const loadAgain: LoadAgain = async (page) => page;      // nor loads a feed again (A11-991)
+const loadAgain: LoadAgain = async (page) => page;      // nor loads a page again (A11-991)
 const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 

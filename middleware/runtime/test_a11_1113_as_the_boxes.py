@@ -155,7 +155,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     const page = await context.newPage();
     await attached;
     await holdKeysFromThePage(page);      // after the runtime's listener, which hears the keys first
-    const file = `${suite}/pages/a11-1113/${steps.page ?? name}.html`;
+    const file = `${suite}/pages/${steps.folder ?? 'a11-1113'}/${steps.page ?? name}.html`;
     await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
     const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
     await page.goto(`https://pages.test/?case=${name}`);

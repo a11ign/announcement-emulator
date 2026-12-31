@@ -172,6 +172,20 @@ test("a page that moves the focus on the keyup of Tab does not move the first st
   expect(await heard(page)).toEqual(["keydown Tab", "keyup Tab"]);
 });
 
+test("the page hears no key of NVDA's Control+Home, and hears the test's own Control after it", async ({ page }) => {
+  await load(page, "<button>One</button><script>globalThis.heard = []; for (const type of ['keydown', 'keyup']) document.addEventListener(type, (event) => heard.push(type + ' ' + event.key))</script>");
+  const all = () => page.evaluate(() => (globalThis as unknown as WithHeard).heard);
+  await startAtDocumentStart(page);
+  const atTheStart = await all();
+
+  await page.keyboard.press("Control");
+
+  expect(atTheStart).not.toContain("keydown Control");
+  expect(atTheStart).not.toContain("keyup Control");
+  const afterwards = await all();
+  expect(afterwards.slice(atTheStart.length)).toEqual(["keydown Control", "keyup Control"]);
+});
+
 for (const name of ["moves-on-focus", "moves-on-timer"]) {
   test(`${name}: the page still moves the first stop on, and hears neither key of its Tab`, async ({ page }) => {
     await tabbed(page, name, 0);
