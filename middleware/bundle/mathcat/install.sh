@@ -35,7 +35,11 @@ else
   cp "$HERE/Cargo.lock" "$W/binding/Cargo.lock"
   # nothing of where it was built stays in the library, so that two builds are the same bytes (release-bundles.yml)
   RUSTFLAGS="--remap-path-prefix=$W=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
-  case "$PLATFORM" in linux-*) RUSTFLAGS="$RUSTFLAGS -C link-arg=-Wl,--build-id=none" ;; esac
+  # macOS links a Python extension with its symbols left for the interpreter to give (nothing in this source asks for that), and records the output's own path in the library unless it is told a name
+  case "$PLATFORM" in
+    linux-*) RUSTFLAGS="$RUSTFLAGS -C link-arg=-Wl,--build-id=none" ;;
+    darwin-*) RUSTFLAGS="$RUSTFLAGS -C link-arg=-undefined -C link-arg=dynamic_lookup -C link-arg=-Wl,-install_name,@rpath/libmathcat_py.so" ;;
+  esac
   ( cd "$W/binding" && RUSTFLAGS="$RUSTFLAGS" CARGO_PROFILE_RELEASE_STRIP=symbols CARGO_TARGET_DIR="$W/target" PYO3_PYTHON="$PYTHON_BIN" cargo build --release --locked )
   case "$PLATFORM" in
     darwin-*) LIBRARY="$W/target/release/liblibmathcat_py.dylib" ;;

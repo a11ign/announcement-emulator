@@ -107,6 +107,7 @@ class Install(unittest.TestCase):
             self.assertIn(f'| {sys.executable}\n1\n', ran.stderr)
             self.assertIn('=/build --remap-path-prefix=', ran.stderr)
             self.assertEqual('--build-id=none' in ran.stderr, build_id, platform)
+            for flag in ('link-arg=-undefined -C link-arg=dynamic_lookup', '-install_name,@rpath/libmathcat_py.so'): self.assertEqual(flag in ran.stderr, not build_id, platform)
             self.assertTrue(made)
 
     def test_the_lock_holds_the_crate_version_pins_env_names(self):
