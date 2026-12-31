@@ -55,7 +55,7 @@ class Made:
     def __init__(self, *children):
         self.body = Element('body', 'genericContainer', box=(0, 0, 800, 3000)).add(*children)
         self.root = Element('#document', 'rootWebArea', box=(0, 0, 800, 3000)).add(self.body)
-        self.scroll, self.title = 0, 'Made'
+        self.scroll, self.title, self.url = 0, 'Made', 'https://made.example/'
 
     def raw(self):
         strings = []
@@ -75,7 +75,7 @@ class Made:
         visit(self.root, -1)
         return {'ax': ax_nodes(self.root, None), 'dom': {'documents': [{'nodes': nodes, 'layout': layout, 'frameId': s('main'), 'baseURL': -1}], 'strings': strings},
                 'viewport': {'pageX': 0, 'pageY': self.scroll, 'clientWidth': 800, 'clientHeight': 600},
-                'page': {'url': 'https://made.example/', 'title': self.title, 'readyState': 'complete', 'lang': 'en', 'language': 'en', 'caret': None}, 'listeners': []}
+                'page': {'url': self.url, 'title': self.title, 'readyState': 'complete', 'lang': 'en', 'language': 'en', 'caret': None}, 'listeners': []}
 
 
 class Reading(unittest.TestCase):
@@ -281,6 +281,12 @@ class Reading(unittest.TestCase):
         self.button.name = 'Open'
         self.assertPart(self.read(), 1)
 
+    def test_the_check_names_the_port_of_the_page(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'AE_CHECK_CONVERSION': os.path.join(folder, 'check.jsonl')}):
+            self.made.url = 'http://127.0.0.1:18001/words'; self.reader = incremental.Reader(); self.read()
+            with open(os.path.join(folder, 'check.jsonl'), encoding='utf-8') as f: line = json.loads(f.read())
+        self.assertEqual(line['port'], 18001); self.assertNotIn('words', json.dumps(line))
+
     def test_with_the_check_on_each_whole_read_is_held_against_a_conversion_from_scratch(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'AE_CHECK_CONVERSION': os.path.join(folder, 'check.jsonl')}):
             self.reader = incremental.Reader(); self.read()
@@ -289,6 +295,7 @@ class Reading(unittest.TestCase):
             with open(os.path.join(folder, 'check.jsonl'), encoding='utf-8') as f: lines = [json.loads(line) for line in f]
         self.assertEqual([(line['read'], line.get('made'), line['differ']) for line in lines], [(1, None, []), (2, 1, []), (3, 0, ['state'])])
         self.assertNotIn('Close', json.dumps(lines))
+        self.assertEqual({line['port'] for line in lines}, {None})      # the made page's address names none
 
 
 class AfterAFailedRead(unittest.TestCase):

@@ -12,7 +12,7 @@ Then the AX tree is refreshed where it can have changed and nowhere else (see `u
 Anything else is a full read, which is always safe: a first read, a new document, a change the probe or the AX tree reports that this does not know how to take, a node it was not told of, a frame that changed, a read that fails half way.
 
 A full read asks the browser for everything, and converts again only what its answer changed since the answer the tree held was made from (A11-1196, converted_again.py), or all of it where that is not known to give the
-same tree. With `AE_CHECK_CONVERSION=<file>` each full read is converted from scratch too, and the file gets one line for it: the nodes, how many were made again, why it was whole, and where the two trees differ.
+same tree. With `AE_CHECK_CONVERSION=<file>` each full read is converted from scratch too, and the file gets one line for it: the page's port, the nodes, how many were made again, why it was whole, and where the two trees differ.
 
 What an incremental read does not see, and keeps as it was until the next full read (a mutation, a box that moved, MAX_RUN reads): the look (colours, fonts) of an element outside the focus chain that a rule restyles
 because the focus moved or something was checked (a sibling of the focused element, `input:focus + .hint`; `input:checked + label`; `:visited`), or that CSS alone changes (a :hover rule, an animation); the text that a
@@ -20,6 +20,7 @@ pseudo-element generates (an icon whose alternative text changed is a full read,
 whole until two reads agree (`settle`). None of the others is something NVDA says in the settings the emulator is run with. `verify` reads the page from scratch after each incremental read and says where the two trees differ.
 """
 import json, os, time
+from urllib.parse import urlsplit
 
 from node_facts import REMADE
 import axtree, converted_again, page_raw, page_dom
@@ -262,7 +263,7 @@ class Reader:
         """One line in `AE_CHECK_CONVERSION`: whether the tree of this read is the tree of the same answer converted from scratch. Where it is not, the fields that differ are named, never their values: a page's words."""
         fresh = twin.convert({**raw, '_dom': page_dom.Dom.of(raw)})
         self.whole_reads += 1
-        line = {'process': os.getpid(), 'reader': id(self), 'read': self.whole_reads, 'nodes': len(fresh['nodes']), **how, 'differ': differing_fields(converted, fresh)}
+        line = {'port': urlsplit(raw['page']['url']).port, 'process': os.getpid(), 'reader': id(self), 'read': self.whole_reads, 'nodes': len(fresh['nodes']), **how, 'differ': differing_fields(converted, fresh)}
         with open(self.check_file, 'a', encoding='utf-8') as f: f.write(json.dumps(line) + '\n')
 
     def settle(self, reason, before):
