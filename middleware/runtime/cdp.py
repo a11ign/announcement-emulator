@@ -67,6 +67,8 @@ def browser_build(version):
 
 
 
+IN_PAGE_TIME = {'Accessibility.queryAXTree'}      # answered once the tree is clean, which Chromium makes it with a drawn frame and 150 ms of the page's time after the last (inspector_accessibility_agent.cc:429, ax_object_cache_impl.cc:3601)
+
 class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
@@ -266,6 +268,14 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         with self.out:
             if self.outbox: return True
         with self.wake: return any(map(self._due, self.wanted)) or bool(self.serving)
+
+    def waits_for_page_time(self):
+        """Whether all the browser's side still waits for is a question that is answered only as the page's time goes on, and an event is held for it: a walk with the page's clock in its hand has to move it (page_clock.py)."""
+        with self.out:
+            if not self.outbox: return False
+        with self.lock: asked = [slot.get('method') for slot in self.replies.values()]
+        with self.wake: reading = any(map(self._due, self.wanted)) or bool(self.serving)
+        return bool(asked) and not reading and all(method in IN_PAGE_TIME for method in asked)
 
     def _due(self, session):
         """Whether a read of the page is to be begun. A page held for a walk is read for the walk alone, after a scroll of it: any other tree is thrown away (predictor/asked.py `take_walk_tree`), and the walk

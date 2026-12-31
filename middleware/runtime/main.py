@@ -364,9 +364,10 @@ def main():
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             if record: record.step('tick', arrived=time.time())
             feed.tick(busy)
-            if held_clock and not busy() and not feed.ordered.held:
-                for answer in held_clock: answer()
-                held_clock.clear()
+            if held_clock:
+                if (not busy() and not feed.ordered.held) or (cdp and inbox.empty() and cdp.waits_for_page_time()):
+                    for answer in held_clock: answer()
+                    held_clock.clear()
             continue
         if kind == 'clock': held_clock.append(body); continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()

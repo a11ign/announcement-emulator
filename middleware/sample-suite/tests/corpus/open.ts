@@ -1,6 +1,6 @@
 import process from "node:process";
 import type { Frame, Page, Request, Response } from "@playwright/test";
-import { gotoHeld, now, pageClockHeld } from "./page-clock.ts";
+import { gotoHeld, newPage, now, pageClockHeld } from "./page-clock.ts";
 import { sentElements } from "./settle.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
@@ -45,7 +45,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
       navigations.stop();
     }
     await current.close();
-    current = await context.newPage();
+    current = await newPage(context);
     if (viewport) await current.setViewportSize(viewport);
   }
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
-import { test, type Page as BrowserPage } from "@playwright/test";
+import type { Page as BrowserPage } from "@playwright/test";
 import { tabThrough as pressTabs } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
@@ -12,7 +12,7 @@ import { openPage } from "./open.ts";
 import { loadAgainAsTheBoxDid, scrollToWalkStart, walkedAsSwept, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
-import { letGo, pageClockHeld } from "./page-clock.ts";
+import { letGo, pageClockHeld, test } from "./page-clock.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.

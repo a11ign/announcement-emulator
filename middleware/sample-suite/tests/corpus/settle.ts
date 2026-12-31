@@ -67,7 +67,7 @@ async function scrollBack(page: Page): Promise<void> {
     await page.waitForTimeout(SCROLL_PAUSE_MS);
     if (wasHalfway) break;
   }
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => { window.scrollTo(0, 0); });      // with no value: a scroll's is a promise that a drawn frame settles
 }
 
 // What the worker waits for before it calms the page (screenreader-worker `capture-setup.ts` `waitForPageToSettle`, read at adea7a1; ADR 0045: not imported): two reads of the accessibility tree SETTLE_POLL_MS apart that
