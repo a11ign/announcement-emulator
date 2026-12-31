@@ -539,8 +539,8 @@ copy_loop() {      # copy `$1` reads pages of the queues until there is none for
   export FORESAY_COPY="$1"
   # shellcheck disable=SC2086
   while taken="$(python3 "$HERE/page_queue.py" take "$1" $queues)" && [ -n "$taken" ]; do
-    page="${taken#* }"; of="${taken%% *}"; of="${of##*/queue-}"
-    use_build "${of%.json}"; use_queue
+    page="${taken#* }"; name="${taken%% *}"; name="${name##*/queue-}"
+    use_build "${name%.json}"; use_queue
     [ -d "$batches/project-$1" ] || cp -R "$project" "$batches/project-$1" || return 1
     status=0; read_batch "$page" "$batches/project-$1" 1 "${page%.json}.log" || status=$?
     python3 "$HERE/page_queue.py" done "$queue" "$1" "$page" "$status" || return 1
@@ -583,16 +583,16 @@ read_queued_pages() {
 # every build of the specs `$@`, read from the queue and then finished one by one. A build that cannot be prepared is left out, and the others are read
 read_queue() {
   rm -rf "${HOME_DIR:?}/batches"; mkdir -p "$HOME_DIR/batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
-  queued=""; queues=""; copies_started=0
+  queued=""; queues=""; most_loops=0
   [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"      # once, before the first page: the builds are read over the same time
   for spec in "$@"; do
     use_build "$spec"; use_queue
     queue_build || { echo "dev_loop.sh: $build could not be prepared: not read" >&2; status=1; continue; }
     queued="$queued $spec"; queues="$queues $queue"
-    [ "$loops" -le "$copies_started" ] || copies_started="$loops"
+    [ "$loops" -le "$most_loops" ] || most_loops="$loops"
   done
   [ -n "$queued" ] || return 0
-  loops="$copies_started"; started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  loops="$most_loops"; started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   read_queued_pages
   QUEUES="$queues"
   for spec in $queued; do

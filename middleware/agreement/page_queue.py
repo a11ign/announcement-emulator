@@ -109,8 +109,8 @@ def lines_of(queue, copy, start):
     return [line for line in lines if line.get('copy') == str(copy)]
 
 
-def blamed_on(queue, copy, page):
-    """The pages of this build that the runs of this copy lost a process at the memory limit on, those of the run of `page` that just ended added. Its lines alone are read: the copy reads other builds' pages between."""
+def note_blamed(queue, copy, page):
+    """Adds the pages the run of `page`, which just ended, lost a process at the memory limit on, and returns those of every run of this copy in this build. That run's lines alone are read: the copy reads other builds' pages between."""
     blamed = queue['blamed'].get(str(copy), [])
     here = {address for line in lines_of(queue, copy, page['logFrom']) for address in line.get('blamed', [])}
     queue['blamed'][str(copy)] = sorted(here.union(blamed))
@@ -118,7 +118,7 @@ def blamed_on(queue, copy, page):
 
 
 def refuse_over_limit(queue, copy, page):
-    blamed = blamed_on(queue, copy, page)
+    blamed = note_blamed(queue, copy, page)
     if len(blamed) < copy_limit.REFUSE_AT or queue['refused']: return
     queue['refused'] = True
     say(queue, f"the reading is refused: processes were killed at the memory limit on {', '.join(blamed)}")
@@ -158,13 +158,14 @@ def done(queue, copy, file, status, now):
     refuse_over_limit(queue, copy, page)
 
 
-def reclaim(queue):
-    """Every loop has ended: a page still taken died with its loop. True where one more loop is to read what is pending: not where the last one took nothing."""
-    for file, page in queue['pages'].items():
-        if page['state'] == 'taken': died(queue, file, 'its loop ended', False)
-    more = bool(queue['pending']) and not queue['refused'] and queue['takes'] > queue['takesAtReclaim']
-    queue['takesAtReclaim'] = queue['takes']
-    return more
+def reclaim(queues):
+    """Every loop has ended: a page still taken died with its loop. True where one more loop is to read what is pending: not where the last one took nothing. The loops are all queues' alike, so what one took of any queue counts for each."""
+    for queue in queues:
+        for file, page in queue['pages'].items():
+            if page['state'] == 'taken': died(queue, file, 'its loop ended', False)
+    took = any(queue['takes'] > queue['takesAtReclaim'] for queue in queues)
+    for queue in queues: queue['takesAtReclaim'] = queue['takes']
+    return took and any(queue['pending'] and not queue['refused'] for queue in queues)
 
 
 def kept(queue):
@@ -193,7 +194,7 @@ def main(argv):
     elif a.command == 'done':
         with held(a.queue) as queue: done(queue, a.copy, a.file, a.status, time.time())
     elif a.command == 'reclaim':
-        with held_all(a.queues) as queues: print('more' if any([reclaim(queue) for queue in queues]) else '')      # a list: every queue is reclaimed
+        with held_all(a.queues) as queues: print('more' if reclaim(queues) else '')
     elif a.command == 'idle': print(f'{page_times.idle_share(load(a.queue), [load(path) for path in a.among or [a.queue]]):.1f}')
     else:
         folders, wrong = kept(load(a.queue))

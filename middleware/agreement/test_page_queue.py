@@ -106,14 +106,14 @@ class Queue(unittest.TestCase):
 
     def test_a_loop_that_ended_with_its_page_leaves_it_to_one_more_loop(self):
         self.init(ports=(18100,)); self.take(1)
-        with pq.held(self.queue) as queue: self.assertTrue(pq.reclaim(queue))
+        with pq.held(self.queue) as queue: self.assertTrue(pq.reclaim([queue]))
         self.assertEqual(self.take(2), 0)
         self.done(2, 0)
-        with pq.held(self.queue) as queue: self.assertFalse(pq.reclaim(queue))
+        with pq.held(self.queue) as queue: self.assertFalse(pq.reclaim([queue]))
 
     def test_no_more_loops_are_started_once_one_took_nothing(self):
         self.init(ports=(18100,))
-        with pq.held(self.queue) as queue: self.assertFalse(pq.reclaim(queue))
+        with pq.held(self.queue) as queue: self.assertFalse(pq.reclaim([queue]))
 
     def test_every_page_has_exactly_one_run_in_the_set_s_order_whatever_the_order_they_were_read_in(self):
         self.init(times={18100: 10, 18101: 300, 18102: 20, 18103: 40})
@@ -226,6 +226,13 @@ class Queues(unittest.TestCase):
         self.assertEqual([read(path)['pages'][read(path)['set'][0]]['deaths'] for path in paths], [1, 1])
         for _ in paths: self.done(3, self.take(paths, 3))
         self.assertEqual(self.run_cli('reclaim', *paths), '')
+
+    def test_loops_that_died_on_one_build_s_pages_leave_the_other_s_to_one_more_loop(self):
+        paths = self.init((1,), (2,), {self.NEWER: {1: 900}, self.OLDER: {2: 10}})
+        for copy in (1, 2):      # each loop ends with the newer build's page, before it reaches the older's
+            self.assertEqual(self.port(self.take(paths, copy)), '1')
+            self.assertEqual(self.run_cli('reclaim', *paths), 'more')
+        self.assertEqual(self.port(self.take(paths, 3)), '2')
 
     def test_the_idle_minutes_of_queues_read_together_are_told_of_the_one_whose_page_ended_last(self):
         paths = self.init((1,), (2,), {})

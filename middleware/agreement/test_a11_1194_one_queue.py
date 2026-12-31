@@ -18,17 +18,19 @@ SLOW, OTHER = 'http://127.0.0.9:18540/', 'http://127.0.0.9:18515/'
 LIMIT = 20
 
 # A run for one page. It notes the build, the pages, its project, its browser's cache and, as it starts and ends, itself. With $HOLD the slow page of the first build ends only once a page of the second has started.
-# $DIES=<port> ends every run of that page of the second build with nothing left; $FAILS=<port> ends it with a failed runtime.
+# $DIES=<port> ends every run of that page of the second build with nothing left; $FAILS=<port> ends it with a failed runtime; $CRASHES=<port> has its browser crash in every reading of it in the second build.
+# It notes too which build measured the walk starts its pages file says (MEASURE, the stand-in for earlier_probes.mjs).
 NPX = '''import json, os, sys, time
 sys.path.insert(0, {here!r})
-from test_own_page import GOOD, spec
+from test_own_page import GOOD, attachment, spec
 listed = json.load(open(os.environ['CORPUS_PAGES']))
 listed = listed if isinstance(listed, list) else listed['sample']
 pages = [p['address'] for p in listed]
 cache = os.environ['ANNOUNCEMENT_EMULATOR_PATH']
 build = os.path.basename(cache)
 def note(event):
-    with open({log!r}, 'a') as f: f.write(json.dumps({{'event': event, 'build': build, 'pages': pages, 'cwd': os.getcwd(), 'cache': cache}}) + '\\n')
+    walks = [p.get('walkStart', {{}}).get('measuredIn') for p in listed]
+    with open({log!r}, 'a') as f: f.write(json.dumps({{'event': event, 'build': build, 'pages': pages, 'cwd': os.getcwd(), 'cache': cache, 'walks': walks}}) + '\\n')
 note('start')
 def started(): return any(row['build'] == {second!r} and row['event'] == 'start' for row in map(json.loads, open({log!r})))
 if os.environ.get('HOLD') and build == {first!r} and {slow!r} in pages:
@@ -39,10 +41,23 @@ if os.environ.get('HOLD') and build == {first!r} and {slow!r} in pages:
 if build == {second!r} and any(a.endswith(':%s/' % os.environ.get('DIES')) for a in pages): sys.exit(1)
 failed = build == {second!r} and any(a.endswith(':%s/' % os.environ.get('FAILS')) for a in pages)
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
-json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [spec(a, GOOD) for a in pages]}}]}}, open('test-results/report.json', 'w'))
+def read(address):
+    if build != {second!r} or not address.endswith(':%s/' % os.environ.get('CRASHES')): return spec(address, GOOD)
+    ends = [{{'ended': 'page', 'atMs': 5, 'phase': 'load'}}]
+    made = spec(address, GOOD, test_browser_end=ends)
+    made['tests'][0]['results'][0] = {{'status': 'failed', 'attachments': [attachment('test-browser-end.json', ends)]}}
+    return made
+json.dump({{'config': {{'version': '1'}}, 'suites': [{{'specs': [read(a) for a in pages]}}]}}, open('test-results/report.json', 'w'))
 json.dump({{'workers': [{{'startup': {{'chromium': build}}, **({{'failure': 'the runtime exited SIGKILL'}} if failed else {{}})}}]}}, open('test-results/announcement-emulator/run.json', 'w'))
 json.dump({{}}, open('test-results/announcement-emulator/records-0.json', 'w'))
 note('end')
+'''
+
+# writes into each page of the pages file `$1` the build whose project it runs in
+MEASURE = '''import json, os, sys
+with open(sys.argv[1]) as f: pages = json.load(f)
+for page in pages: page['walkStart'] = {'earlierTabs': [1], 'measuredIn': os.path.basename(os.getcwd())}
+with open(sys.argv[1], 'w') as f: json.dump(pages, f)
 '''
 
 
@@ -53,9 +68,12 @@ class OneQueue(unittest.TestCase):
         """A pass of the two pages in both builds by two copies: (what it did, what the runs noted)."""
         script, log, listed = (os.path.join(d, name) for name in ('npx.py', 'runs.log', 'listed.json'))
         with open(script, 'w') as f: f.write(NPX.format(here=HERE, log=log, first=A, second=B, slow=SLOW, limit=LIMIT))
-        with open(listed, 'w') as f: json.dump([{'address': a} for a in self.PAGES], f)
+        with open(listed, 'w') as f: json.dump([{'address': a, 'walkStart': {'earlierTabs': [1]}} for a in self.PAGES], f)
+        measure = os.path.join(d, 'measure.py')
+        with open(measure, 'w') as f: f.write(MEASURE)
         real = test_dev_loop.write_fake
         def fake(directory, name, body):
+            if name == 'node': body = f'case "$1" in */earlier_probes.mjs) exec "{sys.executable}" "{measure}" "$2" ;; esac\n' + body
             if name == 'python3':
                 body = (f'case "$1 $2" in */dev_loop.py\\ batches) case "$5" in */batches/"${{NO_PAGES_OF:-none}}") exit 1 ;; esac ;; esac\n'
                         f'case "$1 $2" in */own_page.py\\ *|*/dev_loop.py\\ batches|*/dev_loop.py\\ merge|*/dev_loop.py\\ whole) exec "{sys.executable}" "$@" ;; */dev_loop.py\\ pages) cp "{listed}" "$3"; exit 0 ;; esac\n') + body
@@ -83,6 +101,7 @@ class OneQueue(unittest.TestCase):
             for row in runs:
                 self.assertEqual(row['cache'], os.path.join(d, 'home', 'cache', row['build']))
                 self.assertIn(f"/batches/{row['build']}/project-", row['cwd'])
+                self.assertEqual(row['walks'], [row['build']], 'the walk starts its own build measured')
             for build in (A, B):
                 self.assertEqual(self.read_in(d, build), sorted(self.PAGES))
                 self.assertEqual({w['startup']['chromium'] for w in self.kept(d, build, 'run.json')['workers']}, {build})
@@ -105,6 +124,17 @@ class OneQueue(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             done, _ = self.a_pass(d, FAILS='18515')
             self.assert_only_the_second_is_lost(d, done, f'the reading in {B} is spoiled')
+
+    def test_a_page_that_crashes_in_one_build_is_read_again_by_it_and_said_under_it_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, noted = self.a_pass(d, CRASHES='18515')
+            self.assertEqual(done.returncode, 1, done.stderr)
+            self.assertIn('the browser crashed in the last reading of 18515', done.stderr)
+            again = [row for row in noted if row['event'] == 'start' and row['pages'] == [OTHER]]
+            self.assertEqual(sorted(row['build'] for row in again), sorted([A, B, B, B]))      # once in the queue each, and twice more in the second
+            self.assertEqual({row['walks'][0] == row['build'] for row in again}, {True})
+            self.assertEqual([build for build in (A, B) if glob.glob(os.path.join(d, 'home', 'readings', '**', build, 'repeated.json'), recursive=True)
+                              and self.kept(d, build, 'repeated.json')], [B])
 
     def test_a_build_that_cannot_be_prepared_is_left_out_and_the_other_is_read(self):
         with tempfile.TemporaryDirectory() as d:
