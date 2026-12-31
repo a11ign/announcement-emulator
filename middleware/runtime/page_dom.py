@@ -3,7 +3,7 @@ import collections, re, unicodedata
 
 # `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
 from predictor.off_screen import is_offscreen, shown_by_children, clips, overflows, box_off_screen, is_ignored
-from page_raw import NATIVE_CLICK_TAGS, STYLES, document_language
+from page_raw import ASKED_TAGS, NATIVE_CLICK_TAGS, STYLES, document_elements, document_language, shadow_marked
 
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
@@ -62,10 +62,14 @@ def is_aria_hidden(element):
 
 # ------------------------------------------------------------------------------------------------ the page's elements
 
-def shadow_marked(nodes):
-    """The numbers, in one document of a DOMSnapshot, of the nodes it marks as in a shadow tree (`shadowRootType` is of the tree a node is in)."""
-    marks = nodes.get('shadowRootType', {})
-    return {i for i, kind in zip(marks.get('index', []), marks.get('value', [])) if kind >= 0}
+def editable_nodes(nodes, string):
+    """The numbers, in one document of a DOMSnapshot, of the nodes a `contenteditable` attribute makes editable: the nearest one above a node, or its own, decides. `string` is the snapshot's string by its number.
+    A document made editable by `designMode` has no attribute to read: only asking the page says so (page_raw.py `LISTENERS_JS`)."""
+    editable = set()
+    for i, (attributes, parent) in enumerate(zip(nodes['attributes'], nodes['parentIndex'])):      # a node is listed after the one that holds it
+        says = next(((string(value) or '').lower() for name, value in zip(attributes[0::2], attributes[1::2]) if string(name) == 'contenteditable'), None)
+        if says in ('', 'true', 'plaintext-only') or (says != 'false' and parent in editable): editable.add(i)
+    return editable
 
 
 class Dom:
@@ -75,7 +79,7 @@ class Dom:
     @classmethod
     def of(cls, raw):
         """The elements of what `fetch` read."""
-        return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''))
+        return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''), raw.get('deaf', ()), bool(raw.get('unheard')))
 
     @classmethod
     def of_reading(cls, elements):
@@ -93,9 +97,9 @@ class Dom:
             dom.by_backend[number] = info
         return dom
 
-    def __init__(self, snapshot, listeners=(), browser_language=''):
+    def __init__(self, snapshot, listeners=(), browser_language='', deaf=(), unheard=False):      # `listeners` and `deaf`: what the page answered (page_raw.py `page_listeners`); `unheard`: its answer could not be read
         strings = snapshot['strings']; table = strings + [None]; s = table.__getitem__      # a string by its number; -1, which the snapshot gives for none, is the last of the table
-        listeners = set(listeners)
+        listeners, deaf = set(listeners), set(deaf)
         self.by_backend = {}; self.frame_of_owner = {}      # frame_of_owner: the backend id of an iframe element -> the id of the frame it holds
         self.elements = []      # the backend ids of the main document's elements in document order, as the page's `querySelectorAll('*')` lists them: not the pseudo-elements, and none in a shadow tree (the numbers cdp.py's probe gives)
         self.shadowed = False      # whether the page has a shadow tree (the numbers above do not hold for it)
@@ -110,6 +114,7 @@ class Dom:
             contents = dict(zip(nodes.get('contentDocumentIndex', {}).get('index', []), nodes.get('contentDocumentIndex', {}).get('value', [])))
             backends, parents, names, kinds, attributes = nodes['backendNodeId'], nodes['parentIndex'], nodes['nodeName'], nodes['nodeType'], nodes['attributes']; base = s(doc.get('baseURL'))
             node_values = nodes.get('nodeValue') or []
+            editable = editable_nodes(nodes, s)
             lang = document_language(nodes, s, s(doc.get('contentLanguage', -1)), browser_language)
             for i, backend in enumerate(backends):
                 attrs = attributes[i]; parent = parents[i]
@@ -117,7 +122,9 @@ class Dom:
                 info = {'backend': backend, 'tag': tag, 'type': kinds[i], 'attrs': dict(zip(map(s, attrs[0::2]), map(s, attrs[1::2]))) if attrs else {}, 'parent': parent,
                         'up': backends[parent] if parent >= 0 else None,      # the backend id of the parent node
                         'lang': lang if parent == -1 else None, 'base': base,
-                        'clickable': i in clickable and (tag not in NATIVE_CLICK_TAGS or backend in listeners)}      # the page's own click listener, which is what makes a node `click`
+                        # the page's own click listener, which is what makes a node `click`: the flag, but where it does not say (page_raw.py `ASKED_TAGS`), what the page answered.
+                        # With no answer to read, the flag's word stands for all but the native controls, on which it is the browser's own listeners it tells of
+                        'clickable': i in clickable and (backend in listeners or (tag not in NATIVE_CLICK_TAGS if unheard else backend not in deaf and tag not in ASKED_TAGS and i not in editable))}
                 if number == 0: info['seq'] = i      # where the node is in the main document, which the snapshot lists in document order: what a node the browser's tree leaves out is placed by (`Converter.top_links`)
                 if kinds[i] == 3 and i < len(node_values): info['text'] = s(node_values[i]) or ''
                 if i in contents:
@@ -188,15 +195,8 @@ class Dom:
         return False
 
     def list_elements(self, nodes):
-        marked = shadow_marked(nodes)
-        pseudo = set(nodes.get('pseudoType', {}).get('index', [])); parents = nodes['parentIndex']; inside = {}
-        def in_shadow_tree(i):
-            if i < 0: return False
-            if i not in inside: inside[i] = i in marked or in_shadow_tree(parents[i])
-            return inside[i]
-        self.shadowed = bool(marked)
-        for i, backend in enumerate(nodes['backendNodeId']):
-            if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i): self.elements.append(backend)
+        self.shadowed = bool(shadow_marked(nodes))
+        self.elements += document_elements(nodes)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 

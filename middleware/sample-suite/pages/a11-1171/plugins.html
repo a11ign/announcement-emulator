@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plug-in elements, with and without a listener</title></head>
+<body>
+<h1>Plug-ins</h1>
+<h2>Object alone</h2>
+<object data="badge.svg" type="image/svg+xml" aria-label="alpha" width="80" height="40"></object>
+<h2>Object listened to</h2>
+<object id="heard-object" data="frame.html" type="text/html" aria-label="bravo" width="200" height="60"></object>
+<h2>Object in a link</h2>
+<p><a href="#one"><object data="badge.svg" type="image/svg+xml" aria-label="charlie" width="80" height="40"></object> charlie link</a></p>
+<h2>Listened object in a link</h2>
+<p><a href="#two"><object id="heard-linked" data="badge.svg" type="image/svg+xml" aria-label="delta" width="80" height="40"></object> delta link</a></p>
+<h2>Embed alone</h2>
+<p><a href="#three"><embed src="badge.svg" type="image/svg+xml" aria-label="echo" width="80" height="40"> echo link</a></p>
+<h2>Embed listened to</h2>
+<p><a href="#four"><embed id="heard-embed" src="badge.svg" type="image/svg+xml" aria-label="foxtrot" width="80" height="40"> foxtrot link</a></p>
+<script>
+for (const id of ['heard-object', 'heard-linked', 'heard-embed']) document.getElementById(id).addEventListener('click', () => {});
+</script>
+</body></html>
