@@ -18,7 +18,8 @@ import fcntl, json, os, shlex, subprocess, sys, threading, time, uuid
 COPIES = 24
 BOOKED_CPU, BOOKED_MEMORY = '1250m', 1 << 30
 POLL_SECONDS = 0.05
-ASK_SECONDS = 10      # how often a container that has not begun, or has said nothing of its end, is asked for
+ASK_SECONDS = 10      # how often a container that has begun and said nothing of its end is asked for
+ASK_BEFORE_SECONDS = 60      # and one that has not begun: it may wait long in the cluster's queue beside dozens of others (A11-1197), and each ask is two calls of kubectl
 CALLER_GONE = 130
 NO_START = ('ErrImageNeverPull', 'ImagePullBackOff', 'ErrImagePull', 'InvalidImageName', 'CreateContainerConfigError', 'CreateContainerError', 'RunContainerError')
 
@@ -87,7 +88,7 @@ def why_not(name, env):
 
 def follow(name, folder, env, out):
     """Hands on what the command writes until it has ended: its status, or 1 where the container ended without giving one."""
-    ended, asked = os.path.join(folder, 'ended'), time.monotonic()
+    ended, began, asked = os.path.join(folder, 'ended'), os.path.join(folder, 'began'), time.monotonic()
     with open(os.path.join(folder, 'output'), 'rb') as output:
         while True:
             over = os.path.exists(ended)      # before the last of the output is read, so that none is missed
@@ -95,7 +96,7 @@ def follow(name, folder, env, out):
             out.flush()
             if over:
                 with open(ended, encoding='utf-8') as f: return int(f.read())
-            if time.monotonic() - asked > ASK_SECONDS:
+            if time.monotonic() - asked > (ASK_SECONDS if os.path.exists(began) else ASK_BEFORE_SECONDS):
                 asked, why = time.monotonic(), why_not(name, env)
                 if why and not os.path.exists(ended): say(why); return 1
             time.sleep(POLL_SECONDS)

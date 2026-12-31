@@ -140,7 +140,8 @@ def running():
             try:
                 if not is_a_few_pages(pid): return f'a full pass, an exam or an unknown reading holds {path}: {reading_turn.describe(pid)}'
             except (OSError, ValueError, IndexError): return f'{path} is held and its holder cannot be told'
-    return None
+    alone = reading_turn.read_alone()      # A11-1197: slot 1 held shared, the oldest holder may be a few pages with a full pass behind it
+    return f'a full pass or an exam holds {lock}: {alone[1]}' if alone else None
 
 
 def holders_of(path, all_of_them):
