@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<title>Takes memory at rest</title>
+<h1>Takes memory at rest</h1>
+<a href="#one">First link</a> <a href="#two">Second link</a> <a id="third" href="#three">Third link</a>
+<p>It allocates just after its load, while the walk waits for it to rest. It stops at 1.5 GB, so that a test with no limit on it is safe (A11-1181).</p>
+<script>
+  window.held = [];
+  const grow = () => { for (let i = 0; i < 150; i++) window.held.push(new Uint8Array(10 * 1024 * 1024).fill(1)); };
+  addEventListener("load", () => setTimeout(grow, 100));
+</script>
+</html>
