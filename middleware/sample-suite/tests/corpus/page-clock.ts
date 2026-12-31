@@ -93,6 +93,14 @@ async function giveInOrder(cdp: CDPSession): Promise<void> {
   await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
 }
 
+let drawing: Promise<unknown> = Promise.resolve();
+/** Draws once every other page of this process has been drawn: Chromium's graphics process ends itself where two frames overlap ("Got overlapping IssueExternalBeginFrame"). */
+function inTurn(draw: () => Promise<unknown>): Promise<unknown> {
+  const drawn = drawing.then(draw);
+  drawing = drawn.catch(() => {});      // its own page's to tell
+  return drawn;
+}
+
 /** Moves the page's time on by STEP_MS, and draws it. Its time stands still while a file it has asked for is on its way, until a step met one that never came. */
 async function step(clock: Clock): Promise<void> {
   const { cdp, policy } = clock;
@@ -104,7 +112,7 @@ async function step(clock: Clock): Promise<void> {
   clearTimeout(guard);
   if (!done) clock.policy = "advance";
   clock.now += STEP_MS;
-  await cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: FIRST_FRAME_MS + (clock.now - clock.began), interval: STEP_MS });
+  await inTurn(() => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: FIRST_FRAME_MS + (clock.now - clock.began), interval: STEP_MS }));
   const stepped = Date.now();
   await clock.foresay?.tell(clock.now);
   if (process.env.AE_CLOCK_LOG) console.log(`CLOCK ${policy} ${clock.now} step ${stepped - before} ms, Foresay ${Date.now() - stepped} ms`);
