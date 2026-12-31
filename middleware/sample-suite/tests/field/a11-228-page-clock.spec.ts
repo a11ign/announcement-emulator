@@ -211,3 +211,30 @@ test("a frame is dated on the page's own time, as a script reads it", async ({ p
     server.close();
   }
 });
+
+test("a font that a field asks for as it takes the focus, and that is not there, holds the page's time up for a step and no longer", async ({ playwright }) => {
+  const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
+  const server = createServer((request, response) => {
+    if (request.url === "/") response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>font</title><style>@font-face { font-family: gone; src: url(/gone.woff2); } input:focus { font-family: gone; }</style><input value='words'>");
+    else response.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const context = await browser.newContext();
+    const page = await drawnPage(context);
+    await gotoHeld(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    await page.waitForTimeout(500);
+    const asked = page.waitForRequest(/gone/);
+    await page.evaluate(() => { document.querySelector("input")!.focus(); document.body.getBoundingClientRect(); });
+    const from = Date.now();
+    await page.waitForTimeout(1000);
+    await asked;
+    expect(Date.now() - from).toBeLessThan(20_000);
+    const pageNow = await page.evaluate(() => performance.timeOrigin + performance.now());
+    expect(Math.abs(pageNow - now(page))).toBeLessThan(1);      // the page and the walk go by one time after it
+    await letGo(context);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

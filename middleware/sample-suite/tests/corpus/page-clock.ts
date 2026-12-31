@@ -157,9 +157,19 @@ async function step(clock: Clock): Promise<void> {
   const { cdp, policy } = clock;
   const before = Date.now();
   let guard: NodeJS.Timeout | undefined;
-  const ended = new Promise<boolean>((resolve) => { cdp.once("Emulation.virtualTimeBudgetExpired", () => resolve(true)); guard = setTimeout(() => resolve(false), STEP_GUARD_MS); });
-  await cdp.send("Emulation.setVirtualTimePolicy", { policy, budget: STEP_MS, maxVirtualTimeTaskStarvationCount: 100_000 });
+  let isOver = false;
+  const ended = new Promise<boolean>((resolve) => { cdp.once("Emulation.virtualTimeBudgetExpired", () => resolve(true)); guard = setTimeout(() => resolve(false), STEP_GUARD_MS); }).finally(() => { isOver = true; });
+  const move = (how: Policy, budget: number) => cdp.send("Emulation.setVirtualTimePolicy", { policy: how, budget, maxVirtualTimeTaskStarvationCount: 100_000 });
+  await move(policy, STEP_MS);
+  const given = setInterval(async () => {      // the end of a file that failed is told only as the page's time goes on, which waits for it: with every file given and the page at rest, this step's does not
+    if (isOver || clock.files().length) return;
+    const { result } = await cdp.send("Runtime.evaluate", { expression: "performance.timeOrigin + performance.now()" }).catch(() => ({ result: { value: undefined } }));      // answered once the page's scripts have ended
+    if (isOver || clock.files().length || typeof result.value !== "number") return;
+    clearInterval(given);
+    await move("advance", Math.max(1, clock.now + STEP_MS - result.value)).catch(() => {});
+  }, HEARD_MS);
   const done = await ended;
+  clearInterval(given);
   clearTimeout(guard);
   if (!done) {
     clock.policy = "advance";
