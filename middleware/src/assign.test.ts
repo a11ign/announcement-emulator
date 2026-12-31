@@ -1,5 +1,5 @@
 /**
- * `assign` searches for a page's test once, not once for each of its records (A11-1203). Its answer must be the old function's, which is kept here word for word and compared over many made cases.
+ * `assign` searches for a page's test once, not once for each of its records (A11-1203). Its answer must be the old function's, whose logic is kept here and compared over many made cases.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
