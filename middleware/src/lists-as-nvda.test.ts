@@ -34,7 +34,7 @@ test("on a page the runtime has no binding in, the call asks that and does nothi
   assert.equal(await called({ scrollAsNvda: true }, { bound: false }), 1);
 });
 
-/** A page whose runtime gives `words`, one to each wait, `every` ms of the mocked clock after it begins; a wait after the last is never answered. `said` is what the call told the runtime. */
+/** A page whose runtime gives `words`, one to each wait, `every` ms of the mocked clock after it begins; a wait after the last is never answered. `said` is what the call told the runtime. `still` is whether the page stops after a scroll, and `gone` whether the element asked for has left it. */
 function answeringPage(words: Word[], every: number, { still = true, gone = false } = {}) {
   const said: Record<string, unknown>[] = [];
   const asked: unknown[] = [];

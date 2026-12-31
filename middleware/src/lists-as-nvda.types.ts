@@ -1,7 +1,7 @@
 import type { Frame } from "@playwright/test";
 
 export interface Word {
-  id?: string; atWork?: number; done?: boolean; n?: number; uid?: number;
+  id?: string; atWork?: number; done?: boolean; n?: number; uid?: number; more?: boolean; movedBefore?: boolean;
 }
 
 export type WithBound = { bound: boolean; };
