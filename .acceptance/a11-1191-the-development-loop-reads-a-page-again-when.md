@@ -5,5 +5,6 @@ A page whose browser crashed is read again, alone, at most twice more. One that 
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1191_browser_crash.py' -v
-cd middleware/sample-suite && ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=fixtures a11-1191-browser-end
 ```
+
+The browser's own signals are held by `middleware/sample-suite/tests/fixtures/a11-1191-browser-end.spec.ts`, which needs a browser and runs with the sample suite's fixtures in CI.
