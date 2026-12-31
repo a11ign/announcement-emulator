@@ -61,7 +61,7 @@ def fetch(call_many):
 # role, or a listener on the element. So for the tags below, and in editable content, the flag says nothing about the page's own listeners, and the page is asked.
 NATIVE_CLICK_TAGS = {'a', 'area', 'label', 'input', 'button', 'summary', 'select', 'textarea', 'option'}
 ASKED_TAGS = NATIVE_CLICK_TAGS | {'object', 'embed'}
-# Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: of each element of the document that has one of those tags or is editable, by its place in `querySelectorAll('*')`,
+# Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: of each element of the document that has one of those tags, carries `contenteditable` or is in editable content, by its place in `querySelectorAll('*')`,
 # whether the page listens for a click on it (`event_util::MouseButtonEventTypes`).
 LISTENERS_JS = """JSON.stringify((() => { const tags = new Set(%s), all = document.querySelectorAll('*'), asked = [];
 const editable = element => { while (element && element.isContentEditable === undefined) element = element.parentElement; return !!element && element.isContentEditable; };

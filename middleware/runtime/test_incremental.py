@@ -574,9 +574,15 @@ class Checking(unittest.TestCase):
 
 def label_answer(snapshot, listening):
     """The answer of page_raw.py LISTENERS_JS where the page's <label>s are all it has to say: those of `listening` (backend ids) listen."""
-    elements = page_raw.document_elements(snapshot['documents'][0]['nodes']); nodes = snapshot['documents'][0]['nodes']
-    names = {backend: (snapshot['strings'][name] or '').lower() for backend, name in zip(nodes['backendNodeId'], nodes['nodeName'])}
-    return {'count': len(elements), 'asked': [[place, int(backend in listening)] for place, backend in enumerate(elements) if names[backend] == 'label']}
+    elements = page_raw.document_elements(snapshot['documents'][0]['nodes'])
+    labels = set(label_ids(snapshot))
+    return {'count': len(elements), 'asked': [[place, int(backend in listening)] for place, backend in enumerate(elements) if backend in labels]}
+
+
+def label_ids(snapshot):
+    """The backend ids of the &lt;label&gt; elements of a snapshot's main document, in order."""
+    nodes = snapshot['documents'][0]['nodes']
+    return [backend for backend, name in zip(nodes['backendNodeId'], nodes['nodeName']) if (snapshot['strings'][name] or '').lower() == 'label']
 
 
 def recording(name):
@@ -597,8 +603,7 @@ class Recorded(unittest.TestCase):
                     if params.get('expression') != page_raw.LISTENERS_JS: continue
                     self.assertIn("querySelectorAll('label')", recorded['expression'])
                     snapshot = next(answer for (name, _), answer in zip(expected, answers) if name == 'DOMSnapshot.captureSnapshot')
-                    nodes = snapshot['documents'][0]['nodes']
-                    labels = [b for b, name in zip(nodes['backendNodeId'], nodes['nodeName']) if snapshot['strings'][name].lower() == 'label']      # none of these recordings has one in a shadow tree
+                    labels = label_ids(snapshot)      # none of these recordings has one in a shadow tree
                     flags = json.loads(answers[index]['result']['value'])
                     answers = [*answers[:index], {'result': {'value': json.dumps(label_answer(snapshot, {b for b, flag in zip(labels, flags) if flag}))}}, *answers[index + 1:]]
                     params['expression'] = recorded['expression']
