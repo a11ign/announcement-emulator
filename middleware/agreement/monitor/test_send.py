@@ -490,7 +490,7 @@ class Writers(unittest.TestCase):
         made = iter(attempts)
         seen_runs = []
 
-        def attempt(_workers, _each, _over, _command, env):
+        def attempt(_workers, _each, _over, _command, env, _began):
             seen_runs.append(env['FORESAY_RUN'])
             return next(made)
 

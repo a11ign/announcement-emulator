@@ -83,6 +83,37 @@ class AQueuesCopy(unittest.TestCase):
                 finally: os.chdir(here)
                 self.assertEqual([fields['kept'] for event, fields in events if event == 'copy-end'], [kept])
 
+    def waited(self, *runs):
+        """The log's line of a run whose attempts each left what `runs` holds: (the seconds it waited, or None where it never began; what the scope saw)."""
+        left, told = iter(runs), []
+        def attempt(workers, each_mib, over, command, env, began):
+            waited, seen, notes = next(left)
+            if waited is not None: began(waited)
+            return 0, seen, notes
+        with tempfile.TemporaryDirectory() as d, contextlib.chdir(d), mock.patch.object(copy_limit, 'attempt', attempt), mock.patch.object(copy_limit, 'say'), \
+                mock.patch.object(copy_limit, 'report', lambda event, **fields: told.append(event)):
+            copy_limit.run(2, 100, ['true'], {'COPY_LIMIT_LOG': 'copies.log', 'FORESAY_COPY': '1'})
+            with open('copies.log') as f: [line] = map(json.loads, f)
+        return line, told
+
+    def test_the_waits_of_a_copy_read_again_at_the_memory_limit_are_both_in_its_line(self):
+        """A11-1197: page_queue.py takes them off the page's time."""
+        line, told = self.waited((2.0, {'kills': 1, 'peakMb': 5}, [{'address': 'a', 'from': 0}]), (1.5, {'kills': 0, 'peakMb': 5}, []))
+        self.assertEqual(line['waited'], 3.5)
+        self.assertEqual(told, ['copy-start', 'copy-end'] * 2)
+
+    def test_a_run_that_did_not_wait_has_the_line_it_had(self):
+        self.assertNotIn('waited', self.waited((0.0, {'kills': 0, 'peakMb': 5}, []))[0])
+
+    def test_a_copy_that_never_began_is_still_told_of_before_it_ends(self):
+        self.assertEqual(self.waited((None, {'kills': 0, 'peakMb': 5}, []))[1], ['copy-start', 'copy-end'])
+
+    def test_a_copy_in_a_scope_is_told_of_before_its_command_runs(self):
+        events = []
+        with mock.patch.object(copy_limit, 'scope_command', lambda *a: ['true']), mock.patch.object(copy_limit.subprocess, 'run', lambda *a, **k: events.append('run') or mock.Mock(returncode=0)):
+            copy_limit.attempt(1, 100, [], ['true'], {}, lambda waited: events.append(waited))
+        self.assertEqual(events, [0.0, 'run'])
+
     def test_a_refused_run_says_so_in_its_line(self):
         self.assertTrue(self.refused_run(FORESAY_COPY='3')[0][0]['refused'])
 

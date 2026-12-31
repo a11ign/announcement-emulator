@@ -154,6 +154,33 @@ class Asked(unittest.TestCase):
         self.assertEqual(asked, [61, 122, 150, 161, 172, 183])
 
 
+class Waited(Cluster):
+    """A11-1197: what of a copy's time was spent in the cluster's queue."""
+    def waited(self):
+        with open(os.path.join(self.folder, 'waited'), encoding='utf-8') as f: return float(f.read())
+
+    def test_the_caller_is_told_once_that_the_container_has_begun_with_the_wait_written(self):
+        self.cluster_that('runs')
+        told = []
+        self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), began=lambda: told.append(self.waited())), 0)
+        self.assertEqual(len(told), 1)
+        self.assertTrue(0 <= told[0] < 10, told)
+
+    def test_the_wait_is_from_the_jobs_creation_to_the_containers_start_and_never_less_than_none(self):
+        began = os.path.join(self.folder, 'began')
+        open(began, 'w', encoding='utf-8').close()
+        os.utime(began, (1000.0, 1000.0))
+        for made, waited in ((997.0, 3.0), (1001.0, 0.0)):
+            copy_pod.note_wait(self.folder, made)
+            self.assertEqual(self.waited(), waited)
+
+    def test_a_container_that_never_begins_is_not_told_of(self):
+        self.cluster_that('dies')
+        told = []
+        with mock.patch.object(copy_pod, 'say'): self.assertEqual(copy_pod.run(1 << 30, self.folder, ['true'], self.env, io.BytesIO(), began=lambda: told.append(1)), 1)
+        self.assertEqual((told, os.path.exists(os.path.join(self.folder, 'waited'))), ([], False))
+
+
 class TheJob(Cluster):
     def made(self, **env): return copy_pod.job('a-job', 5 << 20, self.folder, ['true'], {**self.env, **env}, self.home)
 
@@ -194,7 +221,7 @@ class TheJob(Cluster):
 
 class AskedFor(unittest.TestCase):
     def test_copy_limit_puts_the_copy_in_a_container_where_it_is_asked_to_and_reads_its_kills(self):
-        def run(limit, folder, words, env):
+        def run(limit, folder, words, env, **_):
             self.assertEqual((limit, words[0], words[1:3], words[-2:]), (300 * copy_limit.MIB, 'python3', [os.path.abspath(copy_limit.__file__), 'inside'], ['--', 'read']))
             with open(words[words.index('--status') + 1], 'w', encoding='utf-8') as f: json.dump({'kills': 2, 'peakMb': 9}, f)
             with open(os.path.join(env['COPY_LIMIT_NOTES'], 'a.json'), 'w', encoding='utf-8') as f: json.dump({'address': 'a'}, f)
@@ -205,7 +232,7 @@ class AskedFor(unittest.TestCase):
     def test_the_folder_it_shares_with_the_container_is_one_the_container_sees(self):
         with tempfile.TemporaryDirectory() as home:
             env = {**os.environ, 'HOME': home, 'FORESAY_COPY_IN': 'pod', 'FORESAY_COPY_IMAGE': 'an-image'}
-            def run(limit, folder, words, given): copy_pod.job('a-job', limit, folder, words, given, home); return 0      # job() ends the caller where the folder is not under the home
+            def run(limit, folder, words, given, **_): copy_pod.job('a-job', limit, folder, words, given, home); return 0      # job() ends the caller where the folder is not under the home
             with mock.patch.object(copy_pod, 'run', run): self.assertEqual(copy_limit.attempt(1, 300, [], ['read'], env)[0], 0)
 
 

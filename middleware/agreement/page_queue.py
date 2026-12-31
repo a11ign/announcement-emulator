@@ -133,7 +133,10 @@ def done(queue, copy, file, status, now):
     queue['lastEnd'] = now
     why, left_reading = why_dead(file, status)
     if why: died(queue, file, why, left_reading)
-    else: page.update(state='kept', seconds=round(now - page['started'], 1))
+    else:
+        # A11-1197: the time the copy waited for room is not the page's: it would order the next reading by the queue, and foretell its end too late
+        waited = sum(line.get('waited', 0) for line in lines_of(queue, copy, page['logFrom']))
+        page.update(state='kept', seconds=round(max(0.0, now - page['started'] - waited), 1))
     refuse_over_limit(queue, copy)
 
 

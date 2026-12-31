@@ -6,6 +6,7 @@ cluster says that one has ended a second and a half late, so the container says 
     env.json    the environment of the command. It is not in the Job, which anyone who may read the cluster's jobs would see.
     output      what the command wrote, handed on to the caller's own output as it grows
     began       is there once the container runs
+    waited      written by the caller then: the seconds from the Job's creation until `began` was there (A11-1197)
     ended       the status of the command, moved into place whole
     caller      held locked by the caller for as long as it lives: the container ends where it can take the lock, so a caller that is killed leaves no copy behind
 
@@ -86,32 +87,45 @@ def why_not(name, env):
     return 'its Job is gone' if gone.returncode and 'NotFound' in gone.stderr else None
 
 
-def follow(name, folder, env, out):
-    """Hands on what the command writes until it has ended: its status, or 1 where the container ended without giving one."""
+def note_wait(folder, made):
+    """Leaves in `waited` the seconds that the copy of the Job made at `made` waited for its container to begin."""
+    with open(os.path.join(folder, 'waited'), 'w', encoding='utf-8') as f: f.write(str(max(0.0, os.path.getmtime(os.path.join(folder, 'began')) - made)))
+
+
+def follow(name, folder, env, out, on_begun=lambda: None):
+    """Hands on what the command writes until it has ended: its status, or 1 where the container ended without giving one. `on_begun` is called once, when the container is first seen to have begun."""
     ended, began, asked = os.path.join(folder, 'ended'), os.path.join(folder, 'began'), time.monotonic()
+    begun = False
     with open(os.path.join(folder, 'output'), 'rb') as output:
         while True:
             over = os.path.exists(ended)      # before the last of the output is read, so that none is missed
+            if not begun and os.path.exists(began):      # after `ended`, so that a container that was over between two looks is told of too
+                begun = True
+                on_begun()
             while piece := output.read(65536): out.write(piece)
             out.flush()
             if over:
                 with open(ended, encoding='utf-8') as f: return int(f.read())
-            if time.monotonic() - asked > (ASK_SECONDS if os.path.exists(began) else ASK_BEFORE_SECONDS):
+            if time.monotonic() - asked > (ASK_SECONDS if begun else ASK_BEFORE_SECONDS):
                 asked, why = time.monotonic(), why_not(name, env)
                 if why and not os.path.exists(ended): say(why); return 1
             time.sleep(POLL_SECONDS)
 
 
-def run(limit, folder, command, env, out=None):
-    """Runs `command` in a container under `limit` bytes and gives its status. `folder` is the caller's own, for this run alone."""
+def run(limit, folder, command, env, out=None, began=lambda: None):
+    """Runs `command` in a container under `limit` bytes and gives its status. `folder` is the caller's own, for this run alone. `began` is called once the container has begun and `waited` is written."""
     name = f'foresay-copy-{uuid.uuid4().hex[:12]}'
     with open(os.path.join(folder, 'caller'), 'w', encoding='utf-8') as caller:
         fcntl.flock(caller, fcntl.LOCK_EX)
         with open(os.path.join(folder, 'env.json'), 'w', encoding='utf-8', opener=lambda path, flags: os.open(path, flags, 0o600)) as f: json.dump(inherited(env), f)
         open(os.path.join(folder, 'output'), 'wb').close()
+        asked_at = time.time()
         made = kubectl(env, 'create', '-f', '-', input=json.dumps(job(name, limit, folder, command, env, os.getcwd())))
         if made.returncode: say(f'the cluster did not take the copy: {made.stderr.strip()}'); return 1
-        try: return follow(name, folder, env, out or sys.stdout.buffer)
+        def on_begun():
+            note_wait(folder, asked_at)
+            began()
+        try: return follow(name, folder, env, out or sys.stdout.buffer, on_begun)
         finally: kubectl(env, 'delete', 'job', name, '--ignore-not-found', '--wait=false')
 
 

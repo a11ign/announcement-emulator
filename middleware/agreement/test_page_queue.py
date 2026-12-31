@@ -73,6 +73,17 @@ class Queue(unittest.TestCase):
         page = self.done(1, 0, now=170.0)['pages'][self.files[0]]
         self.assertEqual((page['state'], page['seconds']), ('kept', 70.0))
 
+    def test_the_time_a_page_waited_for_room_is_not_its_own_and_is_still_a_busy_copys(self):
+        """A11-1197. Only the lines of this copy's runs of this page count, and one with no wait counts as none."""
+        self.init(ports=(18100,))
+        def line(copy, **more):
+            with open(self.copies, 'a') as f: f.write(json.dumps({'copy': str(copy), 'blamed': [], **more}) + '\n')
+        line(1, waited=500)      # an earlier page's
+        self.take(1, now=100.0)
+        line(2, waited=900); line(1, waited=30); line(1); line(1, waited=5)
+        queue = self.done(1, 0, now=170.0)
+        self.assertEqual((queue['pages'][self.files[0]]['seconds'], queue['busy']), (35.0, 70.0))
+
     def test_a_page_that_died_goes_to_another_copy_first_and_its_run_is_moved_aside(self):
         for how in ({'report': False}, {'status': 1}, {'failure': 'killed'}):
             with self.subTest(how):
