@@ -33,6 +33,7 @@ def job(name, limit, folder, command, env, cwd):
         'command': ['python3', os.path.abspath(__file__), 'hold', folder, '--', *command],
         # no limit of the processors: the kernel would stop a copy for the rest of each tenth of a second, and its timings with it
         'resources': {'requests': {'cpu': '1', 'memory': str(limit)}, 'limits': {'memory': str(limit)}},
+        'securityContext': {'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']}},      # it is the caller, and can become nobody else
         'volumeMounts': [{'name': 'home', 'mountPath': home}, {'name': 'shm', 'mountPath': '/dev/shm'}],
     }
     pod = {

@@ -133,6 +133,7 @@ class TheJob(Cluster):
         job = self.made(); pod = job['spec']['template']['spec']
         self.assertEqual((job['spec']['backoffLimit'], pod['restartPolicy'], pod['hostPID']), (0, 'Never', True))
         self.assertEqual(pod['securityContext'], {'runAsUser': os.getuid(), 'runAsGroup': os.getgid()})
+        self.assertEqual(self.container()['securityContext'], {'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']}})
 
     def test_the_callers_home_is_at_its_own_path_and_what_is_outside_it_is_refused(self):
         self.assertEqual(self.container()['volumeMounts'][0]['mountPath'], self.home)
