@@ -4,8 +4,7 @@ import collections, itertools, random, statistics
 
 import measure
 
-from two_readers import channels, reasons
-from two_readers.design import GUIDEPUP, OWN, READERS
+from two_readers import captures, channels, reasons
 
 NOT_ASKED, ALIKE, THE_PAGE, CANDIDATE, CAUSED = 'not asked of both', 'alike', 'the page', 'candidate', 'caused by a reader'
 PRESENT, ABSENT, IN_PLACE, MOVED = 'present', 'absent', 'in place', 'moved'
@@ -96,20 +95,21 @@ def pair_keys(captures):
 
 def swaps(by_reader, units):
     """For one page, the statistic under every way of swapping the two readers' labels within each box: the sum over the page's units of how far apart the two readers' counts of each value are. The first is as read."""
-    keys = {reader: pair_keys(by_reader[reader]) for reader in READERS}
-    paired = sorted(set(keys[GUIDEPUP]) & set(keys[OWN]))
-    at = {reader: {key: i for i, key in enumerate(keys[reader])} for reader in READERS}
+    first, second = by_reader
+    keys = {reader: pair_keys(by_reader[reader]) for reader in by_reader}
+    paired = sorted(set(keys[first]) & set(keys[second]))
+    at = {reader: {key: i for i, key in enumerate(keys[reader])} for reader in by_reader}
     out = []
     for pattern in itertools.product((False, True), repeat=len(paired)):
         total = 0
         for unit in units:
             difference = collections.Counter()
-            for reader, sign in ((GUIDEPUP, 1), (OWN, -1)):
+            for reader, sign in ((first, 1), (second, -1)):
                 for i, value in enumerate(unit['values'][reader]): difference[value] += sign
             for key, swapped in zip(paired, pattern):
                 if swapped:
-                    difference[unit['values'][GUIDEPUP][at[GUIDEPUP][key]]] -= 2
-                    difference[unit['values'][OWN][at[OWN][key]]] += 2
+                    difference[unit['values'][first][at[first][key]]] -= 2
+                    difference[unit['values'][second][at[second][key]]] += 2
             total += sum(map(abs, difference.values()))
         out.append(total)
     return out
@@ -134,10 +134,10 @@ def how_often(pages, draws=DRAWS, seed=SEED):
     return out
 
 
-def seconds_a_page(counted):
-    """{reader: {pages: {port: median seconds}, overall: the median of those}} of the counted captures, from each capture's start to its end."""
+def seconds_a_page(counted, names):
+    """{side: {pages: {port: median seconds}, overall: the median of those}} of the counted captures, from each capture's start to its end."""
     out = {}
-    for reader in READERS:
+    for reader in names:
         pages = {port: statistics.median(c.seconds for c in by_reader[reader]) for port, by_reader in sorted(counted.items()) if by_reader[reader]}
         out[reader] = {'pages': pages, 'overall': statistics.median(pages.values()) if pages else None}
     return out
@@ -162,17 +162,22 @@ def failure_messages(not_counted):
     return {name: why for name, why in said.items() if why}
 
 
-def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=()):
-    """The comparison of the design's pages. `counted` and `refused` are check's, `ports` the pages, `a_side` the counted captures a reader a page needs to be compared.
+def worker_codes(counted, names):
+    """{side: {worker code: counted captures}}."""
+    return {name: dict(sorted(collections.Counter(str(c.worker_code) for by_side in counted.values() for c in by_side[name]).items())) for name in names}
+
+
+def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=(), sides=captures.Sides()):
+    """The comparison of the design's pages. `counted` is {port: {side: [capture]}}, check's split by `sides`, `refused` check's, `ports` the pages, `a_side` the counted captures a side a page needs to be compared.
     Returns (public report, words {port/channel/number: phrase} and {failed capture's name: its message})."""
     pages, rows, words, read, failures, names = {}, [], {}, [], [], {}
     for port in ports:
-        by_reader = counted.get(port) or {reader: [] for reader in READERS}
-        not_counted = [row for row in refused if row['capture'].port == port]
+        by_reader = counted.get(port) or {side: [] for side in sides.names}
+        not_counted = [row for row in refused if row['capture'].port == port and sides.holds(row['capture'])]
         names[port] = capture_names(by_reader, not_counted)
         words.update(failure_messages(not_counted))
-        if min(len(by_reader[reader]) for reader in READERS) < a_side:
-            counts = {reader: len(by_reader[reader]) for reader in READERS}
+        if min(len(by_reader[side]) for side in sides.names) < a_side:
+            counts = {side: len(by_reader[side]) for side in sides.names}
             pages[port] = {'verdict': 'not compared', 'captures': counts, 'reason': reasons.left_out(counts, a_side, not_counted)}
             continue
         units = page_units(by_reader)
@@ -180,22 +185,25 @@ def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=()):
         failures += [{'port': port, 'probe': name, 'readers': readers} for name, readers in failed.items()]
         read.append((by_reader, units))
         classes, not_alike, said_before = collections.Counter(), [], collections.Counter()
-        for unit in units:
-            occurrence = said_before[unit['channel'], unit['phrase']]
+        for unit in units:      # `k`: which time, from 0, the channel says the unit's words
+            unit['k'] = said_before[unit['channel'], unit['phrase']]
             said_before[unit['channel'], unit['phrase']] += 1
+        given = iter(reasons.of_units([unit for unit in units if classify(unit) != ALIKE], by_reader, sides))
+        for unit in units:
             found = classify(unit)
             classes[found] += 1
             if found == ALIKE: continue
-            kind, reason = reasons.of_unit(unit, by_reader)
+            kind, reason = next(given)
             not_alike.append((unit, kind, reason))
             rows.append({'port': port, 'channel': unit['channel'], 'number': unit['number'], 'class': found, 'values': {r: dict(collections.Counter(v)) for r, v in unit['values'].items()}, 'cut': unit['cut'],
-                         'words hash': reasons.words_hash(unit['phrase'], occurrence), 'reason': reason})
+                         'words hash': reasons.words_hash(unit['phrase'], unit['k']), 'reason': reason})
             words[f"{port}/{unit['channel']}/{unit['number']}"] = unit['phrase']
         pages[port] = {'verdict': verdict(classes, failed), 'units': dict(classes)}
         if pages[port]['verdict'] != ALIKE: pages[port]['reason'] = reasons.of_page(not_alike, by_reader)
     often = how_often(read, draws)
     report = {'pages': pages, 'verdicts': dict(collections.Counter(p['verdict'] for p in pages.values())), 'units': dict(sum((collections.Counter(p.get('units', {})) for p in pages.values()), collections.Counter())),
               'differences': rows, 'failed probes': failures, 'read again': sorted({row['port'] for row in rows if row['class'] == CANDIDATE}), 'how often': often,
-              'channels not put down to the page': [channel for channel, found in often.items() if found['chance'] <= CHANCE], 'seconds a page': seconds_a_page(counted),
+              'worker codes': worker_codes(counted, sides.names),
+              'channels not put down to the page': [channel for channel, found in often.items() if found['chance'] <= CHANCE], 'seconds a page': seconds_a_page(counted, sides.names),
               'captures': names}
     return report, words

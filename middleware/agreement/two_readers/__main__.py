@@ -1,13 +1,14 @@
 """The two readers on every development page (A11-1050).
 
     python3 -m two_readers design  <out.json> [--jobs <dir> --bind <address> --boxes <names> --trial <package@version>]
-    python3 -m two_readers check   <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...]
-    python3 -m two_readers compare <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <report.json> --detail <words.json> [--a-side <n>] [--records <dir>] [--reasons <reasons.json>]
+    python3 -m two_readers check   <jobs dir> --code <worker code> ... --homes <page home> ... [--retries <job id> ...]
+    python3 -m two_readers compare <jobs dir> --code <worker code> ... --homes <page home> ... [--retries <job id> ...] [--sides reader|code [--reader <reader>]] --out <report.json> --detail <words.json> [--a-side <n>] [--records <dir>] [--reasons <reasons.json>]
     python3 -m two_readers reason  <reasons.json> --report <report.json> --page <port> [--unit <channel> <number>] --by <role> --why <text> --evidence <capture> ...
-    python3 -m two_readers records <jobs dir> --code <worker code> --homes <page home> ... [--retries <job id> ...] --out <records.json> --detail <words.json> [--assigned <left-over.json>] [--banner-ports <ports.json>]
+    python3 -m two_readers records <jobs dir> --code <worker code> ... --homes <page home> ... [--retries <job id> ...] --out <records.json> --detail <words.json> [--assigned <left-over.json>] [--banner-ports <ports.json>]
 
 `compare` gives a reason for every page and unit that is not alike (two_readers.reasons). `reason` stores a person's beside them, with the captures it rests on, and `compare --reasons` carries it into the report; its `--why` goes into the public report, so it holds no page text.
 `compare` also runs `explain` (two_readers.explain) on every unit that separates the readers, into `explain/` beside `--detail`.
+`--code` takes every worker version whose captures count. `--sides code` sets two versions of one reader against each other in place of the two readers: exactly two codes, and `--reader` where the jobs hold both readers.
 Run from middleware/agreement. `<jobs dir>` holds the folders `fleet job fetch` wrote. What `--out` writes names a unit by port, channel and number and holds no page text; `--detail` holds the words and stays on the host (ADR 0047)."""
 import argparse, json, os, sys
 
@@ -48,16 +49,29 @@ def do_check(a):
     print(f'refused for the Edge notice, by reader: {check.edge_notice_count(refused)}')
 
 
+def sides_of(a, counted):
+    """What is compared: the two readers, or two worker versions of one reader. Exits where `--sides code` cannot name them."""
+    if a.sides == 'reader':
+        if a.reader: sys.exit('two_readers compare: --reader goes with --sides code')
+        return captures.Sides()
+    if len(a.code) != 2: sys.exit(f'two_readers compare: --sides code takes exactly two codes, not {len(a.code)}')
+    held = sorted({reader for by_reader in counted.values() for reader, found in by_reader.items() if found})
+    if not a.reader and len(held) != 1: sys.exit(f"two_readers compare: --sides code compares one reader, and the counted captures are of {' and '.join(held) or 'none'}: name one with --reader")
+    return captures.Sides(tuple(sorted(a.code)), a.reader or held[0])
+
+
 def do_compare(a):
     stored = read(a.reasons) if a.reasons else []
     counted, refused, _ = counted_of(a, records.current())
+    sides = sides_of(a, counted)
+    counted = sides.split(counted)
     plan = design.design(design.development_pages())
-    report, words = compare.compare(counted, plan['compared'], a_side=a.a_side, refused=refused)
+    report, words = compare.compare(counted, plan['compared'], a_side=a.a_side, refused=refused, sides=sides)
     report['refused for the Edge notice'] = check.edge_notice_count(refused)
     reasons.carry(report, stored)
     write(a.out, report); write(a.detail, words)
-    explain_apart(a, report, counted)
-    print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'failed probes', 'read again', 'how often')}, indent=1))
+    explain_apart(a, report, counted, sides)
+    print(json.dumps({key: report[key] for key in ('verdicts', 'units', 'failed probes', 'read again', 'how often', 'worker codes')}, indent=1))
     print_left_out(report)
 
 
@@ -82,11 +96,11 @@ def do_reason(a):
     write(a.reasons, [*stored, entry])
 
 
-def explain_apart(a, report, counted):
-    """The first step for every unit that separates the readers, before anyone asks for box time."""
+def explain_apart(a, report, counted, sides):
+    """The first step for every unit that separates the sides, before anyone asks for box time."""
     from two_readers import explain, page_code      # explain reads pace, which reads this module
     out = os.path.join(os.path.dirname(os.path.abspath(a.detail)), 'explain')
-    failed = explain.of_comparison(report.get('differences', []), counted, a.jobs, a.records or explain.RECORDS, [*a.homes, *page_code.known_homes()], out)
+    failed = explain.of_comparison(report.get('differences', []), counted, a.jobs, a.records or explain.RECORDS, [*a.homes, *page_code.known_homes()], out, sides)
     for line in failed: print(line, file=sys.stderr)
 
 
@@ -103,15 +117,18 @@ def main(argv):
     commands = ap.add_subparsers(dest='command', required=True)
     d = commands.add_parser('design'); d.add_argument('out'); d.add_argument('--jobs'); d.add_argument('--bind'); d.add_argument('--boxes'); d.add_argument('--trial'); d.set_defaults(run=do_design)
     for name, run in (('check', do_check), ('compare', do_compare), ('records', do_records)):
-        c = commands.add_parser(name); c.add_argument('jobs'); c.add_argument('--code', required=True); c.add_argument('--homes', nargs='+', required=True); c.add_argument('--retries', nargs='+', default=[], help='the jobs that are second tries'); c.set_defaults(run=run)
+        c = commands.add_parser(name); c.add_argument('jobs'); c.add_argument('--code', nargs='+', action='extend', required=True); c.add_argument('--homes', nargs='+', required=True); c.add_argument('--retries', nargs='+', default=[], help='the jobs that are second tries'); c.set_defaults(run=run)
         if name != 'check': c.add_argument('--out', required=True); c.add_argument('--detail', required=True)
         if name == 'compare': c.add_argument('--a-side', type=int, default=compare.CAPTURES_A_SIDE, help='counted captures a reader a page needs')
         if name == 'compare': c.add_argument('--records', help="the folder of kept captures that `explain` takes further evidence from")
         if name == 'compare': c.add_argument('--reasons', help="the file of persons' reasons that `reason` wrote")
+        if name == 'compare': c.add_argument('--sides', choices=('reader', 'code'), default='reader', help='what is set against what')
+        if name == 'compare': c.add_argument('--reader', choices=design.READERS, help='with --sides code, the reader whose versions are compared')
         if name == 'records': c.add_argument('--assigned'); c.add_argument('--banner-ports')
     r = commands.add_parser('reason'); r.add_argument('reasons'); r.add_argument('--report', required=True); r.add_argument('--page', type=int, required=True); r.add_argument('--unit', nargs=2, metavar=('CHANNEL', 'NUMBER'))
     r.add_argument('--by', required=True, help='the role of who gives it'); r.add_argument('--why', required=True, help='goes into the public report: no page text'); r.add_argument('--evidence', nargs='+', required=True, help="captures by name, as the report lists them"); r.set_defaults(run=do_reason)
     a = ap.parse_args(argv)
+    if 'code' in a: a.code = set(a.code)
     a.run(a)
 
 

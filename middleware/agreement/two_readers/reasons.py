@@ -2,17 +2,19 @@
 
 A reason is {"by": "tool", "why": text, "evidence": [{"capture", "step", "time"}]}, or says `reason not known`. `step` is the diagnostic mark or the probe, `time` says its unit; a field the capture does not hold is left out, never guessed.
 A reason says what happened and never which reader is right. A person's reason is stored beside the tool's, never in its place. What is here goes into the public report, so it holds no page text (ADR 0047)."""
-import collections, hashlib, re
+import collections, hashlib, json, re
 
 import measure
 
 from two_readers import channels
-from two_readers.design import READERS
 
 TOOL, PERSON = 'tool', 'person'
 NOT_KNOWN = 'reason not known'
 CLOCK, PAGE, PROBE = 'the clock cut it', 'the page', 'a probe of ours failed'
-CHECKED = ('the clock cut neither side', 'each side agrees with itself')      # what was ruled out where no rule fits
+LATE, MOVING = 'late words', 'a moving part'
+CHECKED = ('the clock cut neither side', 'each side agrees with itself')      # what was ruled out of every unit no rule fits
+NOT_LATE, NOT_MOVING = 'no late words account for it', 'no moving part accounts for it'      # the same, of the units those rules apply to
+HAS = ('present', 'in place')      # compare's values of a capture that has the unit
 ALIKE, ABSENT = 'alike', 'absent'
 UNSUCCESSFUL = 'it did not succeed: '
 MESSAGE_ELSEWHERE = 'the capture failed, its message is in the detail file'
@@ -27,7 +29,7 @@ KNOWN_FAILURES = (
 )
 
 
-def not_known(): return {'by': TOOL, 'why': NOT_KNOWN, 'checked': list(CHECKED)}
+def not_known(*also): return {'by': TOOL, 'why': NOT_KNOWN, 'checked': [*CHECKED, *also]}
 
 
 def public_refusal(why):
@@ -50,7 +52,7 @@ def refusal(row):
 def left_out(counts, needed, refused):
     """Why a page is not compared. `counts` is {reader: captures that count}, `refused` check's rows of this page."""
     if not refused and not any(counts.values()): return {'by': TOOL, 'why': 'no capture of this page in this run', 'evidence': []}
-    have = ' and '.join(f'{reader} {counts[reader]}' for reader in READERS)
+    have = ' and '.join(f'{side} {n}' for side, n in counts.items())
     return {'by': TOOL, 'why': f'captures that count: {have}; {needed} a side are needed', 'evidence': [refusal(row) for row in refused]}
 
 
@@ -92,11 +94,123 @@ def by_the_page(unit, by_reader):
     return {'by': TOOL, 'why': f"{PAGE}: {'; '.join(found)}", 'evidence': evidence}
 
 
-def of_unit(unit, by_reader):
-    """(kind, reason) of a unit that is not alike, the first rule that fits. `unit` is compare's, `by_reader` the captures its values are in the order of."""
-    if any(unit['cut'].values()): return CLOCK, by_the_clock(unit['channel'], by_reader)
-    if any(len(set(values)) > 1 for values in unit['values'].values()): return PAGE, by_the_page(unit, by_reader)
-    return NOT_KNOWN, not_known()
+def answer_words(channel, phrase):
+    """The words a key's answer is in the unit: a probe's unit is one field of its answer as JSON, the other channels' are the words themselves. None where the unit holds no words."""
+    if channel not in channels.PROBE_CHANNELS.values(): return phrase or None
+    value = json.loads(phrase.split(': ', 1)[1])
+    return value if isinstance(value, str) and value else None
+
+
+def says(channel, late, words):
+    """Whether a late answer holds the unit's words: `typed` is numbered by the word, the others by the whole phrase."""
+    return words in late['words'].split() if channel == 'typed' else words == late['words']
+
+
+def late_words(unit, by_side, sides):
+    """The reason where one side has the words only after the other has stopped listening, else None: every capture of the side that has them holds them as a late answer, later than the other side listens, and no capture of the other side has them."""
+    from two_readers import moments      # moments reads pace, which reads __main__, which reads compare, which reads this module
+    channel = unit['channel']
+    if channel not in moments.ANSWERS_OF_A_KEY or unit['phrase'] is None: return None
+    words = answer_words(channel, unit['phrase'])
+    having = [side for side, values in unit['values'].items() if all(value in HAS for value in values)]
+    lacking = [side for side, values in unit['values'].items() if all(value == ABSENT for value in values)]
+    if words is None or len(having) != 1 or len(lacking) != 1: return None
+    (side,), (other,) = having, lacking
+    listens = moments.LISTENS_MS.get(sides.reader_of(other))
+    if listens is None: return None
+    def held(capture): return [late for late in moments.late_answers(capture.capture, channel) if says(channel, late, words)]
+    found = [(capture, [late for late in held(capture) if late['ms'] > listens]) for capture in by_side[side]]
+    if not all(late for _, late in found) or any(held(capture) for capture in by_side[other]): return None
+    times = [late[0]['ms'] for _, late in found]
+    return {'by': TOOL, 'why': f'{LATE}: {side} has the words {min(times)} to {max(times)} ms after the key, in {len(found)} of {len(found)} captures; {other} listens {listens} ms',
+            'evidence': [{'capture': capture.name, 'step': f"key {late[0]['number']}", 'time': f"{late[0]['ms']} ms after the key"} for capture, late in found]}
+
+
+def items_at(unit, by_side, read):
+    """(the list the unit is numbered in and its index there, [(side, capture, what it has at that place)]). `read` is {capture name: its channels}."""
+    from two_readers import pace, records      # as above, and records reads compare
+    lists = {side: [read[capture.name][unit['channel']] for capture in captures] for side, captures in by_side.items()}
+    place = pace.reference_of(unit, [words for found in lists.values() for words in found])
+    return place, [(side, capture, records.at_unit(*place, words)) for side, captures in by_side.items() for capture, words in zip(captures, lists[side])]
+
+
+def could_move(said):
+    """Whether a side by itself met two items, an item was met by both sides, and two items were each met twice (one odd capture stands at either end of any order)."""
+    met = collections.defaultdict(set)
+    for side, _, item in said:
+        if item is not None: met[side].add(item)
+    twice = [item for item, n in collections.Counter(item for _, _, item in said if item is not None).items() if n > 1]
+    return any(len(items) > 1 for items in met.values()) and len(met) > 1 and bool(set.intersection(*met.values())) and len(twice) > 1
+
+
+def ages_at(unit, place, said, read):
+    """[(step, the page's age there, or None where no mark says)] of each capture of `said`: the key's age where it holds the time of the key that said the item, else the part's start, as `explain` prints it."""
+    from two_readers import explain, moments      # as above; explain reads compare
+    channel = unit['channel']
+    press = explain.reference_stop(unit, place, [(capture, read[capture.name]['stops']) for _, capture, _ in said])
+    out = []
+    for _, capture, item in said:
+        key_at = None if item is None else explain.keys_near(capture.capture, unit, item, read[capture.name][channel], press)[0]
+        step, at = (f'key in {channel}', key_at) if key_at is not None else (f'start of {channel}', moments.channel_span(capture.capture, channel)[0])
+        out.append((step, None if at is None else moments.age_of(capture.capture, at)))
+    return out
+
+
+def moving_reason(said, ages):
+    """The reason of a part whose items the page's age orders: each item's ages and its number of captures, with the first and last of each as evidence."""
+    blocks = collections.defaultdict(list)
+    for (step, age), (_, capture, item) in sorted(zip(ages, said), key=lambda row: row[0][1]): blocks[item].append((age, step, capture))
+    parts, items = [], 0
+    for item, found in blocks.items():
+        items += item is not None
+        parts.append(f"{'nothing' if item is None else f'item {items}'} at {found[0][0]} to {found[-1][0]} s in {len(found)}")
+    ends = [one for found in blocks.values() for one in (found[:1] if len(found) == 1 else (found[0], found[-1]))]
+    return {'by': TOOL, 'why': f"{MOVING}: {items} items at this place, in turn by the page's age (at the key, or at the part's start where a capture holds no key time): {', '.join(parts)} captures",
+            'evidence': [{'capture': capture.name, 'step': step, 'time': f'page age {age} s'} for age, step, capture in ends]}
+
+
+def moving_part(unit, by_side, read):
+    """The reason where the unit's place holds an item that moves with time, else None: what `could_move` asks, and the page's age fits every capture, as the side's name then cannot."""
+    from two_readers import moments
+    if unit['phrase'] is None: return None
+    place, said = items_at(unit, by_side, read)
+    if not could_move(said): return None
+    ages = ages_at(unit, place, said, read)
+    if any(age is None for _, age in ages) or not moments.in_blocks([(age, item or ABSENT) for (_, age), (_, _, item) in zip(ages, said)]): return None
+    return moving_reason(said, ages)
+
+
+def checks_run(unit, by_side):
+    """What the two rules could rule out: nothing of late words with no record of any key, nothing of a moving part where a capture does not mark the part's start."""
+    from two_readers import moments
+    channel = unit['channel']
+    if unit['phrase'] is None: return []
+    found = [capture.capture for captures in by_side.values() for capture in captures]
+    run = (NOT_LATE, channel in moments.ANSWERS_OF_A_KEY and any(measure.last_mark(c, 'ownNvdaRecord') for c in found)), (NOT_MOVING, all(moments.channel_span(c, channel)[0] is not None for c in found))
+    return [check for check, could in run if could]
+
+
+def of_unit(unit, by_side, sides, read):
+    """(kind, reason) of a unit that is not alike, the first rule that fits. `unit` is compare's, `by_side` the captures its values are in the order of, `sides` what is compared, `read` {capture name: its channels}.
+    A moving part is asked before the page: a side that met two items of it also differs from itself."""
+    if any(unit['cut'].values()): return CLOCK, by_the_clock(unit['channel'], by_side)
+    if reason := moving_part(unit, by_side, read): return MOVING, reason
+    if any(len(set(values)) > 1 for values in unit['values'].values()): return PAGE, by_the_page(unit, by_side)
+    if reason := late_words(unit, by_side, sides): return LATE, reason
+    return NOT_KNOWN, not_known(*checks_run(unit, by_side))
+
+
+def of_units(units, by_side, sides):
+    """[(kind, reason)] of one page's units that are not alike. A probe's empty answer is the other face of the words that came late for the same field, and takes their reason."""
+    read = {capture.name: channels.channels(capture.record) for captures in by_side.values() for capture in captures}
+    found = [of_unit(unit, by_side, sides, read) for unit in units]
+    late = {(unit['channel'], unit['phrase'].split(': ', 1)[0]): (unit, reason) for unit, (kind, reason) in zip(units, found) if kind == LATE and unit['channel'] in channels.PROBE_CHANNELS.values()}
+    for i, unit in enumerate(units):
+        if found[i][0] != NOT_KNOWN or unit['channel'] not in channels.PROBE_CHANNELS.values() or unit['phrase'] is None: continue
+        field, value = unit['phrase'].split(': ', 1)
+        twin, reason = late.get((unit['channel'], field), (None, None))
+        if twin and value == '""' and all(set(unit['values'][side]) != set(twin['values'][side]) for side in unit['values']): found[i] = LATE, reason
+    return found
 
 
 def failed_probes(by_reader):
