@@ -5,11 +5,13 @@ at another step of the reading, and a still page after each. Every one of the fo
 settle was waited on until the test's own time ran out.
 
 Needs what test_a11_1057_two_copies.py needs; skipped without, and failed there where PASS_SCOPE_REQUIRED=1 is set."""
-import os, subprocess, sys, tempfile, unittest
+import io, os, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
+import copy_limit                                                                      # noqa: E402
 from test_a11_1057_two_copies import LIMIT_MIB, read_copy, start_copy, walked, why_not  # noqa: E402
 from test_pass_scope import WHY_NOT                                                      # noqa: E402
 
@@ -45,6 +47,24 @@ class TabsFirst(unittest.TestCase):
     def test_a_copy_started_lower_is_not_raised(self):
         with open('/proc/self/oom_score_adj', encoding='utf-8') as f: own = min(int(f.read()), 200)
         self.assertEqual(self.adj_in_a_copy_started_at(own), own)
+
+
+class WhatIsWritten(unittest.TestCase):
+    """`put_tabs_first` over a file that stands for the kernel's: no scope and no browser, so it is never skipped."""
+    def left_at(self, adj):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'oom_score_adj')
+            with open(path, 'w', encoding='utf-8') as f: f.write(f'{adj}\n')
+            with mock.patch.object(copy_limit, 'ADJ_FILE', path): copy_limit.put_tabs_first()
+            return int(copy_limit.read(path))
+
+    def test_above_a_tab_is_lowered_below_it_and_lower_is_left(self):
+        self.assertEqual([self.left_at(adj) for adj in (500, 201, 200, 0, -100)], [200, 200, 200, 0, -100])
+
+    def test_a_file_that_cannot_be_read_is_said_and_the_copy_goes_on(self):
+        with mock.patch.object(copy_limit, 'ADJ_FILE', '/no/such/file'), mock.patch('sys.stderr', new_callable=io.StringIO) as said:
+            copy_limit.put_tabs_first()
+        self.assertIn('the copy keeps its oom_score_adj', said.getvalue())
 
 
 class TabEndedByTheKernel(unittest.TestCase):
