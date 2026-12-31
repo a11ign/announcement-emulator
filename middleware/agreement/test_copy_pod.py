@@ -127,7 +127,21 @@ class TheJob(Cluster):
     def container(self): return self.made()['spec']['template']['spec']['containers'][0]
 
     def test_the_limit_is_the_containers_and_the_processors_have_none(self):
-        self.assertEqual(self.container()['resources'], {'requests': {'cpu': '1', 'memory': str(5 << 20)}, 'limits': {'memory': str(5 << 20)}})
+        self.assertEqual(self.container()['resources']['limits'], {'memory': str(5 << 20)})
+
+    def test_a_copy_books_what_most_pages_use_and_never_more_than_its_limit(self):
+        """The cluster refuses a container that asks for more than its limit."""
+        def booked(limit): return copy_pod.job('a-job', limit, self.folder, ['true'], self.env, self.home)['spec']['template']['spec']['containers'][0]['resources']['requests']
+        self.assertEqual(booked(2304 << 20), {'cpu': '1250m', 'memory': str(1 << 30)})
+        self.assertEqual(booked(200 << 20), {'cpu': '1250m', 'memory': str(200 << 20)})
+
+    def test_the_loop_takes_the_same_number_of_copies(self):
+        said = subprocess.run(['sh', '-c', '. ./budget.sh; echo "$POD_COPIES"'], cwd=os.path.dirname(os.path.abspath(copy_pod.__file__)), capture_output=True, text=True, check=True).stdout
+        self.assertEqual(int(said), copy_pod.COPIES)
+
+    def test_the_copies_a_reading_starts_all_find_a_place_at_once(self):
+        """The containers have 30 processors (control's compute-server.yml)."""
+        self.assertLessEqual(copy_pod.COPIES * int(copy_pod.BOOKED_CPU.removesuffix('m')), 30_000)
 
     def test_a_copy_is_run_once_as_the_caller_with_process_numbers_no_other_copy_has(self):
         job = self.made(); pod = job['spec']['template']['spec']
@@ -152,8 +166,14 @@ class AskedFor(unittest.TestCase):
             with open(words[words.index('--status') + 1], 'w', encoding='utf-8') as f: json.dump({'kills': 2, 'peakMb': 9}, f)
             with open(os.path.join(env['COPY_LIMIT_NOTES'], 'a.json'), 'w', encoding='utf-8') as f: json.dump({'address': 'a'}, f)
             return 5
-        with mock.patch.object(copy_pod, 'run', run): ended = copy_limit.attempt(1, 300, [], ['read'], {**os.environ, 'FORESAY_COPY_IN': 'pod'})
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(copy_pod, 'run', run): ended = copy_limit.attempt(1, 300, [], ['read'], {**os.environ, 'HOME': home, 'FORESAY_COPY_IN': 'pod'})
         self.assertEqual(ended, (5, {'kills': 2, 'peakMb': 9}, [{'address': 'a'}]))
+
+    def test_the_folder_it_shares_with_the_container_is_one_the_container_sees(self):
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, 'HOME': home, 'FORESAY_COPY_IN': 'pod', 'FORESAY_COPY_IMAGE': 'an-image'}
+            def run(limit, folder, words, given): copy_pod.job('a-job', limit, folder, words, given, home); return 0      # job() ends the caller where the folder is not under the home
+            with mock.patch.object(copy_pod, 'run', run): self.assertEqual(copy_limit.attempt(1, 300, [], ['read'], env)[0], 0)
 
 
 if __name__ == '__main__': unittest.main()

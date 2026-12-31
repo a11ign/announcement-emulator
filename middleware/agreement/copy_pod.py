@@ -13,6 +13,10 @@ The caller's home is mounted at its own path, so every path the command is given
 $FORESAY_COPY_QUEUE the queue the Job waits in, where there is one; $KUBECTL the command that reaches the cluster."""
 import fcntl, json, os, shlex, subprocess, sys, threading, time, uuid
 
+# Measured on the compute server (16 cores, 32 threads) with 56 pages read twice at each count (results/dev-loop/copy-in-a-container.md): at 24 the speech differs from that of 8 copies by as much as two readings
+# at 24 differ from each other, and at 40 by more than three times that. A copy books its part of the 30 processors the containers have, and the memory most pages use: the limit is for the few that use more.
+COPIES = 24
+BOOKED_CPU, BOOKED_MEMORY = '1250m', 1 << 30
 POLL_SECONDS = 0.05
 ASK_SECONDS = 10      # how often a container that has not begun, or has said nothing of its end, is asked for
 CALLER_GONE = 130
@@ -20,6 +24,13 @@ NO_START = ('ErrImageNeverPull', 'ImagePullBackOff', 'ErrImagePull', 'InvalidIma
 
 
 def say(text): print(f'copy_pod.py: {text}', file=sys.stderr, flush=True)
+
+
+def shared_folder(env):
+    """Where a caller makes the folder it shares with a container: under the home, which is all of the computer's disk that the container sees."""
+    folder = os.path.join(env['HOME'], '.cache', 'foresay-copies')
+    os.makedirs(folder, exist_ok=True)
+    return folder
 
 
 def job(name, limit, folder, command, env, cwd):
@@ -32,7 +43,7 @@ def job(name, limit, folder, command, env, cwd):
         'name': 'copy', 'image': env['FORESAY_COPY_IMAGE'], 'imagePullPolicy': 'IfNotPresent', 'workingDir': cwd,
         'command': ['python3', os.path.abspath(__file__), 'hold', folder, '--', *command],
         # no limit of the processors: the kernel would stop a copy for the rest of each tenth of a second, and its timings with it
-        'resources': {'requests': {'cpu': '1', 'memory': str(limit)}, 'limits': {'memory': str(limit)}},
+        'resources': {'requests': {'cpu': BOOKED_CPU, 'memory': str(min(BOOKED_MEMORY, limit))}, 'limits': {'memory': str(limit)}},
         'securityContext': {'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']}},      # it is the caller, and can become nobody else
         'volumeMounts': [{'name': 'home', 'mountPath': home}, {'name': 'shm', 'mountPath': '/dev/shm'}],
     }

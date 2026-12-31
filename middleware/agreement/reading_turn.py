@@ -28,6 +28,9 @@ The run takes its slot itself (reading_turn.sh).
 with LOST_TURN where another reading took its turn meanwhile, or with NEEDS_ALONE where it cannot read beside the one that runs. That gives the lease back and the wait goes on, with the time that is left."""
 import argparse, contextlib, ctypes, fcntl, json, math, os, shutil, signal, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import copy_pod      # noqa: E402
+
 LOOK_SECONDS = 5
 NOT_YOURS = 2
 RAN_OUT = 75
@@ -383,6 +386,7 @@ def copies_to_read():
     copies, and leaves it to WORKERS."""
     if copies_asked(): return copies_asked()
     shards = os.environ.get('SHARDS', '')
+    if os.environ.get('FORESAY_COPY_IN') == 'pod': return min(copy_pod.COPIES, int(shards) if shards.isdigit() and int(shards) > 0 else copy_pod.COPIES)
     asked, most = (shards, max(PEAKS_MIB)) if shards not in ('', '1') else (os.environ.get('WORKERS', ''), MOST_COPIES)
     return min(most, int(asked)) if asked.isdigit() and int(asked) > 0 else MOST_COPIES
 
