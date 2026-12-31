@@ -624,7 +624,8 @@ repeat_contradicted() {
     repeated="${again%.json}"
     read_again "$again"
   fi
-  for round in 1 2; do
+  rounds="$(PYTHONPATH="$HERE" python3 -c 'import browser_crash; print(browser_crash.ROUNDS)')" || return 1
+  for round in $(seq 1 "$rounds"); do
     reports="$joined/report.json"
     for folder in $repeated; do reports="$reports $folder/report.json"; done
     # shellcheck disable=SC2086
