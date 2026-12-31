@@ -137,7 +137,7 @@ class Moving(Sets):
     def test_a_moving_part_is_the_reason_although_a_side_differs_from_itself(self):
         self.rotating()
         reason = self.reasons_of(self.compared(), 'transcript')[0]
-        self.assertEqual(reason['why'], "a moving part: 3 items at this place, in turn by the page's age (at the key, or at the part's start where a capture holds no key time): item 1 at 7.0 to 8.0 s in 2, item 2 at 11.0 to 18.5 s in 3, item 3 at 21.5 to 21.5 s in 1 captures")
+        self.assertEqual(reason['why'], "a moving part: 3 items at this place, in turn by the page's age (at the key, or at the part's start where a capture holds no key time): item 1 (unit 3) met by guidepup 2, own 0 captures, at page age 7.0 to 8.0 s; item 2 (unit 1) met by guidepup 1, own 2 captures, at page age 11.0 to 18.5 s; item 3 (unit 4) met by guidepup 0, own 1 captures, at page age 21.5 to 21.5 s")
         self.assertEqual(reason['evidence'][-1], {'capture': f'fj-1-o {PORT} own b1 pass 3', 'step': 'key in transcript', 'time': 'page age 21.5 s'})
         self.assertNotIn('Item', json.dumps(reason))
 

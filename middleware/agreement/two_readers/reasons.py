@@ -156,20 +156,24 @@ def ages_at(unit, place, said, read):
     return out
 
 
-def moving_reason(said, ages):
-    """The reason of a part whose items the page's age orders: each item's ages and its number of captures, with the first and last of each as evidence."""
+def moving_reason(said, ages, numbers, sides):
+    """The reason of a part whose items the page's age orders: for each item its position, the captures of each side that met it and the page's ages, with the first and last capture of each as evidence.
+    A position is the number of the item's own unit in the channel (`numbers` is {words: number}), which the detail file gives the words of."""
     blocks = collections.defaultdict(list)
     for (step, age), (_, capture, item) in sorted(zip(ages, said), key=lambda row: row[0][1]): blocks[item].append((age, step, capture))
+    met = collections.Counter((item, side) for side, _, item in said)
     parts, items = [], 0
     for item, found in blocks.items():
         items += item is not None
-        parts.append(f"{'nothing' if item is None else f'item {items}'} at {found[0][0]} to {found[-1][0]} s in {len(found)}")
+        name = 'nothing' if item is None else f'item {items} (unit {numbers[item]})'
+        counts = ', '.join(f'{side} {met[item, side]}' for side in sides)
+        parts.append(f"{name} met by {counts} captures, at page age {found[0][0]} to {found[-1][0]} s")
     ends = [one for found in blocks.values() for one in (found[:1] if len(found) == 1 else (found[0], found[-1]))]
-    return {'by': TOOL, 'why': f"{MOVING}: {items} items at this place, in turn by the page's age (at the key, or at the part's start where a capture holds no key time): {', '.join(parts)} captures",
+    return {'by': TOOL, 'why': f"{MOVING}: {items} items at this place, in turn by the page's age (at the key, or at the part's start where a capture holds no key time): {'; '.join(parts)}",
             'evidence': [{'capture': capture.name, 'step': step, 'time': f'page age {age} s'} for age, step, capture in ends]}
 
 
-def moving_part(unit, by_side, read):
+def moving_part(unit, by_side, read, numbers):
     """The reason where the unit's place holds an item that moves with time, else None: what `could_move` asks, and the page's age fits every capture, as the side's name then cannot."""
     from two_readers import moments
     if unit['phrase'] is None: return None
@@ -177,7 +181,7 @@ def moving_part(unit, by_side, read):
     if not could_move(said): return None
     ages = ages_at(unit, place, said, read)
     if any(age is None for _, age in ages) or not moments.in_blocks([(age, item or ABSENT) for (_, age), (_, _, item) in zip(ages, said)]): return None
-    return moving_reason(said, ages)
+    return moving_reason(said, ages, numbers[unit['channel']], by_side)
 
 
 def checks_run(unit, by_side):
@@ -190,20 +194,23 @@ def checks_run(unit, by_side):
     return [check for check, could in run if could]
 
 
-def of_unit(unit, by_side, sides, read):
-    """(kind, reason) of a unit that is not alike, the first rule that fits. `unit` is compare's, `by_side` the captures its values are in the order of, `sides` what is compared, `read` {capture name: its channels}.
+def of_unit(unit, by_side, sides, read, numbers):
+    """(kind, reason) of a unit that is not alike, the first rule that fits. `unit` is compare's, `by_side` the captures its values are in the order of, `sides` what is compared, `read` {capture name: its channels},
+    `numbers` {channel: {words: the number of their first unit}}.
     A moving part is asked before the page: a side that met two items of it also differs from itself."""
     if any(unit['cut'].values()): return CLOCK, by_the_clock(unit['channel'], by_side)
-    if reason := moving_part(unit, by_side, read): return MOVING, reason
+    if reason := moving_part(unit, by_side, read, numbers): return MOVING, reason
     if any(len(set(values)) > 1 for values in unit['values'].values()): return PAGE, by_the_page(unit, by_side)
     if reason := late_words(unit, by_side, sides): return LATE, reason
     return NOT_KNOWN, not_known(*checks_run(unit, by_side))
 
 
-def of_units(units, by_side, sides):
-    """[(kind, reason)] of one page's units that are not alike. A probe's empty answer is the other face of the words that came late for the same field, and takes their reason."""
+def of_units(units, by_side, sides, page):
+    """[(kind, reason)] of one page's units that are not alike; `page` is every unit of the page. A probe's empty answer is the other face of the words that came late for the same field, and takes their reason."""
     read = {capture.name: channels.channels(capture.record) for captures in by_side.values() for capture in captures}
-    found = [of_unit(unit, by_side, sides, read) for unit in units]
+    numbers = collections.defaultdict(dict)
+    for unit in page: numbers[unit['channel']].setdefault(unit['phrase'], unit['number'])
+    found = [of_unit(unit, by_side, sides, read, numbers) for unit in units]
     late = {(unit['channel'], unit['phrase'].split(': ', 1)[0]): (unit, reason) for unit, (kind, reason) in zip(units, found) if kind == LATE and unit['channel'] in channels.PROBE_CHANNELS.values()}
     for i, unit in enumerate(units):
         if found[i][0] != NOT_KNOWN or unit['channel'] not in channels.PROBE_CHANNELS.values() or unit['phrase'] is None: continue

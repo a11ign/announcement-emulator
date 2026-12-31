@@ -188,7 +188,7 @@ def compare(counted, ports, draws=DRAWS, a_side=CAPTURES_A_SIDE, refused=(), sid
         for unit in units:      # `k`: which time, from 0, the channel says the unit's words
             unit['k'] = said_before[unit['channel'], unit['phrase']]
             said_before[unit['channel'], unit['phrase']] += 1
-        given = iter(reasons.of_units([unit for unit in units if classify(unit) != ALIKE], by_reader, sides))
+        given = iter(reasons.of_units([unit for unit in units if classify(unit) != ALIKE], by_reader, sides, units))
         for unit in units:
             found = classify(unit)
             classes[found] += 1
