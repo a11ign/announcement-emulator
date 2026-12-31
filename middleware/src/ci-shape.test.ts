@@ -356,13 +356,13 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
 
 // ---- 6: the gate passes when the heavy jobs are not run
 
-test("gate needs only jobs that always run: ci.yml has no path filter and no job but the two browser jobs has a condition, and no job of it is another workflow", () => {
+test("gate needs only jobs that always run: ci.yml has no path filter and no job but the three heavy jobs has a condition, and no job of it is another workflow", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
-  const browserJobs = new Set(["runtime-browser", "sample-suite"]);
-  for (const name of needs) assert.equal(ci.jobs![name]!.if, browserJobs.has(name) ? DRAFT : undefined, name);   // only the browser jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
+  assert.deepEqual(needs.sort(), ["benchmark-quick", "keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
+  const heavyJobs = new Set(["benchmark-quick", "runtime-browser", "sample-suite"]);
+  for (const name of needs) assert.equal(ci.jobs![name]!.if, heavyJobs.has(name) ? DRAFT : undefined, name);   // only the heavy jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
 
@@ -410,6 +410,16 @@ test("in CI the sample suite's log names each test it runs: Playwright adds only
   };
   assert.deepEqual(reportersWith("true"), ["list", "html", "json"]);
   assert.deepEqual(reportersWith(""), ["html", "json"]);
+});
+
+test("A11-1202: the gate holds benchmark-quick, which compares the change with its base by counts alone, never by a time", () => {
+  const jobs = new Map(jobsOf("ci.yml"));
+  const commandsOf = (name: string): string[] => stepsOf(jobs.get(name) ?? assert.fail(`ci.yml has no job ${name}`)).map((step) => step.run ?? "");
+  const commands = commandsOf("benchmark-quick");
+  const compared = commands.find((command) => command.includes("middleware/benchmark/compare.py")) ?? assert.fail("benchmark-quick compares nothing");
+  assert.match(compared, /compare\.py HEAD\^1 --counts-only /);
+  assert.ok(commands.some((command) => /unittest discover .*middleware\/benchmark/.test(command) && command.includes("skipped")), "the benchmark's tests do not run, or a skip passes");
+  assert.match(commandsOf("gate").join("\n"), /needs\['benchmark-quick'\]\.result/);
 });
 
 test("gate accepts success only, so a heavy job added to its needs later that a path filter skips would fail it", () => {

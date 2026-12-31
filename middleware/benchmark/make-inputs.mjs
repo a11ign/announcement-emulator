@@ -1,0 +1,147 @@
+/**
+ * Makes the benchmark's committed inputs (A11-1202): for each case, the raw answers the browser gave for one full tree read, and the recording of a session, both written by the runtime itself (`AE_RAW`, `AE_RECORD`).
+ *
+ *     node benchmark/make-inputs.mjs <layout>
+ *
+ * <layout> is a folder with the bundle's Python and NVDA. Run it again only to change the inputs: two runs do not give the same bytes (times, ports), and every count moves with them.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createServer as createSocket } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { chromium } from "@playwright/test";
+
+import { CASES, SECOND_PAGE } from "./made-pages.mjs";
+
+const layout = resolve(process.argv[2] ?? "");
+const python = join(layout, "python", "bin", "python3");
+const out = join(import.meta.dirname, "inputs");
+/** How long the runtime is given to read the page and speak after something was done to it, in ms. */
+const SETTLE_MS = 700;
+/** xz is the smallest of what Python reads: a recording holds the whole tree at every read, and is twenty times smaller for it than with gzip. */
+const PACK = "import lzma, sys, zlib; data = sys.stdin.buffer.read(); data = zlib.decompress(data, 47) if data[:2] == bytes([31, 139]) else data; open(sys.argv[1], 'wb').write(lzma.compress(data, preset=9))";
+
+await makeAll();
+
+/** Every case recorded, and the index that names them and the browser they were recorded in. */
+async function makeAll() {
+  const server = await serve();
+  mkdirSync(out, { recursive: true });
+  const versions = [];
+  for (const made of CASES) versions.push(await record(made, `http://127.0.0.1:${server.address().port}`));
+  server.close();
+  writeFileSync(join(out, "index.json"), `${JSON.stringify({ chromium: versions[0], cases: CASES.map((made) => made.name) }, null, 2)}\n`);
+}
+
+/** The made pages, by their names. */
+async function serve() {
+  const server = createServer((request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(request.url === "/second" ? SECOND_PAGE : (CASES.find((made) => `/${made.name}` === request.url)?.page ?? ""));
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server;
+}
+
+/** One case, `made`, recorded from the pages at `url`; the version of the browser it was recorded in. */
+async function record(made, url) {
+  const run = await started();
+  try {
+    return await recorded(made, url, run);
+  } finally {
+    await ended(run);
+  }
+}
+
+/** The case `made` done and kept; the version of the browser of `run`, which read the pages at `url`. */
+async function recorded(made, url, run) {
+  await drive(made, url, run);
+  keep(made.name, run.work);
+  return run.browser.version();
+}
+
+/** A browser, the runtime that reads it and the folder the runtime keeps what it was given in. */
+async function started() {
+  const work = mkdtempSync(join(tmpdir(), "benchmark-inputs-"));
+  const cdp = await freePort();
+  const browser = await chromium.launch({ args: [`--remote-debugging-port=${cdp}`] });
+  return { work, browser, runtime: startRuntime(cdp, work) };
+}
+
+/** What `started` gave as `run`, ended and removed. */
+async function ended(run) {
+  run.runtime.child.kill();
+  await run.browser.close();
+  rmSync(run.work, { recursive: true, force: true });
+}
+
+/** What is done to the page of the case `made`, served at `url`, with the runtime of `run` reading it in its browser. */
+async function drive(made, url, run) {
+  await run.runtime.ready;
+  const page = await run.browser.newPage();
+  await step(() => page.goto(`${url}/${made.name}`));
+  await made.steps(page, step);
+  await page.close();
+  await run.runtime.drain();
+  await run.runtime.quit();
+}
+
+/** One `action` on the page, and the time the runtime needs for it. */
+async function step(action) {
+  await action();
+  await sleep(SETTLE_MS);
+}
+
+/** What the runtime left in `work`, packed as the inputs of the case `name`. */
+function keep(name, work) {
+  packed(join(out, `${name}.raw.json.xz`), largestRead(join(work, "raw.jsonl")));
+  packed(join(out, `${name}.session.jsonl.xz`), readFileSync(join(work, "session.jsonl.gz")));
+}
+
+/** A port nothing listens on, for the browser's DevTools. */
+async function freePort() {
+  const socket = createSocket().listen(0, "127.0.0.1");
+  await once(socket, "listening");
+  const { port } = socket.address();
+  socket.close();
+  return port;
+}
+
+/** The runtime, as a test run starts it but told the browser's port `cdp`, keeping what it was given in `work`. */
+function startRuntime(cdp, work) {
+  const child = spawn(python, ["-I", join(import.meta.dirname, "..", "runtime", "main.py"), "--cdp", String(cdp), "--report-focus"], {
+    env: { ...process.env, EMU_DOWNLOADS: layout, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1", AE_RAW: join(work, "raw.jsonl"), AE_RECORD: join(work, "session.jsonl.gz") },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  return { child, ...spokenTo(child) };
+}
+
+/** The runtime's protocol, over the pipes of `child`. */
+function spokenTo(child) {
+  const waiting = new Map();
+  createInterface({ input: child.stdout }).on("line", (line) => waiting.get(JSON.parse(line).type)?.());
+  const heard = (type) => new Promise((done, failed) => { waiting.set(type, done); child.once("exit", (code) => failed(new Error(`the runtime ended (${code}) before "${type}"`))); });
+  const tell = (message) => child.stdin.write(`${JSON.stringify(message)}\n`);
+  const answered = (message, type) => { const reply = heard(type); tell(message); return reply; };
+  return { ready: heard("ready"), drain: () => answered({ cmd: "drain", id: 1 }, "drained"), quit: async () => { const ended = once(child, "exit"); tell({ cmd: "quit" }); await ended; } };
+}
+
+function packed(file, data) {
+  const ran = spawnSync(python, ["-I", "-c", PACK, file], { input: data });
+  if (ran.status !== 0) throw new Error(`could not pack ${file}: ${ran.stderr}`);
+}
+
+/** The raw answers of the largest tree read of the first page in `file`: what the conversion is measured over. */
+function largestRead(file) {
+  let largest = "";
+  for (const read of readFileSync(file, "utf8").split("\n")) {
+    if (read.length > largest.length && !read.includes("Second page")) largest = read;
+  }
+  return largest;
+}
