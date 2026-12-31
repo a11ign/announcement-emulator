@@ -24,7 +24,7 @@ in node_words.py, and tables and sets, a part of `Converter`, in tree_sets.py.
 from urllib.parse import urljoin, urlsplit
 
 import media_notice, refused_frame
-from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, name_from, px, role_of, title_under_empty_label
+from node_facts import ACTION_VERB, CHECKABLE, CLICK_INPUTS, RANGE_ROLES, REMADE, ROW_GROUP_TAGS, TABLE_ROLES, TEXT_FIELDS, XML_ROLE_NODES, argb, description_from, edge_words, name_from, px, role_of, title_under_empty_label
 from node_words import sentence_starts, word_bounds
 from page_dom import Dom, is_aria_hidden, is_required
 from page_raw import prefix_frames
@@ -328,12 +328,19 @@ class Converter(TreeSets):
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))
 
+    @staticmethod
+    def in_media(i, parent_of, roles):
+        """Whether node `i` is a video or an audio, or is in one."""
+        while i >= 0 and roles[i] not in ('video', 'audio'): i = parent_of[i]
+        return i >= 0
+
     def node(self, i, n, depth, parent, role, dom, page, viewport, key, parent_of, roles, parent_lang=None, parent_role=None):
         props = {p['name']: p['value'].get('value') for p in n.get('properties', [])}
         backend = n.get('backendDOMNodeId')
         d = dom.get(backend) if backend is not None else {}
         attrs = d.get('attrs', {}); style = d.get('style', {})
         name = n.get('name', {}).get('value', '') if isinstance(n.get('name'), dict) else ''
+        if backend is not None and not d and self.in_media(parent, parent_of, roles): name = edge_words(name)      # the browser's own controls are in the accessibility tree and not in the DOM snapshot
         value = n.get('value', {}).get('value') if isinstance(n.get('value'), dict) else None
         if role == 'staticText' and 'glyph' in d: name = d['glyph']      # the icon's text in the tree is its CSS alternative text (`content: "x" / "alt"`): a link's name has it, the text NVDA reads in the page does not (A11-809)
         if attrs.get('aria-valuetext') and role in RANGE_ROLES: value = attrs['aria-valuetext']      # a range's words (aria-valuetext) are what it holds, as chrome.automation's `value`: the protocol's own `valuetext` property is empty
