@@ -572,6 +572,14 @@ class Checking(unittest.TestCase):
         self.assertEqual((self.reader.cost['verified'], self.reader.mismatches), ('the page changed', []))
 
 
+class Unheard(unittest.TestCase):
+    def test_a_read_whose_listeners_could_not_be_read_says_so_in_its_cost(self):
+        browser = Browser(load()); browser.labels = {}
+        reader = incremental.Reader()
+        self.assertIsNotNone(reader.read(browser.call_many, browser.context_of))
+        self.assertIn('did not say what it listens for', reader.cost['unheard'])
+
+
 def label_answer(snapshot, listening):
     """The answer of page_raw.py LISTENERS_JS where the page's <label>s are all it has to say: those of `listening` (backend ids) listen."""
     elements = page_raw.document_elements(snapshot['documents'][0]['nodes'])

@@ -1,11 +1,13 @@
 """A11-1171: a node's click action is Chromium's (`AXNodeObject::IsClickable`, ax_node_object.cc:3273, 160.0.8195.19), not DOMSnapshot's `isClickable` (`Node::WillRespondToMouseClickEvents`), which is also true of a
 drawn <object> or <embed> and of everything in editable content whatever listens, and which says nothing of a native control's listeners. The page is asked about those."""
 import json, pathlib, subprocess, sys, unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import axtree, page_raw
+import axtree, frame_tree, page_raw
 from page_dom import Dom
+from test_cdp import reader
 
 
 def snapshot(*elements):
@@ -52,7 +54,42 @@ class TheAnswerOfAPageThatWritesArraysItsOwnWay(unittest.TestCase):
         page = snapshot(('object', -1, {}))
         answer = lambda told: page_raw.page_listeners({'result': {'value': json.dumps(told)}}, page)
         self.assertEqual(answer({'count': 1, 'asked': '[[0, 1]]'}), ([100], []))
-        self.assertEqual(answer({'count': 1, 'asked': 'no list'}), ([], []), 'an answer that cannot be read is no answer, and the page is still read')
+
+
+class AnAnswerThatCannotBeRead(unittest.TestCase):
+    PAGE = (('object', -1, {}), ('div', -1, {'contenteditable': ''}), ('label', -1, {}))
+
+    def test_it_is_told_from_a_page_that_listens_for_nothing(self):
+        page = snapshot(('object', -1, {}))
+        told = lambda value: {'result': {'value': json.dumps(value)}}
+        for answer in ({}, {'result': {'type': 'object'}, 'exceptionDetails': {}}, told({'count': 1}), told({'count': 1, 'asked': 'no list'}), told({'count': 1, 'asked': [[7, 1]]})):
+            with self.assertRaisesRegex(ValueError, 'did not say what it listens for', msg=answer): page_raw.page_listeners(answer, page)
+
+    def test_the_flags_word_stands_as_it_did_before_the_page_was_asked(self):
+        """On a <label> the flag tells of the browser's own behaviour, so it alone never made one clickable."""
+        page = snapshot(*self.PAGE)
+        answers = [{'nodes': []}, page, {}, {'result': {'value': '{}'}}, {'frameTree': {'frame': {'id': 'main'}}}, {'exceptionDetails': {}}]
+        raw = page_raw.fetch(lambda commands: answers)
+        self.assertIn('did not say what it listens for', raw['unheard'])
+        dom = Dom.of(raw)
+        self.assertEqual([dom.get(backend)['clickable'] for backend in dom.elements], [True, True, False])
+
+    def test_the_runtime_counts_it_tells_it_and_still_hands_the_tree_on(self):
+        c = reader(); said, trees = [], []; c.on_read_failed = said.append; c.on_tree = trees.append; c.target_of = {'s': 't'}; c.url_of = {'t': 'http://x/'}
+        def read(session, target, generation, cost):
+            cost['unheard'] = 'ValueError: the page did not say'
+            return {'nodes': [{}, {}]}
+        c._read = read
+        c._serve('s', {'tick'})
+        self.assertEqual([(body['url'], body['error']) for body in said], [('http://x/', 'ValueError: the page did not say')])
+        self.assertEqual((c.reads['failed'], len(trees)), (1, 1))
+
+    def test_a_frames_unread_answer_is_told_with_the_pages(self):
+        c = reader(); c.frames = {'f': {'id': 'frame', 'number': 1}}; c.focus_frame = {'s': 'f'}; c.call_many = lambda commands, session: [{'backendNodeId': 1}]
+        cost = {}
+        with mock.patch.object(page_raw, 'fetch', return_value={'unheard': 'ValueError: no'}), mock.patch.object(axtree, 'Converter'), mock.patch.object(frame_tree, 'splice', return_value={'nodes': []}):
+            c._read_frame('s', {'nodes': []}, cost)
+        self.assertEqual(cost['unheard'], 'ValueError: no')
 
 
 class TheVerb(unittest.TestCase):

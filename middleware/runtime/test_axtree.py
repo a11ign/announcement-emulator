@@ -378,7 +378,6 @@ class Clickable(unittest.TestCase):
         answer = lambda count, asked: {'result': {'value': json.dumps({'count': count, 'asked': asked})}}
         self.assertEqual(page_raw.page_listeners(answer(3, [[1, 0], [2, 1]]), snapshot), ([13], [11]), 'a pseudo-element is not one of the elements the page counts')
         self.assertEqual(page_raw.page_listeners(answer(4, [[1, 1]]), snapshot), ([], []), 'a page that changed between the two questions: no element is taken for another')
-        self.assertEqual(page_raw.page_listeners({'exceptionDetails': {}}, snapshot), ([], []))
 
     def test_an_element_in_a_shadow_root_is_not_one_the_page_counted(self):
         nodes = {'nodeName': [1, 1, 0, 0], 'nodeType': [1, 1, 1, 1], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 1, 0], 'shadowRootType': {'index': [1], 'value': [0]}}

@@ -3,7 +3,7 @@ import collections, re, unicodedata
 
 # `is_offscreen`, `shown_by_children` and `overflows` are kept as names of this module, which its callers and tests use
 from predictor.off_screen import is_offscreen, shown_by_children, clips, overflows, box_off_screen, is_ignored
-from page_raw import ASKED_TAGS, STYLES, document_elements, document_language, shadow_marked
+from page_raw import ASKED_TAGS, NATIVE_CLICK_TAGS, STYLES, document_elements, document_language, shadow_marked
 
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
@@ -79,7 +79,7 @@ class Dom:
     @classmethod
     def of(cls, raw):
         """The elements of what `fetch` read."""
-        return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''), raw.get('deaf', ()))
+        return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''), raw.get('deaf', ()), bool(raw.get('unheard')))
 
     @classmethod
     def of_reading(cls, elements):
@@ -97,7 +97,7 @@ class Dom:
             dom.by_backend[number] = info
         return dom
 
-    def __init__(self, snapshot, listeners=(), browser_language='', deaf=()):      # `listeners` and `deaf`: what the page answered (page_raw.py `page_listeners`)
+    def __init__(self, snapshot, listeners=(), browser_language='', deaf=(), unheard=False):      # `listeners` and `deaf`: what the page answered (page_raw.py `page_listeners`); `unheard`: its answer could not be read
         strings = snapshot['strings']; table = strings + [None]; s = table.__getitem__      # a string by its number; -1, which the snapshot gives for none, is the last of the table
         listeners, deaf = set(listeners), set(deaf)
         self.by_backend = {}; self.frame_of_owner = {}      # frame_of_owner: the backend id of an iframe element -> the id of the frame it holds
@@ -122,8 +122,9 @@ class Dom:
                 info = {'backend': backend, 'tag': tag, 'type': kinds[i], 'attrs': dict(zip(map(s, attrs[0::2]), map(s, attrs[1::2]))) if attrs else {}, 'parent': parent,
                         'up': backends[parent] if parent >= 0 else None,      # the backend id of the parent node
                         'lang': lang if parent == -1 else None, 'base': base,
-                        # the page's own click listener, which is what makes a node `click`: the flag, but where it does not say (page_raw.py `ASKED_TAGS`), what the page answered
-                        'clickable': i in clickable and (backend in listeners or (backend not in deaf and tag not in ASKED_TAGS and i not in editable))}
+                        # the page's own click listener, which is what makes a node `click`: the flag, but where it does not say (page_raw.py `ASKED_TAGS`), what the page answered.
+                        # With no answer to read, the flag's word stands for all but the native controls, on which it is the browser's own listeners it tells of
+                        'clickable': i in clickable and (backend in listeners or (tag not in NATIVE_CLICK_TAGS if unheard else backend not in deaf and tag not in ASKED_TAGS and i not in editable))}
                 if number == 0: info['seq'] = i      # where the node is in the main document, which the snapshot lists in document order: what a node the browser's tree leaves out is placed by (`Converter.top_links`)
                 if kinds[i] == 3 and i < len(node_values): info['text'] = s(node_values[i]) or ''
                 if i in contents:

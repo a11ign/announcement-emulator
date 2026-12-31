@@ -51,9 +51,10 @@ def fetch(call_many):
     inner = call_many([('Accessibility.getFullAXTree', {'frameId': f}) for f in children]) if children else []
     if 'value' not in evaluated.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
     state = json.loads(evaluated['result']['value'])
-    listeners, deaf = page_listeners(asked, dom)
+    try: (listeners, deaf), unheard = page_listeners(asked, dom), None
+    except ValueError as error: listeners, deaf, unheard = [], [], f'{type(error).__name__}: {error}'
     return {'remade': remade(call_many) if state.get('remade') else [], 'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': state, 'frames': {f: r['nodes'] for f, r in zip(children, inner)},
-            'listeners': listeners, 'deaf': deaf}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
+            'listeners': listeners, 'deaf': deaf, 'unheard': unheard}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
 
 
 # DOMSnapshot's `isClickable` is `Node::WillRespondToMouseClickEvents` (inspector_dom_snapshot_agent.cc:542, 160.0.8195.19): a click listener, or editable content (node.cc:3768), or a drawn <object> or <embed>
@@ -88,14 +89,16 @@ def document_elements(nodes):
 
 def page_listeners(answer, snapshot):
     """(listeners, deaf): the backend ids of the elements LISTENERS_JS asked about that the page listens for a click on, and of those it does not. `answer` is its result, which sees the main document outside any shadow
-    root: its places are matched to the snapshot's elements by their order, and by nothing if the two do not count the same (a page that changed between the two questions)."""
+    root: its places are matched to the snapshot's elements by their order, and by nothing if the two do not count the same (a page that changed between the two questions).
+    An answer that cannot be read raises `ValueError`, and is never a page that listens for nothing: `fetch` says `unheard`, the DOM keeps the flag's word (page_dom.py) and the runtime tells the failure (cdp.py)."""
+    if not snapshot['documents']: return [], []
+    elements = document_elements(snapshot['documents'][0]['nodes'])
     try:
         told = json.loads(answer['result']['value']); count, asked = told['count'], told['asked']
         if isinstance(asked, str): asked = json.loads(asked)      # a page that gives arrays a `toJSON` of their own (Prototype.js 1.6) has the list written as a string
-        elements = document_elements(snapshot['documents'][0]['nodes'])
         if len(elements) != count: return [], []
         return [elements[place] for place, listens in asked if listens], [elements[place] for place, listens in asked if not listens]
-    except (IndexError, KeyError, TypeError, ValueError): return [], []
+    except (IndexError, KeyError, TypeError, ValueError) as error: raise ValueError(f'the page did not say what it listens for ({type(error).__name__}: {error})') from error
 
 
 def remade(call_many):

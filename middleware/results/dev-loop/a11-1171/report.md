@@ -27,7 +27,7 @@ Agreed units in the figure over the 14 pages: 3201 before, 3206 after, of 3267. 
 
 ## The generated pages
 
-`sample-suite/pages/a11-1171/`, captured twice each on two boxes (fj-20261231T031632Z-0842b3; NVDA's two passes are the same). `plugins`, `editable`, `disabled` and `native`: the changed tree gives `click` to exactly the elements
+`sample-suite/pages/a11-1171/`, captured in two passes, on two boxes (fj-20261231T031632Z-0842b3; NVDA's two passes are the same). `plugins`, `editable`, `disabled` and `native`: the changed tree gives `click` to exactly the elements
 NVDA says `clickable` of, and to the listened range too, whose role NVDA leaves the word off. Foresay's lists and Tab stops say what NVDA's do. `main` differed on 3 plug-in elements, 4 pieces of editable content, 4 disabled
 elements (and on 3 native elements it left the word out).
 

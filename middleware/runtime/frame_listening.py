@@ -134,5 +134,6 @@ class FrameListening:
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError, KeyError, IndexError, TypeError): return page_tree
         spliced = frame_tree.splice(page_tree, tree, owner, info['number'])
         if spliced is None: return page_tree
+        if raw.get('unheard'): cost['unheard'] = raw['unheard']
         cost['frameNodes'] = len(tree['nodes'])
         return spliced

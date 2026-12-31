@@ -418,6 +418,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e, session, why)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
             import traceback; traceback.print_exc(); return self._read_failed(generation, target, e, session, why)
+        if cost.get('unheard'): self._tell_failed(generation, target, cost['unheard'])      # the tree is handed on, with the flag's word where the page's was wanted
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
         took = time.time() - started
@@ -446,10 +447,14 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         except (RuntimeError, ConnectionError, OSError): self.facts_asked.pop(session, None)
 
     def _read_failed(self, generation, target, error, session, why):
-        with self.wake: self.reads['failed'] += 1
-        self.on_read_failed({'t': round(time.time() * 1000), 'page': self._page_number(generation, target), 'url': self.url_of.get(target), 'error': f'{type(error).__name__}: {error}'})
+        self._tell_failed(generation, target, f'{type(error).__name__}: {error}')
         if 'asked-scrolled' in why: self._read_again(session)
         return 0
+
+    def _tell_failed(self, generation, target, error):
+        """What a read could not do, counted and told: the whole read, or a part of it (page_raw.py `unheard`)."""
+        with self.wake: self.reads['failed'] += 1
+        self.on_read_failed({'t': round(time.time() * 1000), 'page': self._page_number(generation, target), 'url': self.url_of.get(target), 'error': error})
 
     def _read_again(self, session):
         """A walk's read that failed is made again where the walk still holds the page: the page's next change, which would otherwise read it, is kept back by the hold (A11-1155)."""
