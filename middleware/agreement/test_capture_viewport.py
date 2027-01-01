@@ -73,6 +73,14 @@ class Moments(unittest.TestCase):
         found = cv.with_viewports({'sample': [{'address': 'a'}]}, lambda p: [timed(), timed(tabs=(12_000, 12_500))])
         self.assertEqual(found['sample'][0]['moments']['tabs'], [10_000, 10_500, 11_100])
 
+    def test_the_tabs_of_a_load_the_walk_here_does_not_make_are_left_out(self):
+        loaded = timed(extra=[{'event': 'walkStartReload', 'atMs': 9500, 'reloaded': True}])
+        kept = timed(extra=[{'event': 'walkStartReload', 'atMs': 9500, 'reloaded': False}])
+        moments = lambda records: cv.with_viewports({'sample': [{'address': 'a'}]}, lambda p: records)['sample'][0]['moments']
+        self.assertEqual(sorted(moments([loaded, kept])), ['escape', 'lists', 'typing'])
+        self.assertIn('tabs', moments([loaded, loaded]))
+        self.assertIn('tabs', moments([kept, loaded]))
+
     def test_a_step_with_no_time_gets_the_median_of_the_pages_that_loaded_alike(self):
         bare = {'status': 200, 'capture': {'diagnostics': [{'event': 'pageSettled', 'atMs': 1500, 'waitedMs': 500}]}}
         again = {'status': 200, 'capture': {'diagnostics': [{'event': 'pageSettled', 'atMs': 1500, 'waitedMs': 500}, {'event': 'keyboardReturn', 'atMs': 2000, 'reload': {'reloaded': True}}]}}
