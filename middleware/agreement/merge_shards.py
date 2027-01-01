@@ -7,7 +7,7 @@
 is never counted twice.
 
   report.json  the suites of every shard through `merge_reports.merge`, so a page walked by two shards is refused, and the first shard's `config` (every shard must name the same Playwright version).
-  run.json     the shards' `workers` in the order of the shards' names; the numeric totals (`tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `browserNotReachedTests`, `recordsOutsideAnyTest`) summed; `wallMs` and `drainMs` the largest, since the shards
+  run.json     the shards' `workers` in the order of the shards' names, less the idle ones (`ran_in_build.py`); the numeric totals (`tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `browserNotReachedTests`, `recordsOutsideAnyTest`) summed; `wallMs` and `drainMs` the largest, since the shards
                ran side by side; `failures` the failures a shard or a worker of it reported, each naming its shard.
   times.json   the earliest `startedAt` and the latest `finishedAt`, and `shards`, how many were put together.
 
@@ -22,6 +22,7 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import merge_reports       # noqa: E402
+import ran_in_build       # noqa: E402
 
 SUMMED = ('tests', 'flags', 'lostEvents', 'unheardKeys', 'nearlySilentTests', 'browserNotReachedTests', 'recordsOutsideAnyTest')
 LARGEST = ('wallMs', 'drainMs')
@@ -55,7 +56,7 @@ def agree(reports, runs, times):
     """Refuse shards that are not readings of one thing: the same Playwright, reading, set, run and Chromium build."""
     same('the Playwright version', {s: r.get('config', {}).get('version') for s, r in reports.items()})
     for key in ('reading', 'set', 'chromium', 'run'): same(f'the {key} of the run', {s: t.get(key) for s, t in times.items()})
-    same('the Chromium build the workers ran', {s: sorted({str(w.get('startup', {}).get('chromium')) for w in r['workers']}) for s, r in runs.items()})
+    same('the Chromium build the workers ran', {s: sorted({str(ran_in_build.build_of(w)) for w in ran_in_build.busy_workers(reports[s], r)}) for s, r in runs.items()})
 
 
 def merged_report(paths, reports):
@@ -69,12 +70,13 @@ def failures_of(runs):
             + [{'shard': s, 'worker': i, 'failure': w['failure']} for s, r in runs.items() for i, w in enumerate(r['workers']) if w.get('failure')])
 
 
-def merged_run(runs):
+def merged_run(reports, runs):
+    """The shards' run summaries as one. An idle worker (ran_in_build.py) is left out here, the last place where a worker's place still says which tests were its own."""
     first = next(iter(runs.values()))
     return {**{k: v for k, v in first.items() if k not in (*SUMMED, *LARGEST, 'workers', 'failure')},
             **{k: sum(r.get(k) or 0 for r in runs.values()) for k in SUMMED if any(k in r for r in runs.values())},      # a total no shard wrote (a bundle that counts none) stays unwritten, not 0
             **{k: max(r.get(k) or 0 for r in runs.values()) for k in LARGEST if any(k in r for r in runs.values())},
-            'workers': [w for r in runs.values() for w in r['workers']], 'failures': failures_of(runs)}
+            'workers': [w for s, r in runs.items() for w in ran_in_build.busy_workers(reports[s], r)], 'failures': failures_of(runs)}
 
 
 def merged_times(times):
@@ -86,7 +88,7 @@ def merge_run(folders):
     read = lambda name: {s: load(os.path.join(p, name)) for s, p in folders.items()}
     reports, runs, times = read('report.json'), read('run.json'), read('times.json')
     agree(reports, runs, times)
-    return merged_report([os.path.join(p, 'report.json') for p in folders.values()], reports), merged_run(runs), merged_times(times)
+    return merged_report([os.path.join(p, 'report.json') for p in folders.values()], reports), merged_run(reports, runs), merged_times(times)
 
 
 def merge(root, pages=None, shards=None):
