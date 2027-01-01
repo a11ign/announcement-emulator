@@ -1,5 +1,4 @@
-import type { RuntimeRecord } from "./runtime.types.ts";
-import type { Agreement } from "./supported.types.ts";
+import type { Agreement, RuntimeRecord } from "./integration.ts";
 
 export type PassedOptions = { sameMs?: boolean; };
 

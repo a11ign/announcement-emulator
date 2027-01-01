@@ -5,6 +5,7 @@ import fcntl, glob, json, os, re, shutil, signal, subprocess, sys, tempfile, tim
 from unittest import mock
 
 import quiet_monitoring  # noqa: F401
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 from test_dev_loop import kernel_says, path_without_atomaut, write_fake
 from test_dev_loop_ends import Loop
 from test_pass_scope import ENDINGS, HERE, IN_A_SCOPE, alive, lines, read

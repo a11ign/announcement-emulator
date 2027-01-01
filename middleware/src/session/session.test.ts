@@ -454,6 +454,7 @@ test("a navigation whose document never loads is not done, and what is waited fo
 test("a page's size is set in that page, and a page that is not managed is named", async () => {
   const given = standIns();
   await withSession(given, async (session) => {
+    await session.navigate(PAGE);
     const set = given.asked().find(({ method }) => method === "Emulation.setDeviceMetricsOverride");
     assert.equal(set?.sessionId, "S-T1");
     await assert.rejects(session.navigate(PAGE, { page: 7 }), { message: /page 7 is not/ });

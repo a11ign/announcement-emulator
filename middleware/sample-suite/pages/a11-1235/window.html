@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<title>A11-1235: a page that differs between the window a box opens it in and the one it reads it in</title>
+<style>
+  body { margin: 0; }
+  #row { display: flex; flex-wrap: wrap; }
+  #row a { flex: 0 0 952px; }
+  #low { position: absolute; top: 960px; left: 0; }
+</style>
+<div id="row"><a href="#one">First half</a><a id="second" href="#two">Second half</a></div>
+<button id="low" type="button">Between the two heights</button>
+<script>
+  window.heard = [];
+  addEventListener("resize", () => { heard.push(`${innerWidth}x${innerHeight}`); });
+</script>
+</html>

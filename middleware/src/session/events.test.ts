@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import { EVIDENCE_FIELDS } from "../format.ts";
+import { EVIDENCE_FIELDS } from "../evidence-fields.ts";
 import type { Taken, Work } from "./events.test.types.ts";
 import { draftOf, parseEvent } from "./events.ts";
 import type { SessionEvent } from "./session.types.ts";

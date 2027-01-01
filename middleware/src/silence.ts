@@ -1,8 +1,8 @@
 import { LAG_MS } from "./format.ts";
 import type { Output, Window } from "./format.types.ts";
-import { ANNOTATION } from "./label.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
-import type { Heard, HeardElsewhereTest, Judgement, NearlySilent, ReachedAPageOptions, StepLike, WithKey } from "./silence.types.ts";
+import type { Heard, RuntimeRecord } from "./integration.ts";
+import { ANNOTATION } from "./integration.ts";
+import type { HeardElsewhereTest, Judgement, NearlySilent, ReachedAPageOptions, StepLike, WithKey } from "./silence.types.ts";
 
 /** At least this many presses with none heard, or `MANY_PRESSES` with fewer than half heard: the page's events did not reach the runtime. */
 const SOME_PRESSES = 3;

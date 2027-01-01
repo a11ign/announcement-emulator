@@ -18,6 +18,7 @@ import nvda_rules as rules         # noqa: E402
 import only_pages                  # noqa: E402
 import reading_turn                # noqa: E402
 import round2_records as records   # noqa: E402
+import snapshot_homes              # noqa: E402
 
 REPOSITORY = mg.REPOSITORY
 DEV_LOOP = os.path.join(HERE, 'dev_loop.sh')
@@ -417,17 +418,30 @@ def cut(text):
 def page_of(unit): return unit['port'] or unit['address']
 
 
+def listed_round(name):
+    """The Round of rounds.txt whose folder is named `name`, or None where none is, or the file is not there."""
+    path = os.path.join(REPOSITORY, SCORED_ROUNDS)
+    if not os.path.exists(path): return None
+    return next((found for found in snapshot_homes.rounds(path) if os.path.basename(found.dir) == name), None)
+
+
 def records_of(unit):
     """(where the fleet's records of the unit's page are, their names), for each place that holds one: a record `host-records.json` names is the host's file, else a member of the round's archive."""
     folder = os.path.join(REPOSITORY, 'middleware', 'results', unit['round'])
-    jobs = only_pages.load_if_there(os.path.join(folder, records.JOBS)).get('jobs', [])
+    jobs_file, jobs_named, archive = os.path.join(folder, records.JOBS), f"middleware/results/{unit['round']}/{records.JOBS}", f"middleware/results/{unit['round']}/{records.ARCHIVE}"
+    round_ = listed_round(unit['round'])
+    if round_ and round_.kept:      # A11-1238: its archive is on the host, and its job notes where the repository has none
+        kept = os.path.join(snapshot_homes.shared_folder(), round_.kept)
+        archive = os.path.join(kept, records.ARCHIVE)
+        if not os.path.exists(jobs_file): jobs_file = jobs_named = os.path.join(kept, records.JOBS)
+    jobs = only_pages.load_if_there(jobs_file).get('jobs', [])
     names = next((job['names'][unit['address']] for job in reversed(jobs) if unit['address'] in job.get('names', {})), {})
     held = only_pages.load_if_there(os.path.join(folder, records.HOST_RECORDS))
     found = collections.defaultdict(list)
     for _, name in sorted(names.items()):
-        where = f"In {records.host_path(held['folder'], '')}" if name in held.get('records', {}) else f"Members of middleware/results/{unit['round']}/{records.ARCHIVE}"
+        where = f"In {records.host_path(held['folder'], '')}" if name in held.get('records', {}) else f"Members of {archive}"
         found[where].append(name)
-    return found or {f"middleware/results/{unit['round']}/{records.JOBS} names no record of": []}
+    return found or {f"{jobs_named} names no record of": []}
 
 
 def captures_lines(units):
@@ -507,7 +521,8 @@ def problem_lines(entry, told):
 
 
 def test_lines(units, exam):
-    of_exam = units_of_exam(units, exam)
+    listed = listed_round(exam.name) if exam else None
+    of_exam = [] if listed and listed.snapshots else units_of_exam(units, exam)      # A11-1238: an exam rounds.txt names is read with --only, as any page of the set
     ports = ','.join(str(port) for port in sorted({u['port'] for u in units if u['port'] and u not in of_exam}))
     without = sum(not u['port'] for u in units)
     lines = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`.', mg.COMPARE_ON_PAGES.format(ports=ports)] if ports else []

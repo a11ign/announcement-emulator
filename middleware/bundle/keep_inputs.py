@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """git diff --no-renames --name-only <base> <head> | python3 middleware/bundle/keep_inputs.py
 
-Prints `true` when a changed file decides what the keep lists (keep/<platform>.txt) hold, and `false` otherwise (A11-836). This is the one list of those files. middleware-spike.yml asks it whether a
-pull request needs the macOS trace, and ci.yml whether its `gate` waits for the traces. Each must be a path middleware-spike.yml runs on, or the gate would wait for a run that never starts
-(middleware/src/ci-shape.test.ts).
+Prints `true` when a changed file decides what the keep lists (keep/<platform>.txt) hold, and `false` otherwise (A11-836). This is the one list of those files. ci.yml asks it whether its `gate` waits for
+the traces. The paths middleware-spike.yml runs a pull request on are these and no others: with one missing the gate would wait for a run that never starts, and with one more a pull request would pay for traces
+nobody waits for (middleware/src/ci-shape.test.ts).
 """
 import sys
 

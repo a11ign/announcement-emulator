@@ -9,7 +9,7 @@
 name: release-dry-run
 
 on:
-  # Only a pull request that changes the release machinery rehearses a release: the bundle's own inputs are rehearsed by the nightly run below (and checked, in PR mode, by middleware-spike.yml), because this file builds
+  # Only a pull request that changes the release machinery rehearses a release: the bundle's own inputs are rehearsed by the nightly run below, because this file builds
   # both platforms twice and a macOS minute costs ten times a Linux one (A11-260). `ready_for_review` runs a pull request that was a draft.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,6 +24,8 @@ on:
 
 permissions:
   contents: read
+
+# A NIGHT THAT FAILS: each job's last step prints the job and what merged since the last green night (middleware/src/nightly-report.ts), and the board's ticket for a red scheduled workflow quotes those lines.
 
 # A new push to a pull request cancels the run it supersedes; a nightly and a dispatch are never cancelled.
 concurrency:
@@ -62,6 +64,11 @@ jobs:
           path: ${{ runner.temp }}/release-dry-run
           retention-days: 14
           if-no-files-found: error
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The packed package installs the bundle it pins, from a mirror of the Release's assets (ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST), its doctor finds it, and the sample suite passes with it.
   install:
@@ -104,3 +111,8 @@ jobs:
           path: ${{ runner.temp }}/install-${{ matrix.platform }}.log
           retention-days: 14
           if-no-files-found: warn
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})

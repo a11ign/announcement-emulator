@@ -1,6 +1,6 @@
 import { closeSync, openSync, writeFileSync } from "node:fs";
 
-import type { RuntimeRecord } from "./runtime.types.ts";
+import type { RuntimeRecord } from "./integration.ts";
 
 /** How much of the records' text is gathered before it is written. */
 const WRITTEN_AT = 1 << 16;

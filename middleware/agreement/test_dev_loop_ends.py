@@ -8,6 +8,7 @@ import os, shutil, signal, sys, unittest
 
 import quiet_monitoring  # noqa: F401
 from test_dev_loop import path_without_atomaut
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them; a pass here has a made-up HOME)
 from test_pass_scope import ENDINGS, GIB_KB, HERE, Scoped, lines, read, write, write_json
 
 SCRIPT = os.path.join(HERE, 'dev_loop.sh')
@@ -40,7 +41,7 @@ class Loop(Scoped):
         """A `python3` that runs the supervisor and `pass.json`'s own writer, and stands in for the rest of the pass."""
         page = '[{"address": "http://capture-host:18100/"}]'
         batches = '''for n in 0 1; do printf '[{"address": "http://capture-host:1810%s/"}]' "$n" > "$5/pages-$n.json"; echo "$5/pages-$n.json"; done'''
-        self.stand_in('python3', f'''case "$1 $2" in */pass_scope.py\\ *|*/copy_limit.py\\ *|*/reading_turn.py\\ *|*/replay_pass.py\\ note|*/page_queue.py\\ *|*/page_times.py\\ *|-c\\ *) exec "{sys.executable}" "$@" ;;
+        self.stand_in('python3', f'''case "$1 $2" in */pass_scope.py\\ *|*/copy_limit.py\\ *|*/reading_turn.py\\ *|*/replay_pass.py\\ note|*/page_queue.py\\ *|*/page_times.py\\ *|*/host_rounds.py\\ *|*/page_ports.py\\ hold|-c\\ *) exec "{sys.executable}" "$@" ;;
   */only_pages.py\\ select) printf '%s\\n' "{self.home}/before" 18527 18500; exit 0 ;;
   */only_pages.py\\ score) echo compared > "$3/only-pages.txt"; exit 0 ;;
   */only_pages.py\\ remember) echo "$3" > "{self.home}/remembered"; exit 0 ;;

@@ -1,6 +1,7 @@
 """A11-907: what keeps a folder in any area of the tidy (tidy_passes.py, tidy_tickets.py, tidy_exams.py), beside the processes in it: what another part of the host reads."""
-import json, os, re
+import json, os
 
+import snapshot_homes
 from only_pages import ROUNDS, last_full_file
 
 SERVICE_ENV = os.path.join('.config', 'a11ign', 'announcement-emulator-frozen-pages.env')
@@ -51,9 +52,12 @@ def last_full_named():
 
 
 def round_homes():
-    """The saved pages that the committed rounds are served from."""
-    lines = [line for line in lines_of(ROUNDS, required=True) if not line.startswith('#')]
-    return [os.path.join(base(), name, part) for line in lines for name in re.findall(r'(?<!\S)snapshots=([^\s/]+)', line) for part in ('snapshots', 'serve.json') if name != '..']
+    """The saved pages that the committed rounds are served from, and what a round kept on this host is made of (A11-1238): its kept folder, and the pages files of its home."""
+    try: rounds = [found for found in map(snapshot_homes.round_of, lines_of(ROUNDS, required=True)) if found]
+    except ValueError as error: raise Unknown(ROUNDS) from error
+    served = [os.path.join(base(), found.snapshots, part) for found in rounds if found.snapshots
+              for part in ('snapshots', 'serve.json', *(('frozen-pages.json', 'accepted.json') if found.kept else ()))]
+    return served + [os.path.join(base(), found.kept) for found in rounds if found.kept]
 
 
 def service_paths():

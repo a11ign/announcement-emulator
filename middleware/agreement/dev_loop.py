@@ -6,7 +6,6 @@
     python3 dev_loop.py pages-file <round dir>                   the round's pages file: frozen-pages.json where it has one, else held-out-pages.json
     python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...] [--set <round>=<label> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them; exits 3 where a page of a primary round was lost in one build and compared in another (A11-945, lost_pages.py);
                                                                     a round given a --set label (A11-761: a retired exam's) is also summed with the others of its label, so that the figure of each set is printed beside the combined one
-    python3 dev_loop.py snapshots <rounds.txt> <round dir>       the folder a round's saved pages are served from (its line's `snapshots=<folder>` under ~/.local/share/a11ign), or nothing where the line has none
     python3 dev_loop.py sweep-plans <pages.json> <out.json> <round dir> ... [--bind <address>]   the step plan the fleet made of each page of these rounds, for AE_SWEEP_PLANS; no file where none of them has one (A11-809)
     python3 dev_loop.py units  <work/held-out> <out.json>        every unit of the fleet's first capture in each reading's agreement.json, in the figure or not (A11-809), and page-status.json beside <out.json>: each page's status there (A11-945)
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
@@ -26,6 +25,7 @@ import lost_pages                   # noqa: E402
 from own_page import merge_runs, narrowed      # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
+import snapshot_homes          # noqa: E402
 import sweep_plans                 # noqa: E402
 try: from monitor import events      # A11-1062: what a pass reports, where it does
 except ImportError: events = None
@@ -173,21 +173,13 @@ def with_pages_expected(bars, statuses):
 
 # ---- where a round's saved pages are served from
 
-SNAPSHOT_TOKEN = 'snapshots='      # on a line of rounds.txt: `<round dir> [secondary] snapshots=<folder>`; the folder is one under ~/.local/share/a11ign
-
-
 def snapshot_home(rounds_file, round_dir):
-    """The folder name that the line of `rounds_file` for `round_dir` gives as `snapshots=<folder>`, or None where the line has none (the round is served from FROZEN_HOME). A folder name is one path segment: a path is refused."""
+    """The folder that the line of `rounds_file` for `round_dir` gives as `snapshots=<folder>`, or None where the line has none (the round is served from FROZEN_HOME)."""
     want = os.path.normpath(round_dir)
     with open(rounds_file, encoding='utf-8') as f:
         for line in f:
-            fields = line.split()
-            if not fields or fields[0].startswith('#') or not (want == os.path.normpath(fields[0]) or want.endswith(os.sep + os.path.normpath(fields[0]))): continue
-            for field in fields[1:]:
-                if not field.startswith(SNAPSHOT_TOKEN): continue
-                folder = field[len(SNAPSHOT_TOKEN):]
-                if not folder or folder in ('.', '..') or '/' in folder: raise ValueError(f'{field}: a snapshot folder is one name under ~/.local/share/a11ign')
-                return folder
+            found = snapshot_homes.round_of(line)
+            if found and (want == found.dir or want.endswith(os.sep + found.dir)): return found.snapshots
     return None
 
 
@@ -505,7 +497,6 @@ def main(argv):
     f.add_argument('--set', action='append', default=[], metavar='ROUND=LABEL', help="the set a round is summed in beside the combined figure (A11-761's retired exam)")
     w = sub.add_parser('sweep-plans', help="the fleet's step plans, for AE_SWEEP_PLANS"); w.add_argument('pages'); w.add_argument('out'); w.add_argument('rounds', nargs='+'); w.add_argument('--bind')
     n = sub.add_parser('units', help="every unit of the fleet's first capture in each reading"); n.add_argument('held_out'); n.add_argument('out')
-    sn = sub.add_parser('snapshots', help="the folder a round's saved pages are served from"); sn.add_argument('rounds_file'); sn.add_argument('round')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     e = sub.add_parser('exam-figure', help="tell the monitoring an exam's score (A11-1062)"); e.add_argument('score'); e.add_argument('exam')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
@@ -541,7 +532,6 @@ def main(argv):
         report('figure', source='pass', rows=rows, valid=valid)
         if figure['lostPages']: return LOST_PAGE_EXIT
     elif a.command == 'exam-figure': report('figure', source='exam', rows=exam_rows(a.score, a.exam), valid={})
-    elif a.command == 'snapshots': print(snapshot_home(a.rounds_file, a.round) or '')
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))
         if broken:

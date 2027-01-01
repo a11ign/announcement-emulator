@@ -28,6 +28,7 @@ import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
 import reading_turn                # noqa: E402
 import frozen_pages                # noqa: E402
+import snapshot_homes              # noqa: E402
 
 PREDICTOR_SIDE = ('predictor', 'sweeper.py', 'flags.py', 'replay.py', 'page_rows.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 CAPTURE_IN_PREDICTOR = os.path.join('runtime', 'predictor', 'off_screen.py')      # page_dom.py, of the capture side, asks it of a page's boxes (A11-1048)
@@ -66,8 +67,11 @@ def capture_files(root=MW):
     rounds = []
     with open(os.path.join(root, 'results', 'dev-loop', 'rounds.txt'), encoding='utf-8') as f:
         for line in f:
-            folder = line.split('#')[0].split()[:1]
-            if folder: rounds.append(os.path.relpath(loop.round_pages_file(os.path.join(root, folder[0])), root))
+            found = snapshot_homes.round_of(line.split('#')[0])
+            if not found: continue
+            pages = loop.round_pages_file(os.path.join(root, found.dir))
+            if found.kept and not os.path.exists(pages): continue      # A11-1238: its pages are listed on the host alone
+            rounds.append(os.path.relpath(pages, root))
     return sorted({*runtime, *files_under(root, 'src'), *files_under(root, 'sample-suite'), *files_under(root, 'bundle'), 'pins.json', os.path.join('results', 'dev-loop', 'rounds.txt'), *rounds})
 
 

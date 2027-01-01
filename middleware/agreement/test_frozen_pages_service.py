@@ -192,7 +192,7 @@ class RunsReadTheService(unittest.TestCase):
         pages = os.path.join(self.root, 'pages.json'); open(pages, 'w').write('{"url": "http://capture-host:18100/"}')
         out = os.path.join(self.root, 'out'); os.makedirs(out)
         code = ('set -eu\nHERE="$ROOT"; PAGES="$ROOT/pages.json"; OUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; FROZEN_BIND=127.0.0.1; FROZEN_HOME="$ROOT/home"\n'
-                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + self.function('dev_loop.sh', '^stop_frozen()', '^}')
+                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^hold_homes()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + self.function('dev_loop.sh', '^stop_frozen()', '^}')
                 + self.function('dev_loop.sh', '^on_exit()', '^}') + 'MIRROR=""; SERVERS_UP=""; RESULTS="$OUT"; FINISHED_READINGS=""\ntrap on_exit EXIT\nserve_frozen\n')      # the server is stopped as the pass ends
         return subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1' if serving else '0'}, capture_output=True, text=True, timeout=60)
 
@@ -201,7 +201,7 @@ class RunsReadTheService(unittest.TestCase):
         pages = os.path.join(self.root, 'pages.json'); open(pages, 'w').write('{"url": "https://www.example.test/"}')
         os.makedirs(os.path.join(self.root, 'out'))
         code = ('set -eu\nHERE="$ROOT"; PAGES="$ROOT/pages.json"; OUT="$ROOT/out"; FROZEN_HOME="$ROOT/private-home"\n'
-                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + 'serve_frozen\n')
+                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^hold_homes()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + 'serve_frozen\n')
         result = subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1'}, capture_output=True, text=True, timeout=60)
         self.assertEqual((result.returncode, self.calls()), (0, []), result.stderr)
 

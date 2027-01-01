@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { describe, dialogLine, dialogMarksIn, evidenceFieldsIn } from "./format.ts";
+import { describe, dialogLine, dialogMarksIn } from "./format.ts";
 import type { Window } from "./format.types.ts";
+import type { RuntimeRecord } from "./integration.ts";
+import { evidenceFieldsIn } from "./integration.ts";
 import type { Row } from "./late-dialog.types.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
 
 const w: Window = { title: "late dialog", start: 10_000, end: 20_000 };
 const speech = (t: number, text: string): RuntimeRecord => ({ kind: "speech", t, page: 1, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });

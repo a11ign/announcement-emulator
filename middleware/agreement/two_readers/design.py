@@ -16,7 +16,7 @@ PROBES = ('typing', 'dialog')
 
 def development_pages(rounds_file=check_pages.ROUNDS):
     """[{port, path, live}] of every page check-pages asks for."""
-    return [{'port': port, 'path': path, 'live': live} for port, path, live in check_pages.development_pages(rounds_file)]
+    return [{'port': port, 'path': path, 'live': live} for port, path, live in check_pages.development_pages(rounds_file, kept=False)]      # the pages whose records are committed
 
 
 def body(reader, port, max_ms=None):

@@ -8,7 +8,7 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 
 import { withAnnouncements as announce } from "./config.ts";
 import type { WithEnvironmentBody } from "./config.types.ts";
-import { readPins } from "./pins.ts";
+import { readPins } from "./integration.ts";
 import { RUN_ENV } from "./run.ts";
 
 /** `withAnnouncements` keeps the type of the config it is given; these tests look inside the result, so they ask for the general one. */

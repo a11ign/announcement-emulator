@@ -2,14 +2,11 @@ import { fileURLToPath } from "node:url";
 
 import type { PlaywrightTestConfig, ReporterDescription } from "@playwright/test";
 
-import { BundleMissing, findBundle } from "./bundle.ts";
 import type { BrowserChoice, Launch, Options, Use, UsingProject } from "./config.types.ts";
-import { browserArgs as browserArguments } from "./launch.ts";
-import { readPins } from "./pins.ts";
+import type { Viewport } from "./integration.ts";
+import { browserArgs as browserArguments, BundleMissing, checkViewport, findBundle, FLEET_VIEWPORT, readPins } from "./integration.ts";
 import { readRun } from "./run.ts";
 import type { RunEnv as RunEnvironment } from "./run.types.ts";
-import { checkViewport, FLEET_VIEWPORT } from "./viewport.ts";
-import type { Viewport } from "./viewport.types.ts";
 
 /**
  * The one line: `export default defineConfig(withAnnouncements(config))`.
