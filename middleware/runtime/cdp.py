@@ -95,9 +95,11 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     standing = True      # whether pages may be read now: not while a walk with the page's clock in its hand moves it (`stand`)
     changes_every = 0      # milliseconds of the page's time between two reads for nothing but changes: `CHANGES_EVERY_MS` while a walk holds the page's clock
 
-    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None, on_listening=None):
+    on_page_closed = None      # as a test that makes a `Cdp` without `__init__` has it
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None, on_listening=None, on_page_closed=None):
         self.follow, self.on_hold_failed, self.holds, self.handed_over, self.hold_count, self.holding = follow, on_hold_failed, {}, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
+        self.on_page_closed = on_page_closed      # told the number of a page that has closed, where a session asks (A11-1206)
         self.on_listening = on_listening      # told `(target, page number)` once a page's listener is in, where a session asks (A11-1206); a run does not, and its pages are numbered as they were
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
@@ -283,7 +285,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     def _forget_target(self, target):
         self.installed.discard(target); self.url_of.pop(target, None)
 
-    def _tell_closed(self, number): self._deliver({'e': 'closed', 't': round(time.time() * 1000), 'page': number})
+    def _tell_closed(self, number):
+        self._deliver({'e': 'closed', 't': round(time.time() * 1000), 'page': number})
+        if self.on_page_closed: self.on_page_closed(number)
 
     def _deliver(self, event, pending=False, then=None):
         """Hands an event to `on_event` in the order its page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it of that page, so that a key typed after a focus move is heard after it, and those of no other. Returns the entry to `_release`. `then` is called once the event has been handed on."""

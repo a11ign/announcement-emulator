@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+import { printable } from "../printable/printable.ts";
 import { engineCommand } from "../runtime.ts";
 import type { DrainStats, Message, RuntimeRecord } from "../runtime.types.ts";
 import type { Answer, Engine, EngineOptions, Greeting } from "./engine.types.ts";
@@ -52,7 +53,7 @@ class EngineProcess implements Engine {
 
   /** The runtime's own notices are passed on to stderr; each `line`, NVDA's prints among them, is kept to say why it ended. */
   private diagnostic(line: string): void {
-    if (line.startsWith("foresay:")) process.stderr.write(`${line}\n`);
+    if (line.startsWith("foresay:")) process.stderr.write(`${printable(line)}\n`);
     this.stderr = `${this.stderr}\n${line}`.slice(-KEPT_STDERR);
   }
 
@@ -74,10 +75,15 @@ class EngineProcess implements Engine {
   private take(message: Message): boolean {
     if (message.type === "ready") this.greeted(message);
     else if (message.type === "record" && isRecord(message.rec)) this.options.onRecord(message.rec);
-    else if (message.type === "page" && typeof message.page === "number") this.options.onPage(String(message.target), message.page);
+    else if (message.type === "page" && typeof message.page === "number") this.page(message.page, message);
     else if (message.type === "drained" && typeof message.id === "number") this.drained(message.id, message.stats as DrainStats);
     else return false;
     return true;
+  }
+
+  private page(number: number, { target, closed }: Message): void {
+    if (closed) this.options.onPageClosed?.(number);
+    else this.options.onPage(String(target), number);
   }
 
   private complain(message: string): void {
@@ -85,8 +91,13 @@ class EngineProcess implements Engine {
   }
 
   private greeted(message: Message): void {
-    if (message.protocol === PROTOCOL) this.greet(null);
+    if (message.protocol === PROTOCOL) this.booted();
     else this.greet(new ForesayError("engine-protocol", `the engine speaks protocol ${String(message.protocol ?? "0")} and this package needs ${PROTOCOL}. ${REINSTALL}`));
+  }
+
+  private booted(): void {
+    this.options.onReady?.();
+    this.greet(null);
   }
 
   private drained(id: number, stats: DrainStats): void {

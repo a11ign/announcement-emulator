@@ -15,11 +15,14 @@ const PAGES = ["T1", "T2", "T3"];
 const write = (line) => process.stdout.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
 const writeAllTo = (stream, lines = []) => { for (const line of lines) stream.write(`${line}\n`); };
 const writeAll = (lines = []) => { for (const line of lines) write(line); };
+/** Writes `messages` in one write, so that they are read together, as the engine's can be. */
+const writeTogether = (messages) => { write(messages.map((message) => JSON.stringify(message)).join("\n")); };
 
 function greet() {
   const { protocol = 1 } = behaviour;
-  write({ type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) });
-  if (!behaviour.neverReaches) write({ type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } });
+  const ready = { type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) };
+  const reached = { type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } };
+  writeTogether(behaviour.neverReaches ? [ready] : [ready, reached]);
   if (!behaviour.neverListens) writeAll(PAGES.slice(0, behaviour.pages).map((target, page) => ({ type: "page", target, page })));
   writeAll(behaviour.afterReady);
 }

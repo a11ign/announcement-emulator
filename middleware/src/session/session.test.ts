@@ -90,13 +90,16 @@ test("a launch reports the three stages and where the session came from, and nav
     const statuses = ofKind(events, "status").map((event) => event.status);
     assert.deepEqual(statuses.filter((status) => status !== "browser-reached"), ["engine-ready", "browser-ready", "page-ready"]);
     assert.ok(statuses.includes("browser-reached"), "the engine's own record of reaching the browser is an event too");
+    assert.equal(statuses[0], "engine-ready", "what the engine says next is told after it");
     const [provenance] = ofKind(events, "session");
     assert.deepEqual([provenance?.engine, provenance?.nvda, provenance?.browserBuild, provenance?.viewport], ["c0ffee", "release-1", "161.0.1.2", { ...FLEET_VIEWPORT, measured: true }]);
     assert.ok(provenance?.flags.includes("--remote-debugging-pipe"));
     assert.match(provenance?.agreement ?? "", /161\.0\.1\.2/);
     assert.deepEqual(session.pages(), [{ id: 0, url: "about:blank", managed: true }]);
     assert.deepEqual(session.owns, { browser: true, profile: true });
-    await Promise.all([session.ready.engine, session.ready.browser, session.ready.page]);
+    const stages = [session.ready.engine, session.ready.browser, session.ready.page];
+    assert.ok(stages.every((stage) => stage instanceof Promise));
+    await Promise.all(stages);
     assert.ok(given.asked().every(({ method }) => method !== "Page.navigate"));
   });
   assertNothingLeft(given);
@@ -237,8 +240,10 @@ test("a navigation waits for its own load, and a refused or unending one is told
     controller.abort();
     await assert.rejects(cancelled, { code: "cancelled" });
     const cut = assert.rejects(session.navigate(`${PAGE}never-loads`), { code: "closed" });
+    const closedAt = Date.now();
     await session.close();
     await cut;
+    assert.ok(Date.now() - closedAt < 5000, "the navigation was waited out, and not cut by the close");
   });
 });
 
@@ -312,7 +317,8 @@ async function launchedAndClosed(options: LaunchOptions): Promise<void> {
 test("a launch with no browser named, no runtime or another browser than Chromium starts nothing", async () => {
   const { options } = standIns();
   await withNoBrowserNamed(async () => {
-    await assert.rejects(foresay.launch({ bundle: options.bundle }), { code: "browser-missing", message: /FORESAY_BROWSER/ });
+    process.env.FORESAY_BROWSER = "/nowhere/chrome";
+    await assert.rejects(foresay.launch({ bundle: options.bundle }), { code: "browser-missing", message: /\/nowhere\/chrome \(from FORESAY_BROWSER\) is not a file/ });
     await assert.rejects(foresay.launch({ ...options, browser: "firefox" as "chromium" }), { code: "browser-missing" });
     await assert.rejects(foresay.launch({ ...options, signal: AbortSignal.abort() }), { code: "cancelled" });
     process.env.FORESAY_BROWSER = options.executablePath;
@@ -380,7 +386,7 @@ test("a navigation that is cancelled before it is asked for asks the browser not
 test("a new page the engine does not listen on is closed again", async () => {
   const given = standIns({ engine: { pages: 1 } });
   await withSession(given, async (session) => {
-    await assert.rejects(session.openPage(), { code: "page-timeout" });
+    await assert.rejects(session.openPage(), { code: "page-timeout", message: /the new page was not listened on/ });
     assert.equal(asksFor(given, "Target.closeTarget"), 1);
   }, { timeouts: { page: 300 } });
 });
