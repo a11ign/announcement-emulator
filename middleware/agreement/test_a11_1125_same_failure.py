@@ -112,7 +112,7 @@ class SameFailure(Loop):
         self.assertEqual(said, ["dev_loop.sh: the reading is ended: its first 3 pages all failed with one error in the test's own code: "
                                 f"Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'queryAll'), at corpus/corpus.spec.ts:{self.line_of(spec, 'queryAll')}"], self.output())
         self.assertLess(len(lines(self.begun)), PAGES, 'pages that never started')
-        self.assertNotIn(f'reading in {B}', self.output())
+        if env is BATCHED: self.assertNotIn(f'reading in {B}', self.output())      # A11-1194: a queue's reading opens both builds before its first page
         self.assertIn('queryAll', read(os.path.join(self.out + '.unfinished', f'read-{A}.log')))
         self.assertFalse(os.path.exists(self.readings))
         self.assertFalse(os.path.exists(os.path.join(self.out, 'pass.json')))
@@ -131,10 +131,13 @@ class SameFailure(Loop):
         for env in (SHARDED, BATCHED):
             with self.subTest(env):
                 self.spec(THROWS)
+                before = len(self.output()) if env is BATCHED else 0      # what the run before said stays in the output
                 done = self.full(**env)
                 self.assertEqual(done.wait(120), 1, self.output())
-                self.assertIn(f'its first {PAGES} pages all failed', self.output())
-                self.assertNotIn(f'reading in {B}', self.output())
+                said = self.output()[before:]
+                # A11-1194: a queue's reading holds the pages of both builds, and with no watcher they have all ended when it is looked at
+                self.assertIn(f'its first {PAGES * (2 if env is SHARDED else 1)} pages all failed', said)
+                if env is BATCHED: self.assertNotIn(f'reading in {B}', said)
 
     def assert_read_to_the_end(self, env):
         done = self.full(**env)
