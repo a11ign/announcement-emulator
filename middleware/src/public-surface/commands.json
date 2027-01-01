@@ -1,0 +1,17 @@
+{
+  "synopses": [
+    "install",
+    "test [--viewport <width>x<height>|none] [playwright test args]",
+    "doctor"
+  ],
+  "dispatched": [
+    "doctor",
+    "install",
+    "test"
+  ],
+  "optionsRead": [
+    "--config",
+    "--viewport",
+    "-c"
+  ]
+}

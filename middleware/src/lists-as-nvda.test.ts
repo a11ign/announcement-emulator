@@ -34,8 +34,8 @@ test("on a page the runtime has no binding in, the call asks that and does nothi
   assert.equal(await called({ scrollAsNvda: true }, { bound: false }), 1);
 });
 
-/** A page whose runtime gives `words`, one to each wait, `every` ms of the mocked clock after it begins; a wait after the last is never answered. `said` is what the call told the runtime. */
-function answeringPage(words: Word[], every: number, { still = true } = {}) {
+/** A page whose runtime gives `words`, one to each wait, `every` ms of the mocked clock after it begins; a wait after the last is never answered. `said` is what the call told the runtime. `still` is whether the page stops after a scroll, and `gone` whether the element asked for has left it. */
+function answeringPage(words: Word[], every: number, { still = true, gone = false } = {}) {
   const said: Record<string, unknown>[] = [];
   const asked: unknown[] = [];
   const later = <T>(value: T) => new Promise<T>((resolve) => { setTimeout(() => resolve(value), every); });
@@ -46,7 +46,7 @@ function answeringPage(words: Word[], every: number, { still = true } = {}) {
   const element = { asElement: () => element, ownerFrame: async () => owner, evaluate: async () => ({ left: null, moved: true }) };
   const frame = {
     evaluate: async (script: unknown) => (String(script).startsWith("function untilStill") ? (still ? undefined : new Promise(() => {})) : true),
-    evaluateHandle: async () => element,
+    evaluateHandle: async () => (gone ? { asElement: () => null } : element),
   };
   const evaluate = async (script: unknown, argument?: unknown) => {
     if (typeof script !== "function") return true;
@@ -160,6 +160,12 @@ test("each scroll says whether the page had stopped at the limit (A11-1155)", as
     await ran(page);
     assert.deepEqual(said.filter((message) => message.e === "asked-scrolled").map(({ n, uid, moved, still: stopped }) => ({ n, uid, moved, still: stopped })), [{ n: 1, uid: 7, moved: true, still }]);
   }
+});
+
+test("a scroll says whether more follow, and the last of them that an earlier one moved the page (A11-1199)", async () => {
+  const { page, said } = answeringPage([{ n: 1, uid: 7, more: true }, { n: 2, uid: 8, movedBefore: true }, { done: true }], 0, { gone: true });
+  await ran(page);
+  assert.deepEqual(said.filter((message) => message.e === "asked-scrolled").map(({ n, moved, more }) => ({ n, moved, more })), [{ n: 1, moved: false, more: true }, { n: 2, moved: true, more: undefined }]);
 });
 
 test("the sample suite's scroll is the package's, byte for byte (A11-1127)", () => {
