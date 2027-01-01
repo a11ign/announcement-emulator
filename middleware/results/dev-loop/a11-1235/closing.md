@@ -25,7 +25,7 @@ Yes, with worker 0.46.0 and our own reader. Job `fj-20270101T135743Z-3a53db` rea
 
 ## Readings
 
-The compute server, 30 pages, base `d550b219` (`a11-1235-base`) and change `2f89e58d` (`a11-1235-change`), one reading each. Later commits of the pull request change the wording of one warning and no behaviour.
+The compute server, 30 pages, base `d550b219` (`a11-1235-base`) and change `2f89e58d` (`a11-1235-change`), one reading each. Later commits of this change add tests and reword one warning. `main` was merged in afterwards (#535, #536, #538); the merged head was not read.
 
 | build | before | after |
 |---|---|---|
