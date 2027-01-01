@@ -102,6 +102,44 @@ def ports_of(sample): return {urllib.parse.urlsplit(page['address']).port for pa
 def say(text): print(f'host_rounds.py: {text}', file=sys.stderr)
 
 
+def asked_by_ports(middleware, round_, only, found_ports, unread):
+    """Whether `--only` takes the round: every committed one, and a kept one that serves one of its ports. The ports seen go into `found_ports`, and a kept round that cannot be read into `unread`."""
+    if not round_.kept:
+        path = committed(middleware, round_, PAGES)
+        if os.path.exists(path): found_ports |= ports_of(sample_of(round_, path))
+        return True
+    try: ports = ports_of(sample_of(round_, pages_path(middleware, round_)))
+    except Refused as refused:
+        unread.append(refused)
+        return False
+    found_ports |= ports
+    if not ports & set(only): return False
+    check(middleware, round_)
+    return True
+
+
+def held_by_readings(middleware, round_, held):
+    """Whether a pass that only scores takes the round: every committed one, and a kept one where the readings hold one of its pages."""
+    if not round_.kept: return True
+    try: sample = sample_of(round_, pages_path(middleware, round_))
+    except Refused as refused:
+        say(f'{refused}: it is not scored')
+        return False
+    if not held & {page['address'] for page in sample}: return False
+    check(middleware, round_)
+    return True
+
+
+def read_in_full(middleware, round_, named):
+    """Whether a pass that reads the set takes the round. An `asked` one only where `--also` names its set."""
+    if round_.asked and not named: return False
+    if not round_.kept: return True
+    try: check(middleware, round_)
+    except Refused as refused:
+        raise Refused(f"{refused} ({'leave out --also ' + set_of(round_) if named else '--primary-only reads without it'})") from None
+    return True
+
+
 def choose(middleware, rounds, primary_only=False, also=(), only=None, elsewhere=False, held=None):
     """The rounds a pass takes, in rounds.txt's order. `only` is the ports of `--only`, `held` the addresses of the readings a pass only scores, `elsewhere` that they were made on another machine, which read no saved page."""
     unknown = sorted(set(also) - {set_of(round_) for round_ in rounds})
@@ -115,28 +153,10 @@ def choose(middleware, rounds, primary_only=False, also=(), only=None, elsewhere
         if round_.kept and committed_only:
             say(f'{name_of(round_)} is left out: its records are on the host, and {records.COMMITTED_ONLY} is set')
             continue
-        if only is not None:
-            if not round_.kept:
-                path = committed(middleware, round_, PAGES)
-                if os.path.exists(path): found_ports |= ports_of(sample_of(round_, path))
-            else:
-                try: ports = ports_of(sample_of(round_, pages_path(middleware, round_)))
-                except Refused as refused: unread.append(refused); continue
-                found_ports |= ports
-                if not ports & set(only): continue
-                check(middleware, round_)
-        elif held is not None:
-            if round_.kept:
-                try: sample = sample_of(round_, pages_path(middleware, round_))
-                except Refused as refused: say(f'{refused}: it is not scored'); continue
-                if not held & {page['address'] for page in sample}: continue
-                check(middleware, round_)
-        elif round_.asked and not named: continue
-        elif round_.kept:
-            try: check(middleware, round_)
-            except Refused as refused:
-                raise Refused(f"{refused} ({'leave out --also ' + set_of(round_) if named else '--primary-only reads without it'})") from None
-        chosen.append(round_)
+        if only is not None: taken = asked_by_ports(middleware, round_, only, found_ports, unread)
+        elif held is not None: taken = held_by_readings(middleware, round_, held)
+        else: taken = read_in_full(middleware, round_, named)
+        if taken: chosen.append(round_)
     if unread and set(only) - found_ports: raise unread[0]
     return chosen
 
