@@ -5,8 +5,6 @@
 Acceptance:
 
 ```bash
-f=docs/rename-to-foresay/runbook.md
-test "$(grep -c '^### [1-9]\. ' $f)" = 9 && test "$(grep -cF '* **Passes:**' $f)" = 9 && test "$(grep -cF '* **Back:**' $f)" = 9
-test "$(grep -cF 'Never create the old name again' $f)" = 2
+node -e 'const s=require("fs").readFileSync("docs/rename-to-foresay/runbook.md","utf8"),n=(r)=>(s.match(r)||[]).length;require("assert").deepStrictEqual([n(/^### [1-9]\. /gm),n(/\*\*Passes:\*\*/g),n(/\*\*Back:\*\*/g),n(/Never create the old name again/g)],[9,9,9,2])'
 node --test middleware/src/ci-shape.test.ts
 ```
