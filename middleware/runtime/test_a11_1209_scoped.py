@@ -595,6 +595,21 @@ class AttachedToOnePage(unittest.TestCase):
         again.say(cmd='quit'); self.assertEqual(again.end()[0], 0)
         self.assertEqual(listeners(self.browser, self.session), own)
 
+    def test_the_observers_are_disconnected(self):
+        self.browser.value(self.session, '''window.watching = new Set(); window.MutationObserver = class extends MutationObserver {
+            observe(...asked) { window.watching.add(this); super.observe(...asked); } disconnect() { window.watching.delete(this); super.disconnect(); } }; 1''')
+        engine = self.attach(); engine.watching()
+        self.assertGreater(self.browser.value(self.session, 'watching.size'), 0)
+        engine.say(cmd='quit'); self.assertEqual(engine.end()[0], 0)
+        self.assertEqual(self.browser.value(self.session, 'watching.size'), 0)
+
+    def test_the_listener_of_an_earlier_build_is_stopped_before_this_one_goes_in(self):
+        self.browser.value(self.session, 'window.__aeKeys = true; window.__aeStop = () => { window.stoppedEarlier = true; delete window.__aeKeys; delete window.__aeStop; }; 1')
+        engine = self.attach(); engine.watching()
+        self.browser.click_heading(self.session)
+        self.tab(engine, 'First link')
+        self.assertTrue(self.browser.value(self.session, 'window.stoppedEarlier'))
+
     def test_an_open_dialog_stays_open_and_the_listener_is_said_to_be_left(self):
         engine = self.attach(); engine.watching()
         self.browser.send('Page.enable', {}, self.session)
