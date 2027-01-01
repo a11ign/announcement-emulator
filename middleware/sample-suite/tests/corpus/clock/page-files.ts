@@ -68,6 +68,10 @@ export class PageFiles {
 
   private listen(): void {
     this.cdp.on("Page.frameDetached", (event) => this.detached(event));
+    this.cdp.on("Page.frameNavigated", ({ frame }) => this.trace(`navigated ${frame.id.slice(0, 6)} ${frame.loaderId}`));
+    this.cdp.on("Network.requestWillBeSent", ({ requestId, loaderId, type }) => this.trace(`willSend ${requestId} ${loaderId} ${type}`));
+    this.cdp.on("Network.loadingFailed", ({ requestId, errorText, canceled }) => this.trace(`failed ${requestId} ${errorText} ${canceled}`));
+    this.cdp.on("Network.loadingFinished", ({ requestId }) => this.trace(`finished ${requestId}`));
     this.cdp.on("Network.loadingFinished", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Network.loadingFailed", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Fetch.requestPaused", (event) => this.inStep(() => this.paused(event)));
@@ -104,11 +108,17 @@ export class PageFiles {
     Object.assign(first, { given: true });
     clearTimeout(first.guard);
     Object.assign(first, { guard: this.guardFor(first.id, HEARD_MS) });
+    this.trace(`give ${first.id}`);
     letGo();
+  }
+
+  private trace(line: string): void {
+    console.log(`TRACE ${Date.now() % 10000000} rest=${this.isResting} first=${this.asked[0]?.id} ${line}`);
   }
 
   /** Nothing waits for the file `id` any longer. Where it is held, it is let go: the page would never have it. */
   private over(id: string): void {
+    this.trace(`over ${id} ${this.asked.findIndex((each) => each.id === id)}/${this.asked.length}`);
     const ended = this.asked.find((each) => each.id === id);
     this.asked = this.asked.filter((each) => each.id !== id);
     clearTimeout(ended?.guard);
@@ -119,6 +129,7 @@ export class PageFiles {
   /** A request of the page is held (`event`): before it is sent, or with its answer. */
   private paused(event: Paused): void | Promise<void> {
     const { requestId, networkId, resourceType, responseStatusCode, responseErrorReason } = event;
+    this.trace(`paused ${responseStatusCode ?? responseErrorReason ?? "ask"} ${networkId} ${resourceType} ${event.frameId.slice(0, 6)} ${event.request.url.slice(-60)}`);
     if (resourceType === "Ping") return this.answerBeacon(requestId);
     if (!networkId || isEndless(event)) return this.goOn(requestId);
     const isAnswered = responseStatusCode !== undefined || responseErrorReason !== undefined;
