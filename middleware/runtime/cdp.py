@@ -61,6 +61,15 @@ CONVERSATION_LOG = os.environ.get('AE_CONVERSATION')      # a file to append one
 PROFILE_LOG = os.environ.get('AE_PROFILE')      # a file to append one line to for each tree read: what it cost (the round trip to the browser, the conversion, the whole read) and how it was made (A11-229)
 
 
+# The keys that give Chromium no user gesture: Escape and the modifiers (`keyboard_event_manager.cc:249-262/277-290`, the list in `keycode_converter.cc:451`, both builds)
+NO_GESTURE_KEYS = frozenset(('Escape', 'Accel', 'Alt', 'AltGraph', 'CapsLock', 'Control', 'Fn', 'FnLock', 'Hyper', 'Meta', 'NumLock', 'ScrollLock', 'Shift', 'Super', 'Symbol', 'SymbolLock'))
+
+
+def gives_gesture(event):
+    """Whether what the listener tells of gave the page a user gesture: a key other than those, or a press."""
+    return event.get('e') == 'activated' or (event.get('e') == 'keydown' and event.get('key') not in NO_GESTURE_KEYS)
+
+
 def browser_build(version):
     """The Chromium build a browser names in `Browser.getVersion`'s `product`, or `/json/version`'s `Browser` ('HeadlessChrome/156.0.8078.4', 'Chrome/156.0.8078.4', 'Edg/155.0.4283.1'), or None when it names none."""
     found = re.search(r'/(\d+\.\d+\.\d+\.\d+)\b', version or '')
@@ -172,6 +181,8 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
             if event.get('e') == 'moved': self.saw_the_move(session, event.get('seen') is True); return      # nor this: what the listener saw of a held Tab's move (tab_hold.py)
+            if gives_gesture(event): self._heard_gesture(session)
+            if event.get('e') == 'activated': return      # a press that is no key: nothing to tell of and nothing to read for
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
             target = self.target_of.get(frame['page'] if frame else session)
@@ -204,13 +215,22 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if question: self._ask_referrer(session, params['frame']['id'], question)
         else:
             held = self.visited_links.moved_within(page, params['frameId'], params['url'])
-            if held: self._ask_gesture(session, params['frameId'], held)
+            if held: self._ask_gesture(session, page, params['frameId'], held)
 
-    def _ask_gesture(self, session, frame_id, held):
-        """Asks the page whether it has a user gesture, as the event arrives and without giving it one. No answer is taken as none."""
+    def _heard_gesture(self, session):
+        """A key or a press that gives the page of `session` a user gesture (`gives_gesture`), heard ahead of whatever the page then did with it."""
+        frame = self.frames.get(session)
+        page = self.target_of.get(frame['page'] if frame else session)
+        if page is not None: self.visited_links.acted(page)
+
+    def _ask_gesture(self, session, page, frame_id, held):
+        """Asks the page whether it has a user gesture, as the event arrives and without giving it one. No answer is taken as none. A driver's script gives one too (Playwright's `evaluate`), which no person did, so it
+        counts only where a key or a press was heard before the call: the listener tells of each ahead of the call that it leads to, on the same connection."""
+        person = self.visited_links.had_gesture(page)
         context = self._contexts_of(session).get(frame_id)
         where = {'contextId': context} if context is not None else {}
-        def answered(message): self.visited_links.gesture(held, message.get('result', {}).get('result', {}).get('value') is True)
+        def answered(message):
+            if self.visited_links.gesture(held, person and message.get('result', {}).get('result', {}).get('value') is True): self._want(session, 'visited')      # read again: the open document has changed
         try: self._post('Runtime.evaluate', {'expression': 'navigator.userActivation.isActive', 'returnByValue': True, **where}, session, then=answered)
         except (RuntimeError, ConnectionError, OSError): pass
 
