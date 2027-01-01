@@ -1,0 +1,30 @@
+{
+  "subpaths": [
+    ".",
+    "./reporter",
+    "./package.json"
+  ],
+  "exports": {
+    ".": [
+      "FLEET_VIEWPORT",
+      "LABEL",
+      "readListsAsNvda",
+      "type Options",
+      "type Viewport",
+      "withAnnouncements"
+    ],
+    "./reporter": [
+      "default",
+      "NOTHING_ASKED"
+    ]
+  },
+  "bins": {
+    "foresay": "./dist/cli.mjs"
+  },
+  "peers": {
+    "@playwright/test": ">=1.40"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

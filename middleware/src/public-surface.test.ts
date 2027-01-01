@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import type { PlaywrightTestConfig } from "@playwright/test";
+import type { FullConfig, TestCase, TestResult } from "@playwright/test/reporter";
+
+import { withAnnouncements } from "./config.ts";
+import type { Annotated, Attached, Manifest, Said, Scenario, Work } from "./public-surface.types.ts";
+import AnnouncementsReporter from "./reporter.ts";
+import { RUN_ENV } from "./run.ts";
+
+/**
+ * What a team that uses the package can see of it, held against the files in `public-surface/` (A11-1206). A change of them is then made on purpose, in the file its subject has:
+ * `exports.json` (subpaths, exported names, bins, peers), `commands.json` (the commands of `foresay` and their options) and `report.json` (defaults, attachments, report fields).
+ */
+/** What the file at `path` holds. */
+const readJson = (path: string | URL): unknown => JSON.parse(readFileSync(path, "utf8"));
+const held = (name: string) => readJson(new URL(`public-surface/${name}`, import.meta.url));
+const source = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+
+/** No limit on a split: every part. */
+const EVERY = Number.MAX_SAFE_INTEGER;
+const manifest = readJson(new URL("../package.json", import.meta.url)) as Manifest;
+const entrySource = (target: string) => target.replace(/^\.\/dist\//, "").replace(/\.mjs$/, ".ts");
+const entries = Object.entries(manifest.exports).flatMap(([subpath, target]) => (typeof target === "string" ? [] : [[subpath, entrySource(target.default)] as const]));
+const distinct = (values: string[]) => [...new Set(values)].toSorted((a, b) => a.localeCompare(b, "en"));
+
+test("the package's subpaths, exported names, bins, peers and Node range are the ones held", () => {
+  const exported = Object.fromEntries(entries.map(([subpath, entry]) => [subpath, exportedNames(entry)]));
+  assert.deepEqual({ subpaths: Object.keys(manifest.exports), exports: exported, bins: manifest.bin, peers: manifest.peerDependencies, engines: manifest.engines }, held("exports.json"));
+});
+
+test("what each entry exports when it is run is what was read from its source", async () => {
+  const loaded = await Promise.all(entries.map(async ([, entry]) => await import(new URL(entry, import.meta.url).href) as object));
+  const values = entries.map(([, entry]) => exportedNames(entry).filter((name) => !name.startsWith("type ")));
+  assert.deepEqual(loaded.map((found) => distinct(Object.keys(found))), values);
+});
+
+/** The names the entry module `entry` exports, a type's with `type ` before it. */
+function exportedNames(entry: string): string[] {
+  return distinct(source(entry).split("\n", EVERY).filter((line) => line.startsWith("export ")).flatMap((line) => namesIn(line)));
+}
+
+/** The names one `export` statement, `line`, gives. A statement of a form not read here fails, and is not skipped. */
+function namesIn(line: string): string[] {
+  const listed = /^export (type )?\{([^}]*)\} from /.exec(line);
+  if (listed) return (listed[2] ?? "").split(",", EVERY).map((name) => `${listed[1] ?? ""}${name.trim().split(" as ", 2).at(-1) ?? ""}`);
+  const declared = /^export (default )?(?:async )?(function|class|const|type|interface) (\w+)/.exec(line);
+  assert.ok(declared, `an entry exports something this test cannot read: ${line}`);
+  const [, byDefault, form = "", name = ""] = declared;
+  if (byDefault) return ["default"];
+  const isType = form === "type" || form === "interface";
+  return [`${isType ? "type " : ""}${name}`];
+}
+
+/** The first group of each match of `pattern` in `text`, each once. */
+const found = (text: string, pattern: RegExp) => distinct(Array.from(text.matchAll(pattern), (match) => match[1] ?? ""));
+
+test("the commands of `foresay`, their synopses and the options it reads are the ones held", () => {
+  const done = spawnSync(process.execPath, [fileURLToPath(new URL("cli.ts", import.meta.url))], { encoding: "utf8" });
+  assert.equal(done.status, 0, done.stderr);
+  const cli = source("cli.ts");
+  const synopses = done.stdout.split("\n", EVERY).filter((line) => /^ {2}\S/.test(line)).map((line) => line.trim().split(/ {2,}/, 1)[0]);
+  assert.deepEqual({ synopses, dispatched: found(cli, /command === "([^"]+)"/g), optionsRead: found(cli, /"(--?[a-z][a-z-]*)=?"/g) }, held("commands.json"));
+});
+
+const URL_OF_PAGE = "http://held/";
+const speech = { kind: "speech", page: 1, cause: "focus", text: "Buy, button", utterances: ["Buy, button"], shape: "NAME + ROLE", node: 7, ms: 1, treeAt: 0, repeatFocus: "Buy, button", repeatFocusShape: "NAME + ROLE", focusGeometry: { before: { treeAt: 0 }, after: null, staysOffScreen: false, reading: null, answeredBy: "tree" } };
+const sweep = { kind: "sweep", page: 1, trigger: "load", url: URL_OF_PAGE, lists: { headings: ["Shop"] }, counts: { headings: 1 }, census: {}, keys: 1, notDelivered: 0, ms: 40, tree: { t: 0, dialogOnly: true }, fullest: { t: 0 }, last: { t: 0 }, trees: 1, endedBy: "quiet", retried: false, nearlyEmpty: { treeNodes: 2 }, late: { quietNodes: 1 }, noticeAfterMs: 1, stops: { headings: ["deadline"] }, readThrough: {}, planned: {} };
+/** One record of each kind a report reads, with every field it copies. */
+const EVERY_RECORD = [
+  { kind: "start", what: "devtools", browser: "Chrome/160.0.8195.19", page: 1 },
+  speech, sweep, { kind: "sweep-skipped", page: 1, trigger: "asked", url: URL_OF_PAGE, reason: "bound" },
+  { kind: "flag", page: 1, flag: "focus-without-name", detail: "a button", node: 7 },
+  { kind: "lost", page: 1, url: URL_OF_PAGE, cause: "ignored", event: "focusin", key: "Tab", reasons: ["presentational"], resolution: "none", element: { tag: "a", id: "more", name: "Read more" } },
+  { kind: "error", page: 1, where: "snapshot", message: "failed", url: URL_OF_PAGE },
+  { kind: "dialogs", page: 1, events: [{ atMs: 0, event: "dialogOpened", step: 1, name: "Join", modal: true, role: "dialog", focusMovedIn: true, trigger: "Tab" }] },
+  { kind: "tab-differs", page: 1, nvda: { role: "link", name: "a" }, browser: null },
+  { kind: "focus-followed", page: 1, node: { role: "link", name: "a" } },
+  { kind: "page-facts", page: 1, language: "en" },
+];
+const PRESSES = Array.from({ length: 60 }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
+/** A run that says all it can, one whose browser is not reached, one nearly silent and one whose runtime ends early. */
+const SCENARIOS: Scenario[] = [{}, { records: [], steps: [{ category: "pw:api", title: "Create page" }] }, { records: EVERY_RECORD.slice(0, 1), steps: PRESSES }, { isExitingEarly: true }];
+
+test("the defaults, the attachments and the fields of a report are the ones held", async () => {
+  const runs = [];
+  for (const scenario of SCENARIOS) runs.push(await runOf(scenario));
+  const [full] = runs;
+  assert.ok(full);
+  assert.deepEqual({
+    defaults: { worker: workerDefaults(standInBundle({})), runtimeArguments: full.runtimeArguments },
+    attachments: full.attached.map(({ name, contentType }) => [name, contentType]),
+    annotationTypes: distinct(runs.flatMap((r) => r.annotations.map((a) => a.type))),
+    reportFields: distinct(runs.flatMap((r) => fields(r.json, ""))),
+    runFields: distinct(runs.flatMap((r) => fields(r.run, ""))),
+  }, held("report.json"));
+});
+
+/** One test run through the reporter, with no option set, over a stand-in runtime that does what `scenario` says. */
+async function runOf(scenario: Scenario) {
+  const bundle = standInBundle(scenario);
+  const project = mkdtempSync(join(tmpdir(), "ae-surface-project-"));
+  const attached: Attached[] = [], annotations: Annotated[] = [];
+  const result = { startTime: new Date(Date.now() - 500), duration: 60_000, parallelIndex: 0, attachments: attached, steps: scenario.steps ?? [] };
+  const reporter = new AnnouncementsReporter({ bundle });
+  await unheard(async () => {
+    await reporter.onBegin({ configFile: join(project, "playwright.config.ts"), workers: 1 } as FullConfig);
+    reporter.onTestEnd({ titlePath: () => ["held"], annotations } as unknown as TestCase, result as unknown as TestResult);
+    await reporter.onEnd();
+  });
+  const json: unknown = JSON.parse(attached.find((a) => a.contentType === "application/json")?.body.toString() ?? "null");
+  const run = readJson(join(project, "test-results", "announcement-emulator", "run.json"));
+  return { attached, annotations, json, run, runtimeArguments: runtimeArguments(bundle) };
+}
+
+/** Runs `work` with nothing of it in the terminal, and leaves the run it publishes in the environment as it was. */
+async function unheard(work: Work): Promise<void> {
+  const { log, error } = console, before = { ...process.env };
+  const silenced = async () => { Object.assign(console, { log: () => {}, error: () => {} }); await work(); };
+  try { await silenced(); } finally { putBack({ log, error }, before); }
+}
+
+/** Puts the terminal of `said` and the published run of `before` back. */
+function putBack(said: Said, before: NodeJS.ProcessEnv): void {
+  Object.assign(console, said);
+  restore(before, RUN_ENV);
+}
+
+/** Puts the environment variable `name` back as `before` had it. */
+function restore(before: NodeJS.ProcessEnv, name: string): void {
+  if (before[name] === undefined) Reflect.deleteProperty(process.env, name); else process.env[name] = before[name];
+}
+
+/** A folder in a bundle's layout whose Python is `stand-in-runtime.mjs`, sending `records` and, where `isExitingEarly`, ending before it is asked anything. */
+function standInBundle({ records = EVERY_RECORD, isExitingEarly = false }: Scenario): string {
+  const bundle = mkdtempSync(join(tmpdir(), "ae-surface-bundle-"));
+  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
+  writeFileSync(join(bundle, "scenario.json"), JSON.stringify({ records, isExitingEarly, url: URL_OF_PAGE }));
+  writeFileSync(join(bundle, "bundle.json"), JSON.stringify({ name: "stand-in", nvda: { release: "r", commit: "c" }, chromiumTables: "t" }));
+  const python = join(bundle, "python", "bin", "python3");
+  writeFileSync(python, `#!${process.execPath}\nimport(${JSON.stringify(new URL("public-surface/stand-in-runtime.mjs", import.meta.url).href)});\n`);
+  chmodSync(python, 0o755);
+  return bundle;
+}
+
+/** What the stand-in in `bundle` was started with, the mark and the temporary folder named and not spelled. */
+function runtimeArguments(bundle: string): string[] {
+  const given = (readJson(join(bundle, "argv.json")) as string[]).map((argument) => argument.replace(bundle, "<bundle>"));
+  const named: Record<string, string> = { "--browser-mark": "<mark>", "--profiles": "<tmp>" };
+  return given.map((argument, at) => named[given[at - 1] ?? ""] ?? argument);
+}
+
+/** What `withAnnouncements` with no option gives a worker of a config with no project, whose runtime is `bundle`. */
+function workerDefaults(bundle: string) {
+  const set = { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, TEST_PARALLEL_INDEX: "0", [RUN_ENV]: JSON.stringify({ bundle, dir: bundle, marks: ["<mark>"], verify: false, sweeps: true }) };
+  const before = { ...process.env };
+  Object.assign(process.env, set);
+  const added = attachedTo({});
+  for (const name of Object.keys(set)) restore(before, name);
+  return added;
+}
+
+/** The names of the reporter's options and the `use` that `withAnnouncements` adds to `config`. */
+function attachedTo(config: object) {
+  const { reporter, use } = withAnnouncements<PlaywrightTestConfig>(config);
+  return { reporterOptions: Object.keys((reporter as [string, object][])[0]?.[1] ?? {}), use };
+}
+
+/** Every field of `value`, by its path under `path`; the items of a list share `[]`. */
+function fields(value: unknown, path: string): string[] {
+  if (Array.isArray(value)) return distinct(value.flatMap((item) => fields(item, `${path}[]`)));
+  if (!value || typeof value !== "object") return [];
+  return distinct(Object.entries(value).flatMap(([key, inner]) => {
+    const own = path ? `${path}.${key}` : key;
+    return [own, ...fields(inner, own)];
+  }));
+}

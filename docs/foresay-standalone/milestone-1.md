@@ -1,0 +1,60 @@
+# Milestone 1: the session and event contract (A11-1206)
+
+[decision.md](decision.md) is the decision, [map.md](map.md) the dependency map.
+
+## Checklist
+
+- [x] Step 1: the decision, the map and the baseline.
+- [ ] Step 2: the engine can serve a long session (a protocol number, a second drain, a closed page let go).
+- [ ] Step 3: `launch`, events, drain and close, in a real browser with the pinned runtime.
+- [ ] Step 4: a browser somebody else launches (`expectBrowser`), and a consumer with no Playwright.
+
+## Check the public surface
+
+```bash
+cd middleware && node --test src/public-surface.test.ts agreement/suite-reports.test.ts
+```
+
+## Compare the sample suite over two trees
+
+Build each tree's bundle (`middleware/bundle/build.sh linux-x64 <out> --full-dir <bundle> --layout-only`), then run this in each, with `R` a new folder outside the repository:
+
+```bash
+cd middleware && pnpm run build && pnpm pack --pack-destination "$R"
+cp -R sample-suite "$R/consumer" && cp -R runtime "$R/runtime"      # some tests read ../../../runtime/page_script.py
+cd "$R/consumer" && npm i "$R"/*.tgz @playwright/test@1.66.1
+ANNOUNCEMENT_EMULATOR_BUNDLE=<bundle> npx foresay test --config playwright.plain.config.ts --project=fixtures --project=contexts --project=misses --project=site-isolation --project=fields
+node <repository>/middleware/agreement/suite-reports.mjs write test-results/report.json "$R/summary.json"
+node <repository>/middleware/agreement/suite-reports.mjs compare <before>/summary.json <after>/summary.json
+```
+
+The `field` project is left out: it holds the walk's helpers to local pages and is not about what Foresay attaches.
+
+**Two runs of one tree are not the same.** On 2027-01-01, at `eb21c221`, two runs of the commands above (142 tests, all passed) differed in 17 tests: 9 of 111 in `fixtures`, 7 of 24 in `misses` and 1 of 1 in `site-isolation`. In those read, the lines of a timeline came in another order, and events were told in one run and not in the other. So run the tree before the change twice, and read a difference only in a test that is the same in those two runs.
+
+## Figures before the session
+
+Linux x64, 16 cores shared with other work, Chromium 161.0.8219.4, NVDA 2026.3.2, `eb21c221`.
+
+| Figure | Direct probe, median (range) of 5 | Sample suite (`run.json`, 2 workers) |
+|---|---|---|
+| Engine boot | 613 ms (579 to 2444) | 520 to 4002 ms, 5 runs |
+| First prediction, from starting the engine and the browser together | 863 ms (816 to 3039) | not in `run.json` |
+| Memory at rest, the engine and its processes | 152 MiB (the same each run) | not in `run.json` |
+| Drain | 251 ms (the same each run) | 290 to 391 ms with the `field` project (3 runs), 41 to 66 s without it (2 runs) |
+
+The suite's drain is the time the runtime still needed for its queue when the last test ended. The `field` project's tests, run last, gave it that time.
+
+The direct probe, which needs no Playwright package:
+
+```bash
+python3 docs/foresay-standalone/measure.py <bundle> <chromium> 5
+```
+
+## Not run
+
+macOS and Windows. Linux arm64.
+
+## Rollback
+
+Step 1 adds documents, two tests and one script, and changes nothing that ships: revert its pull request.
