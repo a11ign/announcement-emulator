@@ -3,7 +3,7 @@ from .trees import by_uid, focus_node, node_of_element, tree_in_force
 from .as_at_focus import with_node_told
 from .names import named_while_focused, normal
 from .keys import came_after
-from .matching import says_the_focus, document_the_key_says, of_another_document, past_the_last_stop
+from .matching import says_the_focus, may_show_the_focus_before, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
 
 
@@ -108,20 +108,30 @@ class Tabs:
         if held is None: return
         self.move_focus(page, held['tree'], held['node'], held['t'], judged_at={'t': held['t']})
 
+    def tree_of_a_silent_tab(self, page, tab, before, key):
+        """(the tree that tells the stop of `tab`, or None; whether it is the next key's word, `document_the_key_says`). The tree read for the Tab, but for what a next key (`key`) overrules: one that does not say where
+        the focus was before `before` (`says_the_focus`) tells nothing, and one that may be from before the Tab (`may_show_the_focus_before`) stands only where the key does not say the document."""
+        tree = tab['tree']
+        if key is None: return tree, False
+        says = says_the_focus(tree, before)
+        if says and not may_show_the_focus_before(tree, tab, page.focus_uid): return tree, False
+        document = document_the_key_says(page.trees, tab, key)
+        if document is not None: return document, True
+        return (tree if says else None), False
+
     def tell_silent_tab(self, page, before=float('inf'), key=None):
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
-        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. Where a next key (`key`) ends the
-        wait, a tree decides only if it says where the focus was by then (`says_the_focus`), and else the key answers where it says the document (`document_the_key_says`). With neither, or another element in
+        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. A next key (`key`) that ends the
+        wait can overrule that tree (`tree_of_a_silent_tab`). With neither, or another element in
         the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's; else, where the element that had the
         focus is the page's last, a forward Tab's stop is the first one (`past_the_last_stop`), unless a key other than Tab came next. Where a Tab did, that stop waits for its `focusin` (`arrive_or_tell_the_first_stop`)."""
         self.note_tab_that_moved_nothing(page, before)
         self.tell_first_stop(page)      # one still held: the Tab after it brought no `focusin`
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
-        tree = tab['tree']
-        if key is not None and not says_the_focus(tree, before): tree = document_the_key_says(page.trees, tab, key)      # only a tree that says where the focus was before the next key decides the stop
+        tree, by_key = self.tree_of_a_silent_tab(page, tab, before, key)
         if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name, page.focus_stale_before)      # as `name_the_focus` names the page's trees
-        node = focus_node(tree) if tree is not None and tree['t'] < before else None
+        node = focus_node(tree) if tree is not None and (by_key or tree['t'] < before) else None      # the key's word is of before it, also over a tree of its millisecond
         if node is not None and node is tree['nodes'][0]:
             held = self.take_nvdas_focus(page, tree, tab)
             if held is not None and held['uid'] != page.focus_uid:
