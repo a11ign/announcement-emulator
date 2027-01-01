@@ -9,6 +9,7 @@ METRICS = ('calls', 'nodes', 'bytes')
 NOT_WORTH_JUDGING = 0.005      # seconds: a time under this is reported and not judged, as it moves by more than any limit from one run to the next and would set the noise floor for every other figure
 SAME_FLOOR = 0.05      # a figure is called the same only where the noise floor is this or less
 P95_SAMPLES = 20
+LEAST_PAIRS = 3      # pairs under which nothing is called slower, faster or the same: the interval of one or two pairs is narrow by accident (a revision against itself was called slower from one)
 RESAMPLES, SEED = 10000, 1202
 LOST = ('lostEvents', 'failedSweeps', 'skippedSweeps', 'lostSnapshots')
 SLOWER, FASTER, SAME, INCONCLUSIVE, NOT_JUDGED = 'slower', 'faster', 'same', 'inconclusive', 'not judged'
@@ -139,14 +140,21 @@ def noise_floor(self_figures):
 def verdict(each, floor):
     low, high = each['interval']
     if not each['judged']: return NOT_JUDGED
+    if len(each['pairs']) < LEAST_PAIRS: return INCONCLUSIVE
     if low > 1 + floor: return SLOWER
     if high < 1 - floor: return FASTER
     if floor <= SAME_FLOOR and low >= 1 - floor and high <= 1 + floor: return SAME
     return INCONCLUSIVE
 
 
-def status(rows, undecided, figures):
-    """The exit status of the whole comparison: a slower figure or a limit passed is told before what could not be decided."""
-    if any(not row['passed'] for row in rows) or any(each['verdict'] == SLOWER for each in figures): return SOMETHING_SLOWER
+def settled(figures, floor):
+    """Whether every judged figure is past the noise floor, on one side of it, in every pair so far: what lets a heavy case stop early."""
+    judged = [each for each in figures if each['judged']]
+    return bool(judged) and all(all(ratio > 1 + floor for ratio in each['pairs']) or all(ratio < 1 - floor for ratio in each['pairs']) for each in judged)
+
+
+def status(rows, undecided, figures, hung=()):
+    """The exit status of the whole comparison: a slower figure, a limit passed or a case only the candidate does not finish is told before what could not be decided."""
+    if hung or any(not row['passed'] for row in rows) or any(each['verdict'] == SLOWER for each in figures): return SOMETHING_SLOWER
     if undecided or any(each['verdict'] == INCONCLUSIVE for each in figures): return UNDECIDED
     return NOTHING_SLOWER

@@ -1,9 +1,10 @@
 /**
  * Makes the benchmark's committed inputs (A11-1202): for each case, the raw answers the browser gave for one full tree read, and the recording of a session, both written by the runtime itself (`AE_RAW`, `AE_RECORD`).
  *
- *     node benchmark/make-inputs.mjs <layout>
+ *     node benchmark/make-inputs.mjs <layout> [--tree <checkout>] [--out <folder>] [--case <name>] [--settle <ms>]
  *
- * <layout> is a folder with the bundle's Python and NVDA. Run it again only to change the inputs: two runs do not give the same bytes (times, ports), and every count moves with them.
+ * <layout> is a folder with the bundle's Python and NVDA. Run it again only to change the committed inputs: two runs do not give the same bytes (times, ports), and every count moves with them.
+ * `compare.py --full` records the heavy cases with it on the day, with the base's runtime (`--tree`) into its output folder (`--out`): those are too large to commit.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -17,19 +18,23 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { chromium } from "@playwright/test";
 
-import { CASES, SECOND_PAGE } from "./made-pages.mjs";
+import { CASES as COMMITTED, HEAVY_CASES, SECOND_PAGE } from "./made-pages.mjs";
 
+const argument = (name, fallback) => { const at = process.argv.indexOf(`--${name}`); return at === -1 ? fallback : process.argv[at + 1]; };
 const layout = resolve(process.argv[2] ?? "");
 const python = join(layout, "python", "bin", "python3");
-const out = join(import.meta.dirname, "inputs");
+const tree = resolve(argument("tree", join(import.meta.dirname, "..", "..")));
+const out = resolve(argument("out", join(import.meta.dirname, "inputs")));
+const only = argument("case", null);
+const CASES = only ? [...COMMITTED, ...HEAVY_CASES].filter((made) => made.name === only) : COMMITTED;
 /** How long the runtime is given to read the page and speak after something was done to it, in ms. */
-const SETTLE_MS = 700;
+const SETTLE_MS = Number(argument("settle", 700));
 /** xz is the smallest of what Python reads: a recording holds the whole tree at every read, and is twenty times smaller for it than with gzip. */
 const PACK = "import lzma, sys, zlib; data = sys.stdin.buffer.read(); data = zlib.decompress(data, 47) if data[:2] == bytes([31, 139]) else data; open(sys.argv[1], 'wb').write(lzma.compress(data, preset=9))";
 
 await makeAll();
 
-/** Every case recorded, and the index that names them and the browser they were recorded in. */
+/** Every case recorded, and the index that names them and the browser they were recorded in. A count of a heavy case takes longer than its whole benchmark: its nodes are counted where it is timed. */
 async function makeAll() {
   const server = await serve();
   mkdirSync(out, { recursive: true });
@@ -37,7 +42,7 @@ async function makeAll() {
   for (const made of CASES) versions.push(await record(made, `http://127.0.0.1:${server.address().port}`));
   server.close();
   const cases = CASES.map((made) => made.name);
-  writeFileSync(join(out, "index.json"), `${JSON.stringify({ chromium: versions[0], cases, nodes: nodesOf(cases) }, null, 2)}\n`);
+  writeFileSync(join(out, "index.json"), `${JSON.stringify({ chromium: versions[0], cases, ...(!only && { nodes: nodesOf(cases) }) }, null, 2)}\n`);
 }
 
 /** How many nodes this checkout's runtime makes of each of `cases`, as the benchmark's driver converts it. */
@@ -130,7 +135,7 @@ async function freePort() {
 
 /** The runtime, as a test run starts it but told the browser's port `cdp`, keeping what it was given in `work`. */
 function startRuntime(cdp, work) {
-  const child = spawn(python, ["-I", join(import.meta.dirname, "..", "runtime", "main.py"), "--cdp", String(cdp), "--report-focus"], {
+  const child = spawn(python, ["-I", join(tree, "middleware", "runtime", "main.py"), "--cdp", String(cdp), "--report-focus"], {
     env: { ...process.env, EMU_DOWNLOADS: layout, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1", AE_RAW: join(work, "raw.jsonl"), AE_RECORD: join(work, "session.jsonl.gz") },
     stdio: ["pipe", "pipe", "inherit"],
   });

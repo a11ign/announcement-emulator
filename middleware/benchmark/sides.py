@@ -18,6 +18,9 @@ Side = collections.namedtuple('Side', 'spec tree hashes commit layout')      # `
 class Failed(Exception): pass
 
 
+class DidNotFinish(Exception): pass      # args: the limit a run reached, in seconds
+
+
 def git(folder, *args):
     done = subprocess.run(['git', '-C', folder, *args], capture_output=True, text=True)
     return done.stdout.strip() if done.returncode == 0 else None
@@ -132,7 +135,7 @@ class Peak:
         return self.bytes
 
 
-def drive(mode, side, cases, inputs=INPUTS):
+def drive(mode, side, cases, inputs=INPUTS, limit=None):
     """One run of the replay driver over a side, refused when what it loaded is not the side's code."""
     python = os.path.join(side.layout, 'python', 'bin', 'python3')
     environ = {'PATH': os.environ.get('PATH', ''), 'HOME': os.environ.get('HOME', ''), 'EMU_DOWNLOADS': side.layout, 'PYTHONHASHSEED': '0', 'PYTHONUTF8': '1'}
@@ -141,7 +144,8 @@ def drive(mode, side, cases, inputs=INPUTS):
         with open(os.path.join(work, 'log'), 'w+', encoding='utf-8') as log:
             child = subprocess.Popen([python, '-s', '-P', '-B', os.path.join(HERE, 'replay_driver.py'), mode, side.tree, inputs, out, *cases], env=environ, stdout=log, stderr=log)
             peak = Peak(child.pid) if mode == 'time' else None
-            try: code = child.wait()
+            try: code = child.wait(timeout=limit)
+            except subprocess.TimeoutExpired: raise DidNotFinish(limit) from None
             finally:
                 held = peak.stop() if peak else None
                 if child.poll() is None: child.kill()

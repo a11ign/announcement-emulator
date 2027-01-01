@@ -17,6 +17,12 @@ export const CASES = [
   { name: "mixed-2000", page: mixedPage(285), steps: onTheMixedPage },
 ];
 
+/** The cases too large to commit: recorded on the day of a `--full` comparison. */
+export const HEAVY_CASES = [
+  { name: "nodes-10000", page: mixedPage(1250), steps: onTheMixedPage },
+  { name: "nodes-100000", page: mixedPage(12_500), steps: onTheMixedPage },
+];
+
 export const SECOND_PAGE = documentOf("Second page", `<main><h1>Second page</h1>${field("code", "Code")}<button type="button">Done</button></main>`);
 
 /** A form of about 100 accessibility nodes. */
@@ -27,7 +33,7 @@ function formPage() {
 }
 
 /** A whole document with the `title` and `body` given. */
-function documentOf(title, body) {
+export function documentOf(title, body) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
 }
 
@@ -37,7 +43,7 @@ function field(id, label, type = "text") {
 }
 
 /** A form that changes, a live region, a frame, a link to another page and a table of `rows` rows, which makes the page as large as asked. */
-function mixedPage(rows) {
+export function mixedPage(rows) {
   const listed = Array.from({ length: rows }, (_, n) => `<tr><td>Item ${n + 1}</td><td><a href="#item-${n + 1}">Open</a></td></tr>`).join("");
   return documentOf("Made mixed page", `<header><nav aria-label="Site"><a href="/second">Next page</a> <a href="#main">Skip</a></nav></header>
 <main id="main"><h1>Made mixed page</h1><form>${person("Sender")}${person("Receiver")}
