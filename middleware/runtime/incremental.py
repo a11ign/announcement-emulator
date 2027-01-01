@@ -11,15 +11,20 @@ Then the AX tree is refreshed where it can have changed and nowhere else (see `u
 (`Converter.patch`: the nodes that can have changed are made again, the rest is the list made before) or, when the shape of the tree changed, made again from the AX nodes held: no DOM snapshot and no whole AX tree is fetched.
 Anything else is a full read, which is always safe: a first read, a new document, a change the probe or the AX tree reports that this does not know how to take, a node it was not told of, a frame that changed, a read that fails half way.
 
+A full read asks the browser for everything, and converts again only what its answer changed since the answer the tree held was made from (A11-1196, converted_again.py), or all of it where that is not known to give the
+same tree. With `AE_CHECK_CONVERSION=<file>` each full read is converted from scratch too, and the file gets one line for it: the page's port, the nodes, how many were made again, why it was whole, and where the two trees differ.
+
 What an incremental read does not see, and keeps as it was until the next full read (a mutation, a box that moved, MAX_RUN reads): the look (colours, fonts) of an element outside the focus chain that a rule restyles
 because the focus moved or something was checked (a sibling of the focused element, `input:focus + .hint`; `input:checked + label`; `:visited`), or that CSS alone changes (a :hover rule, an animation); the text that a
 pseudo-element generates (an icon whose alternative text changed is a full read, A11-809); a click listener the page adds with script after it has loaded; a closed shadow tree; and a node the browser makes later with no event and no change of the page. The last is why a document just come is read
 whole until two reads agree (`settle`). None of the others is something NVDA says in the settings the emulator is run with. `verify` reads the page from scratch after each incremental read and says where the two trees differ.
 """
-import json, time
+import json, os, time
+from urllib.parse import urlsplit
 
 from node_facts import REMADE
-import axtree, page_raw, page_dom
+import axtree, converted_again, page_raw, page_dom
+from converted_again import COSMETIC
 
 MAX_RUN = 25      # incremental reads in a row before a full one
 FUTILE = 4      # full reads in a row that the probe asked for (a page that never stops changing) after which the probe is not asked for a while: it costs a fifth of a full read on a page that only changes
@@ -30,7 +35,6 @@ AFTER_BACK_OFF = 'a page that was read without the probe'
 MAX_SETTLE = 3      # whole reads of a young document that are compared with the one before; after them the tree is trusted whether the last two agreed or not
 MAX_VISITS = 400      # elements the focus has been on, since the last read, that are read again; more is a full read
 MAX_SUBTREE = 400      # nodes below a control or an element whose class changed that are read again at most; an element that holds more is a full read
-COSMETIC = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line']      # page_raw.py STYLES but `display`, `visibility` and what clips (`overflow-x`, `overflow-y`, `position`) or holds a fixed box (`transform` and the rest), which the probe's `layout` covers
 PROBE = "window.__aeProbe ? window.__aeProbe(%s, %s) : null"
 FORM_TAGS = ('input', 'select', 'textarea')
 FRAME_TAGS = ('iframe', 'frame', 'object', 'embed')
@@ -56,6 +60,15 @@ def differences(a, b, limit=5):
     for k in ('focusIx', 'url', 'title', 'sel'):
         if a.get(k) != b.get(k): out.append([k, a.get(k), b.get(k)])
     return out
+
+
+def differing_fields(a, b):
+    """The names of the fields in which two converted trees differ, those of every node and of the tree: none where they are equal."""
+    if a == b: return []
+    found = {k for k in a.keys() | b.keys() if k != 'nodes' and a.get(k) != b.get(k)}
+    if len(a['nodes']) != len(b['nodes']): found.add('the number of nodes')
+    for x, y in zip(a['nodes'], b['nodes']): found |= {k for k in x.keys() | y.keys() if x.get(k) != y.get(k)}
+    return sorted(found)
 
 
 def ax_differences(held, now, limit=8):
@@ -105,7 +118,7 @@ class Page:
 class Reader:
     """Reads the tree of one page, fully or incrementally. `converter` is the page's: it numbers the nodes, and a node keeps its number from one read to the next."""
     def __init__(self, converter=None, verify=False, keep=None):
-        self.converter = converter or axtree.Converter(); self.page = None; self.verify = verify; self.keep = keep      # keep(raw): called with what each full read was given (AE_RAW)
+        self.converter = converter or converted_again.ConvertedAgain(); self.page = None; self.verify = verify; self.keep = keep      # keep(raw): called with what each full read was given (AE_RAW)
         self.force = None      # why the next read is a full one, when something other than the probe has said so (the browser: a document loaded)
         self.hints = {}      # AX nodes the browser said have changed (`Accessibility.nodesUpdated`), by id, to be used by the next incremental read
         self.visits = set()      # the DOM nodes that took the focus since the last read (the page's `focusin` events): the browser's tree remembers where the focus has been
@@ -113,6 +126,7 @@ class Reader:
         self.futile = 0      # full reads in a row that a change of the page asked for
         self.skip = 0      # reads still to be made whole without asking the probe
         self.urgent_since = None      # when the whole read of a page's first tree began, while it is being made: the predictor waits for it (cdp.py `Cdp.wait_for_first_reads`)
+        self.check_file = os.environ.get('AE_CHECK_CONVERSION'); self.whole_reads = 0
         self.unsettled = 0      # the whole reads of a document that has just come, since the first, while the tree they gave was not the tree the read before gave
 
     # ---- what the browser says without being asked
@@ -216,15 +230,42 @@ class Reader:
         if self.keep: self.keep(raw)
         fetched = time.perf_counter()
         raw['_dom'] = page_dom.Dom.of(raw)
-        converted = self.converter.convert(raw, retain=True)
+        converted, how_converted = self.convert_whole_read(raw)
         done = time.perf_counter()
         before = self.page
         self.page = Page(raw['ax'], raw['_dom'], probe if asked else None, raw['viewport'], raw.get('frames'), frame_probes, loading=raw['page']['readyState'] != 'complete')
         self.settle(reason, before)
         self.force = None; self.hints = {}; self.visits = set()
-        self.cost = {'how': 'full', 'reason': reason, 'fetchMs': round((fetched - began) * 1000, 1), 'convertMs': round((done - fetched) * 1000, 1), 'nodes': len(converted['nodes'])}
+        self.cost = {'how': 'full', 'reason': reason, 'fetchMs': round((fetched - began) * 1000, 1), 'convertMs': round((done - fetched) * 1000, 1), 'nodes': len(converted['nodes']), **how_converted}
         if raw.get('unheard'): self.cost['unheard'] = raw['unheard']      # the runtime tells it (cdp.py), from this process or the page's own
         return converted
+
+    def convert_whole_read(self, raw):
+        """The tree of what a full read was given, converted in part where that is known to give the same, and what `cost` says of it: `made`, the nodes made again, or `whole`, why all were."""
+        twin = self.twin() if self.check_file else None
+        converted, how = self.convert_in_part(raw)
+        if converted is None: converted = self.converter.convert(raw, retain=True)
+        if twin: self.compare_with_whole(twin, raw, converted, how)
+        return converted, how
+
+    def convert_in_part(self, raw):
+        page = self.page
+        if page is None or not isinstance(self.converter, converted_again.ConvertedAgain): return None, {}
+        try: converted = self.converter.again({**page.ax, **page.frame_ax}, page.dom, raw)
+        except axtree.Unpatchable as e: return None, {'whole': str(e)}
+        return converted, {'made': self.converter.made}
+
+    def twin(self):
+        """A converter that numbers the nodes as this page's does, and holds nothing else."""
+        twin = axtree.Converter(); twin.uids = dict(self.converter.uids); twin.next_uid = self.converter.next_uid
+        return twin
+
+    def compare_with_whole(self, twin, raw, converted, how):
+        """One line in `AE_CHECK_CONVERSION`: whether the tree of this read is the tree of the same answer converted from scratch. Where it is not, the fields that differ are named, never their values: a page's words."""
+        fresh = twin.convert({**raw, '_dom': page_dom.Dom.of(raw)})
+        self.whole_reads += 1
+        line = {'port': urlsplit(raw['page']['url']).port, 'process': os.getpid(), 'reader': id(self), 'read': self.whole_reads, 'nodes': len(fresh['nodes']), **how, 'differ': differing_fields(converted, fresh)}
+        with open(self.check_file, 'a', encoding='utf-8') as f: f.write(json.dumps(line) + '\n')
 
     def settle(self, reason, before):
         """A document just come is read whole until two reads in a row give the same shape of tree (MAX_SETTLE at most): the browser makes some of its tree after the load, with no event, and an incremental read would keep the
@@ -255,7 +296,10 @@ class Reader:
     # ---- an incremental read
     def refresh(self, call_many, probe, state):
         began = time.perf_counter(); self.cost = {}
-        converted, targets, changed, refreshed = self.update(call_many, probe, state)
+        try: converted, targets, changed, refreshed = self.update(call_many, probe, state)
+        except BaseException:
+            self.converter.context = None      # what is held was brought up to date half way, and is not what the tree was made from
+            raise
         done = time.perf_counter()
         self.commit(call_many)
         self.page.probe = probe; self.page.run += 1
