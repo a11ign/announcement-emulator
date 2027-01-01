@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the predictor's modules are imported from it
 from predictor.nvda import SweepSession, boot_nvda
 from predictor.speech_state import start_from
-from predictor.trees import with_parts, without_elements
+from predictor.trees import with_parts, without_elements, with_a_blank_last_line
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
 SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
@@ -117,13 +117,16 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         unmet = set((snap.get(UNMET_BY.get(forward)) or {}).get(kind, ()))
         redrawn = meets_redrawn_banner(banner, kind, forward)
         not_drawn = set(snap.get('notDrawnTopLinks', ())) if (kind, forward) in NOT_DRAWN_BY else set()
+        if kind == 'graphic' and forward == 'tail': not_drawn |= set(snap.get('shownAfterTheEnd', ()))      # shown once Control+End has scrolled the page (predictor/scrolling.py `shown_after_the_end`)
         if not (unmet or redrawn or not_drawn): continue
         if forward == 'fromTop': unmet |= not_drawn
         met = without_elements(snap, unmet) if unmet else snap
         if redrawn: met = with_banner_redrawn(met, banner)
         found, again_marks[kind] = walk(met, kind)
         if not_drawn and forward == 'tail':
-            back, _ = walk(without_elements(met, not_drawn), kind)
+            from_the_end = without_elements(met, not_drawn)
+            if snap.get('blankLastLine'): from_the_end = with_a_blank_last_line(from_the_end)
+            back, _ = walk(from_the_end, kind)
             found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
         lists[WALK_LISTS[kind]] = found
     if snap.get('hiddenLineBreaks'):
