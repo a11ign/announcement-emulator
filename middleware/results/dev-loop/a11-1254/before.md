@@ -33,5 +33,6 @@ The plan stops the readings at 45 minutes. The four ran side by side and ended t
 ## Cause 1 after the mend, by replay
 
 * `compare_replays.py 50c132a4` over the recordings of the same 22 pages from the pass `clock-a` (an older main; both sides replay the same rows): 40 of 44 page versions the same, 4 differ, on 18139 and 18663, in `speech state` units alone. A `state` line is in no figure.
+* Replayed again with the final code against main `3bb39d64`: the same 40 and 4, the same units.
 * Every line that went was said by an ancestor that had said nothing before and whose states were those of the tree before: checked by a replay that asked each passed-over ancestor what it would have said (18139: "opens dialog", "opens list", "sub Menu"; 18663: "sub Menu").
-* The eight recordings of 18139 and 18663 from the four readings of main, replayed with the mend, on both versions: no `state` line in any of the 16.
+* The eight recordings of 18139 and 18663 from the four readings of main, replayed with the first commit of the mend, on both versions: no `state` line in any of the 16.
