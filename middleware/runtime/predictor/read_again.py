@@ -1,4 +1,10 @@
-"""The predictor (predictor.py): what NVDA's buffer keeps or reads again."""
+"""The predictor (predictor.py): what NVDA's buffer keeps or reads again.
+
+The passes over two trees ask the same things of them (A11-1204): where each node is and what it holds, what an event names, and what is rendered again. Each is worked out once and kept on the newer tree under `FACTS`, beside the very
+node list it is of, and is used for that list alone. None of it holds a node, which the passes replace, and none reads a mark the passes write. With `AE_CHECK_KEPT=<file>` each is also worked out from nothing, and the file gets one line a
+tree: its nodes and the names of the facts that differ, never a page's words."""
+import json, os
+
 from .trees import scrolled_to, by_uid, index_children
 from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE
 
@@ -18,6 +24,54 @@ BUFFERED = 'buffered'      # on a node whose words in NVDA's buffer are not the 
 BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
+FACTS = '_facts'      # on a tree: (the node list they are of, {name: what was worked out of it}). A key that begins with `_` is sent to no sweeper and counted in no digest
+OF_A_PAIR = ('changed', 'fresh')      # the facts of a tree and the one read before it, each kept as (that tree's node list, the fact)
+CHECK_FILE = os.environ.get('AE_CHECK_KEPT')
+
+
+def facts_of(snap):
+    """{name: fact} kept of the node list `snap` holds now; empty where what was kept is of another list."""
+    held = snap.get(FACTS)
+    if held is None or held[0] is not snap['nodes']: held = snap[FACTS] = (snap['nodes'], {})
+    return held[1]
+
+
+def once(snap, name, work_out):
+    facts = facts_of(snap)
+    if name not in facts: facts[name] = work_out()
+    return facts[name]
+
+
+def once_for(before, snap, name, work_out):
+    """`once`, for a fact of `snap` and `before`: kept for the very node list of `before` it was worked out against."""
+    facts = facts_of(snap)
+    if name not in facts or facts[name][0] is not before['nodes']: facts[name] = (before['nodes'], work_out())
+    return facts[name][1]
+
+
+def put_in_place(snap, nodes):
+    """Have `snap` hold `nodes`, its own list with a pass's marks on it. A mark changes no fact, so what was kept of the list goes with it."""
+    held = snap.get(FACTS)
+    if held is not None and held[0] is snap['nodes']: snap[FACTS] = (nodes, held[1])
+    snap['nodes'] = nodes
+
+
+def done_with(before, snap):
+    """The passes over the two trees are over. `snap` keeps what is of it alone, for the read after it, where it is the tree before; `before` and what was of the pair go, so that a page holds the facts of one tree."""
+    if CHECK_FILE: check_kept(before, snap)
+    before.pop(FACTS, None)
+    facts = facts_of(snap)
+    for name in OF_A_PAIR: facts.pop(name, None)
+
+
+def check_kept(before, snap):
+    """One line in `CHECK_FILE`: which of the facts kept of `snap` are not what the same trees give with nothing kept."""
+    kept = facts_of(snap)
+    bare = lambda tree: {key: value for key, value in tree.items() if key != FACTS}
+    was, now = bare(before), bare(snap)
+    again = {'places': lambda: platform_places(now), 'held': lambda: held_by(now), 'changed': lambda: changed_nodes(was, now), 'fresh': lambda: rendered_again(was, now)}
+    differ = sorted(name for name, fact in kept.items() if (fact[1] if name in OF_A_PAIR else fact) != again[name]())
+    with open(CHECK_FILE, 'a', encoding='utf-8') as f: f.write(json.dumps({'nodes': len(snap['nodes']), 'checked': sorted(kept), 'differ': differ}) + '\n')
 
 
 def share_nodes(before, snap):
@@ -64,7 +118,7 @@ def keep_unless_rendered_again(before, snap, kept):
     nodes = list(snap['nodes'])
     for place, fields in kept.items():
         if identity(nodes[place]) not in fresh: nodes[place] = {**nodes[place], **fields}
-    snap['nodes'] = nodes
+    put_in_place(snap, nodes)
 
 
 def keep_read_words(before, snap):
@@ -73,10 +127,11 @@ def keep_read_words(before, snap):
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     keep_rendered_alone(before, snap)
     keep_named_while_empty(before, snap)
-    if is_loading(before): return
-    old = by_identity(before)
-    stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
-    keep_unless_rendered_again(before, snap, {place: {BUFFERED: words} for place, words in stale.items()})
+    if not is_loading(before):
+        old = by_identity(before)
+        stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
+        keep_unless_rendered_again(before, snap, {place: {BUFFERED: words} for place, words in stale.items()})
+    done_with(before, snap)
 
 
 def is_loading(snap): return not snap['nodes'][0].get('docLoaded', True)
@@ -93,7 +148,7 @@ def keep_rendered_alone(before, snap):
     else: alone = rendered_alone(before, snap)
     holding = holding_unnamed_graphics(snap) if alone else set()
     nodes = [with_mark(node, identity(node) in alone & holding) for node in snap['nodes']]
-    if any(node is not was for node, was in zip(nodes, snap['nodes'])): snap['nodes'] = nodes
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
 
 
 def holding_unnamed_graphics(snap):
@@ -124,7 +179,7 @@ def keep_named_while_empty(before, snap):
         elif which in named and which in old and which in fresh: marked.add(which); written.add(which)
     marked |= {which for which in named - fresh if old.get(which, {}).get(NAMED_WHILE_EMPTY)}
     nodes = [with_mark(node, identity(node) in marked, NAMED_WHILE_EMPTY) for node in snap['nodes']]
-    if any(node is not was for node, was in zip(nodes, snap['nodes'])): snap['nodes'] = nodes
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
 
 
 def says_text(node):
@@ -226,6 +281,10 @@ def by_identity(snap): return {identity(node): node for node in snap['nodes']}
 
 def rendered_again(before, snap):
     """The nodes of `snap`, by `identity`, that NVDA's buffer of `before` renders again, or for the first time: those an event names, those new to it, and those it does not reuse when it renders their parent."""
+    return once_for(before, snap, 'fresh', lambda: work_out_rendered_again(before, snap))
+
+
+def work_out_rendered_again(before, snap):
     old, now, was_in, is_in = by_identity(before), by_identity(snap), platform_places(before), platform_places(snap)
     new = now.keys() - old.keys() | {which for which, node in now.items() if which in old and old[which].get('ariaHidden') and not node.get('ariaHidden')}      # what `aria-hidden` kept out of the buffer is new to it (`without_aria_hidden`)
     moved = {which for which, (parent, _) in is_in.items() if which not in new and was_in.get(which, (None,))[0] != parent}      # hidden and shown again elsewhere, with all it holds (1474-1483)
@@ -259,6 +318,10 @@ def with_invalid_parents(invalid, old, now, places):
 
 def changed_nodes(before, snap):
     """The nodes in both trees, by `identity`, that an event names: one of its own properties changed, or what it holds itself."""
+    return once_for(before, snap, 'changed', lambda: work_out_changed_nodes(before, snap))
+
+
+def work_out_changed_nodes(before, snap):
     was_holding, holding = held_by(before), held_by(snap)
     old = by_identity(before)
     return {which for which, node in by_identity(snap).items() if which in old and (told_of(node) != told_of(old[which]) or holding[which] != was_holding[which])}
@@ -279,9 +342,9 @@ def platform_children(snap):
 
 def held_by(snap):
     """By `identity`, what each node holds itself: its children, a text with its words, whose change is told of the node that holds it."""
-    return {identity(node): [(identity(kid), kid.get('name') if kid['role'] == 'staticText' else None) for kid in kids] for node, kids in platform_children(snap)}
+    return once(snap, 'held', lambda: {identity(node): [(identity(kid), kid.get('name') if kid['role'] == 'staticText' else None) for kid in kids] for node, kids in platform_children(snap)})
 
 
 def platform_places(snap):
     """By `identity`, (the node that holds each node, the one before it there or None)."""
-    return {identity(kid): (identity(node), identity(kids[at - 1]) if at else None) for node, kids in platform_children(snap) for at, kid in enumerate(kids)}
+    return once(snap, 'places', lambda: {identity(kid): (identity(node), identity(kids[at - 1]) if at else None) for node, kids in platform_children(snap) for at, kid in enumerate(kids)})
