@@ -312,6 +312,7 @@ class Relay:
     """Between the runtime and its browser: every command that goes through is kept, and the connections can be cut while the browser lives."""
     def __init__(self, port):
         self.to = port; self.commands = []; self.sockets = []; self.connections = 0
+        self.numbering = threading.Lock()      # a connection is either cut by `cut` or numbered after what it returns
         self.flowing = threading.Event(); self.flowing.set()
         self.server = socket.create_server(('127.0.0.1', 0)); self.port = self.server.getsockname()[1]
         threading.Thread(target=self._accept, daemon=True).start()
@@ -322,8 +323,9 @@ class Relay:
             except OSError: return
             try: browser = socket.create_connection(('127.0.0.1', self.to))
             except OSError: client.close(); continue
-            self.connections += 1; self.sockets += [client, browser]
-            threading.Thread(target=self._commands, args=(client, browser, self.connections), daemon=True).start()
+            with self.numbering:
+                self.connections += 1; number = self.connections; self.sockets += [client, browser]
+            threading.Thread(target=self._commands, args=(client, browser, number), daemon=True).start()
             threading.Thread(target=self._pass, args=(browser, client), daemon=True).start()
 
     def _pass(self, source, sink):
@@ -362,10 +364,19 @@ class Relay:
                 except OSError: pass
 
     def cut(self):
-        for end in self.sockets:
+        """Cuts every connection there is, and returns the number of the last one: what is numbered above it was opened after the cut."""
+        with self.numbering: cut, self.sockets, last = self.sockets, [], self.connections
+        for end in cut:
             try: end.shutdown(socket.SHUT_RDWR)
             except OSError: pass
-        self.sockets = []
+        return last
+
+    def opened_after(self, number):
+        """{connection: the methods sent on it, in order} of the connections numbered above `number`."""
+        found = {}
+        for connection, command in list(self.commands):
+            if connection > number: found.setdefault(connection, []).append(command['method'])
+        return found
 
     def stall(self):
         """Neither side is read any more (after what is in hand), and no connection ends: a browser that has stopped reading its socket."""
@@ -458,6 +469,13 @@ def same_site(browser, session):
         of = browser.send('Runtime.evaluate', {'expression': expression}, session)['result']['objectId']
         found.append(sorted(l['type'] for l in browser.send('DOMDebugger.getEventListeners', {'objectId': of}, session)['listeners']))
     return browser.value(session, FRAME), found
+
+
+def assert_page_checked_first(case, relay, cut):
+    """On no connection opened after `cut` is anything but the browser's version asked before the page has been looked at."""
+    for connection, methods in relay.opened_after(cut).items():
+        before = methods[:methods.index('Target.getTargetInfo')] if 'Target.getTargetInfo' in methods else methods
+        case.assertEqual([m for m in before if m != 'Browser.getVersion'], [], f'connection {connection}: {methods}')
 
 
 STATE = 'JSON.stringify([Object.getOwnPropertyNames(window).sort(), location.href, scrollX, scrollY, document.activeElement.id, document.getElementById("name").value, document.cookie, Object.entries(localStorage)])'
@@ -574,14 +592,14 @@ class AttachedToOnePage(unittest.TestCase):
     def test_a_quit_during_a_drain_and_during_the_first_read_detaches(self):
         own = self.browser.value(self.session, STATE)
         for drain_first in (True, False):
+            before = self.relay.connections      # an engine that has ended can still be heard from: only this one's connections say how far it is
             engine = self.attach()
             if drain_first: engine.watching(); engine.say(cmd='drain', id=1)
-            else: engine.wait(lambda: any(c['method'] == 'Target.attachToTarget' for _, c in list(self.relay.commands)), 'the attach')
+            else: engine.wait(lambda: any('Target.attachToTarget' in methods for methods in self.relay.opened_after(before).values()), 'the attach')
             engine.say(cmd='quit')
             self.assertEqual(engine.end()[0], 0)
             self.assertEqual(self.browser.value(self.session, STATE), own, drain_first)
             self.assertNotIn('left-behind', engine.states())
-            self.relay.commands.clear()
 
     def test_a_quit_or_the_end_of_input_detaches_while_the_main_loop_is_held(self):
         own = listeners(self.browser, self.session)
@@ -677,15 +695,16 @@ class AttachedToOnePage(unittest.TestCase):
 
     def test_a_connection_that_is_cut_is_made_again_to_the_same_page_which_is_checked_first(self):
         engine = self.attach(); engine.watching()
-        self.relay.commands.clear(); self.relay.cut()
+        cut = self.relay.cut()
         engine.wait(lambda: engine.states().count('watching') == 2, 'the page to be listened on again')
         self.assertEqual(engine.states(), ['watching', 'reconnected', 'watching'])
-        main_connection = [c['method'] for n, c in self.relay.commands if n == next(n for n, c in self.relay.commands if c['method'] == 'Browser.getVersion')]
+        [main_connection] = [methods for methods in self.relay.opened_after(cut).values() if 'Browser.getVersion' in methods]
         self.assertEqual(main_connection[:4], ['Browser.getVersion', 'Target.getTargetInfo', 'SystemInfo.getInfo', 'Target.attachToTarget'])
         self.browser.click_heading(self.session)
         before = len(engine.speech())
         self.browser.key(self.session)
         engine.wait(lambda: any('First link' in text for text in engine.speech()[before:]), 'speech after the reconnect')
+        assert_page_checked_first(self, self.relay, cut)
         self.assertScoped()
 
     def test_a_page_that_closes_is_said_to_have_closed_and_no_other_is_taken(self):
