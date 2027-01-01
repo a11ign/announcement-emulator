@@ -873,7 +873,7 @@ name_reading() {
 
 # A11-228: what scores reads NVDA's words for roles and states from its source (q3/shapes.py). A computer that only reads pages has no $EMU_DOWNLOADS, and has the pinned source in the bundle its copies read with
 nvda_to_score_by() {
-  [ ! -d "${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}/nvda-src/source" ] || return 0
+  [ ! -d "${EMU_DOWNLOADS:-$(python3 "$HERE/../../emu/paths.py")}/nvda-src/source" ] || return 0
   for bundled in "$HOME_DIR"/cache/*/*/; do
     [ ! -d "$bundled/nvda-src/source" ] || { export EMU_DOWNLOADS="${bundled%/}"; return 0; }
   done

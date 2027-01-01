@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build what the repository does not hold, into $EMU_DOWNLOADS (default ~/spikes/announcement-emulator-5661), without root:
+# Build what the repository does not hold, into $EMU_DOWNLOADS (default ~/spikes/announcement-emulator-nvda-<the pinned NVDA's revision>, as emu/paths.py names it), without root:
 #
 #   EMU_DOWNLOADS=/some/dir ./setup.sh
 #
@@ -7,7 +7,7 @@
 # apt-get download (the Chrome libraries are fetched as .deb files and unpacked under libs/root; nothing is installed), and about 2.5 GB.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
-D="${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}"
+D="$(python3 "$HERE/emu/paths.py")"
 mkdir -p "$D" && cd "$D"
 
 # the revisions, the Chrome and the Python this is built with: pins.env, which middleware/bundle/build.sh reads too

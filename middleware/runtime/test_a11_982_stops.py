@@ -109,6 +109,8 @@ const {chromium} = require('@playwright/test');
   await page.keyboard.press('Shift');
   await page.focus('button');
   await page.keyboard.press('Shift');
+  // A key's report reaches this process some time after `press` returns, and closing first loses it (CI read 2 of 3). Bounded, so that a key never told fails the assertion.
+  for (let i = 0; i < 500 && keys.length < 3; i++) await new Promise((done) => setTimeout(done, 10));
   await browser.close();
   console.log(JSON.stringify(keys));
 })();

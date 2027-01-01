@@ -12,6 +12,22 @@ L = driver.L
 ARROWS = {'upArrow': ('ArrowUp', 0), 'downArrow': ('ArrowDown', 0), 'leftArrow': ('ArrowLeft', 0), 'rightArrow': ('ArrowRight', 0),
           'control+leftArrow': ('ArrowLeft', 2), 'control+rightArrow': ('ArrowRight', 2), 'home': ('Home', 0), 'end': ('End', 0), 'control+home': ('Home', 2), 'control+end': ('End', 2)}
 
+# The state bits no state change is raised for: the focus has its own event, and what is on the screen is worked out when it is asked for
+UNRAISED_STATES = standin.CONST['STATE_SYSTEM_FOCUSED'] | standin.CONST['STATE_SYSTEM_FOCUSABLE'] | standin.CONST['STATE_SYSTEM_OFFSCREEN']
+
+def _identity(pn):
+    """What a node is known by in the tree read before and the one read now: the page's id for it, or its index in a tree that has none (`_same_node`)."""
+    return pn.uid if pn.uid is not None else pn.ix
+
+def _states(pn):
+    """What NVDA's states of a node are made from, less the bits no state change is raised for: the MSAA and IA2 bits, and the two attributes it makes states of."""
+    return (pn.msaa_state() & ~UNRAISED_STATES, pn.ia2_state(), pn.raw.get('hasPopup'), pn.raw.get('sortDirection'))
+
+def _states_changed(was, pn):
+    """Whether `pn` was in the tree before (`was`, its nodes by `_identity`) with other states. A node new to the tree has not changed a state."""
+    before = was.get(_identity(pn))
+    return before is not None and _states(before) != _states(pn)
+
 class LiveDoc:
     def __init__(self, case_html=None, url=None, port=8765, history=None, session=None):
         """A system test's page (`case_html`, wrapped as ChromeLib._writeTestFile wraps it), or a live address (`url`), or a browser this did not launch: `session`
@@ -30,6 +46,7 @@ class LiveDoc:
         self.b = None; self.world = None; self.focus_ix = None; self._scrolled = False
         boot.click_hook = self._click_cb
         self.refresh()
+        self._raised_from = self.world      # the tree whose state changes the focus chain was last offered: a read that raises none (a scroll, NVDA+Tab) leaves it
         self.b._hadFirstGainFocus = True
         globalVars.focusObject = self.root_obj; globalVars.focusAncestors = []; globalVars.focusDifferenceLevel = 0   # focus starts on the document
         import api; api.setNavigatorObject(self.root_obj, isFocus=True)      # NVDA starts with the navigator object on the focus
@@ -137,14 +154,16 @@ class LiveDoc:
         moved = after is not None and not stayed and (moves_focus or after != before)
         if moved: self.gain_focus()
         if acted or not moved:
+            was = {_identity(n): n for n in self._raised_from.by_ix.values()}; self._raised_from = self.world
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
                 try: ix = o.IAccessibleObject.pn.ix
                 except AttributeError: continue
-                if not moved:
-                    node = self._same_node(o.IAccessibleObject.pn)
-                    if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
-                    o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
-                o.invalidateCache(); o.event_stateChange()
+                node = self._same_node(o.IAccessibleObject.pn)      # a move keeps the objects of the ancestors it shares with the old focus, which are still on the old tree's nodes
+                if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
+                o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
+                o.invalidateCache()
+                # Chromium raises a state change on a node whose states changed, and on no other. NVDA keeps the states it has said of an object, so the focus is offered every tree; an ancestor never spoken has none kept, and would say them all (A11-1254)
+                if o is globalVars.focusObject or _states_changed(was, o.IAccessibleObject.pn): o.event_stateChange()
 
     def _same_node(self, pn):
         """The node of the tree just read that is `pn`, a node of the one before: by the id the page's node has (`uid`), since indexes are renumbered at every read (a node added before it moves it: a typed key's read had the focused editor at

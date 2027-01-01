@@ -1,5 +1,5 @@
 // A live Chrome 155 session for the emulator spike: serves one page, accepts JSON commands on stdin (dump, key, eval), answers on stdout.
-import {fileURLToPath} from 'node:url'; import http from 'node:http'; import {readFileSync, mkdirSync, writeFileSync, cpSync, rmSync} from 'node:fs'; import {spawn} from 'node:child_process'; import readline from 'node:readline'; import {tmpdir} from 'node:os'; import {join} from 'node:path';
+import {fileURLToPath} from 'node:url'; import http from 'node:http'; import {readFileSync, mkdirSync, writeFileSync, cpSync, rmSync} from 'node:fs'; import {execFileSync, spawn} from 'node:child_process'; import readline from 'node:readline'; import {tmpdir} from 'node:os'; import {join} from 'node:path';
 const [,, pageFile, extDir0, chromeBin] = process.argv;
 // A live URL instead of a served file: pageFile is 'url:<address>'. Ports are per session so several can run side by side (EMU_PORT, EMU_CDP).
 const PORT = Number(process.env.EMU_PORT || 8765), CDP = Number(process.env.EMU_CDP || 9333);
@@ -7,8 +7,8 @@ const LIVE = pageFile.startsWith('url:'), LIVE_URL = LIVE ? pageFile.slice(4) : 
 // headless=new puts 143 px of browser UI inside the window: 1008x872 gives a page the 1008x729 the fleet's Edge reports (environment.innerWidth/innerHeight)
 const [VW, VH] = (process.env.EMU_VIEWPORT || (LIVE ? '1008x872' : '1280x3000')).split('x').map(Number);
 const UA = process.env.EMU_UA || null; let target = LIVE ? '' : 'http://127.0.0.1:' + PORT + '/page.html';
-const R = process.env.EMU_DOWNLOADS || process.env.HOME + '/spikes/announcement-emulator-5661';
 const CODE = fileURLToPath(new URL('..', import.meta.url));
+const R = execFileSync('python3', [CODE + 'emu/paths.py'], {encoding: 'utf8'}).trim();      // EMU_DOWNLOADS, else the folder the pin names
 const id = readFileSync(CODE + 'q1/ext-id.txt', 'utf8').trim();
 let pending = null, want = null, wantFocus, wantAction, wantScroll, wantHistory;
 const srv = http.createServer((req, res) => {
