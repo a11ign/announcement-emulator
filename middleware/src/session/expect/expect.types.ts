@@ -1,6 +1,7 @@
 import type { Engine, EngineOptions } from "../engine.types.ts";
 import type { LiveSession } from "../session.ts";
-import type { ExpectedSession, Limits, Readiness, Timeouts } from "../session.types.ts";
+import type { ExpectedSession, Limits, Provenance, Readiness, Timeouts } from "../session.types.ts";
+import type { EventStream } from "../stream.ts";
 import type { ExpectedBrowser } from "./expected-browser.ts";
 
 export interface ExpectSettings {
@@ -20,6 +21,7 @@ export interface Stages {
   settings: ExpectSettings;
   engine: Engine;
   browser: ExpectedBrowser;
+  stream: EventStream;
   close: Close;
 }
 
@@ -33,5 +35,7 @@ export type Close = () => Promise<void>;
 
 /** Whether a wait that failed ends the session. */
 export type Ending = () => boolean;
+
+export type ProvenanceFor = (build: string | null) => Provenance;
 
 export interface Observing { session: ObservingSession; ready: Readiness; }

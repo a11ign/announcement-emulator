@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -98,6 +98,23 @@ test("a browser that does not come ends the session", async () => {
   await assert.rejects(session.ready.browser, { code: "browser-timeout" });
   assert.ok(!isAlive(given.engine().pid), "the engine is left");
   await assert.rejects(session.ready.page, { code: "browser-timeout" });
+  assert.deepEqual(ofKind(session.history(), "error").map((event) => event.where), ["browser"]);
+});
+
+test("the launch arguments a caller changes do not change where the predictions are said to come from", async () => {
+  const session = await foresay.expectBrowser(standIn({ lines: [connected, listenedOn(0), attached("161.0.1.2")] }).options);
+  const asked = [...session.launchArgs];
+  session.launchArgs.push("--headless=new");
+  await session.drain();
+  assert.deepEqual(ofKind(session.history(), "session")[0]?.flags, asked);
+  await session.close();
+});
+
+test("a bundle that cannot be read is refused before an engine is started", async () => {
+  const { options } = standIn();
+  writeFileSync(join(options.bundle ?? "", "bundle.json"), "not json");
+  await assert.rejects(foresay.expectBrowser(options), { code: "engine-missing" });
+  assert.ok(!existsSync(join(options.bundle ?? "", "engine.json")));
 });
 
 test("a page that does not come ends the wait and not the session", async () => {
@@ -144,7 +161,8 @@ for (const [what, behaviour, code] of STARTS_THAT_FAIL) {
 
 test("nothing is started for a wait cancelled before it begins, or with no runtime to be had", async () => {
   await assert.rejects(foresay.expectBrowser({ ...standIn().options, signal: AbortSignal.abort() }), { code: "cancelled" });
-  const folder = mkdtempSync(join(tmpdir(), "ae-expect-file-")), file = join(folder, "bundle");
-  writeFileSync(file, "");
-  await assert.rejects(foresay.expectBrowser({ bundle: file }), { code: "engine-failed" });
+  const bundle = mkdtempSync(join(tmpdir(), "ae-expect-file-"));
+  writeFileSync(join(bundle, "bundle.json"), "{}");
+  writeFileSync(join(bundle, "python"), "");
+  await assert.rejects(foresay.expectBrowser({ bundle }), { code: "engine-failed" });
 });

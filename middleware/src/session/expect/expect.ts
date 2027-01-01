@@ -10,7 +10,7 @@ import { LiveSession } from "../session.ts";
 import type { ExpectedSession, ExpectOptions, Readiness } from "../session.types.ts";
 import { expectSettingsOf } from "../settings.ts";
 import { EventStream } from "../stream.ts";
-import type { Close, Ending, EngineFor, ExpectSettings, Observing, ObservingSession, Stage, Stages } from "./expect.types.ts";
+import type { Close, Ending, EngineFor, ExpectSettings, Observing, ObservingSession, ProvenanceFor, Stage, Stages } from "./expect.types.ts";
 import { ExpectedBrowser } from "./expected-browser.ts";
 
 /**
@@ -40,12 +40,22 @@ function observing(settings: ExpectSettings): Observing {
   const id = randomUUID(), mark = randomUUID(), stream = new EventStream(id, settings.limits);
   const launchArguments = browserArguments(mark);
   const provenance = (build: string | null) => provenanceOf({ bundle: settings.bundle, flags: launchArguments, build, viewport: null });
+  mustBeReadable(provenance);
   const browser = new ExpectedBrowser({ stream, provenance });
   const onReady = () => { stream.emit({ kind: "status", status: "engine-ready" }); };
   const engine = engineFor(settings, { mark, browser, onReady, onRecord: (record) => browser.hear(record, (heard) => session.record(heard)) });
-  const ready = readiness({ settings, engine, browser, close: () => session.close() });
-  const session: ObservingSession = Object.assign(new LiveSession({ id, engine, browser, ready, stream, timeouts: settings.timeouts }), { launchArgs: launchArguments });
+  const ready = readiness({ settings, engine, browser, stream, close: () => session.close() });
+  const session: ObservingSession = Object.assign(new LiveSession({ id, engine, browser, ready, stream, timeouts: settings.timeouts }), { launchArgs: [...launchArguments] });
   return { session, ready };
+}
+
+/** A bundle whose `provenance` cannot be told is refused here, before anything is started: later it would be asked for as the engine's output is read. */
+function mustBeReadable(provenance: ProvenanceFor): void {
+  try {
+    provenance(null);
+  } catch (error) {
+    throw new ForesayError("engine-missing", `the runtime bundle cannot be read: ${String(error)}`, { cause: error });
+  }
 }
 
 function engineFor({ bundle, sweeps, profiles }: ExpectSettings, { mark, browser, onReady, onRecord }: EngineFor): Engine {
@@ -75,7 +85,18 @@ async function booted({ settings, engine }: Stages): Promise<void> {
 async function reached(stages: Stages, boot: Promise<void>): Promise<void> {
   const { timeouts, signal } = stages.settings;
   const bound = { ms: timeouts.browser, code: "browser-timeout", what: "no browser with the session's `launchArgs` was reached", signal } as const;
-  await endedOnFailure(after(boot, () => bounded(stages.browser.reached.done, bound)), stages.close);
+  const wait = after(boot, () => bounded(stages.browser.reached.done, bound));
+  await endedOnFailure(saidWhenLate(wait, stages.stream), stages.close);
+}
+
+/** Waits for `work`, and says on `stream`, to those who read the events and not `ready`, that no browser came in time. */
+async function saidWhenLate(work: Promise<void>, stream: EventStream): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof ForesayError && error.code === "browser-timeout") stream.emit({ kind: "error", where: "browser", message: error.message });
+    throw error;
+  }
 }
 
 async function after(first: Promise<void>, then: Stage): Promise<void> {

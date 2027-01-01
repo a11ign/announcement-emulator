@@ -57,9 +57,11 @@ await browser.close();
 
 `expectBrowser` resolves once the engine has booted. Launch the browser with `session.launchArgs`: without them it is not found and nothing is heard. Wait for `ready.browser` before you open a page.
 
+- A drain before any browser is reached has nothing to wait for, and answers complete. That `ready.browser` resolved is what says there was one.
+- The `url` of a page is the address of the last thing heard on it: until then it is empty in `session.pages()`, and `null` in an event.
 - The session opens and navigates nothing: use Playwright (`navigate` and `openPage` reject with `not-managed`).
 - One session observes one browser at a time. A test worker makes one session and keeps it for all its tests: each context and page is heard, and a closed page leaves `session.pages()`.
-- A browser may be closed and another launched with the same `launchArgs`. The session reaches it, emits a `status` event `browser-ready`, then a `session` event once it has a page, and goes on.
+- A browser may be closed and another launched with the same `launchArgs`. The session reaches it, emits a `status` event `browser-ready`, then a `session` event once it has a page, and goes on. Wait for that `browser-ready` before you open a page in the new browser: `ready.browser` is the first one's.
 - The browser is found in the profile folder Playwright makes for it, under the temporary folder of the process that launches it. If that is another process with another temporary folder, give it as `profiles`. A browser with a folder of your own (`launchPersistentContext`) is not found, nor is one you connect to (`connect`, `connectOverCDP`).
 - Foresay sets no window size here. For the size the agreement is measured at, pass `FLEET_VIEWPORT` as your context's `viewport`.
 
