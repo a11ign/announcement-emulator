@@ -23,12 +23,12 @@ class Transport(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
-    def run_over(self, kept, rows=(snap('secret words'),), ports=(18000,)):
+    def run_over(self, kept, rows=(snap('secret words'),), ports=(18000,), tested=(18000,)):
         """(exit status, what was printed) of a run over one made recording, whose replay writes `kept` as the check's lines."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, 'recording.jsonl.gz')
             with gzip.open(path, 'wt', encoding='utf-8') as f: f.write(''.join(json.dumps(row) + '\n' for row in rows))
-            recording = Recording('160.0', folder, 'pages-000', 0, path, (18000,))
+            recording = Recording('160.0', folder, 'pages-000', 0, path, tested)
 
             def replay(cut, bundle, out):
                 pathlib.Path(out).write_text(''.join(json.dumps(line) + '\n' for line in kept), encoding='utf-8')
@@ -59,6 +59,15 @@ class Run(unittest.TestCase):
 
     def test_no_read_to_send_fails(self):
         self.assertEqual(self.run_over([{'nodes': 1, 'checked': ['held'], 'differ': []}], rows=({'k': 'meta'},))[0], 1)
+
+    def test_a_tree_made_again_unlike_the_one_read_fails(self):
+        with mock.patch.object(check.page_reader.PageProcess, '_tree_of', lambda self, count, changed: []):
+            status, printed = self.run_over([{'nodes': 1, 'checked': ['held'], 'differ': []}])
+        self.assertEqual(status, 1)
+        self.assertIn('1 reads compared, 1 differ', printed)
+
+    def test_a_port_that_no_recording_was_tested_on_fails(self):
+        self.assertEqual(self.run_over([], ports=(18000,), tested=(1,))[0], 1)
 
     def test_a_page_that_no_cut_holds_fails(self):
         self.assertEqual(self.run_over([], ports=(1,))[0], 1)
