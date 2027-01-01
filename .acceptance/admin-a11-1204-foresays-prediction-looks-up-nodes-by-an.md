@@ -5,5 +5,5 @@ The three passes of `middleware/runtime/predictor/read_again.py` share where eac
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -B -m unittest test_a11_1204_kept_once) && (cd middleware/agreement && python3 -B -m unittest test_check_kept_trees)
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1204_kept_once.py' && python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_check_kept_trees.py'
 ```
