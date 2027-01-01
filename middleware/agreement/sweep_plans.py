@@ -45,6 +45,18 @@ def step_plan(record):
     return {'caps': caps, 'forward': forward, **({'head': head} if head else {}), **({'meet': meet} if meet else {})}
 
 
+def kind_starts(record):
+    """`{type: ms}` on the capture's clock: when the walk of each kind of list began, by its `sweep` mark, which is written as it ends and holds the time of each direction. A later attempt's mark replaces an earlier one's."""
+    diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []
+    return {e['type']: e['atMs'] - e['prevMs'] - e.get('nextMs', 0) for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str) and 'prevMs' in e}
+
+
+def start_offsets(record):
+    """`{type: ms}`: how long after the first kind's walk each kind's began (A11-1230); empty where the record holds no times."""
+    starts = kind_starts(record)
+    return {kind: at - min(starts.values()) for kind, at in starts.items()}
+
+
 def census_of(census, label):
     """The page's count of a type as the worker's walks read it (`censusCountOf`), or None: it has none for form fields."""
     count = census.get(label)
@@ -58,12 +70,16 @@ def walks_forward(plan, channel, stops):
     return plan['forward'].get(LABELS[channel]) in sweep.PLANNED_FORWARD_WALKS
 
 
-def plans_for(pages, records_of):
-    """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order."""
+def plans_for(pages, records_of, environ=os.environ):
+    """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order. For a run that holds the page's clock
+    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230): by the real clock the waits would cost minutes. `starts` is no part of `step_plan`, which measure.py compares."""
     found = {}
     for page in pages['sample']:
-        plans = [plan for plan in map(step_plan, records_of(page)) if plan]
-        if plans: found[page.get('url') or page['address']] = plans[0]
+        records = records_of(page)
+        plans = [plan for plan in map(step_plan, records) if plan]
+        if not plans: continue
+        starts = start_offsets(records[0]) if environ.get('AE_PAGE_CLOCK') == '1' else {}
+        found[page.get('url') or page['address']] = {**plans[0], **({'starts': starts} if starts else {})}
     return found
 
 

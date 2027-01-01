@@ -32,6 +32,10 @@ class Asked:
         self.scrolls = self.reads = 0; self.stopped = None
         self.words_said, self.last_word = 0, since      # how often the helper has been told the runtime is at work, and when it last heard anything
         self.never_still = 0      # scrolls after which the page had not stopped at the helper's limit
+        self.first_wait = None      # when the walk first asked to wait, from which its later waits count (A11-1230)
+        self.due = None      # when the wait the walk is in ends
+        self.waiting_for = None      # the question of that wait
+        self.began_after = {}      # {kind: ms from the test's call to the end of its wait}: when each kind began
 
 
 class AskedLists:
@@ -56,13 +60,15 @@ class AskedLists:
             if walk is None: continue
             if walk.began is not None:
                 if now - walk.began > WALK_LIMIT: self.stop_walk(walk, f'the walk reached its limit of {WALK_LIMIT} s')
+                elif walk.due is not None and now >= walk.due: self.end_wait(walk)
                 elif walk.after is not None and now - walk.waiting > READ_LIMIT: self.answer_walk(walk, None)
             elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT): self.queue_walk(walk)
             self.say_at_work(walk, now)
 
     def walk_is_at_work(self):
-        """Whether a walk of a live page has the runtime's next word to wait for, and nothing of the page: no question is out. A test that holds the page's clock waits for it (page_clock.py)."""
-        return any(page.asked and page.asked.requests and page.asked.question is None and not page.asked.stopped for page in self.pages.values())
+        """Whether a walk of a live page has the runtime's next word to wait for, and nothing of the page: no question is out, and it waits for no time of the page's. A test that holds the page's clock waits for it (page_clock.py)."""
+        now = clock.time.time()
+        return any(page.asked and page.asked.requests and page.asked.question is None and not page.asked.stopped and not (page.asked.due or 0) > now for page in self.pages.values())
 
     def say_at_work(self, walk, now):
         """A call that waits, behind other sweeps or for the walk's next question, is told so: the helper cannot tell that from a runtime that has died. Not while a question is out, which the helper is at."""
@@ -101,11 +107,34 @@ class AskedLists:
         if not self.sweeper.send(walk.number, snap, asked=True): self.lose_sweeper()
 
     def walk_asks(self, walk, question):
-        """The walk asks for the page to be scrolled to nodes of its tree, one after another."""
+        """The walk asks for the page to be scrolled to nodes of its tree, one after another, or for a wait."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
+        if question['ask'] == 'wait': return self.begin_wait(walk, question)
         if question['fresh']: walk.began, walk.tree = clock.time.time(), walk.start      # the second walk holds the tree the first began from, and what changed is told against it
         walk.ahead, walk.moved = list(question['uids']), False
         self.scroll_next(walk, fresh=bool(question['fresh']))
+
+    def begin_wait(self, walk, question):
+        """The walk waits until the page has had `afterMs` since its first wait (A11-1230). The first begins it, and reads nothing: the tree in hand is of that moment."""
+        now = clock.time.time()
+        walk.waiting_for = question
+        if walk.first_wait is None:
+            walk.first_wait = now
+            self.note_kind_begun(walk)
+            return self.sweeper.answer(walk.number, {'tree': None})
+        walk.due = walk.first_wait + question['afterMs'] / 1000
+        if now >= walk.due: self.end_wait(walk)
+
+    def note_kind_begun(self, walk):
+        walk.began_after[walk.waiting_for['kind']] = round(clock.time.time() * 1000 - walk.t)
+
+    def end_wait(self, walk):
+        """The page is read again: a question that says something moved, about a node that is in view, so that no element is handed over and nothing is scrolled to."""
+        walk.due = None
+        self.note_kind_begun(walk)
+        walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': walk.waiting_for['uid'], 'fresh': False, 'movedBefore': True}; walk.after = None
+        walk.ahead, walk.moved = [], True
+        self.ask_page(walk.page_uid, {'id': walk.ident, **walk.question})
 
     def scroll_next(self, walk, fresh=False):
         """Asks the page for the next scroll of the walk's question. The helper is told whether more follow, after which no tree is read (cdp.py), and at the last whether an earlier one moved."""
@@ -173,7 +202,7 @@ class AskedLists:
         """The walk will not be made: told as `sweep-skipped`, and the page's call is answered."""
         if walk.stopped: return
         walk.stopped = reason
-        if walk.question is not None: walk.question = None; self.sweeper.answer(walk.number, {'stop': reason})
+        if walk.question is not None or walk.due is not None: walk.question = walk.due = None; self.sweeper.answer(walk.number, {'stop': reason})
         if walk in self.pending_sweeps: self.pending_sweeps.remove(walk)
         self.record_not_made(walk.page_uid, walk.url, walk.requests[0] if walk.requests else Request('asked', walk.t, walk.t), reason)
         self.end_call(walk)
@@ -190,6 +219,7 @@ class AskedLists:
         found = dict(found); ms = found.pop('ms')
         self.stats['sweeps'].append(ms)
         never_still = {'neverStill': walk.never_still} if walk.never_still else {}
+        if walk.began_after and 'planned' in found: found['planned'] = {**found['planned'], 'startedAfterMs': walk.began_after}
         self.record_sweep({'page': walk.page_uid, 'url': walk.url, **found, 'treeReads': walk.reads, **never_still}, walk.requests[0], ms)
         self.end_call(walk)
 

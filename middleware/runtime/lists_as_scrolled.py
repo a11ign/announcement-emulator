@@ -4,6 +4,8 @@ NVDA says a target from the buffer as it stands, then scrolls it into view (brow
 the next in what the page has become. So NVDA's own walk (q3/sweep.py) goes over a session whose `scroll` asks the runtime to have the page scrolled, and the tree it goes on over is the one read after that.
 The walk asks `{ask: 'scroll', uids, fresh}`, the page being scrolled to each node in turn, and is answered once, after the last: `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it
 stood before it is scrolled, and the whole tree is told. A jump's list is of one node; the read-through's scrolls, which each of its caret moves asked for, go in one list before the first jump (A11-1199).
+Where the page's plan has `starts` (the ms after its first kind at which the box began each, agreement/sweep_plans.py; A11-1230), the walk also asks `{ask: 'wait', kind, afterMs, uid}` before each kind, and is answered when the
+page has had that time since the first question, with the tree as it then is. `uid` is the node last scrolled to, which is in view: nothing is scrolled to. Only the walk under the plan waits.
 
 None of the rules that guess what a scroll changed is applied (predictor/scrolling.py): the page says what it changed.
 """
@@ -42,7 +44,7 @@ class LiveSession(SweepSession):
     nodes afresh. A node keeps the number it had first, and a new one takes a new number."""
     def __init__(self, snap, ask):
         super().__init__(snap)
-        self.ask = ask; self.numbers = {}; self.uids = {}; self.live = False; self.stopped = None; self.fresh = False; self.asked = 0
+        self.ask = ask; self.numbers = {}; self.uids = {}; self.live = False; self.stopped = None; self.fresh = False; self.asked = 0; self.last_uid = None
 
     def dump(self):
         nodes, focus_ix = super().dump()
@@ -69,8 +71,19 @@ class LiveSession(SweepSession):
         if not self.live: return self._refuse('scroll')
         if self.stopped or not ixs: return False
         self.asked += len(ixs)
-        answer = self.ask({'ask': 'scroll', 'uids': [self.uids[ix] for ix in ixs], 'fresh': self.fresh})
+        uids = [self.uids[ix] for ix in ixs]
+        self.last_uid = uids[-1]
+        answer = self.ask({'ask': 'scroll', 'uids': uids, 'fresh': self.fresh})
         self.fresh = False
+        return self._take(answer)
+
+    def wait_until(self, kind, after_ms):
+        """Whether waiting, ahead of the walk of `kind`, until the page has had `after_ms` since the walk's first wait gave a tree to go on over."""
+        if self.stopped: return False
+        return self._take(self.ask({'ask': 'wait', 'kind': kind, 'afterMs': after_ms, 'uid': self.last_uid}))
+
+    def _take(self, answer):
+        """Whether the runtime's `answer` holds a tree to go on over, which is then the session's."""
         if answer.get('stop'): self.stopped = answer['stop']; return False
         if not answer.get('tree'): return False
         self.snap = applied(self.snap, answer['tree'])
@@ -85,7 +98,7 @@ def walk_as_scrolled(snap, modules, ask):
     held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {}), **{k: dict(plan[k]) for k in ('head', 'meet') if k in plan}} if plan else None
     planned = None
     if held:
-        planned = one_walk(snap, modules, ask, held, fresh=False)
+        planned = one_walk(snap, modules, ask, held, fresh=False, starts=plan.get('starts'))
         if 'stopped' in planned: return planned
     if planned and not any(stop in CUT_SHORT for stops in planned['stops'].values() for stop in stops): whole = planned
     else:
@@ -95,14 +108,17 @@ def walk_as_scrolled(snap, modules, ask):
     return {**whole, **told, 'ms': round((time.perf_counter() - started) * 1000)}
 
 
-def one_walk(snap, modules, ask, plan, fresh):
-    """The read-through over `snap`, whose scrolls reach the page when it has ended, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for."""
+def one_walk(snap, modules, ask, plan, fresh, starts=None):
+    """The read-through over `snap`, whose scrolls reach the page when it has ended, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for.
+    `starts` are the times the kinds begin at (`wait_until`)."""
     deadline = time.time() + SWEEP_GUARD
     session = LiveSession(snap, ask)
     _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session)
     session.live, session.fresh = True, fresh
     doc.go_live()
-    structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
+    def wait_for(kind):
+        if kind in starts and session.wait_until(kind, starts[kind]): doc.refresh_in_place()
+    structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}), **({'before': wait_for} if starts else {}))
     census = {k: v for k, v in doc.census().items() if k != 'roles'}
     if session.stopped: return {'stopped': session.stopped}
     kept = {key: value for key, value in snap.items() if key == 'nodes' or key in ('focusIx', 'url', 'title', 'viewport', 'sel', 'rootedAt', 'hiddenLineBreaks')}

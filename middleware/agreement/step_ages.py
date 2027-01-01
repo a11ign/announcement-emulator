@@ -11,12 +11,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
 import capture_fleet       # noqa: E402
 import capture_viewport    # noqa: E402
+import sweep_plans         # noqa: E402
 import round2_records      # noqa: E402
 import silent_readings     # noqa: E402
 
 TOLERANCE_MS = 100
 RECORD = re.compile(r'capture-host-(\d+)-.*\.f(\d+)\.json')      # capture_fleet.py file_name of a saved page: its port is the page's number
-STEPS = {'lists': 'lists', 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
+KINDS = {f'{label} list': label for label in ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')}      # in the order the lists are walked
+STEPS = {'lists': 'lists', **KINDS, 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
+REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (src/format.ts)
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
 
 
@@ -26,8 +29,24 @@ def box_ages(round_dir):
     found = collections.defaultdict(lambda: [None] * capture_fleet.PASSES)
     for name, body in held.items():
         named = RECORD.fullmatch(name)
-        if named: found[int(named[1])][int(named[2]) - 1] = capture_viewport.recorded_moments(json.loads(body))
+        if named: found[int(named[1])][int(named[2]) - 1] = box_moments(json.loads(body))
     return dict(found)
+
+
+def box_moments(record):
+    """capture_viewport.py `recorded_moments` of a record, with the age at which it began each kind of list under that kind (`KINDS`)."""
+    moments = capture_viewport.recorded_moments(record)
+    if not moments or 'lists' not in moments: return moments
+    return {**moments, **{kind: moments['lists'] + ms for kind, ms in sweep_plans.start_offsets(record).items()}}
+
+
+def kind_ages(result, ages):
+    """The ages at which one walk began each kind of list: its lists were asked for at its `lists` age, and the report of the walk says how long after that call each kind began (`startedAfterMs`). None with `scrollAsNvda` off."""
+    called = age_at(ages, 'lists', 0)
+    report = silent_readings.attachment(result, REPORTED)
+    asked = [sweep for sweep in (report or {}).get('sweeps', []) if sweep.get('trigger') == 'asked' and 'startedAfterMs' in (sweep.get('planned') or {})]
+    if called is None or not asked: return []
+    return [{'step': kind, 'age': called + ms} for kind, ms in asked[-1]['planned']['startedAfterMs'].items()]
 
 
 def walk_ages(reports):
@@ -39,7 +58,7 @@ def walk_ages(reports):
         for suite in report.get('suites', []):
             for title, _, result in silent_readings.results(suite):
                 ages = silent_readings.attachment(result, 'test-moments.json')
-                if ages is not None: found[(silent_readings.page_of(title), build)] = ages
+                if ages is not None: found[(silent_readings.page_of(title), build)] = ages + kind_ages(result, ages)
     return found
 
 
@@ -82,6 +101,7 @@ def rows(boxes, readings, ports=None):
             box = box_cell(first, kind, press)
             if box is None: continue
             ages = {name: age_at(walks.get((port, build), []), kind, press) for name, walks in readings.items()}
+            if kind in KINDS and set(ages.values()) == {None}: continue      # no reading walked the kinds one by one
             found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[last], box)})
     return found
 

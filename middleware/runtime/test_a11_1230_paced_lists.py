@@ -1,0 +1,125 @@
+"""A11-1230: the walk of a live page's lists (`readListsAsNvda`) begins each kind as long after the first as the page's plan says the box did (`starts`), so that a page that goes on by itself is listed as the box listed it.
+
+The runtime with real NVDA over a page that counts in its button and its link, asked for through the package's own `readListsAsNvda`. The tests skip where node, playwright, a Chromium or NVDA is missing."""
+import json, pathlib, re, shutil, sys, tempfile, unittest
+
+RUNTIME = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(RUNTIME))
+from test_aria_hidden import HAVE, PYTHON
+from test_a11_1110_typed import driven
+from predictor import asked, clock
+
+NODE = shutil.which('node')
+# the ms after the first kind at which each begins, in the order the kinds are walked
+STARTS = {'heading': 0, 'landmark': 1000, 'link': 3000, 'formField': 5000, 'list': 6000, 'frame': 7000, 'graphic': 8000}
+
+DRIVE = r"""
+const {chromium} = require('@playwright/test');
+const {spawn} = require('node:child_process');
+const {createInterface} = require('node:readline');
+const {writeFileSync} = require('node:fs');
+const {pathToFileURL} = require('node:url');
+const net = require('node:net');
+const [python, main, middleware, folder, starts] = process.argv.slice(1);
+const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
+// the seconds since the reading was asked for, shown by a link and by a picture from then on
+const PAGE = '<h1>Count</h1><p><a href="#a" id="link">Link 0</a></p><p><img id="picture" alt="Picture 0" width="40" height="40" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></p>'
+  + '<script>window.count = () => { const began = Date.now(); setInterval(() => { const n = Math.floor((Date.now() - began) / 1000); link.textContent = "Link " + n; picture.alt = "Picture " + n; }, 100); }</script>';
+
+(async () => {
+  const {readListsAsNvda} = await import(pathToFileURL(middleware + '/src/lists-as-nvda.ts').href);
+  const port = await freePort();
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
+  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const got = {};
+  for (const {name, paced, navigate} of [{name: 'paced', paced: true}, {name: 'unpaced'}, {name: 'stopped', paced: true, navigate: 2000}]) {
+    const url = `https://pages.test/?case=${name}`;
+    const plans = `${folder}/${name}.json`;
+    writeFileSync(plans, JSON.stringify({[url]: {caps: {heading: 9, landmark: 9, link: 9, formField: 9, list: 9, frame: 9, graphic: 9}, forward: {}, ...(paced && {starts: JSON.parse(starts)})}}));
+    const runtime = spawn(python, ['-I', main, '--cdp', String(port), '--scroll-as-nvda'], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, AE_SWEEP_PLANS: plans}});
+    const records = [];
+    let heard = () => {};
+    createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
+    const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
+    await until((m) => m.type === 'ready');
+    const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
+    const context = await browser.newContext({viewport: {width: 1008, height: 729}});
+    const page = await context.newPage();
+    await attached;
+    await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: PAGE}));
+    await page.goto(url);
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.count());
+    process.env.ANNOUNCEMENT_EMULATOR_RUN = JSON.stringify({scrollAsNvda: true});
+    const began = Date.now();
+    const reading = readListsAsNvda(page);
+    if (navigate) { await page.waitForTimeout(navigate); await page.goto(url + '&again'); }
+    await reading;
+    const seconds = (Date.now() - began) / 1000;
+    const drained = new Promise((resolve) => { heard = (m) => { if (m.type === 'drained') resolve(); }; });
+    runtime.stdin.write('{"cmd": "drain", "id": 1}\n');
+    await drained;
+    runtime.stdin.end('{"cmd": "quit"}\n');
+    await context.close();
+    const asked = records.find((r) => r.kind === 'sweep' && r.trigger === 'asked');
+    got[name] = {seconds, lists: asked?.planned?.lists ?? null, startedAfterMs: asked?.planned?.startedAfterMs ?? null,
+      skipped: records.filter((r) => r.kind === 'sweep-skipped').map((r) => r.reason), errors: records.filter((r) => r.kind === 'error').map((r) => r.message)};
+  }
+  await browser.close();
+  console.log(JSON.stringify(got));
+})();
+"""
+
+
+@unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
+class PacedLists(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        made = tempfile.TemporaryDirectory(); cls.addClassCleanup(made.cleanup)
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(RUNTIME.parent), made.name, json.dumps(STARTS))
+        print(json.dumps(cls.got, indent=1), file=sys.stderr)      # the words, for the pull request
+
+    def counted(self, name, kind):
+        """The number the page showed in the one line of the list of `kind`."""
+        got = self.got[name]
+        self.assertEqual((got['errors'], got['skipped']), ([], []), name)
+        [line] = got['lists'][kind]
+        word = 'Picture' if kind == 'graphics' else 'Link'
+        return int(re.search(rf'{word} (\d+)', line)[1])
+
+    def test_each_kind_holds_the_count_of_its_own_time(self):
+        self.assertIn(self.counted('paced', 'links'), (3, 4))
+        self.assertIn(self.counted('paced', 'graphics'), (8, 9))
+        began = self.got['paced']['startedAfterMs']
+        self.assertEqual(list(began), list(STARTS))
+        for kind, at in STARTS.items(): self.assertGreaterEqual(began[kind] - began['heading'], at - 10, kind)
+
+    def test_without_starts_they_hold_another(self):
+        self.assertLess(self.counted('unpaced', 'links'), 3)
+        self.assertLess(self.counted('unpaced', 'graphics'), 8)
+        self.assertIsNone(self.got['unpaced']['startedAfterMs'])
+
+    def test_a_walk_that_is_stopped_while_it_waits_ends_at_once(self):
+        stopped = self.got['stopped']
+        self.assertEqual((stopped['skipped'], stopped['lists']), (['the page navigated'], None))
+        self.assertLess(stopped['seconds'], STARTS['graphic'] / 1000)
+
+
+class Waiting(unittest.TestCase):
+    """The page's clock moves while a walk waits for its time, and holds again once the time has come (page_clock.py `may_go_on`)."""
+    def test_a_walk_that_waits_for_a_time_is_not_at_work_until_then(self):
+        walk = asked.Asked(type('Page', (), {'uid': 1, 'url': 'http://x/', 'root_uid': 1})(), 'id', 0, 0)
+        walk.requests = ['asked']
+        predictor = asked.AskedLists(); predictor.pages = {1: type('Page', (), {'asked': walk})()}
+        here = clock.time
+        self.addCleanup(setattr, clock, 'time', here)
+        clock.time = type('Held', (), {'time': staticmethod(lambda: 100.0)})
+        walk.due = 103.0
+        self.assertFalse(predictor.walk_is_at_work())
+        walk.due = 100.0
+        self.assertTrue(predictor.walk_is_at_work())
+
+
+if __name__ == '__main__':
+    unittest.main()
