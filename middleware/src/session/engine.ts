@@ -1,8 +1,11 @@
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
+import { closeSync, mkdirSync, openSync, writeSync } from "node:fs";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline";
+import type { Readable, Writable } from "node:stream";
 
 import { printable } from "../printable/printable.ts";
-import { engineCommand } from "../runtime.ts";
+import { runtimeCommand } from "../runtime.ts";
 import type { DrainStats, Message, RuntimeRecord } from "../runtime.types.ts";
 import type { Answer, Engine, EngineOptions, Greeting } from "./engine.types.ts";
 import { ForesayError } from "./errors.ts";
@@ -17,7 +20,7 @@ const KEPT_STDERR = 2000;
 const REINSTALL = "Install the runtime this package pins: npx foresay install";
 
 /**
- * The engine of one session, as `options` say: the runtime as a process of its own (`runtime.ts` `engineCommand`), in a process group of its own so that a Ctrl+C in
+ * The engine of one session, as `options` say: the runtime as a process of its own (`runtime.ts` `runtimeCommand`), in a process group of its own so that a Ctrl+C in
  * a terminal does not end it before a drain. The end of its stdin still ends it when this process dies.
  */
 export function startEngine(options: EngineOptions): Engine {
@@ -27,7 +30,15 @@ export function startEngine(options: EngineOptions): Engine {
 class EngineProcess implements Engine {
   readonly ready: Promise<void>;
   readonly exited: Promise<string>;
-  private readonly child: ChildProcessWithoutNullStreams;
+  private booting = 0;
+  private why: string | null = null;
+  private readonly child: ChildProcessByStdio<Writable, Readable, Readable | null>;
+  /** The file its stderr goes to, where the options name one. */
+  private readonly log: number | null;
+  private spawnError: Error | null = null;
+  private isGreeted = false;
+  /** It greeted in a way this package does not drive: what it says after is not taken. */
+  private isRefused = false;
   private readonly options: EngineOptions;
   private readonly waiting = new Map<number, Answer>();
   private nextId = 0;
@@ -36,19 +47,24 @@ class EngineProcess implements Engine {
 
   constructor(options: EngineOptions) {
     this.options = options;
-    const { file, args, env } = engineCommand(options.bundle, [...options.browserArgs, "--tell-pages"], { sweeps: options.sweeps });
-    this.child = spawn(file, args, { env, stdio: "pipe", detached: true });
+    const { file, args, env } = runtimeCommand(options.bundle, [...options.browserArgs, "--tell-pages"], options);
+    this.log = options.log ? openLog(options.log) : null;
+    this.child = spawn(file, args, { env, stdio: ["pipe", "pipe", this.log ?? "pipe"], detached: true }) as ChildProcessByStdio<Writable, Readable, Readable | null>;
     this.ready = new Promise((resolve, reject) => { this.greet = (error) => (error ? reject(error) : resolve()); });
     void Promise.allSettled([this.ready]);
     this.listen();
     this.exited = this.closed();
   }
 
+  get bootMs(): number { return this.booting; }
+
+  get failure(): string | null { return this.why; }
+
   private listen(): void {
     this.child.stdin.on("error", () => {});
-    createInterface({ input: this.child.stderr }).on("line", (line) => this.diagnostic(line));
+    if (this.child.stderr) createInterface({ input: this.child.stderr }).on("line", (line) => this.diagnostic(line));
     createInterface({ input: this.child.stdout }).on("line", (line) => this.onLine(line));
-    this.child.on("error", (error) => { this.stderr = error.message; });
+    this.child.on("error", (error) => { this.spawnError = error; this.stderr = error.message; });
   }
 
   /** The runtime's own notices are passed on to stderr; each `line`, NVDA's prints among them, is kept to say why it ended. */
@@ -58,14 +74,25 @@ class EngineProcess implements Engine {
   }
 
   private async closed(): Promise<string> {
-    const why = `the engine ended (${await finished(this.child)})`;
+    const how = await finished(this.child);
+    const why = `the engine ended (${how})`;
+    this.why ??= this.failureAt(how);
+    if (this.log !== null) closeSync(this.log);
     this.greet(new ForesayError("engine-failed", `${why} before it was ready: ${this.stderr.trim()}`));
     for (const answer of this.waiting.values()) answer(null);
     this.waiting.clear();
     return why;
   }
 
+  /** What its end, `how`, means: one that goes with a drain unanswered has lost what it had not written. */
+  private failureAt(how: string): string | null {
+    if (this.spawnError) return this.spawnError.message;
+    if (!this.isGreeted) return `the runtime exited ${how} before it was ready`;
+    return how === "0" && this.waiting.size === 0 ? null : `the runtime exited ${how}`;
+  }
+
   private onLine(line: string): void {
+    if (this.isRefused) return;
     const message = read(line);
     if (!message) this.complain(`a line that is not a message: ${line.slice(0, 200)}`);
     else if (!this.take(message)) this.complain(`a message of a wrong shape: ${line.slice(0, 200)}`);
@@ -86,16 +113,27 @@ class EngineProcess implements Engine {
     else this.options.onPage(String(target), number);
   }
 
+  /** Says that the engine sent `message`: in its log where it has one, which is no part of what it predicted, and else as a record. */
   private complain(message: string): void {
-    this.options.onRecord({ kind: "error", t: Date.now(), where: "protocol", message: `the engine sent ${message}` });
+    const said = `the engine sent ${message}`;
+    if (this.log === null) this.options.onRecord({ kind: "error", t: Date.now(), where: "protocol", message: said });
+    else writeSync(this.log, `foresay: ${said}\n`);
   }
 
   private greeted(message: Message): void {
-    if (message.protocol === PROTOCOL) this.booted();
-    else this.greet(new ForesayError("engine-protocol", `the engine speaks protocol ${String(message.protocol ?? "0")} and this package needs ${PROTOCOL}. ${REINSTALL}`));
+    if (message.protocol === PROTOCOL) this.booted(message);
+    else this.refuse(`the engine speaks protocol ${String(message.protocol ?? "0")} and this package needs ${PROTOCOL}. ${REINSTALL}`);
   }
 
-  private booted(): void {
+  private refuse(why: string): void {
+    this.isRefused = true;
+    this.why = why;
+    this.greet(new ForesayError("engine-protocol", why));
+  }
+
+  private booted({ bootMs }: Message): void {
+    this.isGreeted = true;
+    this.booting = typeof bootMs === "number" ? bootMs : 0;
     this.options.onReady?.();
     this.greet(null);
   }
@@ -120,6 +158,12 @@ class EngineProcess implements Engine {
     await endWithin(this.child, ms);
     await this.exited;
   }
+}
+
+/** The file at `path`, emptied and open to be written, its folder made where it is not there. */
+function openLog(path: string): number {
+  mkdirSync(dirname(path), { recursive: true });
+  return openSync(path, "w");
 }
 
 function read(line: string): Message | null {

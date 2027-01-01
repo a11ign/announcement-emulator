@@ -1,0 +1,58 @@
+# Milestone 3: Playwright as an add-on (A11-1208)
+
+[decision.md](decision.md) is the decision, [map.md](map.md) the dependency map.
+
+## Checklist
+
+- [x] Step 1: the seams between core and the Playwright files, with nothing moved.
+- [x] Step 2: the reporter runs on the public session (`observeWorker`).
+- [ ] Step 3: the move into `@a11ign/foresay-playwright`.
+- [ ] Step 4: the facade for old imports, both ways of use, and the release tooling.
+
+## What a Playwright run does differently since step 2
+
+What is attached is the same. These are not:
+
+- The engine is given one argument more, `--tell-pages`. It adds no record.
+- A runtime bundle from before protocol 1, set by hand in `ANNOUNCEMENT_EMULATOR_BUNDLE`, is refused, and the report says why. It ran before.
+- The engine is in a process group of its own, so Ctrl+C in a terminal no longer reaches it. Before, an interrupted run said the runtime "did not reach the end of the run (the runtime exited SIGINT)" and attached no speech. Now the reporter drains the engine, and the interrupted tests have their speech.
+- An engine that a signal kills before it is ready is said to have exited with that signal, where it was said to have exited `null`.
+- A line of the engine's that is no message is written in `runtime-<n>.log`. Before, it was passed over.
+- An engine that cannot be started at all (its log cannot be opened, say) fails no run: the report says why. Before, the reporter threw as the run began.
+- An engine that does not end 3 s after it is told to is killed with what it started.
+
+## Check it
+
+```bash
+cd middleware && pnpm exec rstest run src/session src/reporter src/public-surface.test.ts src/package-files.test.ts
+```
+
+## Figures, before and after
+
+Linux x64, 16 cores shared with other work, Chromium 161.0.8219.4, NVDA 2026.3.2, on 2027-01-01. "Before" is the reporter's runtime at `8accd455` and "after" the worker's session, over one bundle layout, one page in a browser Playwright launches; medians of 5 runs in each of two sets, taken in turn.
+
+| Figure | Before | After |
+|---|---|---|
+| Engine boot | 366 and 328 ms | 322 and 344 ms |
+| First prediction, from starting the engine and the browser together | 578 and 525 ms | 502 and 527 ms |
+| Memory at rest, the engine and its processes (PSS) | 109 MiB | 109 MiB |
+| Drain | 251 ms | 251 ms |
+
+In the sample suite (2 workers, without the `field` project) the drain at the end took 88 and 72 s before and 46 s after: it is the engine's queue, which moves with the load.
+
+## The sample suite
+
+The made-up records of `public-surface.test.ts` give a report with the same values as before, apart from times.
+
+On a real browser, two runs before and one after, 144 passed and 3 skipped in each. The two runs before differ in 19 of 147 tests. Of the other 128, 6 differed in the run after. Those and the further tests that differed were then read again, 6 more times on each side (and two of them 15 times): their speech, sweeps and reasons for a sweep's end change from run to run on both sides. Two things were seen after and not before, and may be chance:
+
+- `misses/open-dialog`: the dialog's sweep came before the load's in 2 of 22 runs after, and in none of 23 before.
+- Single sentences of speech in `fields`, `dialog`, `focus-invisible` and `placeholder-cleared-late` appeared or were missing in a few runs of tests whose speech differs between runs of one commit.
+
+## Not run
+
+macOS and Windows. Linux arm64.
+
+## Rollback
+
+Each step is one pull request, and they are reverted newest first. Reverting step 2 puts the reporter back on its own class for the runtime; the session keeps nothing the SDK depends on from it.

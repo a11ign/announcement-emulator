@@ -13,6 +13,12 @@ test("a child that ends of itself within its time is not killed", async () => {
   assert.deepEqual([child.exitCode, child.signalCode], [7, null]);
 });
 
+test("with a time of `Infinity` a child is waited for and never killed", async () => {
+  const child = shell("sleep 0.2; exit 7");
+  await endWithin(child, Infinity);
+  assert.deepEqual([child.exitCode, child.signalCode], [7, null]);
+});
+
 test("what is written just after a child ended is still read", async () => {
   const child = shell("(sleep 0.2; echo late >&2) & exit 3");
   const said: string[] = [];

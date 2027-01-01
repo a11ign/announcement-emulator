@@ -1,9 +1,9 @@
-# The seams between core and the Playwright files are in place, with nothing moved
+# The Playwright reporter runs on the public session
 
-The files that will leave for `@a11ign/foresay-playwright` use core through `core.ts` and `@a11ign/foresay/integration` alone, and nothing core reaches is one of them. `doctor` is in two parts and prints what it printed. A report's values are the ones the code gave before this change.
+The reporter starts one worker session for each worker slot (`observeWorker`, over the same session as `expectBrowser`) in place of its own class for the runtime. A report's values are the ones the code gave before, and `records-<n>.json` holds the engine's own records in the order they came.
 
 Acceptance:
 
 ```bash
-cd middleware && pnpm exec rstest run src/session/core.test.ts src/public-surface.test.ts src/core-package.test.ts src/doctor.test.ts src/playwright-doctor.test.ts src/wrapper.test.ts
+cd middleware && pnpm exec rstest run src/session src/reporter.test.ts src/reporter-memory.test.ts src/reporter-session.test.ts src/public-surface.test.ts src/package-files.test.ts
 ```

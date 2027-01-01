@@ -1,12 +1,14 @@
 import type { RuntimeRecord } from "../runtime.types.ts";
 import { ForesayError } from "./errors.ts";
 import type { DetailsOf, Fields, UrlOf } from "./events.types.ts";
-import type { Draft, EventDetails, EventPage, GapReason, SessionEvent } from "./session.types.ts";
+import type { Draft, EventDetails, EventKind, EventPage, GapReason, SessionEvent } from "./session.types.ts";
 
 /** The version of the event schema. A field may be added to it; a change to one that is there makes the next version. */
 export const EVENT_SCHEMA_VERSION = 1;
 
-const KINDS = new Set(["session", "status", "speech", "list", "flag", "observation", "gap", "error"]);
+/** Every kind of event there is, for a consumer that listens to all of them. */
+export const EVENT_KINDS: readonly EventKind[] = ["session", "status", "speech", "list", "flag", "observation", "gap", "error"];
+const KINDS = new Set<string>(EVENT_KINDS);
 
 /** The causes of speech whose time is the tree's, which the engine reads; every other cause is an event of the page's, at the page's time. */
 const ENGINE_DATED_CAUSES = new Set(["load", "state"]);
