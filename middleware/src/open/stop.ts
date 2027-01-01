@@ -18,7 +18,7 @@ export function listenForStop(): Stop {
     else first.abort(code);
   };
   const release = listening(ask);
-  const readerGone = () => { if (!first.signal.aborted) ask(0); };
+  const readerGone = (isFailure: boolean) => { if (!first.signal.aborted) ask(isFailure ? 1 : 0); };
   return { first: first.signal, second: second.signal, readerGone, release };
 }
 

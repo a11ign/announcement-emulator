@@ -27,7 +27,7 @@ export interface Stop {
   first: AbortSignal;
   /** Aborted by a second one. */
   second: AbortSignal;
-  readerGone: () => void;
+  readerGone: StdoutClosed;
   release: () => void;
 }
 
@@ -76,6 +76,9 @@ export interface PrintTo { output: Output; watcher: Watcher; }
 export type Ask = (code: number) => void;
 
 export type Notify = () => void;
+
+/** Told that stdout takes no more, and whether that is a failure and not only a reader that went. */
+export type StdoutClosed = (isFailure: boolean) => void;
 
 export type Ending =
   | { how: "stopped"; code: number; }

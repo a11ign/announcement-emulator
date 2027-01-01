@@ -22,11 +22,11 @@ export async function drive(opened: Opened): Promise<number> {
   try {
     return await untilEnded(opened, watcher, print(opened, lines({ start, lists: asked.lists }), watcher));
   } finally {
-    await closed(opened, watcher);
+    await closeDown(opened, watcher);
   }
 }
 
-async function closed({ session, output }: Opened, watcher: Watcher): Promise<void> {
+async function closeDown({ session, output }: Opened, watcher: Watcher): Promise<void> {
   watcher.stop();
   await session.close();
   output.say("foresay: the session has ended");
@@ -99,9 +99,9 @@ const STILL_LOADING = "foresay: the page has not finished loading; what is predi
  */
 async function navigation(opened: Opened): Promise<Ending> {
   const { session, asked, stop, output } = opened;
-  const failed = await failureOf(session, asked.url, stop);
-  if (failed?.code === "navigation-timeout") output.say(STILL_LOADING);
-  else if (failed) return { how: "failed", error: failed };
+  const error = await failureOf(session, asked.url, stop);
+  if (error?.code === "navigation-timeout") output.say(STILL_LOADING);
+  else if (error) return { how: "failed", error };
   return new Promise(() => {});
 }
 
