@@ -2,12 +2,14 @@
 decides such a tie (`predictor/keys.py` `came_after`). Each case is run with its events in one millisecond and again some milliseconds apart.
 
 The stops a walk is marked with, and a Tab that moved nothing, need no NVDA (the stand-ins of `test_a11_909_silent_tab.py`). Where NVDA's Tab goes does: real NVDA, as in `test_a11_797_tab_from_the_caret.py`."""
-import unittest
+import types, unittest
 
 from test_a11_909_silent_tab import Telling, tree
 from test_a11_797_tab_from_the_caret import focusin, node, page, run, tab
 from test_aria_hidden import HAVE
 from test_lost_events import focus, key
+from predictor.keys import next_focus_move, note_typed, tabbed_to, turn_ended, typed_after
+from predictor.tabs import Tabs
 
 APART, TOGETHER = (1, 2, 3, 4), (10, 10, 10, 10)
 
@@ -53,6 +55,75 @@ class ATabThatMovedNothing(Telling):
                 self.setUp()
                 self.run_page(tree(1), focus(before, backendNodeId=99, names=['Gone'], doc='one'), press(at), dict(tree(20), doc=None))
                 self.assertEqual([stop[:2] for stop in self.stops()], [(at, 0)])
+
+
+def numbered(*events):
+    """The events as the predictor hears them: each with the number it arrived in."""
+    return [dict(event, page=1, nth=n) for n, event in enumerate(events)]
+
+
+def typing(t): return key(t, name='x', doc='one', at={'editable': True})
+
+
+class WhatElseOrdersAPagesEvents(unittest.TestCase):
+    """The other places that ask which of two of a page's events came first. `APART`: the later is 1 ms on; `TOGETHER`: in one millisecond."""
+    TIMES = ((9, 10), (10, 10))
+
+    def test_a_turn_is_ended_by_what_was_heard_after_the_move_and_not_before_it(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                before, moved_here = numbered(press(earlier), move(later))
+                self.assertIsNone(turn_ended([before, moved_here], moved_here))
+                moved_here, after = numbered(move(earlier), press(later))
+                self.assertEqual(turn_ended([moved_here, after], moved_here), later)
+
+    def test_the_next_focus_move_is_the_one_heard_after(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                before, moved_here = numbered(move(earlier), move(later, uid=1))
+                self.assertIsNone(next_focus_move([before, moved_here], moved_here))
+                self.assertIs(next_focus_move([before, moved_here], before), moved_here)
+
+    def test_a_key_typed_after_the_move_is_one_heard_after_it(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                for first, second, expected in ((typing(earlier), move(later), None), (move(earlier), typing(later), later)):
+                    events, typed = numbered(first, second), {}
+                    for event in events: note_typed(typed, event)
+                    self.assertEqual(typed_after(typed, next(e for e in events if e['e'] == 'focusin')), expected)
+
+    def test_a_move_is_a_tabs_only_where_the_tab_was_heard_before_it(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                heard = numbered(press(earlier), move(later))
+                self.assertTrue(tabbed_to(heard, heard[1]))
+                heard = numbered(move(earlier), press(later))
+                self.assertFalse(tabbed_to(heard, heard[0]))
+
+    def test_another_move_between_the_tab_and_this_one_takes_the_tab_from_it(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                heard = numbered(press(earlier), move(earlier), move(later, uid=1))
+                self.assertFalse(tabbed_to(heard, heard[2]))
+                heard = numbered(press(earlier), move(earlier), move(later, uid=1))
+                self.assertTrue(tabbed_to(heard, heard[1]))
+
+    def test_a_key_that_changes_a_number_counts_where_it_was_heard_after_the_move(self):
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                heard = numbered(press(earlier), move(earlier), key(later, name='ArrowUp', doc='one'))
+                self.assertFalse(tabbed_to(heard, heard[1]))
+
+    def test_nvdas_target_is_of_a_move_heard_after_the_tab(self):
+        snap = tree(1)
+        for earlier, later in self.TIMES:
+            with self.subTest(times=(earlier, later)):
+                for first, second, expected in ((move(earlier), press(later), None), (press(earlier), move(later), 3)):
+                    events = numbered(first, second)
+                    tab_key, moved_here = sorted(events, key=lambda e: e['e'] != 'keydown')
+                    page_of = types.SimpleNamespace(tab_target={'uid': snap['nodes'][-1]['uid'], 't': tab_key['t'], 'nth': tab_key['nth'], 'doc': 'one'})
+                    target = Tabs().tab_target_of(page_of, snap, snap['nodes'][0], moved_here)
+                    self.assertEqual(target and snap['nodes'][-1]['backendId'], expected)
 
 
 def control_home(t): return dict(tab(t, key='Home'), ctrl=True, doc='one')

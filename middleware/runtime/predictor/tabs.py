@@ -224,7 +224,7 @@ class Tabs:
         finally: self.read_from(page.last)
         node = snap['_pos'].get(asked[0]) if asked else None
         if node is None: return
-        page.tab_target = {'uid': node['uid'], 't': event['t']}
+        page.tab_target = {'uid': node['uid'], 't': event['t'], 'nth': event.get('nth', 0), 'doc': event.get('doc')}
         page.caret_top = None      # NVDA's caret goes with the focus it takes: the next Tab is not taken from the top again, also where no `focusin` follows (the element had the focus, or the page cancels Tab)
         return node
 
@@ -290,7 +290,7 @@ class Tabs:
     def tab_target_of(self, page, snap, node, e):
         """The node NVDA's override of the Tab that `e` answers focused, in `snap`, where it is another node than the browser's `node`: None where no override is pending, where the move came long after the key (a Tab that moved no focus), or where `snap` has no such node."""
         target = page.tab_target
-        if target is None or not 0 <= e['t'] - target['t'] <= LATE_FOCUS_MS or target['uid'] == node['uid']: return None
+        if target is None or not came_after(e, target) or e['t'] - target['t'] > LATE_FOCUS_MS or target['uid'] == node['uid']: return None
         return by_uid(snap).get(target['uid'])
 
     def tab_override(self, page, snap, node, e):
