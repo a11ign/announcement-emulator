@@ -36,8 +36,8 @@ test("an empty `--config=`, as an unset variable leaves it, runs the config here
   assert.deepEqual(handedOn(["--config=", "--headed"], directory), ["test", "--config", ".foresay.config.ts", "--headed"]);
 });
 
-test("`foresay test` where no Playwright resolves says what to install, with no config, with a config here and with a directory named", () => {
-  for (const said of [bare([]), bare([], { config: true }), bare(["--config=e2e"])]) {
+test("`foresay test` where no Playwright resolves says what to install, with no config, with a config here, with a directory named and with a file that is not there", () => {
+  for (const said of [bare([]), bare([], { config: true }), bare(["--config=e2e"]), bare(["-c", "missing.config.ts"])]) {
     assert.match(said, /^foresay: .*@playwright\/test is not installed here\. Install it with `npm i -D @playwright\/test` and `npx playwright install chromium`\.$/m);
     assert.match(said, /npx foresay open <address>/);
   }

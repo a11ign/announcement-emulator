@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Gated, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -455,6 +455,22 @@ test("A11-1207: the gate holds core-only, which installs the packed package with
   const gate = stepsOf(jobNamed("gate")).map((step) => step.run ?? "").join("\n");
   assert.match(gate, /needs\['core-only'\]\.result/);
   assert.match(gate, /"\$core_only\$draft" != "skippedtrue"/, "a skip passes on a draft and nowhere else");
+});
+
+/** The gate's script, run as Actions runs it over jobs that all succeeded but `core-only`, which ended as `result`, on a pull request that is a draft or not. */
+function gateOver(result: string, { draft }: Gated): number | null {
+  const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!
+    .replaceAll(/\$\{\{ needs(?:\.|\[')([\w-]+)(?:'\])?\.result \}\}/g, (_, job) => (job === "core-only" ? result : "success"))
+    .replace(/\$\{\{ github\.event_name[^}]*\}\}/, String(draft));
+  return spawnSync("bash", ["-e", "-c", script], { env: { PATH: process.env.PATH } }).status;
+}
+
+test("A11-1207: the gate fails on a core-only that did not succeed, and accepts its skip on a draft only", () => {
+  assert.equal(gateOver("success", { draft: false }), 0);
+  assert.equal(gateOver("failure", { draft: false }), 1);
+  assert.equal(gateOver("failure", { draft: true }), 1);
+  assert.equal(gateOver("skipped", { draft: false }), 1);
+  assert.equal(gateOver("skipped", { draft: true }), 0);
 });
 
 /** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */
