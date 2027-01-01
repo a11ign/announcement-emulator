@@ -158,6 +158,14 @@ test("with a log, all the engine writes to stderr and what it sends that is no m
   for (const expected of [/^foresay: a notice$/m, /^noise of NVDA's$/m, /the engine sent a line that is not a message: not json/, /the engine sent a message of a wrong shape/]) assert.match(written, expected);
 });
 
+test("a log that cannot be written loses the line and fails nothing", { skip: !existsSync("/dev/full") }, async () => {
+  const session = worker(standIn({ afterReady: ["not json", line("start", { what: "tree-source" })] }).bundle, { log: "/dev/full" });
+  const events = everyEvent(session);
+  await session.drain();
+  assert.equal(recordsOf(events).length, 1);
+  await session.close();
+});
+
 /** Everything this process writes to its stderr while `work` runs. */
 async function stderrOf(work: Unnamed): Promise<string> {
   const heard: string[] = [], restore = takeStderr(heard);

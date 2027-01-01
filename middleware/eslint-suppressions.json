@@ -2567,40 +2567,6 @@
       "count": 1
     }
   },
-  "src/runtime.test.ts": {
-    "clean-code/max-block-statements": {
-      "count": 1
-    },
-    "unicorn/no-await-expression-member": {
-      "count": 10
-    }
-  },
-  "src/runtime.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
-    },
-    "clean-code/ai-no-inline-comments": {
-      "count": 1
-    },
-    "clean-code/error-handling-is-one-thing": {
-      "count": 1
-    },
-    "clean-code/jsdoc-names-every-parameter": {
-      "count": 1
-    },
-    "clean-code/no-hybrid-class": {
-      "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 1
-    },
-    "unicorn/prefer-await": {
-      "count": 1
-    },
-    "unicorn/prefer-switch": {
-      "count": 1
-    }
-  },
   "src/scroll-as-nvda.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5

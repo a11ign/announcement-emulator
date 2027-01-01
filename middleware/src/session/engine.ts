@@ -117,7 +117,7 @@ class EngineProcess implements Engine {
   private complain(message: string): void {
     const said = `the engine sent ${message}`;
     if (this.log === null) this.options.onRecord({ kind: "error", t: Date.now(), where: "protocol", message: said });
-    else writeSync(this.log, `foresay: ${said}\n`);
+    else noteIn(this.log, said);
   }
 
   private greeted(message: Message): void {
@@ -164,6 +164,15 @@ class EngineProcess implements Engine {
 function openLog(path: string): number {
   mkdirSync(dirname(path), { recursive: true });
   return openSync(path, "w");
+}
+
+/** Writes `said` in the log `log`. A log that cannot be written (a full disk, say) loses the line and fails nothing. */
+function noteIn(log: number, said: string): void {
+  try {
+    writeSync(log, `foresay: ${said}\n`);
+  } catch {
+    // Nowhere to say it: the run is not failed for a line of its log.
+  }
 }
 
 function read(line: string): Message | null {
