@@ -5,7 +5,7 @@ import { createInterface } from "node:readline";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { drawnPage } from "../corpus/clock/drawn-page.ts";
+import { drawnPage, patchTheClock } from "../corpus/clock/drawn-page.ts";
 import { during, gotoHeld, letGo, newPage, now } from "../corpus/clock/page-clock.ts";
 import type { Held, Ran, StandInForesay, Told, Work } from "./a11-228-page-clock.types.ts";
 import { from, html, onDrawnPage, script, send } from "./a11-228-served.ts";
@@ -25,6 +25,7 @@ test("a file that never comes is named in the run's output, and the page's time 
     expect(printed).toContain("did not end in 1000 ms");
     expect(printed).toContain(`not here: Script ${url}never.js`);
     expect(now(page) - began).toBe(500);
+    expect(await printedBy(() => page.waitForTimeout(100)), "nor is it waited for again").toBe("");
   });
 });
 
@@ -202,7 +203,7 @@ async function waited(page: Page): Promise<number> {
 test("a page loaded again after a file that never came keeps its clock and waits for its files, and a new page of the context starts no earlier", async ({ playwright }) => {
   const answers = from({ "": html("<p>once</p>"), again: html("<script src=slow.js></script>") });
   const route: Parameters<typeof onDrawnPage>[0]["route"] = (request, response) => {
-    if (request.url === "/slow.js") setTimeout(() => send(response, script("")), 1000);
+    if (request.url === "/slow.js") setTimeout(() => send(response, script("window.slow = true")), 1000);
     else answers(request, response);
   };
   await onDrawnPage({ playwright, route }, async (held) => { await expectOneClock(held); });
@@ -217,7 +218,25 @@ async function expectOneClock({ context, page, url }: Held): Promise<void> {
   await gotoHeld(page, `${url}again`);
   expect(now(page) - before, "its time stood while the slow file was on its way").toBeLessThanOrEqual(200);
   expect(before, "the page's time has run ahead of the computer's").toBeGreaterThan(Date.now());
+  await expectItsFilesToBeWaitedFor(page);
   const other = await drawnPage(context);
   await gotoHeld(other, url);
   expect(now(other)).toBeGreaterThanOrEqual(before);
 }
+
+async function expectItsFilesToBeWaitedFor(page: Page): Promise<void> {
+  await append(page, "slow.js");
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => "slow" in globalThis)).toBe(true);
+}
+
+test("what was added to the clock and is taken off again never takes Date.now back", async ({ page }) => {
+  const passed = await page.evaluate(`(() => {
+    let added = 1000;
+    (${String(patchTheClock)})(() => added);
+    const before = Date.now();
+    added = 0;
+    return Date.now() - before;
+  })()`);
+  expect(passed).toBeGreaterThanOrEqual(0);
+});

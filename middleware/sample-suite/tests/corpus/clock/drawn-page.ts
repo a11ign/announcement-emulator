@@ -32,7 +32,7 @@ async function idOf(context: BrowserContext, browser: CDPSession): Promise<strin
  * In the page: has its time go on, by what `look` says was added to it. The browser moves the time between two tasks and never within one, so a script that looks at the clock until some time has passed would not end.
  * What was added is taken off as the browser's own time goes on, so that it never goes back. Both parts of a `Date.now` are whole, and what is taken off is not.
  */
-function patchTheClock(look: Look): void {
+export function patchTheClock(look: Look): void {
   const page = performance.now.bind(performance);
   const date = Date.now.bind(Date);
   let told = 0;

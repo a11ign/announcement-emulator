@@ -115,6 +115,15 @@ test("a frame that goes on to another document is not held up by the one it left
   expect(page.held.coming()).toEqual(["not here: Document http://a/elsewhere", "here, waits for those before it: Document http://a/next"]);
 });
 
+test("a request that a script waits for where it stands ends the rest, so that what is before it is given", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  await askAndAnswer(page, { id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.paused({ id: "sync", type: "XHR", priority: "VeryHigh" });
+  expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
+});
+
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
   const page = await files();
   const began = Date.now();
