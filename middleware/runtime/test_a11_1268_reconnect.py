@@ -20,6 +20,7 @@ class ASessionOfAnEndedConnection(unittest.TestCase):
     def setUp(self):
         self.it = Devtools(); self.it.lock = threading.Lock(); self.it.next_id = 0; self.it.replies = {}
         self.ended = self.it.ws = FakeSocket()
+        self.it._send('Target.setDiscoverTargets')
         self.it._send('Runtime.enable', {}, 'old')
         self.it._post('Page.enable', {}, 'posted', None)
         self.new = self.it.ws = FakeSocket()
@@ -30,14 +31,14 @@ class ASessionOfAnEndedConnection(unittest.TestCase):
             for send in (lambda: self.it._send('Runtime.evaluate', {}, session), lambda: self.it._post('Runtime.evaluate', {}, session),
                          lambda: self.it.call_many([('Runtime.evaluate', {})], session)):
                 with self.assertRaisesRegex(ConnectionError, BROWSER_GONE): send()
-        self.assertEqual((self.new.sent, self.it.replies, self.it.next_id), ([], waiting, 2))
+        self.assertEqual((self.new.sent, self.it.replies, self.it.next_id), ([], waiting, 3))
 
     def test_a_command_with_no_session_or_with_one_of_this_connection_is_sent_on_it(self):
         self.it._send('Target.setDiscoverTargets'); self.it._post('Target.getTargetInfo', {}, None)
         self.it._send('Runtime.enable', {}, 'new'); self.it._post('Page.enable', {}, 'new')
         self.assertEqual([(m['method'], m.get('sessionId')) for m in self.new.sent],
                          [('Target.setDiscoverTargets', None), ('Target.getTargetInfo', None), ('Runtime.enable', 'new'), ('Page.enable', 'new')])
-        self.assertEqual(len(self.ended.sent), 2)
+        self.assertEqual(len(self.ended.sent), 3)
 
 
 class AHeldTabOfAnEndedConnection(unittest.TestCase):
