@@ -273,8 +273,9 @@ class ScopedCdp(cdp.Cdp):
                 if not slot['event'].wait(max(0, deadline - time.monotonic())): done = False
                 elif self._stop_failed(slot['message']): done = False
             return done
-        if not run([(session, {}) for session in sessions]): return False
-        return run([(session, {'contextId': context}) for session in sessions for context in self._contexts_of(session).values()])
+        answered = run([(session, {}) for session in sessions])
+        # Sent also where the first round was not answered in time: a browser that has stopped reading takes what waits for it when it reads again
+        return run([(session, {'contextId': context}) for session in sessions for context in self._contexts_of(session).values()]) and answered
 
     def stop(self):
         """Waits for the detach, which the end of the input may have begun well before this."""

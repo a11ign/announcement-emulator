@@ -371,7 +371,9 @@ class Relay:
         """Neither side is read any more (after what is in hand), and no connection ends: a browser that has stopped reading its socket."""
         self.flowing.clear()
 
-    def close(self): self.server.close(); self.cut(); self.flowing.set()
+    def resume(self): self.flowing.set()
+
+    def close(self): self.server.close(); self.cut(); self.resume()
 
 
 # `main.py` with its main loop held for a quarter of a minute once it has been told of a window, as a long read or a full pipe holds it
@@ -630,10 +632,18 @@ class AttachedToOnePage(unittest.TestCase):
         self.assertEqual((code, engine.states().count('left-behind')), (0, 1))
         self.assertLess(took, 2.5)
 
-    def test_a_browser_that_stops_reading_its_socket_does_not_hold_the_end(self):
+    def test_a_browser_that_stops_reading_its_socket_does_not_hold_the_end_and_is_left_as_it_was_once_it_reads(self):
+        def page():
+            return (self.browser.value(self.session, STATE), listeners(self.browser, self.session), same_site(self.browser, self.session), other_site(self.browser), self.browser.value(self.session, 'typeof window.__ae'))
+        own = page()
         engine = self.attach(); engine.watching()
+        self.assertNotEqual(page(), own)
         self.relay.stall()
         self.assertEndsInTimeAndSaysTheListenerIsLeft(engine)
+        self.relay.resume()      # the browser reads what the runtime sent before it ended
+        deadline = time.time() + 10
+        while page() != own and time.time() < deadline: time.sleep(0.2)
+        self.assertEqual(page(), own)
         self.assertScoped()
 
     def test_a_page_kept_busy_by_its_own_script_does_not_hold_the_end(self):
