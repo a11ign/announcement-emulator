@@ -4,10 +4,20 @@ import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 
 import { layout } from "./bundle.ts";
-import type { DrainStats, Message, OnReady, OwnBrowser, RuntimeOptions, RuntimeRecord, Waiting } from "./runtime.types.ts";
+import type { DrainStats, EngineCommand, Message, OnReady, OwnBrowser, RuntimeOptions, RuntimeRecord, Waiting } from "./runtime.types.ts";
 
 /** The counts of a runtime that answered no drain. */
 const nothingDrained = (): DrainStats => ({ snapshots: 0, speechMs: 0, sweepMs: [], keys: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0 });
+
+/** How the runtime of `bundle` is started for the browser that `browser` tells of, with the switches `options` ask for: its Python, its arguments and its environment. */
+export function engineCommand(bundle: string, browser: string[], options: RuntimeOptions = {}): EngineCommand {
+  const files = layout(bundle);
+  return {
+    file: files.python,
+    args: ["-I", files.runtime, ...browser, ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(options.followNvdaFocus ? ["--follow-nvda-focus"] : []), ...(options.scrollAsNvda ? ["--scroll-as-nvda"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])],
+    env: { ...process.env, EMU_DOWNLOADS: bundle, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
+  };
+}
 
 /**
  * The runtime, as a separate process (ADR 0047, Decision 3): this file starts it with the bundle's own Python and reads the JSON lines it writes. It imports nothing from it.
@@ -24,13 +34,10 @@ export class Runtime {
   failure: string | null = null;
 
   constructor(bundle: string, browser: OwnBrowser, options: RuntimeOptions = {}) {
-    const files = layout(bundle);
     if (options.log) mkdirSync(dirname(options.log), { recursive: true });
     const stderr = options.log ? openSync(options.log, "w") : "ignore";
-    this.child = spawn(files.python, ["-I", files.runtime, "--browser-mark", browser.mark, "--profiles", browser.profiles, ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(options.followNvdaFocus ? ["--follow-nvda-focus"] : []), ...(options.scrollAsNvda ? ["--scroll-as-nvda"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])], {
-      env: { ...process.env, EMU_DOWNLOADS: bundle, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
-      stdio: ["pipe", "pipe", stderr],
-    });
+    const { file, args, env } = engineCommand(bundle, ["--browser-mark", browser.mark, "--profiles", browser.profiles], options);
+    this.child = spawn(file, args, { env, stdio: ["pipe", "pipe", stderr] });
     let onReady: OnReady = () => {};
     this.ready = new Promise((resolve, reject) => { onReady = resolve; this.child.once("error", reject); this.child.once("exit", (code) => reject(new Error(`the runtime exited ${code} before it was ready`))); });
     this.ready.catch((error: Error) => { this.failure = error.message; });

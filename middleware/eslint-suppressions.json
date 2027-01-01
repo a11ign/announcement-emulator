@@ -2600,9 +2600,6 @@
     "clean-code/no-hybrid-class": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "unicorn/consistent-function-scoping": {
       "count": 1
     },

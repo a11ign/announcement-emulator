@@ -12,6 +12,8 @@ export type Waiting = (stats: DrainStats) => void;
 
 export type RuntimeOptions = { sweeps?: boolean; log?: string; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean; };
 
+export interface EngineCommand { file: string; args: string[]; env: NodeJS.ProcessEnv; }
+
 export type OnReady = (ms: number) => void;
 
 export type Message = { type: string;[k: string]: unknown; };

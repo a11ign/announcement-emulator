@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+/**
+ * The runtime's side of the protocol, as far as a session uses it. What it says comes from `behaviour.json` in the bundle: `afterReady` and `onDrain` are lines
+ * written as they are, `drains` the totals of each drain in turn.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+
+const bundle = dirname(dirname(dirname(process.argv[1])));
+const behaviour = JSON.parse(readFileSync(join(bundle, "behaviour.json"), "utf8"));
+const state = { drains: 0 };
+const PAGES = ["T1", "T2", "T3"];
+
+const write = (line) => process.stdout.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
+const writeAllTo = (stream, lines = []) => { for (const line of lines) stream.write(`${line}\n`); };
+const writeAll = (lines = []) => { for (const line of lines) write(line); };
+
+function greet() {
+  const { protocol = 1 } = behaviour;
+  write({ type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) });
+  if (!behaviour.neverReaches) write({ type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } });
+  if (!behaviour.neverListens) writeAll(PAGES.slice(0, behaviour.pages).map((target, page) => ({ type: "page", target, page })));
+  writeAll(behaviour.afterReady);
+}
+
+function obey(line) {
+  const { cmd, id } = JSON.parse(line);
+  if (cmd === "quit") process.exit(0);
+  drain(id);
+}
+
+function drain(id) {
+  writeAll(behaviour.onDrain?.[state.drains]);
+  if (behaviour.diesOnDrain) process.exit(4);
+  const stats = { snapshots: 0, keys: 0, lostSnapshots: 0, lostEvents: 0, skippedSweeps: 0, ...behaviour.drains?.[state.drains] };
+  state.drains += 1;
+  if (!behaviour.neverDrains) write({ type: "drained", id, stats });
+}
+
+writeFileSync(join(bundle, "engine.json"), JSON.stringify({ pid: process.pid, args: process.argv.slice(2) }));
+if (behaviour.dies) {
+  process.stderr.write(behaviour.dies);
+  process.exit(3);
+}
+writeAllTo(process.stderr, behaviour.diagnostics);
+if (!behaviour.isSilent) greet();
+createInterface({ input: process.stdin }).on("line", obey).on("close", () => process.exit(0));

@@ -6,7 +6,7 @@
 
 - [x] Step 1: the decision, the map and the baseline.
 - [x] Step 2: the engine can serve a long session (a protocol number, a second drain, a closed page let go).
-- [ ] Step 3: `launch`, events, drain and close, in a real browser with the pinned runtime.
+- [x] Step 3: `launch`, events, drain and close, in a real browser with the pinned runtime.
 - [ ] Step 4: a browser somebody else launches (`expectBrowser`), and a consumer with no Playwright.
 
 ## Check the public surface
