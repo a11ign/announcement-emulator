@@ -7,8 +7,12 @@ export interface EngineOptions {
   browserArgs: string[];
   sweeps: boolean;
   onRecord: (record: RuntimeRecord) => void;
+  /** It has booted: told as its greeting is read, ahead of any record that came with it. */
+  onReady?: () => void;
   /** The engine's listener is in the page of `target`, which it numbers `page`. */
   onPage: (target: string, page: number) => void;
+  /** The page it numbers `page` has closed. */
+  onPageClosed?: (page: number) => void;
 }
 
 /** What a session uses of an engine, and no more. */

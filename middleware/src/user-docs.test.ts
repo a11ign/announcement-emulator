@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,12 +8,13 @@ import { percent, readSupported } from "./supported.ts";
 import type { SupportedBuild } from "./supported.types.ts";
 import type { RepositoryLinksResult, WithDescription } from "./user-docs.types.ts";
 
-// A11-629: the pages a developer outside a11ign reads, the npm page (README.md) and the usage guide (docs/usage.md). Internal material is in docs/maintainers.md, which nothing here holds to these rules.
+// A11-629: the pages a developer outside a11ign reads, the npm page (README.md) and every page of docs/ but the maintainers' ones, which nothing here holds to these rules.
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 /** How the npm page links to the repository: `docs/` and `results/` are not packed, so a relative link there would be broken. */
 const REPOSITORY_FILES = "https://github.com/a11ign/announcement-emulator/blob/main/";
-const USER_PAGES = ["README.md", "docs/usage.md", "docs/standalone.md"];
+const MAINTAINERS_PAGES = new Set(["maintainers.md", "release-candidate-0.1.0.md", "rules.md"]);
+const USER_PAGES = ["README.md", ...readdirSync(join(PACKAGE, "docs")).filter((name) => name.endsWith(".md") && !MAINTAINERS_PAGES.has(name)).map((name) => `docs/${name}`)];
 
 const read = (path: string): string => readFileSync(join(PACKAGE, path), "utf8");
 const withoutCodeBlocks = (text: string): string => text.replaceAll(/^```[\s\S]*?^```$/gm, "");
@@ -33,6 +34,10 @@ function repositoryLinks(page: string): RepositoryLinksResult[] {
     return { link, file, anchor };
   });
 }
+
+test("the pages held are the npm page and every page of docs/ that is not for maintainers, the SDK quick start among them", () => {
+  assert.deepEqual(USER_PAGES.toSorted((a, b) => a.localeCompare(b, "en")), ["docs/sdk.md", "docs/usage.md", "README.md"]);
+});
 
 test("the user pages and the npm summary name no ticket, decision record or person of the team, and no spike", () => {
   const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i, /published nowhere/i];
