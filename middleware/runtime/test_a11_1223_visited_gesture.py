@@ -27,10 +27,11 @@ CASES = {
     'after-a-key': case('after-a-key', ['press', 'r']),
     'after-a-click': case('after-a-click', ['click-only', 'h1']),
     'after-a-cancelled-press': case('after-a-cancelled-press', ['click-only', 'h1']),
+    'as-it-is-pressed': case('as-it-is-pressed', ['click-only', 'h1']),
     'script-alone': case('script-alone', ['script', "history.replaceState(null, '', location.href)"]),
     'no-gesture-keys': case('no-gesture-keys', ['script', '1'], ['press', 'Shift'], ['press', 'Escape']),
 }
-EXPECTED = {'no-key': False, 'after-a-key': True, 'after-a-click': True, 'after-a-cancelled-press': True, 'script-alone': False, 'no-gesture-keys': False}
+EXPECTED = {'no-key': False, 'after-a-key': True, 'after-a-click': True, 'after-a-cancelled-press': True, 'as-it-is-pressed': True, 'script-alone': False, 'no-gesture-keys': False}
 # three steps more than A11-1164's test has: the driver's script, a wait, and a click that loads nothing
 STEPS = DRIVE.replace("else if (what === 'press')", "else if (what === 'script') await page.evaluate(value);\n      else if (what === 'click-only') await page.click(value);\n      else if (what === 'wait') await page.waitForTimeout(value);\n      else if (what === 'press')")
 
