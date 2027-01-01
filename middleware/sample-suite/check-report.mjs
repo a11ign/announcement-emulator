@@ -1,7 +1,7 @@
 // Reads the JSON report of a run of this suite and checks what the middleware put in it (A11-208's acceptance): every test has the two attachments, every attachment says what it is, and the
 // flags are on the tests whose pages have what the flags look for and on none of the others.
 //   node check-report.mjs [--expect-unmeasured <build> | --expect-measured <build>] [--expect-shape-rates] [test-results/report.json [test-results/announcement-emulator/run.json]]
-// The tree is the DevTools port's on every platform (A11-229: there is no other source), so every test is held to saying so (`treeSource: "devtools"`), and the suite to a page load predicted for most tests, a sweep and
+// The tree is the DevTools port's on every platform (A11-229: there is no other source), so every test is held to saying so (`treeSource: "devtools"`), and the suite to a page load predicted for most of the tests that load a page, a sweep and
 // at least one of the flags it is built to raise. Which flags are raised for a quick test depends on how soon the browser's answer comes: one may be missing, and one a test is not built to raise may appear (counted and
 // printed, not a failure). A run that read nothing predicts no page load, and fails.
 // --expect-unmeasured <build> holds every test, and the run summary of every worker, to the Chromium <build> the team's Playwright installed and to the sentence "agreement not measured for Chromium <build>": the build
@@ -11,6 +11,7 @@
 // (`[NAME + ROLE: 86.0% of 57]`, `, low confidence` where the figure marks the shape weak, or `[shape not measured]`); where it has none (a build that is not measured, or a figure from before shapes), no utterance carries one.
 // Any other option is refused (exit 2), so that a misspelt one cannot turn a check off, and neither can one that went with the extension (`--expect-no-tree`, `--lower-fidelity`).
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 
 const commandLine = process.argv.slice(2);
 const valueOf = (flag) => {
@@ -47,6 +48,8 @@ const DIALOGS = {
   "a confirm box that opens after the third Tab is dismissed": [["native", "opened", 3, null]],
   "a full-viewport frame from another site takes the focus after the third Tab": [["frame", "opened", 3, true]],      // the overlay, told by the page above it from the frame it cannot read; a frame that can be read may add its own dialog
 };
+/** The files whose tests end their own tab, or open no page: whether a load of such a test is read is a race (A11-1240), so they are in neither count of the page loads. Every other check holds them as before. A run that read nothing fails all the same (`!loads`). */
+const NO_LOAD_FILES = new Set(["a11-1057-copy-limit.spec.ts", "a11-1191-browser-end.spec.ts", "a11-940-memory.spec.ts"]);
 // The frame the page above cannot read, named by its title: its overlay is a dialog in a frame at step 3 (the frame's own dialog, where the frame can be read, is a second mark).
 const OVERLAYS = { "a full-viewport frame from another site takes the focus after the third Tab": "Sign Up via Text for Offers" };
 // A11-742 step 3: what a frame of another site (a target of its own) must have said for the stops inside it, one wording of each of the dialog's two controls
@@ -85,7 +88,7 @@ function checkShapeRates(title, data, body) {
 // A test skipped before it started (its group is for another platform) ran no fixture, so there is no speech to hold it to. One that skips itself has its attachments, and is held as before.
 const neverStarted = ({ results }) => results.at(-1).status === "skipped" && results.at(-1).attachments.length === 0;
 const all = [];
-(function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) all.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
+(function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) all.push({ title: spec.title, file: basename(spec.file ?? ""), results: t.results }); })({ suites: report.suites });
 const tests = all.filter((t) => !neverStarted(t)), notStarted = all.length - tests.length;
 
 let workers = [];
@@ -94,7 +97,7 @@ try { workers = JSON.parse(readFileSync(runPath ?? "test-results/announcement-em
 const problems = [];
 let speech = 0, sweeps = 0, flags = 0, loads = 0, expectedFlags = 0, rated = 0, weak = 0;
 const extra = [];      // flags a test is not built to raise: a test quicker than the read of a tree loses its last events, and a flag made of what is missing is false. Counted and shown; not a failure.
-for (const { title, results } of tests) {
+for (const { title, file, results } of tests) {
   const result = results.at(-1);
   const byName = Object.fromEntries(result.attachments.map((a) => [a.name, a]));
   const text = byName["predicted NVDA speech"], json = byName["predicted-nvda-speech.json"];
@@ -124,14 +127,15 @@ for (const { title, results } of tests) {
   if (data.treeSource !== "devtools") problems.push(`${title}: the output does not say its tree came through the DevTools port (${data.treeSource})`);
   const want = EXPECTED[title] ?? [], got = data.flags.map((f) => f.flag);
   for (const f of got) if (want.includes(f)) expectedFlags += 1; else extra.push(`${title}: ${f}`);
-  if (data.predictedSpeech.some((s) => s.cause === "load")) loads += 1;
+  if (!NO_LOAD_FILES.has(file) && data.predictedSpeech.some((s) => s.cause === "load")) loads += 1;
 }
-if (loads < Math.ceil(tests.length * 0.6)) problems.push(`a page load was predicted for ${loads} of ${tests.length} tests: fewer than three in five`);
+const loading = tests.filter((t) => !NO_LOAD_FILES.has(t.file)).length;
+if (!loads || loads < Math.ceil(loading * 0.6)) problems.push(`a page load was predicted for ${loads} of ${loading} tests: fewer than three in five`);
 if (tests.some((t) => !FLAGLESS.has(t.title)) && !expectedFlags) problems.push("none of the flags the sample suite is built to raise was raised");
 if (!sweeps) problems.push("no sweep was made");
 if (expectedBuild) {
   if (workers.length === 0) problems.push("no run summary: cannot say which Chromium the workers ran in");
   workers.forEach((w, i) => { if (w.startup?.chromium !== expectedBuild) problems.push(`worker ${i}: ran in Chromium ${w.startup?.chromium}, wanted ${expectedBuild}`); });
 }
-console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${tests.length} tests, tree through the DevTools port` + (notStarted ? `; ${notStarted} skipped before they started` : "") + (extra.length > 0 ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
+console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${loading} tests, tree through the DevTools port` + (notStarted ? `; ${notStarted} skipped before they started` : "") + (extra.length > 0 ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
 if (problems.length > 0) { console.error(problems.join("\n")); process.exit(1); }

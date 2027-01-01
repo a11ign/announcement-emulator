@@ -3,6 +3,6 @@ export interface Shaped {
   rate?: Record<string, unknown>; text: string; line?: string; row?: Record<string, unknown>; measured?: boolean;
 }
 
-export type ReportTest = { title: string; data: Record<string, unknown>; text?: string; };
+export type ReportTest = { title: string; file?: string; data: Record<string, unknown>; text?: string; };
 
 export type CheckRatesR = { report: string; run: string; };

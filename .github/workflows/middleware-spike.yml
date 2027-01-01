@@ -63,6 +63,7 @@ jobs:
   mode:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       bundle: ${{ steps.mode.outputs.bundle }}
       trace: ${{ steps.mode.outputs.trace }}
@@ -129,9 +130,10 @@ jobs:
     needs: mode
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.bundle) }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: build
@@ -194,9 +196,10 @@ jobs:
     needs: [mode, bundle]
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.bundle) }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -215,6 +218,7 @@ jobs:
     needs: bundle
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -238,6 +242,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.mode.outputs.trace) }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -307,9 +312,10 @@ jobs:
     needs: [mode, bundle]
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.demo) }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 240 || 40 }} # the cost is measured nightly or by hand
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -366,6 +372,7 @@ jobs:
           node check-report.mjs --expect-${{ matrix.agreement }} ${{ matrix.chromium }}
           mv playwright-report "$RUNNER_TEMP/playwright-report-zero-lines"
           rm -rf test-results
+          case "$GITHUB_EVENT_NAME" in schedule | workflow_dispatch) ;; *) exit 0 ;; esac      # the cost runs the whole project 27 times, over two hours on 1 January 2027: nightly or by hand, never on a pull request or a release
           [ "${{ matrix.platform }}" = linux-x64 ] && [ "${{ matrix.primary }}" = true ] || exit 0      # the cost is measured once, on Linux: a macOS minute costs ten times a Linux one
           { time npx playwright test --config playwright.baseline.config.ts --project=fixtures; } 2>&1 | tee "$RUNNER_TEMP/run-without.log"
           node cost.mjs --project fixtures --runs 3 --workers 1,2,4 --out "$RUNNER_TEMP/cost.json" 2>&1 | tee "$RUNNER_TEMP/cost.log"

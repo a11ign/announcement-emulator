@@ -134,14 +134,18 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             with self.wake: self.wanted.clear(); self.held.clear(); self.calling.clear()      # the tree reader takes from them under this lock
             try:
                 self.on_connect()
-                # A page is held until its listener is in, so that a test that is quick still has its first tree read (everything but a page is let go at once, below)
-                self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True})
-                self._send('Target.setDiscoverTargets', {'discover': True})
+                self._ask_for_pages()
                 while True: self._handle(json.loads(self.ws.recv()))
             except (ConnectionError, OSError): pass
             finally:
                 self.ws.close(); self._abandon_replies()
                 if not self.stopped: self._detach_all()      # the pages of a browser that has gone are closed ones, and are let go before it is reached again
+
+    def _ask_for_pages(self):
+        """What is asked of a browser that has just been reached: every page it has and will have."""
+        # A page is held until its listener is in, so that a test that is quick still has its first tree read (everything but a page is let go at once, `_handle`)
+        self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True})
+        self._send('Target.setDiscoverTargets', {'discover': True})
 
     def _handle(self, m):
         if 'id' in m: return self._answered(m)

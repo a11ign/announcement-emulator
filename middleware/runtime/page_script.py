@@ -17,15 +17,19 @@ LISTENER = r"""(() => {
   };
   const names = el => nameSources(el).map(([, text]) => words(text));      // the runtime matches one of them to the tree's node
   const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)), ...(a === document.body ? {title: document.title} : {})} : null; };      // `title`: the document has the focus, and NVDA+Tab reads its name live (predictor/matching.py)
+  // Set by `__aeStop`, where a runtime that attached to a page that was open leaves it: nothing is told from then on, and what is still set to run does nothing
+  let stopped = false;
+  const timers = new Set();      // the one-shot timers still to run, for `__aeStop`
+  const pend = (set, then, ms) => { const id = set(() => { timers.delete(id); then(); }, ms); timers.add(id); };
   const newId = () => Math.random().toString(36).slice(2);
   let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
-  const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
+  const send = o => { if (stopped) return; try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
   // An agreement run notes the page's one-shot timers for the reading to wait for (sample-suite `tests/corpus/focus-timers.ts`). This script's own are set past that noting; a user's run has none.
   const timerNotes = () => window[Symbol.for('a11yFocusTimers')];
   const unnoted = fallback => timerNotes()?.unnoted ?? fallback;
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
-  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); unnoted(setTimeout)(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
+  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); pend(unnoted(setTimeout), () => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
   // A `keyup` that a script dispatched is no key of the test's (predict.py `KEY_READS`): the tree is read for it all the same, under a reason of its own, which never takes the place of another that waits.
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
@@ -109,7 +113,8 @@ LISTENER = r"""(() => {
   const focused = window.__aeFocused = new Map(); let focusSeq = 0;
   const heard = new WeakSet(), listened = new WeakSet();      // every event told, and not the last alone: a page's own handler may move the focus on before the next listener hears this one
   const hostOf = node => { const tree = node.getRootNode(); return tree.nodeType === 11 ? tree.host : null; };      // of a shadow tree only: a document's `host` may be a form or a picture of that name
-  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focus', onFocusBegun, true); tree.addEventListener('focusin', onFocus, true); } };
+  const listenedTrees = [], framesHeard = [];      // for `__aeStop`: held weakly, as a page may drop them long before it
+  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); listenedTrees.push(new WeakRef(tree)); tree.addEventListener('focus', onFocusBegun, true); tree.addEventListener('focusin', onFocus, true); } };
   const listenAround = el => { for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode()); };      // every shadow tree `el` is in
   const inDialog = el => { for (let n = el; n; n = hostOf(n)) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
   // Whether the element is shown as it takes the focus: the tree is read some time later, when a menu may have closed and the browser calls the stop hidden (predict.py `shown_on_focus`). `null` where the check threw.
@@ -541,7 +546,7 @@ LISTENER = r"""(() => {
   const read = (el, stop) => {
     try {
       const now = clock(), w = waiting = {el, stop, since: now, changed: now, place: placeOf(el), cost: 0, forward: byForwardTab(), waitedFor: new Set()};
-      unnoted(later)(() => { if (waiting === w) take('limit'); }, LIMIT_MS);      // a timer, so that a window which paints no frames has its reading
+      pend(unnoted(later), () => { if (waiting === w) take('limit'); }, LIMIT_MS);      // a timer, so that a window which paints no frames has its reading
       if (frameWait) frameWait(() => sample(w));
     } catch (x) { waiting = null; }      // the move is told whatever the reading does
   };
@@ -573,13 +578,13 @@ LISTENER = r"""(() => {
     w.frames += 1;
     if (w.frames > 1 && !timerNotes()?.ask(w.since + BOUND_MS).pending) return endFocusNote('settled');
     w.last = noteNow(w);
-    unnoted(later)(() => { if (focusing === w) atFrameEnd(w, () => frameEnded(w)); }, 0);
+    pend(unnoted(later), () => { if (focusing === w) atFrameEnd(w, () => frameEnded(w)); }, 0);
   };
   const noteAtFocus = (el, stop) => {
     try {
       const w = focusing = {el, stop, since: clock(), frames: 0, last: null};
-      unnoted(later)(() => { w.since = clock(); }, 0);      // once the handlers of the focus have run: what BOUND_MS is counted from, or a timer of that delay set by one is due just past it
-      unnoted(later)(() => { if (focusing === w) endFocusNote('limit'); }, LIMIT_MS);
+      pend(unnoted(later), () => { w.since = clock(); }, 0);      // once the handlers of the focus have run: what BOUND_MS is counted from, or a timer of that delay set by one is due just past it
+      pend(unnoted(later), () => { if (focusing === w) endFocusNote('limit'); }, LIMIT_MS);
       atFrameEnd(w, () => frameEnded(w));
     } catch (x) { focusing = null; }      // the move is told whatever the note does
   };
@@ -614,7 +619,7 @@ LISTENER = r"""(() => {
   // element (measured), and then the control's own `focusin`, which tells it.
   const onFrameFocus = e => {
     if (!e.isTrusted || e.target !== window) return;
-    unnoted(setTimeout)(() => {
+    pend(unnoted(setTimeout), () => {
       const at = document.activeElement;
       if (!document.hasFocus() || (at && at !== document.body && at !== document.documentElement)) return;
       focused.set(++focusSeq, document); if (focused.size > 1024) focused.delete(focused.keys().next().value);
@@ -623,8 +628,8 @@ LISTENER = r"""(() => {
   };
 
   // Each observer of the document, as a function that sets it on the document the window has now (`__aeRenew`).
-  const watching = [];
-  const watch = (observer, options) => { const set = () => observer.observe(document, options); watching.push(set); set(); };
+  const watching = [], observers = [];
+  const watch = (observer, options) => { const set = () => observer.observe(document, options); watching.push(set); observers.push(observer); set(); };
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
   // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.3.2, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
@@ -705,15 +710,18 @@ LISTENER = r"""(() => {
   // A frame takes the focus with no `focusin` in this document: the window hears a blur. A frame that takes it as it is made has the document it begins with (about:blank, which this page can read) and is another one once it has
   // loaded: the frame's own `load` is heard too (a `load` of an element is not seen from the window, measured).
   const watchedFrames = new WeakSet();
-  const onBlur = () => unnoted(setTimeout)(() => {
+  const onHeardFrameLoad = () => pend(unnoted(setTimeout), () => observe(), 0);
+  const onBlur = () => pend(unnoted(setTimeout), () => {
+    if (stopped) return;
     const f = document.activeElement;
-    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', () => unnoted(setTimeout)(() => observe(), 0)); }
+    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', onHeardFrameLoad); framesHeard.push(new WeakRef(f)); }
     observe();
   }, 0);
 
   // Dialogs that are open, and fields with an error message. The flags are made from what appeared; they are reported when the set changes.
   let digest = '';
   const observe = () => {
+    if (stopped) return;
     tellAlerts();
     const top = window === window.top, found = sharedSync();
     const shared = top ? {open: found, closed: closedSince} : null;
@@ -830,7 +838,7 @@ LISTENER = r"""(() => {
   let held = document;
   const renew = frame => { try { frame.contentWindow?.__aeRenew?.(); } catch (x) {} };      // a frame of another site cannot be reached, and its document is in a window of its own
   window.__aeRenew = () => {
-    if (document === held) return;
+    if (stopped || document === held) return;
     held = document; documentId = newId();
     arm(); watching.forEach(set => set()); tick('replaced'); observe();      // a listener the window has kept is not added twice
     document.querySelectorAll('iframe, frame').forEach(renew);
@@ -840,30 +848,43 @@ LISTENER = r"""(() => {
   const onPress = e => { if (e.isTrusted && (e.type === 'pointerdown') === (e.pointerType === 'mouse')) send({e: 'activated'}); };
   const renewOwn = () => window.__aeRenew();
   const onFrameLoad = e => renew(e.target);
+  const unlistenOn = globalThis.removeEventListener, listeners = [];      // taken with `listenOn`, so that a wrapper of both still finds what it added
   const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
   // The window's own too: a page's `dispatchEvent` can send nothing, and every listener would seem lost. In a page that was loaded before this script, the window's is already the page's, so the browser's is taken. A page's `EventTarget`
   // can be anything, and what is no class is not asked.
   const isTarget = globalThis.EventTarget?.prototype && globalThis instanceof EventTarget;
   const dispatch = isTarget ? EventTarget.prototype.dispatchEvent : typeof dispatchEvent === 'function' ? dispatchEvent : event => globalThis.dispatchEvent(event);
+  const on = (type, handler, options) => { listeners.push([type, handler, options]); listenOn(type, handler, options); };
   const arm = () => {
-    for (const [type, handler] of ticks) listenOn(type, handler, true);
-    listenOn('keydown', onKeydown, true);
-    listenOn('mouseup', onAct, true);
-    listenOn('pointerdown', onPress, true);
-    listenOn('pointerup', onPress, true);
-    listenOn('beforeinput', onAct, true);
-    if (window === window.top) listenOn('blur', onBlur, true);
-    listenOn('scroll', onScroll, {capture: true, passive: true});
-    listenOn('focus', onFocusBegun, true);
-    listenOn('focusin', onFocus, true);
-    if (window !== window.top) listenOn('focus', onFrameFocus, true);
-    listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
-    listenOn('load', observe);
-    if (window === window.top) listenOn('load', noteGenerated, true);      // at the target, in the capture phase: ahead of a page's own `onload`, which may restyle
-    listenOn(ALIVE, onAlive);
+    for (const [type, handler] of ticks) on(type, handler, true);
+    on('keydown', onKeydown, true);
+    on('mouseup', onAct, true);
+    on('pointerdown', onPress, true);
+    on('pointerup', onPress, true);
+    on('beforeinput', onAct, true);
+    if (window === window.top) on('blur', onBlur, true);
+    on('scroll', onScroll, {capture: true, passive: true});
+    on('focus', onFocusBegun, true);
+    on('focusin', onFocus, true);
+    if (window !== window.top) on('focus', onFrameFocus, true);
+    on('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
+    on('load', observe);
+    if (window === window.top) on('load', noteGenerated, true);      // at the target, in the capture phase: ahead of a page's own `onload`, which may restyle
+    on(ALIVE, onAlive);
     document.addEventListener('load', onFrameLoad, true);      // on the document: the `load` of an element does not reach the window
   };
   arm();
+  // Takes out all that this script put in the document: its listeners, its observers and its names. Only a runtime that attached to an open page calls it (scoped.py).
+  window.__aeStop = () => {
+    stopped = true; waiting = null; endFocusNote('moved');
+    for (const id of timers) clearTimeout(id);
+    observers.forEach(observer => observer.disconnect());
+    for (const [type, handler, options] of listeners) unlistenOn(type, handler, options);
+    document.removeEventListener('load', onFrameLoad, true);
+    for (const ref of listenedTrees) { const tree = ref.deref(); if (tree) { tree.removeEventListener('focus', onFocusBegun, true); tree.removeEventListener('focusin', onFocus, true); } }
+    for (const ref of framesHeard) ref.deref()?.removeEventListener('load', onHeardFrameLoad);
+    for (const name of ['__aeKeys', '__aeFocused', '__aeTakeRemadeCount', '__aeTakeRemadeElements', '__aeReading', '__aeProbe', '__aeCommit', '__aeRenew', '__aeHear', '__aeCure', '__aeStop']) delete window[name];
+  };
   watch(new MutationObserver(() => {
     alive = false; dispatch(new Event(ALIVE));
     if (alive) return;
