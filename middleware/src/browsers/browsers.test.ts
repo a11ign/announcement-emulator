@@ -38,7 +38,7 @@ test("macOS looks in /Applications and ~/Applications, and not on the PATH", () 
   assert.equal(find(mac({ [home]: "Chromium 160.0.8195.19", "/usr/bin/google-chrome": "Google Chrome 161.0.8219.4" })).browser?.path, home);
   const edge = "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge";
   assert.equal(find(mac({ [edge]: "Microsoft Edge 156.0.3179.54" })).browser?.path, edge);
-  assert.match(find(mac({})).problem ?? "", /\(\/Applications and ~\/Applications\)\. Install Google Chrome, or give the path of Chrome, Chromium or Edge in FORESAY_BROWSER\.$/);
+  assert.match(find(mac({})).problem ?? "", /\(\/Applications and ~\/Applications\)\. Install Google Chrome, or give the path of Chrome, Chromium or Edge in FORESAY_BROWSER \(or to `foresay open` with --browser\)\.$/);
 });
 
 test("a named browser comes before a search: --browser, then FORESAY_BROWSER", () => {
@@ -58,7 +58,7 @@ test("a named browser that cannot be used is refused, and no other is taken in i
   const lookup = machine({ [CHROME]: "Google Chrome 161.0.8219.4" });
   const search = find(lookup, { browser: "/no/such" });
   assert.equal(search.browser, null);
-  assert.equal(search.problem, "/no/such (from --browser) is not a file: give the path of Chrome, Chromium or Edge in FORESAY_BROWSER (on macOS it is inside the application, in Contents/MacOS).");
+  assert.equal(search.problem, "/no/such (from --browser) is not a file: give the path of Chrome, Chromium or Edge in FORESAY_BROWSER (or to `foresay open` with --browser) (on macOS it is inside the application, in Contents/MacOS).");
 });
 
 test("a build older than the oldest measured is unsupported, and the oldest itself is not", () => {

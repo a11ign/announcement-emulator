@@ -2,6 +2,7 @@
 from .trees import by_uid, focus_node, node_of_element, tree_in_force
 from .as_at_focus import with_node_told
 from .names import named_while_focused, normal
+from .keys import came_after
 from .matching import says_the_focus, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
 
@@ -86,11 +87,11 @@ class Tabs:
         self.arrive_or_tell_the_first_stop(page, event)
         tab = page.silent_tab
         if page.tab_at is not None and event['t'] - page.tab_at > LATE_FOCUS_MS: page.tab_stop = None      # a later move, told or not: no next key speaks of the Tab's stop
-        if tab is not None and event['t'] >= tab['t']:
+        if tab is not None and came_after(event, tab):
             if event['t'] - tab['t'] > LATE_FOCUS_MS: self.tell_silent_tab(page, before=event['t'])
             else: page.silent_tab = None
         page.nvda_focus = None      # the browser's focus moved, and NVDA's goes with it
-        if page.caret_top is not None and event['t'] >= page.caret_top: page.caret_top = None      # and its caret with its focus
+        if page.caret_top is not None and came_after(event, page.caret_top): page.caret_top = None      # and its caret with its focus
 
     def arrive_or_tell_the_first_stop(self, page, event):
         """What ends the wait of a stop `tell_silent_tab` holds back (`page.first_stop`): the browser's arrival at that node, by a Tab, is the stop, told as any focus move is, with what only that move shows of the element
@@ -223,7 +224,7 @@ class Tabs:
         finally: self.read_from(page.last)
         node = snap['_pos'].get(asked[0]) if asked else None
         if node is None: return
-        page.tab_target = {'uid': node['uid'], 't': event['t']}
+        page.tab_target = {'uid': node['uid'], 't': event['t'], 'nth': event.get('nth', 0), 'doc': event.get('doc')}
         page.caret_top = None      # NVDA's caret goes with the focus it takes: the next Tab is not taken from the top again, also where no `focusin` follows (the element had the focus, or the page cancels Tab)
         return node
 
@@ -257,7 +258,7 @@ class Tabs:
         browseMode.py:2132: the caret was not last moved by the focus). In focus mode the key is the field's."""
         if not (event.get('ctrl') and event.get('key') == 'Home') or event.get('shift') or event.get('alt') or event.get('meta') or page.last is None: return
         self.document_for(page, page.last)
-        if not self.doc.b.passThrough: page.caret_top = event['t']
+        if not self.doc.b.passThrough: page.caret_top = event
 
     def caret_to_top(self, snap):
         """NVDA's caret at the top, and the document for its focus: the override is asked whether the caret is in the focused node, and from the top it is in none that a page's script or load focused further down."""
@@ -289,7 +290,7 @@ class Tabs:
     def tab_target_of(self, page, snap, node, e):
         """The node NVDA's override of the Tab that `e` answers focused, in `snap`, where it is another node than the browser's `node`: None where no override is pending, where the move came long after the key (a Tab that moved no focus), or where `snap` has no such node."""
         target = page.tab_target
-        if target is None or not 0 <= e['t'] - target['t'] <= LATE_FOCUS_MS or target['uid'] == node['uid']: return None
+        if target is None or not came_after(e, target) or e['t'] - target['t'] > LATE_FOCUS_MS or target['uid'] == node['uid']: return None
         return by_uid(snap).get(target['uid'])
 
     def tab_override(self, page, snap, node, e):

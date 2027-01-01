@@ -1,8 +1,8 @@
-"""A11-1188: a page that writes its own address into its history as it is scrolled makes a link to itself `visited` in the NEXT document, once a key has been pressed: the runtime's account, from a real
+"""A11-1188: a page that writes its own address into its history as it is scrolled makes a link to itself `visited`, once a key has been pressed: the runtime's account, from a real
 Chromium's events.
 
-Chromium enters a history call to the address the page is at only with a user gesture (`navigation_request.cc:9758/10033`, middleware/docs/rules.md `link-words`), and a document knows what was entered before its load. So the
-boxes, which press keys as they read and load such a page again before their Tab walk, say the word there. The runtime is driven as test_a11_1164_live.py drives it. Skips where node, playwright, a Chromium or NVDA's source is
+Chromium enters a history call to the address the page is at only with a user gesture (`navigation_request.cc:9758/10033`, middleware/docs/rules.md `link-words`), and marks the link of the open document and of those loaded after
+(A11-1223). So the boxes say the word once a key of theirs has led to such a call. The runtime is driven as test_a11_1164_live.py drives it. Skips where node, playwright, a Chromium or NVDA's source is
 missing."""
 import json, pathlib, sys, tempfile, unittest
 
@@ -24,8 +24,10 @@ CASES = {
     'as-the-walk-reads-it': [['goto', 'scrolled'], ['press', 'End'], MEASURE, *AGAIN, *([MEASURE] if AGAIN else [])],
     'no-key': [['goto', 'scrolls-itself'], ['goto', 'scrolls-itself'], MEASURE],
 }
-# for each measured document, whether it says `visited`: the one that was open as the key was pressed never does
-VISITED = {'as-the-walk-reads-it': [False, True], 'no-key': [False]}
+# For each measured document, whether it says `visited`. The one that was open as the key was pressed says it too (A11-1223): on the saved 18710 with a kept profile, a Tab and then a scroll turned the link `:visited`
+# in the same document, and Chromium restyles the links of the documents that are open (`visitedlink_reader.cc:140/139`, `page.cc:803/820`, `visited_link_state.cc:170`)
+# `no-key` has none before its load; the Tab that measures it is one, and scrolls the page back to its top, which is such a call.
+VISITED = {'as-the-walk-reads-it': [True, True], 'no-key': [True]}
 
 
 @unittest.skipUnless(HAVE and NODE, "needs node, the emulator's virtualenv and NVDA's source (setup.sh)")

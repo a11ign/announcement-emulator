@@ -6,8 +6,26 @@
 
 - [x] Step 1: the decision, the map and the baseline.
 - [x] Step 2: the engine can serve a long session (a protocol number, a second drain, a closed page let go).
-- [ ] Step 3: `launch`, events, drain and close, in a real browser with the pinned runtime.
-- [ ] Step 4: a browser somebody else launches (`expectBrowser`), and a consumer with no Playwright.
+- [x] Step 3: `launch`, events, drain and close, in a real browser with the pinned runtime.
+- [x] Step 4: a browser somebody else launches (`expectBrowser`), and a consumer with no Playwright.
+
+## Check the session
+
+```bash
+cd middleware && pnpm exec rstest run src/session src/core-package.test.ts src/user-docs.test.ts
+middleware/bundle/build.sh linux-x64 "$R/bundle" --full-dir "$R/full" --layout-only      # from the repository's root
+cd middleware && EMU_DOWNLOADS="$R/full" python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1206_*.py'
+```
+
+`core-package.test.ts` is the consumer with no Playwright. The last command drives a real browser with NVDA: `launch` (`test_a11_1206_session.py`) and `expectBrowser` (`test_a11_1206_expected.py`).
+
+## What changed
+
+Only `@a11ign/foresay` (`middleware/`) and its runtime. [The SDK quick start](../../middleware/docs/sdk.md) is what a user reads.
+
+Compatibility: `withAnnouncements`, the reporter and the report are as they were. The package root exports `foresay` in addition. `@playwright/test` is still a required peer, and the root's types still need it: only `@a11ign/foresay/core` is free of it, until the Playwright files move (A11-1208). A consumer without Playwright therefore installs with `--omit=peer --legacy-peer-deps`.
+
+Still open, and not part of this milestone: finding a browser for `launch`, and the commands (A11-1207); attaching to a browser that is already open (A11-1209).
 
 ## Check the public surface
 
@@ -53,10 +71,34 @@ The direct probe, which needs no Playwright package:
 python3 docs/foresay-standalone/measure.py <bundle> <chromium> 5
 ```
 
+## Figures after the session
+
+The same host and Chromium, on 2027-01-01, under a load of about 14. "Before" is the runtime of `eb21c221` and "after" the runtime with the session, both over one bundle layout, taken in turn; medians of 5 runs in each of two sets.
+
+| Direct probe (`measure.py`) | Before | After |
+|---|---|---|
+| Engine boot | 826 and 2177 ms | 560 and 776 ms |
+| First prediction | 1105 and 2622 ms | 838 and 1034 ms |
+| Memory at rest, the engine and its processes | 149 MiB | 150 MiB |
+| Drain | 251 ms | 251 ms |
+
+The differences in boot and first prediction are within what the load moves them. The session's work is not meant to make anything faster.
+
+| A session of the SDK (`measure-sdk.mjs`), which has no "before" | Two sets |
+|---|---|
+| `launch` resolves | 1406 and 837 ms |
+| First speech of the local site, from `launch` | 1664 and 1017 ms |
+| Memory at rest, the engine and the browser together | 1306 MiB |
+| Drain | 252 and 251 ms |
+
+```bash
+node docs/foresay-standalone/measure-sdk.mjs <bundle> <chromium> 5
+```
+
 ## Not run
 
 macOS and Windows. Linux arm64.
 
 ## Rollback
 
-Step 1 adds documents, two tests and one script, and changes nothing that ships: revert its pull request.
+Each step is one pull request, and they are reverted newest first. Step 4 adds `expectBrowser`, the engine's message for a closed page and a guide: reverting it leaves `launch` as it was. Step 3 adds the session beside the reporter, step 2 changes the engine and step 1 adds documents, tests and one script. The Playwright path does not use the session until A11-1208 builds the reporter on it.
