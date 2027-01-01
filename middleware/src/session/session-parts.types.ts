@@ -8,6 +8,8 @@ export interface SessionBrowser {
   /** Why an owned browser ended, once it has. One that is not owned never ends its session. */
   readonly exited: Promise<string>;
   pages: () => SessionPage[];
+  /** The address of the page the engine numbers `id`, where it is known. */
+  urlOf: (id: number) => string | null;
   navigate: (url: string, options: NavigateOptions, ending: AbortSignal) => Promise<void>;
   openPage: (ending: AbortSignal) => Promise<SessionPage>;
   /** The session is ending, as `reason` says, and its engine is about to be stopped. */

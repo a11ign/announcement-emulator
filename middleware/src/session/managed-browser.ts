@@ -29,6 +29,8 @@ export class ManagedBrowser implements SessionBrowser {
 
   pages(): SessionPage[] { return this.listing.list(); }
 
+  urlOf(id: number): string | null { return this.listing.urlOf(id); }
+
   async navigate(url: string, { page, timeoutMs, signal }: NavigateOptions, ending: AbortSignal): Promise<void> {
     const sessionId = this.listing.managedSession(typeof page === "object" ? page.id : page);
     const until = AbortSignal.any([ending, ...(signal ? [signal] : [])]);

@@ -81,7 +81,7 @@ export class LiveSession implements Session {
 
   /** Tells what the engine said in `record` as an event. */
   record(record: RuntimeRecord): void {
-    this.parts.stream.emit(draftOf(record, (page) => this.parts.browser.pages().find(({ id }) => id === page)?.url || null));
+    this.parts.stream.emit(draftOf(record, (page) => this.parts.browser.urlOf(page)));
   }
 
   /**

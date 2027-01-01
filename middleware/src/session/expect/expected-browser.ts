@@ -19,7 +19,7 @@ export class ExpectedBrowser implements SessionBrowser {
   private readonly listed = new Map<number, SessionPage>();
   private readonly facts: ExpectedFacts;
   /** Whether the browser that is reached now has yet to say its build, and to have a page listened on. */
-  private isUntold = false;
+  private isBuildUntold = false;
   private hasNoPage = false;
 
   constructor(facts: ExpectedFacts) {
@@ -41,7 +41,7 @@ export class ExpectedBrowser implements SessionBrowser {
 
   /** A browser is reached, as `record` says and `tell` makes an event of: the first, or one in its place. Its build is not said until a page of it is. */
   private connected(record: RuntimeRecord, tell: Tell): void {
-    this.isUntold = true;
+    this.isBuildUntold = true;
     this.hasNoPage = true;
     this.facts.stream.browserIs(null);
     tell(record);
@@ -52,10 +52,10 @@ export class ExpectedBrowser implements SessionBrowser {
   /** A page is attached, as `record` says and `tell` makes an event of: the first of a browser tells its build. */
   private attached(record: RuntimeRecord, tell: Tell): void {
     const build = typeof record.browser === "string" ? record.browser : null;
-    if (this.isUntold) this.facts.stream.browserIs(build);
+    if (this.isBuildUntold) this.facts.stream.browserIs(build);
     tell(record);
-    if (this.isUntold) this.facts.stream.emit({ kind: "session", ...this.facts.provenance(build) });
-    this.isUntold = false;
+    if (this.isBuildUntold) this.facts.stream.emit({ kind: "session", ...this.facts.provenance(build) });
+    this.isBuildUntold = false;
   }
 
   /** The engine listens in the page it numbers `id`. */
@@ -73,6 +73,8 @@ export class ExpectedBrowser implements SessionBrowser {
   }
 
   pages(): SessionPage[] { return Array.from(this.listed.values(), (page) => ({ ...page })); }
+
+  urlOf(id: number): string | null { return this.listed.get(id)?.url || null; }
 
   navigate(): Promise<void> { return Promise.reject(notManaged()); }
 
