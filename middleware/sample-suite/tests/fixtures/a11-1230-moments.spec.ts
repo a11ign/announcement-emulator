@@ -18,8 +18,11 @@ import type { Both, Made, Note, Reading, Serving, ShownAt } from "./a11-1230-mom
 const suite = join(import.meta.dirname, "..", "..");
 const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwright/test/package.json")), "cli.js");
 
-/* Each test starts another Playwright on the corpus project, to check how the repository measures Foresay. A copy of the suite outside it (the packed demo) has its own node_modules, which the old walk's copy would load twice. */
-test.skip(!existsSync(join(suite, "..", "agreement", "production_exam.sh")), "tests how the repository measures Foresay, so it runs in the repository alone");
+/** Each test starts another Playwright on the corpus project, to check how the repository measures Foresay. A copy of the suite outside it (the packed demo) has its own node_modules, which the old walk's copy would load twice. */
+const isInRepository = existsSync(join(suite, "..", "agreement", "production_exam.sh"));
+test.beforeEach(() => {
+  test.info().skip(!isInRepository, "tests how the repository measures Foresay, so it runs in the repository alone");
+});
 
 const TABS = [8500, 11_500, 13_500, 15_500];
 const LINKS = ["one", "two", "three", "four"];
