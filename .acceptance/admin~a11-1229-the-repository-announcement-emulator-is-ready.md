@@ -5,4 +5,5 @@
 Acceptance:
 
 ```bash
-node --test middleware/src/ci-shape.test.ts```
+node --test middleware/src/ci-shape.test.ts
+```
