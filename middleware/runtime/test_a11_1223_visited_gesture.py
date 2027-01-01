@@ -26,10 +26,11 @@ CASES = {
     'no-key': case('no-key'),
     'after-a-key': case('after-a-key', ['press', 'r']),
     'after-a-click': case('after-a-click', ['click-only', 'h1']),
+    'after-a-cancelled-press': case('after-a-cancelled-press', ['click-only', 'h1']),
     'script-alone': case('script-alone', ['script', "history.replaceState(null, '', location.href)"]),
     'no-gesture-keys': case('no-gesture-keys', ['press', 'Shift'], ['press', 'Escape']),
 }
-EXPECTED = {'no-key': False, 'after-a-key': True, 'after-a-click': True, 'script-alone': False, 'no-gesture-keys': False}
+EXPECTED = {'no-key': False, 'after-a-key': True, 'after-a-click': True, 'after-a-cancelled-press': True, 'script-alone': False, 'no-gesture-keys': False}
 # two steps more than A11-1164's test has: the driver's script, and a click that loads nothing
 STEPS = DRIVE.replace("else if (what === 'press')", "else if (what === 'script') await page.evaluate(value);\n      else if (what === 'click-only') await page.click(value);\n      else if (what === 'press')")
 
@@ -71,6 +72,16 @@ class WhatGivesAGesture(unittest.TestCase):
         self.assertFalse(links.had_gesture(PAGE))
         links.acted(PAGE); links.closed(PAGE)
         self.assertFalse(links.had_gesture(PAGE))
+
+
+class TheNextDocument(unittest.TestCase):
+    def test_it_has_no_gesture_of_the_one_before(self):
+        links = started(); links.acted(PAGE); loaded(links, SITE + '/next')
+        self.assertFalse(links.had_gesture(PAGE))
+
+    def test_a_frame_that_loads_takes_none_from_its_page(self):
+        links = started(); links.acted(PAGE); loaded(links, OTHER + '/', frame='f', origin=OTHER)
+        self.assertTrue(links.had_gesture(PAGE))
 
 
 class TheOpenDocument(unittest.TestCase):

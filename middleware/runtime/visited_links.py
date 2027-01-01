@@ -145,6 +145,7 @@ class VisitedLinks:
                 if asked and asked['origins']: question = self._hold_for_referrer(account, ident, asked, address)
                 else: self._enter_followed(account, opened, asked, begun, address)
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
+            if ident == page: self.acted_at.pop(page, None)      # a gesture is the document's it was given to, not the next one's
             self.documents.pop(ident, None)      # the latest is last
             self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
             return question
