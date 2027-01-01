@@ -45,6 +45,11 @@ class TheProtocol(unittest.TestCase):
 
 
 class TheOrderOfCommands(unittest.TestCase):
+    def test_a_command_of_a_drain_s_wait_is_kept_and_only_a_quit_ends_the_wait(self):
+        later = collections.deque()
+        self.assertEqual([main.defer(later, 'cmd', {'cmd': cmd}, 1) for cmd in ('drain', 'quit')], [True, False])
+        self.assertEqual([body['cmd'] for _, body, _ in later], ['drain', 'quit'])
+
     def test_what_waited_for_a_drain_is_done_before_what_came_after_it(self):
         inbox, later = queue.Queue(), collections.deque([('cmd', 'drain 2', 1)])
         inbox.put(('cmd', 'quit', 2))
@@ -127,6 +132,8 @@ AGAIN = PAGES + """
 predictor = Predictor(lambda record: None, sweeps=False)
 snap = made(0, 3, 1000)
 predictor.on_snapshot(snap); predictor.on_page_event(move(snap, 1010))
+other = made(5, 3, 2000)
+predictor.on_snapshot(other); predictor.on_page_event(move(other, 2010))
 predictor.restart()
 snap = made(0, 3, 5000)
 predictor.on_snapshot(snap); predictor.on_page_event(move(snap, 5010))
@@ -163,11 +170,19 @@ snap = made(2, 3, 20000)
 predictor.on_snapshot(snap); predictor.finish(); told()
 predictor.on_page_event(event(snap, 20500, 'alert', text='Saved ok')); predictor.finish()
 said = [r['text'] for r in told() if r['kind'] == 'speech']
-shown = made(2, 3, 21000)
-shown['nodes'][3].update(role='alert', name='Saved ok')
-predictor.on_snapshot(shown); predictor.finish()
-again = [r['text'] for r in told() if r['kind'] == 'speech' and r['cause'] == 'alert']
-print(json.dumps({'dialogs': seen, 'loads': [before, after], 'said': said, 'again': again}))
+def alerts(snap, **named):
+    for ix, name in named.items(): snap['nodes'][int(ix[1:])].update(role='alert', name=name)
+    predictor.on_snapshot(snap); predictor.finish()
+    return [r['text'] for r in told() if r['kind'] == 'speech' and r['cause'] == 'alert']
+again = alerts(made(2, 3, 21000), n2='Disk full', n3='Saved ok')
+later = alerts(made(2, 3, 22000), n1='Saved ok')
+snap = made(3, 3, 30000)
+predictor.on_snapshot(snap); predictor.finish(); told()
+predictor.on_page_event(event(snap, 30500, 'alert', text='Saved ok')); predictor.finish(); told()
+reloaded = made(3, 3, 30400)
+reloaded['nodes'][0]['uid'] = 999
+reloaded = alerts(reloaded, n3='Saved ok')
+print(json.dumps({'dialogs': seen, 'loads': [before, after], 'said': said, 'again': again, 'later': later, 'reloaded': reloaded}))
 """
 
 RECORDED = """import glob, json, os, sys
@@ -213,7 +228,7 @@ class DrainedAgainAndAgain(unittest.TestCase):
 
     def test_a_number_in_use_again_is_not_forgotten_and_an_open_page_keeps_its_newest_walks(self):
         found = run(AGAIN)
-        self.assertEqual(found['heard'], [[0], [0]])
+        self.assertEqual([sorted(pages) for pages in found['heard']], [[0, 5], [0]])      # the browser launched again has a page 0 and no page 5
         self.assertEqual(found['swept'], list(range(24, 40)))
         self.assertEqual(found['sweepMs'], [[7], []])
 
@@ -221,7 +236,10 @@ class DrainedAgainAndAgain(unittest.TestCase):
         found = run(GOES_ON)
         self.assertEqual(found['dialogs'], [[['dialogOpened'], 'frame-dialog'], [], [['dialogClosed']]])      # an open dialog is told once, and its close is not lost
         self.assertEqual(found['loads'], [[3], [5]])      # a load that the drain found unsettled is swept again as the page changes
-        self.assertEqual((found['said'], found['again']), (['Saved ok'], []))      # an alert said from its words is not said again by the tree that shows it
+        self.assertEqual(found['said'], ['Saved ok'])
+        self.assertEqual([('Disk full' in text, 'Saved ok' in text) for text in found['again']], [(True, False)])      # the tree that shows the said alert does not say it again, and says another
+        for spoken in (found['later'], found['reloaded']):      # the same words again later, or in a new document, are another alert
+            self.assertEqual(['Saved ok' in text for text in spoken], [True])
 
     def test_a_second_drain_of_a_recorded_run_gives_no_record(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', RECORDED], cwd=HERE, capture_output=True, text=True, timeout=600, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})

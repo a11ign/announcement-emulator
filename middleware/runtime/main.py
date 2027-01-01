@@ -123,6 +123,12 @@ def next_item(later, inbox, wait=0.05):
     return later.popleft() if later else inbox.get(timeout=wait)
 
 
+def defer(later, kind, body, arrived):
+    """Keeps a command that came while a drain waited, to be done after its answer. False for a quit, which ends the wait."""
+    later.append((kind, body, arrived))
+    return body['cmd'] != 'quit'
+
+
 def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
     """Takes what is still coming: until nothing new has come for `quiet` seconds and the browser's side has no more to give (`busy`), or `limit` seconds have gone, or `take` says to stop."""
     began = last = time.time()
@@ -360,9 +366,7 @@ def main():
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
         note(kind, body, arrived, draining=True)
-        if kind == 'cmd':
-            later.append((kind, body, arrived))
-            return body['cmd'] != 'quit'
+        if kind == 'cmd': return defer(later, kind, body, arrived)
         feed.take(kind, body, arrived)
         if record and kind == 'swept': record.answered(taken=feed.taken)
 

@@ -1,9 +1,11 @@
-# The decision, the map and the baseline before Foresay gets a session (A11-1206, step 1 of 4)
+# The engine can serve a long session (A11-1206, step 2 of 4)
 
-Commits the architecture decision and the dependency map, holds the package's public surface against committed files, and adds `suite-reports.mjs` to compare what two sample-suite runs attached. Nothing that ships changes.
+The runtime names its protocol in `ready`, answers a line it does not know with an `error` record, can read one named profile folder (`--profile`), and can be drained more than once: nothing is told twice, and closed pages are let go. A run with one drain gives the records it gave before.
+
+The tests that boot NVDA skip where the pinned NVDA's source is not in `EMU_DOWNLOADS`; the `runtime-nvda` job of CI runs them.
 
 Acceptance:
 
 ```bash
-node --test middleware/src/public-surface.test.ts middleware/agreement/suite-reports.test.ts
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1206_engine.py
 ```
