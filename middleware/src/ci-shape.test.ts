@@ -399,6 +399,11 @@ test("A11-1263: every job that asks what a change reaches asks the same way, and
 /** How many jobs an ordinary change to Foresay's runtime starts: the ones that always run, and one for each shard of the browser tests. A new check replaces one, or argues here for its place. */
 const JOBS_OF_A_RUNTIME_CHANGE = 7;
 
+test("A11-1263: the job that runs the emulator's gate tests has the whole history, as one of them reads a frozen commit and skips where the clone has none", () => {
+  const runs = jobsOf("ci.yml").filter(([, job]) => stepsOf(job).some((step) => step.run?.includes("-s q3/gate")));
+  assert.deepEqual(runs.map(([name, job]) => [name, stepsOf(job)[0]?.with?.["fetch-depth"]]), [["middleware", 0]]);
+});
+
 test("A11-1263: a pull request starts no more jobs than its place allows", () => {
   const changed = reached("pull_request", ["middleware/runtime/predictor/predictor.py"]);
   assert.match(changed, /^sample-suite-parts=\[\]$/m, "the sample suite is not reached");

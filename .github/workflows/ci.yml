@@ -41,7 +41,7 @@ jobs:
         working-directory: middleware
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 2 } # HEAD^1 is the base, of a pull request's merge commit and of a merge-queue entry alike
+        with: { fetch-depth: 0 } # the history: a test of q3/gate reads a frozen commit and skips without it. HEAD^1 is the base, of a pull request's merge commit and of a merge-queue entry alike
       - id: reach
         name: What this change can affect
         working-directory: .

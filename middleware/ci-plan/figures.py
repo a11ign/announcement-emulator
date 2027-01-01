@@ -81,16 +81,19 @@ def main(numbers):
         if run['id'] not in cached: cached[run['id']] = jobs_of_run(run)
         return cached[run['id']]
 
-    spent, queue_only = 0.0, 0
-    for pull in pulls:
-        runs = runs_of(pull, queued)
-        for name, (count, total) in sorted(counted(runs, jobs_of).items()):
-            print(f"#{pull['number']} {name}: {count} jobs, {total:.1f} job-minutes")
-            jobs, spent = jobs + count, spent + total
-        alone = found_by_the_queue_alone(runs, jobs_of)
-        queue_only += bool(alone)
-        if alone: print(f"#{pull['number']} found by the queue alone: {', '.join(alone)}")
+    reports = [report(pull, runs_of(pull, queued), jobs_of) for pull in pulls]
+    jobs, spent, queue_only = (sum(column) for column in zip(*reports))
     print(f'mean of {len(pulls)}: {jobs / len(pulls):.1f} jobs, {spent / len(pulls):.1f} job-minutes; the queue alone found something in {queue_only} of {len(pulls)}')
+
+
+def report(pull, runs, jobs_of):
+    """Prints the lines of one pull request, and gives back its jobs, its job-minutes and whether the queue alone found something."""
+    totals = sorted(counted(runs, jobs_of).items())
+    for name, (count, spent) in totals:
+        print(f"#{pull['number']} {name}: {count} jobs, {spent:.1f} job-minutes")
+    alone = found_by_the_queue_alone(runs, jobs_of)
+    if alone: print(f"#{pull['number']} found by the queue alone: {', '.join(alone)}")
+    return sum(count for _, (count, _) in totals), sum(spent for _, (_, spent) in totals), bool(alone)
 
 
 if __name__ == '__main__': main(sys.argv[1:])

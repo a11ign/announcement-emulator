@@ -32,6 +32,13 @@ class Reach(unittest.TestCase):
     def test_the_package_reaches_the_browser_tests_the_counts_and_the_packed_package(self):
         self.assertEqual(groups_of('middleware/src/run.ts'), {'runtime', 'agreement', 'benchmark', 'core'})
 
+    def test_the_test_site_reaches_the_browser_tests_that_serve_it(self):
+        self.assertIn('runtime', groups_of('middleware/test-site/serve.mjs'))
+
+    def test_what_the_memory_limits_and_readings_import_reaches_them(self):
+        for path in ('q3/shapes.py', 'emu/gen_tables.py', 'middleware/runtime/replay.py'):
+            with self.subTest(path): self.assertLessEqual({'memory-limit', 'readings-and-keys'}, groups_of(path))
+
     def test_the_agreement_measure_reaches_its_memory_limits(self):
         self.assertEqual(groups_of('middleware/agreement/dev_loop.py'), {'runtime', 'agreement', 'benchmark', 'memory-limit', 'readings-and-keys'})
 

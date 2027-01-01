@@ -19,18 +19,20 @@ EVERYTHING = ('.github/workflows/ci.yml', 'middleware/ci-plan/*', 'pins.env', 'p
 EMULATOR = ('emu/*', 'q2/*', 'q3/*', 'LICENSE', 'middleware/runtime/*', 'middleware/bundle/*')
 PACKAGE = ('middleware/src/*', 'middleware/rslib.config.ts', 'middleware/tsconfig*.json', 'middleware/pins.json', 'middleware/supported-versions.json')
 MEASURE = ('middleware/agreement/*', 'middleware/sample-suite/*')
+# what the memory limits' and the readings' tests import beyond the measure itself (measure.py reads q3/shapes.py, and on from there)
+IMPORTED_BY_MEASURE = ('emu/*', 'q3/*', 'middleware/runtime/replay.py')
 
 GROUPS = {
     # the runtime suite with NVDA's source and in a browser, and the agreement measure's tests that need NVDA's source
-    'runtime': EMULATOR + PACKAGE + MEASURE + ('middleware/runtime-suite/*', 'middleware/results/*', 'middleware/docs/rules.md', 'setup.sh'),
+    'runtime': EMULATOR + PACKAGE + MEASURE + ('middleware/test-site/*', 'middleware/runtime-suite/*', 'middleware/results/*', 'middleware/docs/rules.md', 'setup.sh'),
     'agreement': EMULATOR + PACKAGE + MEASURE + ('middleware/results/*', 'middleware/docs/*', 'CLAUDE.md', '.github/workflows/*', 'setup.sh'),
     'benchmark': EMULATOR + PACKAGE + ('middleware/benchmark/*', 'middleware/agreement/*'),
     # the packed package, installed and read by keys
     'core': EMULATOR + PACKAGE + ('middleware/core-check/*', 'middleware/test-site/*', 'middleware/README.md', 'middleware/LICENSE', 'middleware/NOTICE'),
     # the parts of `sample-suite`. They run with no Foresay: the suite's own pages and helpers, which read page_script.py, and for the other two the memory limits and readings of the agreement measure
     'suite': ('middleware/sample-suite/*', 'middleware/runtime/page_script.py'),
-    'memory-limit': MEASURE,
-    'readings-and-keys': MEASURE,
+    'memory-limit': MEASURE + IMPORTED_BY_MEASURE,
+    'readings-and-keys': MEASURE + IMPORTED_BY_MEASURE,
 }
 PARTS = ('suite', 'memory-limit', 'readings-and-keys')
 
@@ -40,8 +42,8 @@ def matches(path, patterns): return any(fnmatch.fnmatchcase(path, pattern) for p
 def reached(paths):
     """{group: whether the change in `paths` can affect it}. No paths is a change that cannot be told."""
     changed = [path for path in paths if path and not matches(path, NOTHING)]
-    told = all(not matches(path, EVERYTHING) and any(matches(path, patterns) for patterns in GROUPS.values()) for path in changed)
-    everything = not any(paths) or not told
+    every_file_is_told = all(not matches(path, EVERYTHING) and any(matches(path, patterns) for patterns in GROUPS.values()) for path in changed)
+    everything = not any(paths) or not every_file_is_told
     return {group: everything or any(matches(path, patterns) for path in changed) for group, patterns in GROUPS.items()}
 
 
