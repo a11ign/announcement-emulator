@@ -203,7 +203,7 @@ async function waited(page: Page): Promise<number> {
 test("a page loaded again after a file that never came keeps its clock and waits for its files, and a new page of the context starts no earlier", async ({ playwright }) => {
   const answers = from({ "": html("<p>once</p>"), again: html("<script src=slow.js></script>") });
   const route: Parameters<typeof onDrawnPage>[0]["route"] = (request, response) => {
-    if (request.url === "/slow.js") setTimeout(() => send(response, script("window.slow = true")), 1000);
+    if (request.url === "/slow.js" || request.url === "/later.js") setTimeout(() => send(response, script("window.later = true")), 1000);
     else answers(request, response);
   };
   await onDrawnPage({ playwright, route }, async (held) => { await expectOneClock(held); });
@@ -225,9 +225,10 @@ async function expectOneClock({ context, page, url }: Held): Promise<void> {
 }
 
 async function expectItsFilesToBeWaitedFor(page: Page): Promise<void> {
-  await append(page, "slow.js");
+  await page.evaluate(() => { Reflect.deleteProperty(globalThis, "later"); });
+  await append(page, "later.js");
   await page.waitForTimeout(100);
-  expect(await page.evaluate(() => "slow" in globalThis)).toBe(true);
+  expect(await page.evaluate(() => "later" in globalThis)).toBe(true);
 }
 
 test("what was added to the clock and is taken off again never takes Date.now back", async ({ page }) => {
