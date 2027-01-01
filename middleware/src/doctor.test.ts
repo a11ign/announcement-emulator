@@ -107,6 +107,35 @@ test("in a Playwright project a missing browser is said and fails nothing, so a 
   assert.doesNotMatch(text, /^FAIL/m);
 });
 
+test("the host in the line is the one the run would be on: the platform given, and this machine's architecture where none is", () => {
+  const { text } = run({ supported: listed, platform: "darwin" });
+  assert.match(text, new RegExp(String.raw`^this host \(darwin-${process.arch}\): agreement not measured`, "m"));
+});
+
+test("the directory given is where Playwright is looked for: one that holds an unreadable Playwright fails, one that holds none is a project without it", () => {
+  const holding = unreadablePlaywright();
+  assert.match(run({ playwright: undefined, from: holding }).text, /^FAIL Playwright: @playwright\/test is installed here/m);
+  const empty = mkdtempSync(join(tmpdir(), "ae-doctor-bare-"));
+  assert.doesNotMatch(run({ playwright: undefined, from: empty }).text, /^(FAIL )?Playwright[: ]/m);
+});
+
+/** A directory with a `@playwright/test` that says nothing of its Chromium. */
+function unreadablePlaywright(): string {
+  const directory = mkdtempSync(join(tmpdir(), "ae-doctor-project-"));
+  const installed = join(directory, "node_modules", "@playwright", "test");
+  mkdirSync(installed, { recursive: true });
+  writeFileSync(join(installed, "package.json"), JSON.stringify({ name: "@playwright/test" }));
+  return directory;
+}
+
+test("with no lookup given, doctor searches this machine as `env` says", () => {
+  const browser = join(mkdtempSync(join(tmpdir(), "ae-doctor-browser-")), "chrome");
+  writeFileSync(browser, "#!/bin/sh\necho 'Google Chrome 161.0.8219.4'\n", { mode: 0o755 });
+  const env = { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle(), FORESAY_BROWSER: browser };
+  const { text } = run({ lookup: undefined, env, platform: "linux", arch: "x64" });
+  assert.ok(text.includes(`browser without Playwright: Google Chrome 161.0.8219.4 at ${browser} (chosen by FORESAY_BROWSER)`), text);
+});
+
 test("a Playwright that is installed and cannot be read still fails doctor", () => {
   const { code, text } = run({ playwright: "unreadable" });
   assert.equal(code, 1);

@@ -55,8 +55,9 @@ function checkPlaywright(playwright: PlaywrightChromium | "unreadable", { list, 
 
 /** A listed build has figures, and none of them need be this host's: a run on Linux arm64 or Windows says "not measured", so doctor says it too, of `build` by `list`, for the host `options` name, in `where`. */
 function reportThisHost(build: string, { list, options, where }: PlaywrightCheck): void {
-  const agreement = agreementFor(list, build, options.platform ?? process.platform, options.arch ?? process.arch);
-  if (buildFor(list, build) && !agreement.measured) where.log(`this host (${options.platform ?? process.platform}-${options.arch ?? process.arch}): agreement not measured, so a report says "${agreement.line}"`);
+  const { platform = process.platform, arch = process.arch } = options;
+  const agreement = agreementFor(list, build, platform, arch);
+  if (buildFor(list, build) && !agreement.measured) where.log(`this host (${platform}-${arch}): agreement not measured, so a report says "${agreement.line}"`);
 }
 
 /**

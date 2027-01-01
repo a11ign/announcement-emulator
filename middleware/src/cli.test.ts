@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -91,6 +91,43 @@ test("a `--viewport` that is not a size stops the run and says what to write, an
     assert.equal(existsSync(join(directory, "argv.json")), false, "playwright was not run");
   }
 });
+
+test("`foresay test` exits with the code of the run", () => {
+  const directory = project();
+  writeFileSync(join(directory, "node_modules", "@playwright", "test", "cli.js"), "process.exit(3);\n");
+  assert.equal(foresay(["test", "--config", "mine.config.ts"], directory).status, 3);
+});
+
+test("`foresay install` says what it did and that it installs the runtime only, and exits 0", () => {
+  const cache = mkdtempSync(join(tmpdir(), "ae-cli-cache-"));
+  const installed = join(cache, `9.9.9-${process.platform}-${process.arch}`);
+  mkdirSync(installed);
+  writeFileSync(join(installed, "bundle.json"), "{}");
+  const done = spawnSync(process.execPath, [pinnedCli(), "install"], { encoding: "utf8", env: { ...process.env, ANNOUNCEMENT_EMULATOR_PATH: cache } });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^foresay: already installed: .*\nforesay: that is the prediction runtime only: Foresay downloads no browser\./);
+});
+
+/** The command of a copy of the package that pins a runtime for this host, as a released one does and the repository does not. */
+function pinnedCli(): string {
+  const copy = mkdtempSync(join(tmpdir(), "ae-cli-pinned-"));
+  cpSync(new URL(".", import.meta.url), join(copy, "src"), { recursive: true });
+  writeFileSync(join(copy, "package.json"), JSON.stringify({ type: "module" }));
+  writeFileSync(join(copy, "pins.json"), JSON.stringify({ version: "9.9.9", bundles: { [`${process.platform}-${process.arch}`]: { sha256: "0" } } }));
+  return join(copy, "src", "cli.ts");
+}
+
+test("`foresay doctor` runs the checks and exits 1 when one fails", () => {
+  const directory = project();
+  const done = foresay(["doctor"], directory, { ANNOUNCEMENT_EMULATOR_BUNDLE: join(directory, "none") });
+  assert.equal(done.status, 1, done.stderr);
+  assert.match(done.stdout, /^package /);
+  assert.match(done.stdout, /^FAIL foresay: no runtime bundle /m);
+});
+
+function foresay(commandLine: string[], cwd: string, environment: Record<string, string> = {}) {
+  return spawnSync(process.execPath, [CLI, ...commandLine], { cwd, encoding: "utf8", env: { ...process.env, ...environment } });
+}
 
 test("the usage names the flag", () => {
   const done = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
