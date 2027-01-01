@@ -8,7 +8,7 @@ export interface Command {
   run: (arguments_: string[]) => number | Promise<number>;
 }
 
-/** The window size asked for, as the config takes it (`null` for Playwright's own, left out when none was named), and the arguments left over. */
+/** The window size asked for (`"none"` for Playwright's own, left out when none was named), and the arguments left over. */
 export type ViewportFromResult = { viewport?: Viewport | "none"; rest: string[]; };
 
 export type Run = () => Promise<number>;

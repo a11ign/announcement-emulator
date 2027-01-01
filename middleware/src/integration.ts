@@ -1,6 +1,7 @@
 /**
  * `@a11ign/foresay/integration`: what an integration with a test runner uses beside the package's root, and no more. The Playwright files use core through this entry and `core.ts` alone (A11-1208).
  * Nothing reachable from here imports Playwright, types included. It is for integrations: a program that only reads predicted speech has the root.
+ * `Runtime` is here only for as long as the reporter runs on it and not on the session.
  */
 export { browserVersion } from "./browsers/browsers.ts";
 export type { BrowserLookup } from "./browsers/browsers.types.ts";
