@@ -155,11 +155,16 @@ for (const [what, lines] of [["the browser", []], ["a first page", [connected]]]
 test("a session closed, or whose engine dies, before a browser comes says so to what waits for it", async () => {
   const session = await foresay.expectBrowser(standIn().options);
   await session.close();
-  await assert.rejects(session.ready.browser, { code: "closed" });
+  await assert.rejects(session.ready.browser, { code: "closed", message: /the session ended \(closed\)/ });
   const { options } = standIn({ behaviour: { diesOnDrain: true } });
   const dying = await foresay.expectBrowser(options);
   void dying.drain();
   await assert.rejects(dying.ready.browser, { code: "engine-exited" });
+});
+
+test("the browser's time begins when the engine has booted", async () => {
+  const given = standIn({ behaviour: { isSilent: true } });
+  await assert.rejects(foresay.expectBrowser({ ...given.options, timeouts: { browser: 100, engine: 1500 } }), { code: "engine-timeout" });
 });
 
 const STARTS_THAT_FAIL: [string, Behaviour, string][] = [["ends before it is ready", { dies: "no NVDA here" }, "engine-failed"], ["never boots", { isSilent: true }, "engine-timeout"]];

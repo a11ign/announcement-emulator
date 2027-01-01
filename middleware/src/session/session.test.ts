@@ -96,7 +96,9 @@ test("a launch reports the three stages and where the session came from, and nav
     assert.match(provenance?.agreement ?? "", /161\.0\.1\.2/);
     assert.deepEqual(session.pages(), [{ id: 0, url: "about:blank", managed: true }]);
     assert.deepEqual(session.owns, { browser: true, profile: true });
-    await Promise.all([session.ready.engine, session.ready.browser, session.ready.page]);
+    const stages = [session.ready.engine, session.ready.browser, session.ready.page];
+    assert.ok(stages.every((stage) => stage instanceof Promise));
+    await Promise.all(stages);
     assert.ok(given.asked().every(({ method }) => method !== "Page.navigate"));
   });
   assertNothingLeft(given);
@@ -382,7 +384,7 @@ test("a navigation that is cancelled before it is asked for asks the browser not
 test("a new page the engine does not listen on is closed again", async () => {
   const given = standIns({ engine: { pages: 1 } });
   await withSession(given, async (session) => {
-    await assert.rejects(session.openPage(), { code: "page-timeout" });
+    await assert.rejects(session.openPage(), { code: "page-timeout", message: /the new page was not listened on/ });
     assert.equal(asksFor(given, "Target.closeTarget"), 1);
   }, { timeouts: { page: 300 } });
 });
