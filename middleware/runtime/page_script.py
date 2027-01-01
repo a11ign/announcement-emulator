@@ -835,6 +835,8 @@ LISTENER = r"""(() => {
     arm(); watching.forEach(set => set()); tick('replaced'); observe();      // a listener the window has kept is not added twice
     document.querySelectorAll('iframe, frame').forEach(renew);
   };
+  // A mouse press, or the lift of a finger or a pen, gives the page a user gesture in Chromium (`event_handler.cc:928/929`, `pointer_event_manager.cc:847/852`), as a key does: the runtime hears it (visited_links.py).
+  const onPress = e => { if (e.isTrusted && (e.type === 'mousedown' || e.pointerType !== 'mouse')) send({e: 'activated'}); };
   const renewOwn = () => window.__aeRenew();
   const onFrameLoad = e => renew(e.target);
   const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
@@ -846,6 +848,8 @@ LISTENER = r"""(() => {
     for (const [type, handler] of ticks) listenOn(type, handler, true);
     listenOn('keydown', onKeydown, true);
     listenOn('mouseup', onAct, true);
+    listenOn('mousedown', onPress, true);
+    listenOn('pointerup', onPress, true);
     listenOn('beforeinput', onAct, true);
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});

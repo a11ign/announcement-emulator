@@ -4,20 +4,24 @@ browser says of each navigation (cdp.py feeds it), and the link nodes of a tree 
 The rule is Chromium's (lines are 159 / 160; middleware/docs/rules.md `link-words`):
 * a link is looked up by its whole address with the fragment, the top-level site and the origin of its frame (`visited_link_state.cc`), and an address is also entered as a link of its own site to itself (`visited_link.cc:9-24`);
 * an entry needs a top-level address and a frame address, the frame's being the origin of the document that asked for the navigation, which a test's `goto` has not (`history_backend.cc:287/288`, `history_tab_helper.cc`);
-* a same-document navigation to the address the page is already at, without a user gesture, is not entered (`navigation_request.cc:9758/10033`);
+* a same-document navigation to the address the page is already at, without a user gesture, is not entered (`navigation_request.cc:9758/10033`). The gesture is a person's: a key or a press the page was sent in the five
+  seconds before the call (`user_activation_state.h:23`), and not a driver's script alone, which gives Chromium one too (A11-1223);
+* such an entry marks the documents that are open as well, as Chromium restyles their links when it makes one (`visitedlink_reader.cc:140/139`, `page.cc:803/820`, `visited_link_state.cc:170`);
 * frames loaded with the page are left out (`history_tab_helper.cc:528-536`, 160).
 
 Who asked is named by the browser only for a frame in a process of its own. A frame kept in the page's process is told on the page's session (Playwright's headless shell, unless site isolation is asked for), so where the
 page holds documents of other origins than the one taken, the document that the navigation loads (a reload apart) is asked for its referrer (A11-1184): `committed` returns the question and `referred` takes the answer. No referrer (`noreferrer`, a
 `no-referrer` policy, https to http), or one of an origin the page did not hold, leaves the origin that was taken.
 
-A document knows the entries made up to and including the navigation that loaded it: its links do not change while it is open.
+A document knows the entries made up to and including the navigation that loaded it, and those a history call made with a gesture. Chromium marks the open documents for every entry; for the others this account does not.
 """
 import threading
+import time
 from urllib.parse import urlsplit
 
 ENTERED_SCHEMES = ('http', 'https', 'file')      # what is in a history: not `about:`, `data:` or `javascript:`
 # `frameStartedNavigating`'s types: a history entry that is loaded again, and a move within the document that the browser began and not the page
+GESTURE_LASTS = 5.0      # seconds that a key or a press stays a user gesture (`user_activation_state.h:23`, `kActivationLifespan`)
 LOADED_AGAIN = ('reload', 'historyDifferentDocument', 'historySameDocument')
 BROWSERS_MOVE = ('sameDocument', 'historySameDocument')
 
@@ -30,7 +34,7 @@ def origin_of(address):
 
 class Account:
     """The entries of one browser context, each with its place in the order they were made."""
-    def __init__(self): self.entries = {}; self.made = 0; self.held_back = {}      # `held_back`: (page, address) -> the origins of a history call that waits for its entry to be loaded again
+    def __init__(self): self.entries = {}; self.live = set(); self.made = 0; self.held_back = {}      # `live`: the entries that open documents know too;  `held_back`: (page, address) -> the origins of a history call that waits for its entry to be loaded again
 
     def place(self):
         self.made += 1
@@ -51,7 +55,7 @@ class Account:
 
     def knows(self, address, top, frame, upto):
         place = self.entries.get((address, top, frame))
-        return place is not None and place <= upto
+        return place is not None and (place <= upto or (address, top, frame) in self.live)
 
 
 class Document:
@@ -74,6 +78,7 @@ class VisitedLinks:
             self.asked = {}      # frame -> the navigation the page asked for, until it commits
             self.started = {}      # frame -> (how the browser says the navigation under way was started, its address)
             self.blank = set()      # pages whose script has just opened a window with no address
+            self.acted_at = {}      # page -> when it last was given a gesture by a key or a press
             self.unanswered = {}      # frame -> the question of who asked for the document it holds, until it is answered
 
     def attached(self, page, context, opener=None, opener_frame=None):
@@ -104,7 +109,7 @@ class VisitedLinks:
             for frame in [frame for frame, document in self.documents.items() if document.page == page]:
                 self._settle(frame)
                 for held in (self.documents, self.asked, self.started): held.pop(frame, None)
-            self.context_of.pop(page, None); self.openers.pop(page, None)
+            self.context_of.pop(page, None); self.openers.pop(page, None); self.acted_at.pop(page, None)
 
     def requested(self, page, frame, address, reason, disposition, asker=None):
         """`Page.frameRequestedNavigation`: a navigation the page made, which a test's `goto` and `page.reload()` are not. `frame` is the one that navigates; `asker`, the one that asked, where the browser says it is another
@@ -173,6 +178,14 @@ class VisitedLinks:
         elif asked:
             for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
 
+    def acted(self, page):
+        """A key or a press that gives a user gesture was heard from `page`."""
+        with self.lock: self.acted_at[page] = time.monotonic()
+
+    def had_gesture(self, page):
+        """Whether the last of them still is one."""
+        with self.lock: return page in self.acted_at and time.monotonic() - self.acted_at[page] <= GESTURE_LASTS
+
     def moved_within(self, page, frame, address):
         """`Page.navigatedWithinDocument`: a history call or a move to a fragment. Returns None, or what to give `gesture` where the call was to the address the document was at, and counts only if the page had a user
         gesture."""
@@ -193,10 +206,15 @@ class VisitedLinks:
             return account, address, top.origin, document.origin, account.place()
 
     def gesture(self, held, had_one):
-        """The answer to what `moved_within` returned: the entry takes the place of the call, not of the answer."""
+        """The answer to what `moved_within` returned: the entry takes the place of the call, not of the answer, and the open documents know it. True where they did not before: a tree read ahead of this may lack a mark."""
         account, address, top, frame, place = held
-        if had_one:
-            with self.lock: account.enter(address, top, frame, place)
+        if not had_one: return False
+        with self.lock:
+            account.enter(address, top, frame, place)
+            made = {(address, top, frame), (address, origin_of(address), origin_of(address))} & account.entries.keys()
+            new = made - account.live
+            account.live |= new
+            return bool(new)
 
     def _account(self, page): return self.accounts.setdefault(self.context_of.get(page), Account())
 

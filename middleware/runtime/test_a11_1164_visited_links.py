@@ -281,6 +281,9 @@ class TheRuntimesConnection(unittest.TestCase):
 
     def test_a_page_is_asked_for_its_gesture_in_the_frame_that_called_without_being_given_one(self):
         self.c.contexts = {'s': {PAGE: 7}}
+        # A11-1223: the page's answer counts only after a key or a press. On 18535 `navigator.userActivation.isActive` was false untouched and true after one `evaluate` of a driver, which no person does
+        # (`keyboard_event_manager.cc:249-262/277-290`, `user_activation_state.h:23`)
+        self.c.visited_links.acted(PAGE)      # a key was heard
         for value, expected in ((False, []), (True, [SITE + '/'])):
             self.c._handle(told('Page.navigatedWithinDocument', frameId=PAGE, url=SITE + '/'))
             asked = self.c.ws.sent[-1]

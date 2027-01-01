@@ -36,7 +36,7 @@ EXPECTED = {
     'fragment': [False, False, False],      # the address set has a fragment and the link's has not
     'clicked': [False, True],
     'gotos': [False],      # a history call with no gesture, and no entry loaded again: an address the test opened
-    'key': [False, True],
+    'key': [True, True],      # A11-1223: the open document says it too, as Chromium restyles its link when the entry is made (`page.cc:803/820`)
     'new-tab': [True],
     'frame-to-top': [True],      # a link of another site's frame that loads the top page is entered for the frame
     'blank-window': [False],      # the page opens a window with no address, and the test takes it to the link's
