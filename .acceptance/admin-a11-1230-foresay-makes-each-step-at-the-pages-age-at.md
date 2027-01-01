@@ -9,14 +9,3 @@ python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement 
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_capture_viewport.py'
 cd middleware/sample-suite && SAMPLE_SUITE_PORT= npx playwright test --config playwright.plain.config.ts tests/fixtures/a11-1230-moments.spec.ts --project=fixtures --no-deps
 ```
-
-## Step 2: each kind of list at the capture's age
-
-A paced walk begins each kind of list at the box's age of the page, says which began late, and keeps the words it had. Results: `middleware/results/dev-loop/a11-1230/closing.md`.
-
-Acceptance:
-
-```bash
-python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1230_*.py'
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1230_paced_lists.py'
-```
