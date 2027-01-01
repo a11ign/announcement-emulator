@@ -5,20 +5,16 @@ import { dirname, join } from "node:path";
 
 import type { FullConfig, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
-import { readManifest } from "./bundle.ts";
 import { annotationsFor, assign, attachments, browserBuild, describe } from "./format.ts";
 import type { Output, Window } from "./format.types.ts";
-import { treeSettingNote } from "./launch.ts";
+import type { Agreement, DrainStats, RuntimeRecord, SupportedVersions } from "./integration.ts";
+import { agreementFor, loadSupported, readManifest, Runtime, treeSettingNote, withListError } from "./integration.ts";
 import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
 import { writeRecords } from "./record-store.ts";
 import type { Gap, IsOfACallRecord, ReporterOptions, Seen, Silent, WriteOptions } from "./reporter.types.ts";
 import { publishRun } from "./run.ts";
-import { Runtime } from "./runtime.ts";
-import type { DrainStats, RuntimeRecord } from "./runtime.types.ts";
 import { assignHeard, heardElsewhere, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning } from "./silence.ts";
 import type { Judgement } from "./silence.types.ts";
-import { agreementFor, loadSupported, withListError } from "./supported.ts";
-import type { Agreement, SupportedVersions } from "./supported.types.ts";
 
 export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
 

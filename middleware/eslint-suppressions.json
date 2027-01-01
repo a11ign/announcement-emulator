@@ -1997,14 +1997,6 @@
       "count": 1
     }
   },
-  "src/doctor.test.ts": {
-    "id-denylist": {
-      "count": 1
-    },
-    "unicorn/no-return-array-push": {
-      "count": 1
-    }
-  },
   "src/format.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 36
@@ -2057,7 +2049,7 @@
       "count": 4
     },
     "clean-code/jsdoc-names-every-parameter": {
-      "count": 32
+      "count": 31
     },
     "clean-code/max-block-statements": {
       "count": 2
@@ -2174,6 +2166,11 @@
     },
     "unicorn/prefer-await": {
       "count": 2
+    }
+  },
+  "src/integration.ts": {
+    "unicorn/no-barrel-files": {
+      "count": 1
     }
   },
   "src/late-dialog.test.ts": {

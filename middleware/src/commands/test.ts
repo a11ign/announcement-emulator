@@ -4,7 +4,7 @@ import { existsSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 
-import { parseViewport } from "../viewport.ts";
+import { parseViewport } from "../integration.ts";
 import { wrapperSource } from "../wrapper.ts";
 import type { Command, ConfigFromResult, Run, ViewportFromResult } from "./commands.types.ts";
 
@@ -14,7 +14,7 @@ async function runTests(commandLine: string[]): Promise<number> {
   const { viewport, rest: withoutViewport } = viewportFrom(commandLine);
   const { path, rest } = configFrom(withoutViewport);
   const wrapper = join(dirname(path), `.foresay.config${path.endsWith(".ts") || path.endsWith(".mts") ? ".ts" : ".mjs"}`);
-  writeFileSync(wrapper, wrapperSource(path, viewport));
+  writeFileSync(wrapper, wrapperSource(path, "@a11ign/foresay", viewport === "none" ? null : viewport));
   return removingAfter(wrapper, () => playwrightTest(path, wrapper, rest));
 }
 
@@ -39,7 +39,7 @@ function viewportFrom(commandLine: string[]): ViewportFromResult {
   const at = rest.indexOf("--viewport");
   if (at === -1) return { rest };
   const value = rest.splice(at, 2)[1] ?? "";
-  return { viewport: value === "none" ? null : parseViewport(value), rest };
+  return { viewport: value === "none" ? value : parseViewport(value), rest };
 }
 
 /** The config the run uses, and `commandLine` without the flag that named it. `--config=<file>` is read as `--config <file>`: left in the arguments it would override the wrapper, and the run would have no predicted speech. */

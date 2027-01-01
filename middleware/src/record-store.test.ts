@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import type { RuntimeRecord } from "./integration.ts";
 import { piecesOf, writeRecords } from "./record-store.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "ae-records-"));
 const path = join(folder, "records-0.json");

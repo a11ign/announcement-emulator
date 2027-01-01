@@ -16,6 +16,10 @@ const SOURCES = ["package.json", "rslib.config.ts", "tsconfig.json", "tsconfig.b
 /** What the consumer's compiler reads: every export of the core entry, used as a program would. */
 const TYPED = `import { EVENT_SCHEMA_VERSION, foresay, ForesayError, parseEvent } from "@a11ign/foresay/core";
 import type { DrainResult, ExpectedSession, Session, SessionEvent } from "@a11ign/foresay/core";
+import { doctor, EVIDENCE_FIELDS, FLEET_VIEWPORT } from "@a11ign/foresay/integration";
+import type { ProjectCheck, RuntimeRecord } from "@a11ign/foresay/integration";
+
+export const integration = (project: ProjectCheck, record: RuntimeRecord): [number, number, string] => [doctor({}, project), FLEET_VIEWPORT.width, EVIDENCE_FIELDS[0] + record.kind];
 
 export async function run(): Promise<[DrainResult, string[], SessionEvent, number, ForesayError | null]> {
   const session: Session = await foresay.launch({ headless: true });
@@ -28,6 +32,7 @@ export async function run(): Promise<[DrainResult, string[], SessionEvent, numbe
 const COMPILER = { strict: true, noEmit: true, skipLibCheck: false, module: "nodenext", target: "es2023", types: ["node"], typeRoots: [join(PACKAGE, "node_modules", "@types")] };
 
 const RUN = `import { foresay } from "@a11ign/foresay/core";
+await import("@a11ign/foresay/integration");
 const session = await foresay.launch(JSON.parse(process.argv[2]));
 const { complete } = await session.drain();
 await session.close();

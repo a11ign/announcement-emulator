@@ -1,5 +1,5 @@
 import type { Window } from "./format.types.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
+import type { RuntimeRecord } from "./integration.ts";
 
 /** A number in [0, 1), the next of a seeded sequence. */
 export type Random = () => number;

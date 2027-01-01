@@ -1,9 +1,9 @@
 import { isChromium } from "./config.ts";
 import { LAG_MS } from "./format.ts";
 import type { Window } from "./format.types.ts";
-import { ANNOTATION } from "./label.ts";
+import type { RuntimeRecord } from "./integration.ts";
+import { ANNOTATION } from "./integration.ts";
 import type { AnyStepHolds } from "./reached.types.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
 import type { StepLike } from "./silence.types.ts";
 
 /** The steps by which Playwright says a browser or a page was opened, as 1.65 and 1.66 title them and as older versions did. A test with none (an API test) asked for no browser. */

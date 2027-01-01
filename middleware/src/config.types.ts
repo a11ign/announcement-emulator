@@ -1,6 +1,6 @@
 import type { PlaywrightTestConfig } from "@playwright/test";
 
-import type { Viewport } from "./viewport.types.ts";
+import type { Viewport } from "./integration.ts";
 
 export type WithEnvironmentBody<T> = () => T;
 
