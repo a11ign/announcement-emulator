@@ -35,7 +35,7 @@ for (const isHeld of [false, true]) {
       await context.close();
     });
 
-    async function openIn(opened: WindowSize): Promise<Page> {
+    async function openIn(opened: WindowSize | null): Promise<Page> {
       context = await browser.newContext({ viewport: opened });
       const page = await (isHeld ? drawnPage(context) : context.newPage());
       const address = new URL(PAGE, test.info().project.use.baseURL).href;
@@ -46,7 +46,10 @@ for (const isHeld of [false, true]) {
     for (const [opened, read] of [[[1896, 988], [1912, 948]], [[1904, 1041], [1920, 1009]]] as const) {
       test(`a page opened at ${opened.join("x")} has heard one resize, at ${read.join("x")}, when the walk goes on`, async () => {
         const page = await openIn({ width: opened[0], height: opened[1] });
+        const said: string[] = [];
+        console.warn = (line: string) => { said.push(line); };
         await resizeAsTheBoxDid(page);
+        expect(said).toEqual([]);
         expect(await heard(page)).toEqual([read.join("x")]);
         expect(await size(page)).toEqual(read);
       });
@@ -67,6 +70,12 @@ for (const isHeld of [false, true]) {
         await expect.poll(() => heard(page)).toEqual([`${width}x${height}`]);
       });
     }
+
+    test("a page with no window size of its own is told one resize", async () => {
+      const page = await openIn(null);
+      await asCaptured(page);
+      await expect.poll(async () => (await heard(page)).length).toBe(1);
+    });
 
     test("a second load is in the window the box read in", async () => {
       const page = await openIn({ width: 1896, height: 988 });
