@@ -46,6 +46,7 @@ test("doctor prints the team's Playwright and Chromium, which of the browser and
   assert.match(text, /^supported: yes, Chromium 153\.0\.8010\.12 is on the list \(Playwright 1\.63\.0\)$/m);
   assert.match(text, /^ {2}devtools-linux: 85\.0% of 1100 units, 2026-10-26 \(middleware\/results\/playwright-versions\/153\.0\.8010\.12\/devtools-linux\/\)$/m);
   assert.match(text, /^ {2}devtools-macos: not measured$/m);
+  assert.match(text, /^browser without Playwright: Google Chrome 161\.0\.8219\.4 at \/opt\/google\/chrome\/chrome \(chosen by search\)$/m);
   assert.doesNotMatch(text, /extension/);
 });
 
@@ -146,4 +147,29 @@ test("with no Playwright, its doctor is core's: nothing of Playwright's is said 
   assert.equal(code, 1);
   assert.match(text, /^FAIL browser without Playwright: /m);
   assert.doesNotMatch(text, /^(Playwright|Chromium \d|headless shell|supported:|tree source)/m);
+});
+
+test("a Playwright that names no path for its browser has none to start, and doctor starts none", () => {
+  let started = 0;
+  const { code } = run({ playwright: pw({ executablePath: null }), version: () => { started += 1; return { status: 0, out: "" }; } });
+  assert.deepEqual([code, started], [0, 0]);
+});
+
+test("with no `version` given, doctor starts the browser Playwright installed itself", () => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-doctor-chromium-"));
+  const browser = join(folder, "chrome");
+  writeFileSync(browser, "#!/bin/sh\necho 'Chromium 153.0.8010.12'\n", { mode: 0o755 });
+  const { code, text } = run({ playwright: pw({ executablePath: browser }), version: undefined });
+  assert.equal(code, 0, text);
+  assert.match(text, /^ok {3}chromium starts: Chromium 153\.0\.8010\.12$/m);
+});
+
+test("of a build that is not on the list, doctor says nothing more for this host", () => {
+  assert.doesNotMatch(run({ platform: "linux", arch: "arm64" }).text, /this host/);
+});
+
+test("with the browser installed and no headless shell, doctor says so and exits 0", () => {
+  const { code, text } = run({ playwright: pw({ shellInstalled: false }) });
+  assert.equal(code, 0, text);
+  assert.match(text, /^headless shell 153\.0\.8010\.12: NOT installed$/m);
 });
