@@ -187,7 +187,7 @@ class Converter(TreeSets):
             mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predictor/trees.py `without_aria_hidden`)
             if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
-        restored = media_notice.restore(nodes, kids, parent_of, [n.get('name', {}).get('sources') for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
+        restored = media_notice.restore(nodes, kids, parent_of, [n for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
         self.offer_image_description(nodes)
         if not dom.partial: self.tabs_selected_by_focus(nodes, roles, parent_of)      # a part of a tree does not hold every tab of a list; before `counts`, which takes `_dom` away
         self.counts(nodes, kids, roles)

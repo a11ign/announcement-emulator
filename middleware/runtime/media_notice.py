@@ -6,8 +6,10 @@ them back. It still marks the element disabled, on the same test (`IsUnplayable`
 This holds only while the agreement is measured against an older Edge (156): NVDA on a browser with Chromium's change hears no such name. When the fleet's Edge is 160 or later, check whether NVDA still says it there, and remove this module if not
 (`test_a11_962_media_notice.py` fails then, to say so).
 
-Not reached: a failed video under `aria-disabled` (the tree cannot tell it from a playable one; a playable one under a custom element that is out of the tree and disabled by its `ElementInternals` is taken for failed) or inside `aria-hidden`; a name or description taken from a <label>, `aria-labelledby`, `aria-describedby` or `axName`
-(predictor/names.py `named_on_focus`) of what holds one."""
+A name or description taken by a relation (a <label>, `aria-labelledby`, `aria-describedby`) from what holds one has it too (A11-1232), and so has the name the browser is asked for at a focus (`in_browsers_name`,
+predictor/names.py `named_on_focus`).
+
+Not reached: a failed video under `aria-disabled` (the tree cannot tell it from a playable one; a playable one under a custom element that is out of the tree and disabled by its `ElementInternals` is taken for failed) or inside `aria-hidden`, and a relation to an element that is not itself in the tree (a hidden one)."""
 import re
 
 NOTICE = 'Unable to play media.'
@@ -44,14 +46,14 @@ def is_unplayable(i, nodes, parent_of, dom):
     return not under_aria_disabled(i, nodes, parent_of, dom)
 
 
-def parts(i, nodes, kids, failed):
-    """What a node gives to a name made from contents, in order: `(text, whether it is a failed media element)`."""
+def parts(i, nodes, kids, failed, leave_out=None):
+    """What a node gives to a name made from contents, in order: `(text, whether it is a failed media element)`. `leave_out`: the element being named, which gives nothing to its own name (a <label> round it)."""
     node = nodes[i]
-    if node['role'] == 'listMarker': return      # a list's bullet or number is no part of the name of what holds the list
+    if i == leave_out or node['role'] == 'listMarker': return      # a list's bullet or number is no part of the name of what holds the list
     is_leaf = node['role'] == 'staticText' or node.get('htmlTag') in MEDIA_TAGS or not kids.get(i) or (node.get('name') and node['nameFrom'] in NOT_FROM_CONTENTS)
     if i in failed or is_leaf: yield node.get('name', ''), i in failed
     else:
-        for child in kids[i]: yield from parts(child, nodes, kids, failed)
+        for child in kids[i]: yield from parts(child, nodes, kids, failed, leave_out)
 
 
 def with_notices(name, found_parts):
@@ -83,6 +85,48 @@ def renamed_from_contents(i, nodes, kids, failed):
     return new
 
 
+def related_elements(field):
+    """The DOM ids of the elements a name or description was taken from by a relation, where it was: the first of the protocol's sources that has a value and is not `superseded` is the one that gave it."""
+    winner = next((source for source in (field or {}).get('sources') or () if source.get('value') and not source.get('superseded')), {})
+    related = winner.get('attributeValue') or winner.get('nativeSourceValue') or {}
+    return [element.get('backendDOMNodeId') for element in related.get('relatedNodes') or ()] if winner.get('type') == 'relatedElement' else []
+
+
+def describing_elements(ax_node):
+    """The DOM ids of the elements `aria-describedby` names: the protocol gives a description no sources."""
+    return [element.get('backendDOMNodeId') for each in ax_node.get('properties') or () if each.get('name') == 'describedby' for element in each['value'].get('relatedNodes') or ()]
+
+
+def renamed_by_relation(i, nodes, kids, failed, by_backend, ax_node):
+    """The words to change of node `i`, whose name or description is taken by a relation from what holds a failed video."""
+    changed = {}
+    taken_from = {'name': related_elements(ax_node.get('name')), 'description': describing_elements(ax_node) if nodes[i].get('descriptionFrom') == 'relatedElement' else []}
+    for key, backends in taken_from.items():
+        related = [by_backend[backend] for backend in backends if backend in by_backend]
+        found = [part for element in related for part in parts(element, nodes, kids, failed, leave_out=i)]
+        if not any(is_failed for _, is_failed in found): continue
+        words = with_notices(squash(nodes[i].get(key, '')), found)
+        if words is not None and words != nodes[i].get(key): changed[key] = words
+    return changed
+
+
+def in_browsers_name(name, snap, element):
+    """`name`, which the browser was asked for, with the notice of each failed video that `element` of `snap` holds: Chromium 160 gives it without. A failed video is named by the notice in the tree (`restore`)."""
+    if NOTICE in name or not element.get('childrenIx'): return name      # the older browser gives it; an element with nothing in it holds no video
+    nodes, ix = snap['nodes'], element['ix']
+    kids = {node['ix']: node.get('childrenIx') or [] for node in nodes}
+    failed = {node['ix'] for node in nodes if node.get('htmlTag') in MEDIA_TAGS and node.get('name') == NOTICE}
+    by_ix = {node['ix']: as_the_browser_has_it(node) if node['ix'] in failed else node for node in nodes}
+    found = [part for child in kids[ix] for part in parts(child, by_ix, kids, failed)]
+    if not any(is_failed for _, is_failed in found): return name
+    return with_notices(squash(name), found) or name
+
+
+def as_the_browser_has_it(node):
+    """A failed element of a converted tree with the name the browser gave it, which is its title or none: what is found in a name the browser made."""
+    return dict(node, name=node.get('description', '') if node.get('descriptionFrom') == 'title' else '')
+
+
 def named_by_notice(node):
     """The failed element as the older browser names it: by the notice, its title left to describe it."""
     new = dict(node, name=NOTICE, nameFrom='none')
@@ -102,14 +146,19 @@ def all_above(numbers, parent_of):
     return above
 
 
-def restore(nodes, kids, parent_of, sources, dom):
-    """Puts the notice into the list of a page's nodes, in place. `sources`: each node's name sources as the protocol lists them. Returns the numbers of the failed elements and of every node above one: their names depend on the rule,
-    also where it changed nothing (a section is named only while it has the focus)."""
+def restore(nodes, kids, parent_of, ax_nodes, dom):
+    """Puts the notice into the list of a page's nodes, in place. `ax_nodes`: each node as the protocol gave it, with the sources of its name and description. Returns the numbers of the failed elements, of every node above one and of
+    every node renamed by a relation: their names depend on the rule, also where it changed nothing (a section is named only while it has the focus)."""
     failed = {i for i in range(len(nodes)) if is_unplayable(i, nodes, parent_of, dom)}
+    if not failed: return failed
     above = all_above(failed, parent_of)
-    holders = [i for i in above - failed if is_named_from_contents(nodes[i], sources[i])]
+    holders = [i for i in above - failed if is_named_from_contents(nodes[i], (ax_nodes[i].get('name') or {}).get('sources'))]
     renamed = {i: renamed_from_contents(i, nodes, kids, failed) for i in holders}      # every name is made from the names the browser gave, before any is changed
     changed = {i: node for i, node in renamed.items() if node is not None}
+    by_backend = {node.get('backendId'): i for i, node in enumerate(nodes) if node['role'] != 'inlineTextBox' and node.get('backendId') is not None}
+    related = {i: renamed_by_relation(i, nodes, kids, failed, by_backend, ax_nodes[i]) for i in range(len(nodes))}
+    related = {i: words for i, words in related.items() if words}
+    for i, words in related.items(): changed[i] = dict(changed.get(i, nodes[i]), **words)
     changed.update({i: named_by_notice(nodes[i]) for i in failed})
     for i, node in changed.items(): nodes[i] = node
-    return failed | above
+    return failed | above | set(related)

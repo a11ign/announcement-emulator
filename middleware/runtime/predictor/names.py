@@ -1,6 +1,6 @@
 """The predictor (predictor.py): names and descriptions at a focus."""
 import re
-from media_notice import NOTICE
+from media_notice import NOTICE, in_browsers_name
 from .trees import focus_node, index_children, subtree
 
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (page_script.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
@@ -92,9 +92,9 @@ def named_on_focus(snap, node, event, typed=False):
     Where the test `typed` into the element after the move (`typed_after`), a node the tree named keeps its name: the browser may have been asked after the key, and the move is told as it was before it (A11-791)."""
     name = (event or {}).get('axName')
     if not isinstance(name, str): return None
-    if normal(node.get('name')): return name if not typed and renamed_on_focus(snap, node, event) else None
+    if normal(node.get('name')): return in_browsers_name(name, snap, node) if not typed and renamed_on_focus(snap, node, event) else None
     if not normal(name) and named_by_contents_when_focused(node): name = normal(named_from_contents(snap, node))
-    return name if normal(name) else None
+    return in_browsers_name(name, snap, node) if normal(name) else None
 
 
 def renamed_on_focus(snap, node, event):
