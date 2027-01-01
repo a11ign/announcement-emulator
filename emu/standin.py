@@ -922,13 +922,12 @@ class Builder:
                 elif 'IAccessible2::attribute_src' in a: previous = self.add_text(node, previous, _name_for_url(a['IAccessible2::attribute_src']))
         elif not name_is_content and value is not None:
             previous = self.add_text(node, previous, value)
-        named_first = None
         if not is_editable and (name_is_content or role in (C['IA2_ROLE_SECTION'], C['IA2_ROLE_TEXT_FRAME'])) and (pn.raw.get('namedWhileEmpty') or not self._useful_content(node)):      # the mark: NVDA had nothing else in it yet as it rendered it again (read_again.py `keep_named_while_empty`)
-            if name is not None: named_first = self.add_text(node, None, name)
-            elif role == C['ROLE_SYSTEM_LINK'] and value: named_first = self.add_text(node, None, _name_for_url(value))
+            if name is not None: self.add_text(node, None, name)
+            elif role == C['ROLE_SYSTEM_LINK'] and value: self.add_text(node, None, _name_for_url(value))
         if role in (C['ROLE_SYSTEM_CELL'], C['ROLE_SYSTEM_ROWHEADER'], C['ROLE_SYSTEM_COLUMNHEADER'], C['IA2_ROLE_UNKNOWN']) and node.length == 0:
             previous = self.add_text(node, previous, EMPTY_TEXT); node.is_block = False
-        empty_in_nvda = node.length == 0 or (pn.raw.get('renderedWithoutText') and not named_first)      # the mark: what it holds was reused, with no text yet (read_again.py `keep_rendered_without_text`)
+        empty_in_nvda = node.length == 0 or (pn.raw.get('renderedWithoutText') and all(isinstance(kid, Control) for kid in node.kids))      # the mark: what it holds was reused, with no text yet (read_again.py `keep_rendered_without_text`), so its length is of the texts written for it alone
         if (interactive or role == C['ROLE_SYSTEM_SEPARATOR'] or (name and len(name) > 0) or (desc)) and empty_in_nvda:
             previous = self.add_text(node, previous, EMPTY_TEXT)
         if not name_is_content and name is not None:

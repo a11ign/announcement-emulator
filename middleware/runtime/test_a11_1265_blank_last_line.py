@@ -24,6 +24,21 @@ HOLDER = 1
 PLANNED = SAY.replace("found = sweeper.sweep_snapshot(tree, nvda)['lists']", "swept = sweeper.sweep_snapshot(tree, nvda); found = swept['lists']\n    if 'planned' in swept: found['planned'] = swept['planned']['lists']")
 
 
+# the length of the buffer built of each tree
+LINES = """import json, sys
+sys.path.insert(0, sys.argv[1])
+from predictor import nvda as predictor_nvda
+modules = predictor_nvda.boot_nvda()
+import standin
+from sweeper import SweepSession
+lengths = []
+for tree in json.load(sys.stdin):
+    doc = modules.livepage.LivePage(session=SweepSession(tree))
+    import textInfos
+    lengths.append(len(doc.b.makeTextInfo(textInfos.POSITION_ALL).text))
+print(json.dumps(lengths))"""
+
+
 def said(trees):
     out = subprocess.run([str(PYTHON), '-I', '-c', PLANNED, HERE], input=json.dumps(trees), cwd=HERE, capture_output=True, text=True, timeout=900, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
@@ -69,6 +84,15 @@ class RenderedWithoutText(unittest.TestCase):
         for role in ('splitter', 'cell'):
             self.assertFalse(marked(holder(words(10)), holder(words(10), node(20, role))), role)
 
+    def test_not_where_it_holds_a_line_break_or_the_part_that_comes_is_disabled(self):
+        broken = node(30, 'lineBreak', name='\n')
+        self.assertFalse(marked(holder(words(10), broken), holder(words(10), broken, bare(20))))
+        self.assertFalse(marked(holder(words(10)), holder(words(10), bare(20, restriction='disabled'))))
+
+    def test_what_the_page_hides_from_a_screen_reader_is_not_in_the_buffer(self):
+        hidden = node(30, 'staticText', name='x', ariaHidden=True)
+        self.assertTrue(marked(holder(words(10)), holder(words(10), hidden)))
+
     def test_not_where_nothing_rendered_it_again_or_it_is_new_or_holds_nothing(self):
         self.assertFalse(marked(holder(words(10)), holder(words(10))))
         self.assertFalse(marked(tree(node(50, 'genericContainer', words(10))), tree(node(50, 'genericContainer', words(10), node(HOLDER, 'genericContainer', words(20))))))
@@ -99,8 +123,38 @@ class APartPutIn(unittest.TestCase):
     def test_a_part_with_words_takes_the_mark(self):
         self.assertFalse(self.given({'ix': 0, 'uid': 90, 'role': 'link', 'name': 'Back to top'}))
 
+    def test_nor_does_an_empty_box_that_takes_the_focus_as_nvda_writes_a_space_for_it(self):
+        self.assertFalse(self.given({'ix': 0, 'uid': 90, 'role': 'genericContainer', 'state': {'focusable': True}}))
+
     def test_one_with_none_does_not(self):
         self.assertTrue(self.given({'ix': 0, 'uid': 90, 'role': 'genericContainer'}))
+
+
+@unittest.skipUnless(HAVE, 'needs NVDA')
+class WhereTheSpaceIsWritten(unittest.TestCase):
+    """The mark says what is held was reused; whether a space follows is asked of the node itself, as `gecko_ia2.cpp:1315-1324` asks."""
+    def lines(self, **held):
+        trees = []
+        for marked_ in (False, True):
+            with gzip.open(FIXTURES / 'still.json.gz', 'rt') as f: made = last_tree(json.load(f))
+            footer = next(n for n in made['nodes'] if n.get('htmlTag') == 'footer')
+            footer.update(held, **({RENDERED_WITHOUT_TEXT: True} if marked_ else {}))
+            trees.append(made)
+        out = subprocess.run([str(PYTHON), '-I', '-c', LINES, HERE], input=json.dumps(trees), cwd=HERE, capture_output=True, text=True, timeout=900, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        if out.returncode: raise RuntimeError(out.stderr[-2000:])
+        return json.loads(out.stdout.splitlines()[-1])
+
+    def test_a_named_node_gets_one_space_after_what_it_holds(self):
+        without, with_ = self.lines(name='Held', description='about')
+        self.assertEqual(with_, without + 1)
+
+    def test_one_with_no_name_or_description_and_not_interactive_gets_none(self):
+        without, with_ = self.lines()
+        self.assertEqual(with_, without)
+
+    def test_one_that_has_a_text_of_its_own_gets_none(self):
+        without, with_ = self.lines(role='comboBoxSelect', name='Held', value='7')      # a combo box writes its value in place of what it holds
+        self.assertEqual(with_, without)
 
 
 @unittest.skipUnless(HAVE, 'needs NVDA')
