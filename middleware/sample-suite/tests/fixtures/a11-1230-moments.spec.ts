@@ -34,7 +34,7 @@ const CAROUSEL: Made = { name: "carousel", moments: { ...WALKED, escape: 4500, t
 /** the reading of the second link ends after the third press was due, and before the fourth is */
 const SLOW: Made = { name: "slow", moments: { ...WALKED, tabs: [8000, 8600, 9200, 12_000] } };
 /** never rests, and the box read its lists while it still turned */
-const TURNING: Made = { name: "turning", moments: WALKED };
+const TURNING: Made = { name: "turning", moments: { ...WALKED, lists: 7000 } };
 /** how near the box's age a step is to be made */
 const NEAR_MS = 100;
 
