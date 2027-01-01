@@ -114,7 +114,19 @@ export interface Timeouts {
   close: number;
 }
 
-export interface LaunchOptions {
+/** What every way of starting a session takes. */
+export interface SessionOptions {
+  /** Whether headings, links and the other lists are read. On by default. */
+  sweeps?: boolean;
+  /** An unpacked runtime bundle, in place of the installed one. */
+  bundle?: string;
+  /** Cancels the start, at whichever stage it is. */
+  signal?: AbortSignal;
+  limits?: Partial<Limits>;
+  timeouts?: Partial<Timeouts>;
+}
+
+export interface LaunchOptions extends SessionOptions {
   browser?: "chromium";
   /** The Chrome, Chromium or Edge to start; else the one `FORESAY_BROWSER` names, or the first compatible one installed. */
   executablePath?: string;
@@ -124,13 +136,17 @@ export interface LaunchOptions {
   sandbox?: boolean;
   /** The size pages are laid out at. Without a window the default is the size the agreement is measured at; with one, the window's own. */
   viewport?: Viewport;
-  /** Whether headings, links and the other lists are read. On by default. */
-  sweeps?: boolean;
-  /** An unpacked runtime bundle, in place of the installed one. */
-  bundle?: string;
-  signal?: AbortSignal;
-  limits?: Partial<Limits>;
-  timeouts?: Partial<Timeouts>;
+}
+
+export interface ExpectOptions extends SessionOptions {
+  /** The folder Playwright makes its browser profiles in: the temporary folder of the process that launches the browser. The default is this process's. */
+  profiles?: string;
+}
+
+/** A session that observes a browser somebody else launches. */
+export interface ExpectedSession extends Session {
+  /** The arguments to launch that browser with, as in `chromium.launch({ args: session.launchArgs })`. Without them it is not found and nothing is heard. */
+  readonly launchArgs: string[];
 }
 
 export type EventListener<K extends EventKind> = (event: EventOf<K>) => void;

@@ -18,6 +18,13 @@ The target ([decision.md](decision.md)):
 @a11ign/foresay-playwright, commands, reports, MCP  ->  @a11ign/foresay (core)  ->  the engine's protocol  ->  engine
 ```
 
+As built by A11-1206, beside the Playwright path, which is unchanged:
+
+```
+a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and the engine
+          -> core.ts: foresay.expectBrowser  -> session/ -> the engine   (the caller launches and owns the browser)
+```
+
 ## Ownership today
 
 | What | Made by | Ended by |
