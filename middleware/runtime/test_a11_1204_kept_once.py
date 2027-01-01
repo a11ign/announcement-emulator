@@ -166,6 +166,29 @@ class WorkedOutOnce(unittest.TestCase):
         self.assertEqual(read_again.changed_nodes(read(after), second), set())
 
 
+class Recorded(dict):
+    """A node that says which of its fields are asked for."""
+    asked = set()
+
+    def __getitem__(self, key): self.asked.add(key); return super().__getitem__(key)
+
+    def get(self, key, default=None): self.asked.add(key); return super().get(key, default)
+
+
+class NoMarkIsRead(unittest.TestCase):
+    def test_what_is_worked_out_once_reads_no_field_that_a_pass_writes(self):
+        """The three passes share these answers while each writes its marks: a fact that read one would differ between them. A field added to any of them is to be put here, after a look at whether a pass writes it."""
+        before, after = (read(model) for model in pair())
+        for tree in (before, after): tree['nodes'] = [Recorded(node) for node in tree['nodes']]
+        Recorded.asked = set()
+        read_again.platform_places(after); read_again.changed_nodes(before, after); read_again.rendered_again(before, after)
+        marks = {read_again.BUFFERED, read_again.BROUGHT_BY_THE_SCROLL, read_again.RENDERED_ALONE, read_again.NAMED_WHILE_EMPTY, 'defaultActionVerb'}
+        allowed = {*read_again.RAISES_AN_EVENT, 'ix', 'uid', 'backendId', 'axId', 'childrenIx', 'role', 'name', 'state', 'ariaHidden', 'selected'}
+        self.assertLessEqual(Recorded.asked, allowed)
+        self.assertTrue(Recorded.asked)
+        self.assertFalse(allowed & marks)
+
+
 class WhatIsKept(unittest.TestCase):
     def test_nothing_is_kept_of_either_tree_after_the_passes(self):
         for loading in (False, True):
