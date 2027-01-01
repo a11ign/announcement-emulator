@@ -993,3 +993,13 @@ test("every step of ci.yml's sample-suite after its set-up runs in exactly one p
   const partOf = steps.slice(setUp + 1).map((step) => /^(?:failure\(\) && )?matrix\.part == '([\w-]+)'$/.exec(step.if ?? "")?.[1] ?? assert.fail(`the step ${step.run ?? step.uses} names no part`));
   assert.deepEqual([...new Set(partOf)].sort(), [...parts].sort());
 });
+
+/** A `demo` job hung for over an hour on 1 January 2027, and GitHub's own limit is 6. This one file is written by the toolchain's `dependabot-config`, which gives its jobs their limits in a later release than the one installed here. */
+const GENERATED = "dependabot-auto.yml";
+
+test("every job has a time limit, or calls a workflow whose jobs have theirs", () => {
+  const unlimited = names.filter((name) => name !== GENERATED).flatMap((name) => jobsOf(name)
+    .filter(([, job]) => !job.uses && !Number.isSafeInteger(job["timeout-minutes"]))
+    .map(([job]) => `${name}: ${job}`));
+  assert.deepEqual(unlimited, [], "these jobs have no timeout-minutes, so GitHub lets each run for 6 hours");
+});
