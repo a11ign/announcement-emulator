@@ -5,7 +5,7 @@ import type { Browser, BrowserContext } from "@playwright/test";
 
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
 import { DRAWN_BY_THE_WALK, letGo } from "../corpus/clock/page-clock.ts";
-import type { Answers, DrawnRun, Held, Served } from "./a11-228-page-clock.types.ts";
+import type { Answers, DrawnRun, OnPage, Served } from "./a11-228-page-clock.types.ts";
 
 /** The route that gives each path of `answers`, by its name without the query, and leaves any other unanswered. */
 export const from = (answers: Answers): RequestListener => (request, response) => {
@@ -26,7 +26,7 @@ export function send(response: ServerResponse, answer: [string, string | Buffer]
 /**
  * Runs `work` on a page the walk draws, in a browser of its own, started by `playwright` with `commandLine`, with a server that answers by `route`.
  */
-export async function onDrawnPage({ playwright, route, commandLine = DRAWN_BY_THE_WALK }: DrawnRun, work: (held: Held) => Promise<void>): Promise<void> {
+export async function onDrawnPage({ playwright, route, commandLine = DRAWN_BY_THE_WALK }: DrawnRun, work: OnPage): Promise<void> {
   const served = await serve(route);
   const browser = await playwright.chromium.launch({ args: commandLine });
   const context = await browser.newContext();

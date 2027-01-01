@@ -1,5 +1,5 @@
 """A walk that holds the page's clock gives the runtime its time, and is answered once there is nothing left to do at that time (page_clock.py, cdp.py `waits_for_page_time`)."""
-import json, os, queue, socket, tempfile, threading, time, types, unittest
+import contextlib, json, os, queue, socket, subprocess, sys, tempfile, threading, time, types, unittest, urllib.request
 
 import page_clock
 from unittest import mock
@@ -121,6 +121,83 @@ class AWalkOfTheLists(unittest.TestCase):
         self.assertFalse(self.lists.walk_is_at_work())
         self.walk.question = None; self.walk.stopped = 'the run ended'
         self.assertFalse(self.lists.walk_is_at_work())
+
+
+# `main.main` as it is, with a predictor that says what the runtime was at when asked, so that nothing of NVDA is booted
+STAND_IN = r'''
+import os, sys, time, types
+sys.path.insert(0, sys.argv[1]); busy_flag = sys.argv.pop(2); sys.argv.pop(1)
+class Predictor:
+    def __init__(self, emit, **given): self.emit, self.sweeping, self.stats = emit, {}, {}
+    def told(self, kind): self.emit({'kind': kind, 'time': time.time(), 'standing': self.ask_page.__self__.standing, 'changes': self.ask_page.__self__.changes_every})
+    def walk_is_at_work(self):
+        self.told('asked'); return os.path.exists(busy_flag)
+    def on_page_event(self, body, at): self.told('event')
+    def __getattr__(self, name): return lambda *given, **named: None
+sys.modules['predictor.predictor'] = types.SimpleNamespace(Predictor=Predictor)
+import main
+main.finished = lambda *given: {}
+main.main()
+'''
+
+
+class TheRuntimeOfAWalkThatHoldsTheClock(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup); self.busy = os.path.join(folder.name, 'busy')
+        with socket.socket() as free: free.bind(('127.0.0.1', 0)); self.port = free.getsockname()[1]
+        mark = f'a11-228-main-{os.getpid()}'; path = page_clock.path_of(mark)
+        command = [sys.executable, '-B', '-c', STAND_IN, os.path.dirname(os.path.abspath(__file__)), self.busy, '--no-sweeps', '--port', str(self.port), '--browser-mark', mark, '--profiles', folder.name]
+        self.runtime = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'AE_PAGE_CLOCK': '1'})
+        self.addCleanup(self.stop, path)
+        self.said = queue.Queue(); threading.Thread(target=lambda: [self.said.put(json.loads(line)) for line in self.runtime.stdout], daemon=True).start()
+        self.assertEqual(self.said.get(timeout=20)['type'], 'ready')
+        self.walk = socket.socket(socket.AF_UNIX); self.walk.connect(path); self.addCleanup(self.walk.close)
+
+    def stop(self, path):
+        self.runtime.kill(); self.runtime.wait(); self.runtime.stdin.close(); self.runtime.stdout.close()
+        with contextlib.suppress(FileNotFoundError): os.unlink(path)
+
+    def says(self, now): self.walk.sendall(json.dumps({'now': now}).encode() + b'\n')
+
+    def answered(self, within=5):
+        self.walk.settimeout(within)
+        try: return self.walk.recv(10) == b'{}\n'
+        except socket.timeout: return False
+
+    def told(self, kind):
+        while True:
+            said = self.said.get(timeout=5)
+            if said.get('rec', {}).get('kind', said['type']) == kind: return said.get('rec', said)
+
+    def event(self):
+        urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{self.port}/page', data=b'{}'), timeout=5).close()
+        return self.told('event')
+
+    def test_the_walk_is_answered_once_the_runtime_has_nothing_to_do_and_no_page_is_read_from_then_on(self):
+        open(self.busy, 'w').close()
+        self.says(5000)
+        self.assertFalse(self.answered(0.5))
+        asked = self.told('asked')
+        self.assertEqual((asked['time'], asked['standing'], asked['changes']), (5, True, cdp_module.CHANGES_EVERY_MS))
+        os.unlink(self.busy)
+        self.assertTrue(self.answered())
+        self.assertFalse(self.event()['standing'])
+
+    def test_pages_are_read_as_ever_once_the_real_time_is_given_back(self):
+        self.says(None)
+        self.assertTrue(self.answered())
+        event = self.event()
+        self.assertEqual((event['standing'], event['changes']), (True, 0))
+        self.assertAlmostEqual(event['time'], time.time(), delta=5)
+
+    def test_a_drain_ends_while_the_time_stands_and_answers_the_walk_at_once(self):
+        self.says(5000); self.assertTrue(self.answered())
+        open(self.busy, 'w').close()
+        self.runtime.stdin.write('{"cmd":"drain","id":1}\n'); self.runtime.stdin.flush()
+        time.sleep(0.1)
+        self.says(6000)
+        self.assertTrue(self.answered())
+        self.assertEqual(self.told('drained')['id'], 1)
 
 
 if __name__ == '__main__': unittest.main()

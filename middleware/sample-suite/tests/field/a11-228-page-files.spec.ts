@@ -3,8 +3,6 @@ import { type CDPSession, expect, test } from "@playwright/test";
 import { HEARD_MS, PageFiles } from "../corpus/clock/page-files.ts";
 import type { Asking, FilesOptions, Listener, Sent, StandInFiles } from "./a11-228-page-clock.types.ts";
 
-/** The files of a page, told by a stand-in for its DevTools session what the browser would (tests/corpus/clock/page-files.ts). */
-
 test("a held file that nothing waits for any longer is let go, so that the page has it", async () => {
   const page = await files({ answerGuardMs: 50 });
   await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });

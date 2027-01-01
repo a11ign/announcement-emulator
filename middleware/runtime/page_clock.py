@@ -1,4 +1,4 @@
-"""The page's own time as the runtime's (A11-228). A walk that holds the page's clock (sample-suite `tests/corpus/page-clock.ts`) moves it in steps, and after each step says here what time it is on the page and waits for the answer,
+"""The page's own time as the runtime's (A11-228). A walk that holds the page's clock (sample-suite `tests/corpus/clock/page-clock.ts`) moves it in steps, and after each step says here what time it is on the page and waits for the answer,
 which main.py gives once it has nothing left to do. So every time that the predictor compares, of an event or of a tree, is the page's, and none of them depends on how busy the computer is."""
 import json, os, socket, threading, time
 

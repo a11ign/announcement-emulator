@@ -99,13 +99,19 @@ async function scrollTo(page: Page, n: number): Promise<ScrollToResult> {
     if (!element) continue;
     try {
       if (!(await scrollToAsNvda(element))) return { moved: false };
-      const stopped = await Promise.race([inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)), page.waitForTimeout(SCROLL_MAX_MS).then(() => null, () => null)]);
+      const stopped = await Promise.race([inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)), passed(page, SCROLL_MAX_MS)]);
       return { moved: true, still: stopped !== null };
     } catch {
       return { moved: false };      // the element went as it was scrolled to
     }
   }
   return { moved: false };
+}
+
+/** `null` once `ms` of the time of `page` have passed, and also where the page has closed. */
+async function passed(page: Page, ms: number): Promise<null> {
+  await Promise.allSettled([page.waitForTimeout(ms)]);
+  return null;
 }
 
 /** Resolves once nothing has scrolled or changed for `stable` ms. Runs in the page. */

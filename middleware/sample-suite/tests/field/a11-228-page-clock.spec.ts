@@ -46,8 +46,7 @@ const ELSEWHERE = `<body>
 const FRAME = html("<script src='shared.js'></script>");
 const ELSEWHERE_ANSWERS = { "": html(ELSEWHERE), "worker.js": script("postMessage(1)"), "shared.js": script("parent.postMessage('frame', '*')"), "after.js": script("window.ran.push('after')"), "frame-1": FRAME, "frame-2": FRAME };
 
-/** Chromium lets nobody else draw its frames on macOS. */
-test.skip(process.platform === "darwin", "Chromium lets nobody else draw its frames on macOS");
+test.beforeEach(() => { test.info().skip(process.platform === "darwin", "Chromium lets nobody else draw its frames on macOS"); });
 
 test("a page is the same whichever of its files is slow and however long the walk is held up", async ({ playwright }) => {
   const browser = await playwright.chromium.launch({ args: DRAWN_BY_THE_WALK });
@@ -166,7 +165,7 @@ test("a script that looks at the clock until some time has passed ends, after as
   });
 });
 
-/** How many looks it took a page of a context of its own, whose time is checked as well. */
+/** How many looks it took a page of a context of its own in `browser`, at `url`, whose time is checked as well. */
 async function looksOfAPage({ browser, url }: Held): Promise<number[]> {
   const context = await browser.newContext();
   const page = await drawnPage(context);
@@ -181,8 +180,7 @@ async function looksOfAPage({ browser, url }: Held): Promise<number[]> {
 
 /** In the page: how many looks at the clock, read in each of four ways, it takes until 100 ms have passed. */
 function looksAtTheClock(): number[] {
-  const made = () => Reflect.construct(Date, []) as Date;
-  const ways = [() => performance.now(), () => Date.now(), () => made().getTime(), () => Number(made())];
+  const ways = [() => performance.now(), () => Date.now(), () => (Reflect.construct(Date, []) as Date).getTime(), () => Number(Reflect.construct(Date, []))];
   return ways.map((look) => {
     const began = look();
     let looks = 0;
@@ -261,7 +259,8 @@ test("an animated image stands still, as the frame asked for while its next pict
   const route = from({ "": html("<img src=/two.gif width=200 height=200 alt=two>"), "two.gif": ["image/gif", blinkingPicture()] });
   await onDrawnPage({ playwright, route, commandLine: withOneBlinkSettings([...DRAWN_BY_THE_WALK, NO_MOUSE]) }, async ({ page, url }) => {
     await gotoHeld(page, url);
-    expect((await screensOf(page, 8)).size).toBe(1);
+    const screens = await screensOf(page, 8);
+    expect(screens.size).toBe(1);
     expect(await page.evaluate(() => matchMedia("(hover: none) and (pointer: none)").matches), "the setting given beside it holds too").toBe(true);
   });
 });

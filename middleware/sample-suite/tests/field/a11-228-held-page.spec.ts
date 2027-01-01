@@ -1,18 +1,20 @@
+import type { RequestListener } from "node:http";
+import net, { type Socket } from "node:net";
 import process from "node:process";
+import { createInterface } from "node:readline";
 
 import { expect, type Page, test } from "@playwright/test";
 
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
-import { gotoHeld, now } from "../corpus/clock/page-clock.ts";
-import type { Held, Ran, Work } from "./a11-228-page-clock.types.ts";
+import { gotoHeld, letGo, now } from "../corpus/clock/page-clock.ts";
+import type { Held, Ran, StandInForesay, Told, Work } from "./a11-228-page-clock.types.ts";
 import { from, html, onDrawnPage, script, send } from "./a11-228-served.ts";
 
 /** What the walk does not wait for, or waits for only so long, on a page whose clock it holds (tests/corpus/clock/page-clock.ts). */
 
 const NOTING = from({ "": html("<script>window.ran = []</script>"), "after.js": script("window.ran.push('after')") });
 
-/** Chromium lets nobody else draw its frames on macOS. */
-test.skip(process.platform === "darwin", "Chromium lets nobody else draw its frames on macOS");
+test.beforeEach(() => { test.info().skip(process.platform === "darwin", "Chromium lets nobody else draw its frames on macOS"); });
 
 test("a file that never comes is named in the run's output, and the page's time goes on without it", async ({ playwright }) => {
   await onDrawnPage({ playwright, route: from({ "": html("<p>never</p>") }) }, async ({ page, url }) => {
@@ -28,21 +30,13 @@ test("a file that never comes is named in the run's output, and the page's time 
 
 const append = (page: Page, source: string) => page.evaluate((address) => { document.body.append(Object.assign(document.createElement("script"), { src: address, async: true })); }, source);
 
-/** What `work` printed with `console.log`. */
-async function printedBy(work: Work): Promise<string> {
-  const printed: string[] = [];
-  const { log } = console;
-  console.log = (line: string) => { printed.push(line); };
-  await work().finally(() => { console.log = log; });
-  return printed.join("\n");
-}
+const halfThenNoting: RequestListener = (request, response) => {
+  if (request.url === "/half.js") response.writeHead(200, { "content-type": "text/javascript" }).write("//");
+  else NOTING(request, response);
+};
 
 test("a file that never comes whole holds up those after it no longer than the guard", async ({ playwright }) => {
-  const route: Parameters<typeof onDrawnPage>[0]["route"] = (request, response) => {
-    if (request.url === "/half.js") response.writeHead(200, { "content-type": "text/javascript" }).write("//");
-    else NOTING(request, response);
-  };
-  await onDrawnPage({ playwright, route }, async ({ page, url }) => {
+  await onDrawnPage({ playwright, route: halfThenNoting }, async ({ page, url }) => {
     await gotoHeld(page, url, { answerGuardMs: 1000 });
     await append(page, "half.js");
     await append(page, "after.js");
@@ -66,13 +60,14 @@ test("a page's load is limited by the page's time and not by the computer's", as
   });
 });
 
+const endlessThenNoting: RequestListener = (request, response) => {
+  if (request.url === "/events") response.writeHead(200, { "content-type": "text/event-stream" }).write("data: 1\n\n");
+  else if (request.url === "/media") response.writeHead(200, { "content-type": "audio/mpeg" }).write(Buffer.alloc(1000));
+  else NOTING(request, response);
+};
+
 test("an event stream that stays open, and a media file that never ends, hold nothing up", async ({ playwright }) => {
-  const route: Parameters<typeof onDrawnPage>[0]["route"] = (request, response) => {
-    if (request.url === "/events") response.writeHead(200, { "content-type": "text/event-stream" }).write("data: 1\n\n");
-    else if (request.url === "/media") response.writeHead(200, { "content-type": "audio/mpeg" }).write(Buffer.alloc(1000));
-    else NOTING(request, response);
-  };
-  await onDrawnPage({ playwright, route }, async (held) => { await expectEndlessNotToHold(held); });
+  await onDrawnPage({ playwright, route: endlessThenNoting }, async (held) => { await expectEndlessNotToHold(held); });
 });
 
 async function expectEndlessNotToHold({ page, url }: Held): Promise<void> {
@@ -84,6 +79,70 @@ async function expectEndlessNotToHold({ page, url }: Held): Promise<void> {
   await append(page, "after.js");
   expect(await printedBy(() => page.waitForTimeout(500))).toBe("");
   expect(await ranIn(page)).toEqual(["after"]);
+}
+
+/** What `work` printed with `console.log`. */
+async function printedBy(work: Work): Promise<string> {
+  const printed: string[] = [];
+  const { log } = console;
+  console.log = (line: string) => { printed.push(line); };
+  const [outcome] = await Promise.allSettled([work()]);
+  console.log = log;
+  expect(outcome?.status).toBe("fulfilled");
+  return printed.join("\n");
+}
+
+test("Foresay is told the page's time before the first step and after each, and is waited for, and the real time when the clock is let go", async ({ playwright }) => {
+  const foresay = await standInForesay(`a11-228-${process.pid}`);
+  try {
+    await onDrawnPage({ playwright, route: from({ "": html("<p>told</p>") }) }, async (held) => { await expectForesayToBeTold(held, foresay); });
+  } finally {
+    foresay.close();
+  }
+});
+
+async function expectForesayToBeTold({ context, page, url }: Held, { told, connections }: StandInForesay): Promise<void> {
+  await gotoHeld(page, url);
+  const start = told[0] ?? 0;
+  expect([start % 1000, told[1]]).toEqual([0, start + 50]);
+  await expectTwoStepsToBeTold(page, told);
+  const other = await drawnPage(context);
+  await gotoHeld(other, url);
+  expect(connections(), "a new page of the context keeps the connection").toBe(1);
+  await letGo(context);
+  expect(told.at(-1)).toBeNull();
+  await expect.poll(connections).toBe(0);
+}
+
+/** What is `told` of two steps of `page`: the time before the first and after each, each answer `ANSWER_MS` in coming. */
+async function expectTwoStepsToBeTold(page: Page, told: (number | null)[]): Promise<void> {
+  const [before, began] = [now(page), Date.now()];
+  const earlier = told.length;
+  await page.waitForTimeout(100);
+  expect(Date.now() - began).toBeGreaterThanOrEqual(3 * ANSWER_MS - 5);
+  expect(told.slice(earlier)).toEqual([before, before + 50, before + 100]);
+}
+
+const ANSWER_MS = 100;
+
+/** The socket on which the runtime of the worker marked `mark` would listen, and this worker told of it. `told` is what the walk said, and each is answered `ANSWER_MS` later. */
+async function standInForesay(mark: string): Promise<StandInForesay> {
+  const told: (number | null)[] = [];
+  const open = new Set<Socket>();
+  const server = net.createServer((socket) => {
+    open.add(socket.on("close", () => open.delete(socket)));
+    createInterface({ input: socket }).on("line", (line) => {
+      told.push((JSON.parse(line) as Told).now);
+      setTimeout(() => socket.write("{}\n"), ANSWER_MS);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(`/tmp/ae-clock-${mark}.sock`, resolve));
+  process.env.ANNOUNCEMENT_EMULATOR_RUN = JSON.stringify({ marks: Array.from({ length: test.info().parallelIndex + 1 }, () => mark) });
+  const close = () => {
+    delete process.env.ANNOUNCEMENT_EMULATOR_RUN;
+    server.close();
+  };
+  return { told, connections: () => open.size, close };
 }
 
 test("a page loaded again after a file that never came keeps its clock and waits for its files, and a new page of the context starts no earlier", async ({ playwright }) => {

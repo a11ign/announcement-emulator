@@ -39,3 +39,9 @@ export type StandInFiles = {
   paused: (asking: Asking, answer?: Record<string, unknown>) => unknown;
   answer: (asking: Asking) => Promise<void>;
 };
+
+export type OnPage = (held: Held) => Promise<void>;
+
+export type Told = { now: number | null; };
+
+export type StandInForesay = { told: (number | null)[]; connections: Count; close: () => void; };

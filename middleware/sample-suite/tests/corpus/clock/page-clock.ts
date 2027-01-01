@@ -71,7 +71,8 @@ async function hold(page: Page, bounds: HeldBounds): Promise<PageClock> {
   if (earlier?.page === page) return earlier;
   const foresay = earlier?.foresay ?? (await foresayOfThisWorker());
   const cdp = await page.context().newCDPSession(page);
-  const clock = new PageClock({ page, cdp, foresay, start: wholeSecondFrom(Math.max(Date.now(), earlier?.now ?? 0)), bounds: { ...DEFAULT_BOUNDS, ...bounds } });
+  const start = wholeSecondFrom(Math.max(Date.now(), earlier?.now ?? 0));
+  const clock = new PageClock({ page, cdp, foresay, start, bounds: { ...DEFAULT_BOUNDS, ...bounds } });
   clocks.set(page.context(), clock);
   await clock.start();
   return clock;
