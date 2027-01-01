@@ -6,6 +6,7 @@ has the focus, the key decides such a tree.
 No NVDA: the stand-ins of `test_a11_982_stops.py`."""
 import unittest
 
+from predictor.page import LATE_FOCUS_MS
 from test_a11_909_silent_tab import Telling, field
 from test_a11_982_stops import next_key, of, tab
 
@@ -41,6 +42,10 @@ class ATreeOfTheKeysMillisecond(Telling):
 
     def test_the_key_answers_in_its_own_millisecond_where_the_tabs_tree_has_the_focus_nowhere(self):
         self.assertEqual(self.stops_of_the_tab(tab(10), of('one', 10, focused=-1), of('one', 30, focused=1), next_key(30), of('one', 40)), [DOCUMENT])
+
+    def test_with_no_next_key_a_tree_of_a_later_moves_millisecond_does_not_decide(self):
+        late = 10 + LATE_FOCUS_MS + 1
+        self.assertEqual(self.stops_of_the_tab(tab(10), dict(field(late), doc='one'), of('one', late, focused=3)), [])
 
     def test_with_no_next_key_the_tree_decides(self):
         self.assertEqual(self.stops_of_the_tab(tab(10), of('one', 10, focused=3)), [FIELD])
