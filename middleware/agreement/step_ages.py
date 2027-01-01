@@ -21,7 +21,7 @@ KINDS = {f'{label} list': label for label in ('heading', 'landmark', 'link', 'fo
 STEPS = {'lists': 'lists', **KINDS, 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
 REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (src/format.ts)
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
-AGAIN = 'the paced walk ran out of its step plan: lists outside the plan are of a second walk, which waits for none'
+AGAIN = 'Pages whose paced walk ran out of its step plan (the ages are of that walk; lists outside the plan are of a second one, which waits for none)'
 
 
 def box_ages(round_dir):
@@ -104,7 +104,7 @@ def rows(boxes, readings, ports=None):
             ages = {name: age_at(walks.get((port, build), []), kind, press) for name, walks in readings.items()}
             if kind in KINDS and set(ages.values()) == {None}: continue      # no reading walked the kinds one by one
             again = kind in KINDS and any(a.get('again') for a in readings[last].get((port, build), []))
-            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': AGAIN if again else reason(ages[last], box)})
+            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[last], box), **({'again': True} if again else {})})
     return found
 
 
@@ -119,6 +119,8 @@ def table(found, names):
     within = {name: sum(1 for row in found if row['ages'][name] is not None and abs(row['ages'][name] - row['box']) <= TOLERANCE_MS) for name in names}
     lines += ['', f"Within {TOLERANCE_MS} ms of the first capture, of {len(found)} rows: " + ', '.join(f'{name} {n}' for name, n in within.items()) + '.']
     for why, count in collections.Counter(row['reason'] for row in found if row['reason']).most_common(): lines.append(f'Over, {why}: {count} rows.')
+    again = sorted({row['page'] for row in found if row.get('again')})
+    if again: lines.append(f"{AGAIN}: {', '.join(map(str, again))}.")
     return '\n'.join(lines) + '\n'
 
 

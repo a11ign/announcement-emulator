@@ -61,7 +61,9 @@ class Table(unittest.TestCase):
         self.assertEqual(ages, [{'step': 'heading', 'age': 4030}, {'step': 'link', 'age': 6080}])
         self.assertEqual(step_ages.kind_ages({'attachments': []}), [])
         again = step_ages.kind_ages(reported({'listedAgain': True, 'kindAges': {'link': [6000, 6000]}}))
-        self.assertEqual([row['reason'] for row in step_ages.rows({18100: [{'link': 6000}, None]}, {'after': {(18100, '1.2'): again}})], [step_ages.AGAIN])
+        walked_twice = step_ages.rows({18100: [{'link': 6000}, None]}, {'after': {(18100, '1.2'): again}})
+        self.assertEqual([(row['reason'], row.get('again')) for row in walked_twice], [('', True)])
+        self.assertIn(f'{step_ages.AGAIN}: 18100.', step_ages.table(walked_twice, ['after']))
         readings = {'before': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}]}, 'after': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}, {'step': 'link', 'age': 6080}]}}
         found = step_ages.rows({18100: [{'lists': 4000, 'heading': 4000, 'link': 6000}, None]}, readings)
         self.assertEqual([(row['kind'], row['ages'], row['reason']) for row in found], [('lists', {'before': 4000, 'after': 4000}, ''), ('link list', {'before': None, 'after': 6080}, '')])
