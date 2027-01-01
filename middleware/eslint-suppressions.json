@@ -1888,39 +1888,10 @@
     }
   },
   "src/cli.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "clean-code/ai-no-inline-comments": {
-      "count": 1
-    },
-    "clean-code/error-handling-is-one-thing": {
-      "count": 1
-    },
-    "clean-code/jsdoc-names-every-parameter": {
-      "count": 2
-    },
-    "clean-code/max-block-statements": {
-      "count": 1
-    },
-    "id-denylist": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "unicorn/no-unnecessary-array-flat-map": {
-      "count": 2
-    },
     "unicorn/prefer-await": {
       "count": 1
     },
     "unicorn/prefer-top-level-await": {
-      "count": 1
-    }
-  },
-  "src/cli.types.ts": {
-    "clean-code/ts-no-null-and-undefined": {
       "count": 1
     }
   },
@@ -2031,25 +2002,6 @@
       "count": 1
     },
     "unicorn/no-return-array-push": {
-      "count": 1
-    }
-  },
-  "src/doctor.ts": {
-    "clean-code/jsdoc-names-every-parameter": {
-      "count": 10
-    },
-    "clean-code/name-length-matches-scope": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 3
-    }
-  },
-  "src/doctor.types.ts": {
-    "clean-code/ts-no-null-and-undefined": {
       "count": 1
     }
   },
@@ -2389,9 +2341,6 @@
       "count": 1
     },
     "unicorn/max-nested-calls": {
-      "count": 1
-    },
-    "unicorn/no-unreadable-for-of-expression": {
       "count": 1
     }
   },

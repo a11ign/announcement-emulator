@@ -78,7 +78,7 @@ test("the package's LICENSE is Apache-2.0 and not the runtime's GPL text, and it
 });
 
 test("the package's own code copies no file out of the runtime and rewrites none", () => {
-  const sources = readdirSync(join(PACKAGE, "src")).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  const sources = readdirSync(join(PACKAGE, "src"), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
   assert.ok(sources.length > 10);
   for (const file of sources) assert.doesNotMatch(readFileSync(join(PACKAGE, "src", file), "utf8"), /\b(copyFile|copyFileSync|cp|cpSync)\(/, file);
 });
