@@ -38,7 +38,7 @@ class Devtools:
         """Sends a command that is answered into a slot (`replies`), under the lock that numbers them; `then(message)` is called from the thread that reads the socket when the answer comes. Returns the command's number and its slot."""
         with self.lock:
             self.next_id += 1
-            slot = {'event': threading.Event(), 'session': session, **({'then': then} if then else {})}; self.replies[self.next_id] = slot
+            slot = {'event': threading.Event(), 'method': method, 'session': session, **({'then': then} if then else {})}; self.replies[self.next_id] = slot
             message = {'id': self.next_id, 'method': method, 'params': params or {}}
             if session: message['sessionId'] = session
             self.ws.send(json.dumps(message))

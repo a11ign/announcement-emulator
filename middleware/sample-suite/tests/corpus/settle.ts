@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { isPageClockHeld, now } from "./clock/page-clock.ts";
 import type { AXNode, OnCrash, ScrollThroughOptions, WaitForSettleOptions } from "./settle.types.ts";
 
 /**
@@ -34,8 +35,8 @@ export async function waitForRedraw(page: Page, capMs: number = REDRAW_CAP_MS): 
   if (sent === undefined) return false;
   const isShort = async () => (await page.evaluate(() => document.getElementsByTagName("*").length)) < sent * REDRAW_SHARE;
   if (!(await isShort())) return false;
-  const deadline = Date.now() + capMs;
-  while (Date.now() < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
+  const deadline = now(page) + capMs;
+  while (now(page) < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
   return true;
 }
 
@@ -59,7 +60,8 @@ async function scrollPass(page: Page): Promise<number> {
   return steps;
 }
 
-/** Scrolls up in steps, then once halfway up what is left, and then to 0: a page one step long is otherwise left in one jump. After `SCROLL_MAX_STEPS` (a page taller than the cap, or one that moved itself) it goes to 0 from where it is. */
+/** Scrolls up in steps, then once halfway up what is left, and then to 0: a page one step long is otherwise left in one jump. After `SCROLL_MAX_STEPS` (a page taller than the cap, or one that moved itself) it goes to 0 from where it is.
+ * A scroll in the page gives back no value: a scroll's is a promise that a drawn frame settles, and where the walk draws the frames none is drawn while it is waited for. */
 async function scrollBack(page: Page): Promise<void> {
   for (let steps = 0; steps < SCROLL_MAX_STEPS; steps += 1) {
     const wasHalfway = await page.evaluate((step) => {
@@ -72,7 +74,10 @@ async function scrollBack(page: Page): Promise<void> {
     await page.waitForTimeout(SCROLL_PAUSE_MS);
     if (wasHalfway) break;
   }
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate((isHeld) => {
+    const scrolled: unknown = window.scrollTo(0, 0);
+    return isHeld ? null : scrolled;
+  }, isPageClockHeld);
 }
 
 /**
@@ -95,10 +100,10 @@ export async function waitForSettle(page: Page, { capMs = SETTLE_CAP_MS }: WaitF
   crashed.catch(() => {});      // a crash between two reads is the next call's to report
   page.once("crash", onCrash);
   const read = () => Promise.race([session.send("Accessibility.getFullAXTree").then(({ nodes }) => censusShape(nodes), () => null), crashed]);
-  const deadline = Date.now() + capMs;
+  const deadline = now(page) + capMs;
   let previous: string | null = null;
   try {
-    while (Date.now() < deadline) {
+    while (now(page) < deadline) {
       const shape = await read();
       if (shape !== null && shape === previous) return true;
       previous = shape;

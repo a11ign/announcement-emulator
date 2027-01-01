@@ -15,6 +15,7 @@ from frame_listening import FrameListening
 from page_script import PAGE_FACTS_JS
 from tab_hold import TabHolds
 from asked_page import AskedPage
+from page_clock import real_time
 from predictor.clock import is_time      # what the predictor orders events by
 from resolution import Resolution
 from visited_links import VisitedLinks
@@ -76,6 +77,9 @@ def browser_build(version):
 
 
 
+CHANGES_EVERY_MS = 250      # `Cdp.stand`
+IN_PAGE_TIME = {'Accessibility.queryAXTree'}      # answered once the tree is clean, which Chromium makes it with a drawn frame and 150 ms of the page's time after the last (inspector_accessibility_agent.cc:429, ax_object_cache_impl.cc:3601)
+
 class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
@@ -88,6 +92,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
+    standing = True      # whether pages may be read now: not while a walk with the page's clock in its hand moves it (`stand`)
+    changes_every = 0      # milliseconds of the page's time between two reads for nothing but changes: `CHANGES_EVERY_MS` while a walk holds the page's clock
+
     def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None):
         self.follow, self.on_hold_failed, self.holds, self.handed_over, self.hold_count, self.holding = follow, on_hold_failed, {}, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
@@ -95,7 +102,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
         self.on_followed = on_followed      # told a `focus-followed` record once a held Tab's move is seen (tab_hold.py)
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.begun = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
         self.visited_links = VisitedLinks()      # the links a normal profile would hold as visited (A11-1164); `visited` above is the elements the focus has been on
         self.held = {}      # a page's session -> the call whose walk it is read for alone (`ask_page`, A11-1155)
@@ -268,7 +275,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
 
     def _forget_session(self, session):
         with self.wake:
-            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended, self.held, self.calling, self.retried): held.pop(session, None)
+            for held in (self.wanted, self.begun, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended, self.held, self.calling, self.retried): held.pop(session, None)
             self.loaded.discard(session)
         for held in (self.frames, self.frame_count, self.focus_frame, self.facts_asked): held.pop(session, None)
 
@@ -302,11 +309,26 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if self.outbox: return True
         with self.wake: return any(map(self._due, self.wanted)) or bool(self.serving)
 
+    def waits_for_page_time(self):
+        """Whether all the browser's side still waits for is a question that is answered only as the page's time goes on, and an event is held for it: a walk with the page's clock in its hand has to move it (page_clock.py)."""
+        with self.out:
+            if not self.outbox: return False
+        with self.lock: asked = [slot.get('method') for slot in self.replies.values()]
+        with self.wake: reading = any(map(self._due, self.wanted)) or bool(self.serving)
+        return bool(asked) and not reading and all(method in IN_PAGE_TIME for method in asked)
+
+    def stand(self, standing, is_held=True):
+        """Told by a walk that holds the page's clock (page_clock.py) whether the page's time stands. A read is begun only while it does: how far the page had got by a read begun in between is the computer's to say.
+        And while the clock `is_held`, what only changes is read once in `CHANGES_EVERY_MS`: by the real clock the time a read takes gathers the changes of a page that never rests, and here a read takes none."""
+        with self.wake: self.standing = standing; self.changes_every = CHANGES_EVERY_MS if is_held else 0; self.wake.notify_all()
+
     def _due(self, session):
         """Whether a read of the page is to be begun. A page held for a walk is read for the walk alone, after a scroll of it: any other tree is thrown away (predictor/asked.py `take_walk_tree`), and the walk
         would wait for that read to end before its own began (A11-1155). What else is wanted of it is kept, for the next read or the hold's end. Called under `wake`."""
         why = self.wanted.get(session)
-        return why is not None and (session not in self.held or 'asked-scrolled' in why)
+        if why is None or not self.standing: return False
+        if self.changes_every and why == {'mutation'} and round((time.time() - self.begun.get(session, 0)) * 1000) < self.changes_every: return False
+        return session not in self.held or 'asked-scrolled' in why
 
     def _new_document(self, session):
         """The document that made a call is gone: what is in its place is read as any page is, whatever the walk goes on to ask."""
@@ -396,7 +418,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         nodes is read in 1.5 s alone and 4 s beside a sweep, which is longer than a test that walks it lasts, and a page that is closed before it has been read has no prediction at all."""
         while True:
             began = [r.urgent_since for r in list(self.reading.values())]      # each read once: its own thread clears it
-            if not any(since is not None and time.time() - since <= limit for since in began): return
+            if not any(since is not None and real_time() - since <= limit for since in began): return
             time.sleep(0.02)
 
     def _tell(self, reader, session):
@@ -455,7 +477,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             while not self.stopped:
                 with self.wake:
                     if not self._due(session): return
-                    why = self.wanted.pop(session)
+                    why = self.wanted.pop(session); self.begun[session] = time.time()
                     self.serving.add(session)
                 try: took = self._serve(session, why)
                 finally:
