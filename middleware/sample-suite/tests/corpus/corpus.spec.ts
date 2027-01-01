@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 
-import { type Page as BrowserPage, test } from "@playwright/test";
+import type { Page as BrowserPage } from "@playwright/test";
 
 import { asCaptured } from "./as-captured.ts";
 import { watchBrowserEnd } from "./browser-end.ts";
 import type { WatchedBrowser } from "./browser-end.types.ts";
-import type { Listed, Page } from "./corpus.types.ts";
-import { reachField, typeInto, walkField } from "./field.ts";
+import { during, isPageClockHeld, letGo, test } from "./clock/page-clock.ts";
+import type { InOneStep, Listed, Page } from "./corpus.types.ts";
+import { reachField, typeInto as typeText, walkField } from "./field.ts";
 import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
@@ -39,6 +40,7 @@ test.beforeEach(async ({ browser, context }, info) => {
   memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
 });
 test.afterEach(() => memory?.finish());
+test.afterEach(({ context }) => letGo(context));
 
 // Whether the page went away before the walk's last Tab (left.ts, A11-1153), attached also where the walk threw: agreement/own_page.py reads the page again. An empty list says that it was watched and stayed.
 test.beforeEach(() => { takeNotes(); });
@@ -76,7 +78,8 @@ const loadAgain = async (page: BrowserPage, address: string) => {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
     const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
-    await readListsAsNvda(page, { leaveScrolled: walkedAsSwept(walkStarts.get(address)) });      // the box's sweeps put no strip back before its walk (A11-1149)
+    const isLeaveScrolled = walkedAsSwept(walkStarts.get(address));
+    await during(page, readListsAsNvda(page, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
   return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
 };
@@ -99,6 +102,17 @@ const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: 
 };
 
 /**
+ * Where the walk holds the page's clock, the whole `walk` is one step: Playwright looks for the step of a call that is in none through every call before it, which took most of a long page's reading.
+ * Above the constants too: the structure and large projects make no step.
+ */
+const inOneStep: InOneStep = (walk) => (isPageClockHeld ? test.step("the walk", walk) : walk());
+/** Types `typed` into `field`. Where the walk holds the page's clock, the page is then given a second of its own: nothing goes on in it unless the walk waits. */
+const typeInto = async (field: Parameters<typeof typeText>[0], typed: string) => {
+  await typeText(field, typed);
+  if (isPageClockHeld) await field.page().waitForTimeout(1000);
+};
+
+/**
  * A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
  * The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
  * results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
@@ -106,7 +120,7 @@ const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: 
 const TYPED = "123456";
 
 for (const { address } of pages) {
-  test(`keyboard walk of ${address}`, async ({ page: first }) => {
+  test(`keyboard walk of ${address}`, ({ page: first }) => inOneStep(async () => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
@@ -132,5 +146,5 @@ for (const { address } of pages) {
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);
-  });
+  }));
 }

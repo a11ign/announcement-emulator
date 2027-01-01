@@ -9,3 +9,5 @@ export type StartWhereBoxDid = (page: unknown, address: string) => Promise<void>
 export type LoadAgain = (page: Page, address: string) => Promise<Page>;
 
 export type LoadAgainIfLeft = (page: Page, address: string, walk: Pick<Walk, "hasLeft">) => Promise<Page>;
+
+export type InOneStep = (walk: () => Promise<void>) => Promise<void>;

@@ -252,7 +252,7 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
 
 def bare_connection(answer):
     """A `Cdp` with one page and one frame and no browser: each evaluate sent is answered by `answer(message_count, then)`."""
-    connection = cdp.Cdp.__new__(cdp.Cdp)
+    connection = cdp.Cdp.__new__(cdp.Cdp); connection.begun = {}
     connection.contexts = {'page': {'child': 7}}; connection.wake = threading.Condition(); connection.heard_answers = set(); connection.asked = 0; connection.checking = set()
     connection.posted = []
     def post(method, params, session, then=None): connection.posted.append(params['expression']); answer(len(connection.posted), then)
