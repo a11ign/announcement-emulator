@@ -251,10 +251,14 @@ class PageClock {
   /**
    * The rest of the step `ending`, whatever the page still waits for, where `isStillNeeded` once its scripts have ended.
    * Without a budget of its own, which would be a second one beside the step's: its end would then end the next step too early.
+   * The page's time is stopped first (A11-1227). The step can end on its own while this is on its way, and time with no budget then ran on until the next step, by hours: a frame was dated before a time its scripts had read.
+   * A stopped step cannot end, and its budget is kept: one not over once the stop is answered is still not over when the `advance` arrives. So the `advance` then follows, needed or not: nothing else moves a stopped step.
    */
   private async goOn(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
     const isAnswered = await unlessRefused(this.cdp.send("Runtime.evaluate", { expression: "0" }));
     if (!isAnswered || ending.isOver() || !isStillNeeded()) return;
+    const isStopped = await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" }));
+    if (!isStopped || ending.isOver()) return;
     await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }));
   }
 
