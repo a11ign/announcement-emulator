@@ -115,11 +115,11 @@ class AskedLists:
         self.scroll_next(walk, fresh=bool(question['fresh']))
 
     def begin_wait(self, walk, question):
-        """The walk waits until the page has had `afterMs` since its first wait (A11-1230). The first begins it, and reads nothing: the tree in hand is of that moment."""
+        """The walk waits until the page has had `afterMs` since its first kind began (A11-1230). The first wait begins that kind at once, and reads nothing: the tree in hand is of that moment."""
         now = clock.time.time()
         walk.waiting_for = question
         if walk.first_wait is None:
-            walk.first_wait = now
+            walk.first_wait = now - question['afterMs'] / 1000
             self.note_kind_begun(walk)
             return self.sweeper.answer(walk.number, {'tree': None})
         walk.due = walk.first_wait + question['afterMs'] / 1000

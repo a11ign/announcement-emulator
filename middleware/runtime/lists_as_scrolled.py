@@ -15,6 +15,7 @@ from predictor.nvda import SweepSession
 from sweeper import SWEEP_GUARD, as_walked, plan_of, read_through_of, walk_mark
 
 SAID_BY_NO_KEY = ('location', 'offscreen')      # what a scroll moves and no quick-navigation key says (rules.md `sweep-scroll`)
+WAIT_ALLOWED = 4      # seconds of the computer's clock that one second waited for on the page's is allowed: a held clock moves in drawn steps (moments.ts `ALLOWED_PER_PAGE_MS`)
 CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
 
 
@@ -104,14 +105,15 @@ def walk_as_scrolled(snap, modules, ask):
     else:
         whole = one_walk(snap, modules, ask, None, fresh=bool(held))
         if 'stopped' in whole: return whole
-    told = {'planned': {'plan': held, **{key: planned[key] for key in ('readThrough', 'lists', 'walks', 'errors')}}} if planned else {}
+    again = {'listedAgain': True} if plan and plan.get('starts') and whole is not planned else {}      # the lists outside `planned` are then of a walk that waited for none of the starts
+    told = {'planned': {'plan': held, **{key: planned[key] for key in ('readThrough', 'lists', 'walks', 'errors')}, **again}} if planned else {}
     return {**whole, **told, 'ms': round((time.perf_counter() - started) * 1000)}
 
 
 def one_walk(snap, modules, ask, plan, fresh, starts=None):
     """The read-through over `snap`, whose scrolls reach the page when it has ended, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for.
     `starts` are the times the kinds begin at (`wait_until`)."""
-    deadline = time.time() + SWEEP_GUARD
+    deadline = time.time() + SWEEP_GUARD + WAIT_ALLOWED * max(starts.values(), default=0) / 1000 if starts else time.time() + SWEEP_GUARD
     session = LiveSession(snap, ask)
     _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session)
     session.live, session.fresh = True, fresh
