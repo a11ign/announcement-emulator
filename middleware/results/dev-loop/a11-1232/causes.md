@@ -10,6 +10,7 @@ DEVELOPMENT findings on seen pages and made pages, never the production figure (
 | Failed video named by a relation or at a focus | Chromium 159's notice, put where 160 leaves it out | `test_a11_1232_media_relations.py` |
 | `contenteditable` on an `input` or a `textarea` | Neither is an editing host (`AXNodeObject::IsEditableRoot`): the page's note is the field's `value`, and had been the text inside it | `test_a11_1232_editable_fields.py`, `test_a11_1186_editing_hosts.py` |
 | Which boxes hold fixed ones | `LayoutObject::ComputeIsFixedContainer`, with `offset-position`, which the ticket did not name | `test_a11_1232_holds_fixed.py` |
+| A set that grew before NVDA+Tab | The page's count with its `reading` (`ofKind`) says whether it had grown, where no tree read by then does | `test_a11_1232_set_at_nvda_tab.py`, `test_a11_1232_set_counted.py` |
 
 ## The reading
 
@@ -29,17 +30,19 @@ Six pages (18101, 18120, 18124, 18135, 18160, 18710) and the six guard pages, bo
 * **An unnamed form on Chromium 151.** No supported build; the reason is in `rules.md` `role`.
 * **A failed video under `aria-disabled` or `aria-hidden`,** and a relation to a hidden element: the tree has neither.
 
-## 18135 stop 134: the rule is followed, the stop still differs
+## 18135 stop 134: left, with the reason
 
-Replay of pass `full-jan1`, Chromium 160.0.8195.19. Times are from the focus of the stop.
+The page now counts the elements of the focused element's kind with its `reading` too, which is NVDA+Tab's moment. Replay of the step 2 recording, Chromium 160.0.8195.19. Times are from the focus of the stop.
 
-| What | Time | Set |
+| What | Time | Items or set |
 | --- | --- | --- |
-| The page counted the items at the focus | 0 ms | 10 |
-| Foresay's moment for NVDA+Tab (the page's `reading`) | 112 ms | last tree read by then: 10 |
-| The first tree that holds the new items | read from -1 ms to 235 ms | 20 |
+| The page's count at the focus | 0 ms | 10 |
+| The newest tree read when the move is told | 50 ms | 10 |
+| The page's count with the `reading` | 100 ms | 20 |
 | The boxes' NVDA+Tab | not recorded | 20 |
 
-The tree cannot say whether the items were there at 112 ms. Stops 1 to 9, which A11-991 mended, are not touched: this recording restores an earlier size at stop 134 alone.
+So the items were there at NVDA+Tab's moment, and no tree Foresay tells the move from holds them. Saying `10 of 20` would take either a size the browser never gave, worked out from a count of elements (wrong where the added elements are another set's, or the page writes `aria-setsize`), or a wait for a later tree, which this ticket's plan rules out. The count does decide the other order: a tree that holds the larger set, read after `reading` (`test_a11_1232_set_at_nvda_tab.py`).
 
-**Next check:** have the page count the items of the focused element's kind in its `reading` too (`page_script.py`, where the focus already counts `ofKind`), and tell NVDA+Tab by that count.
+## Step 2's reading
+
+Nine pages (18120, 18135, 18182, 18113, 18137, 18179, 18502, 18510, 18609), both builds, base `b2396e14` and change read on the compute server: the same units agreed on both sides, and no guard page gained a miss. Of 84 saved pages loaded in Chromium, the fixed-box rule answers differently on a fixed element of one (18143, in a box with `content-visibility: hidden`, which is not drawn) and one has a field with `contenteditable` (18182). 18143 is in no scored round, so it was not read.

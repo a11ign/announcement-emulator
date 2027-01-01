@@ -22,11 +22,11 @@ def tree(t, items, focused):
     return dict(snap, focusIx=focused, url='http://x/', title='Feed', page=1, sel=None)
 
 said = []
-for read_at in (1050, 1200):      # the tree with the second batch has been read before NVDA+Tab's moment (1150), or only after it
+for read_at, counted in ((1050, None), (1200, None), (1200, 6)):      # the tree with the second batch has been read before NVDA+Tab's moment (1150), or only after it; with the page's count at that moment, or without
     records = []
     predictor = Predictor(records.append, sweeps=False, report_focus=True)
     predictor.on_snapshot(tree(0, 3, 0))
-    predictor.on_page_event({'e': 'focusin', 't': 1000, 'page': 1, 'url': 'http://x/', 'pageUrl': 'http://x/', 'backendNodeId': 4, 'tag': 'li', 'ofKind': 3, 'reading': {'e': 'reading', 't': 1150, 'ended': 'still'}})
+    predictor.on_page_event({'e': 'focusin', 't': 1000, 'page': 1, 'url': 'http://x/', 'pageUrl': 'http://x/', 'backendNodeId': 4, 'tag': 'li', 'ofKind': 3, 'reading': {'e': 'reading', 't': 1150, 'ended': 'still', **({} if counted is None else {'ofKind': counted})}})
     predictor.on_snapshot(tree(read_at, 6, 4))
     predictor.finish()
     said.append([(r['text'], r['repeatFocus']) for r in records if r.get('cause') == 'focus' and r.get('kind') == 'speech'])
@@ -71,10 +71,15 @@ class Spoken(unittest.TestCase):
     def setUpClass(cls):
         out = subprocess.run([str(PYTHON), '-I', '-c', SAY, str(HERE)], capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         if out.returncode: raise RuntimeError(out.stderr[-2000:])
-        cls.before_the_question, cls.after_the_question = json.loads(out.stdout.splitlines()[-1])
+        cls.before_the_question, cls.after_the_question, cls.counted = json.loads(out.stdout.splitlines()[-1])
 
     def test_the_announcement_keeps_the_size_at_the_focus_and_nvda_tab_says_the_grown_one(self):
         [(announced, repeated)] = self.before_the_question
+        self.assertIn('3 of 3', announced)
+        self.assertIn('3 of 6', repeated)
+
+    def test_nvda_tab_says_the_grown_size_where_only_the_page_s_count_had_it_by_then(self):
+        [(announced, repeated)] = self.counted
         self.assertIn('3 of 3', announced)
         self.assertIn('3 of 6', repeated)
 
