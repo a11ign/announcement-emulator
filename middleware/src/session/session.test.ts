@@ -90,6 +90,7 @@ test("a launch reports the three stages and where the session came from, and nav
     const statuses = ofKind(events, "status").map((event) => event.status);
     assert.deepEqual(statuses.filter((status) => status !== "browser-reached"), ["engine-ready", "browser-ready", "page-ready"]);
     assert.ok(statuses.includes("browser-reached"), "the engine's own record of reaching the browser is an event too");
+    assert.equal(statuses[0], "engine-ready", "what the engine says next is told after it");
     const [provenance] = ofKind(events, "session");
     assert.deepEqual([provenance?.engine, provenance?.nvda, provenance?.browserBuild, provenance?.viewport], ["c0ffee", "release-1", "161.0.1.2", { ...FLEET_VIEWPORT, measured: true }]);
     assert.ok(provenance?.flags.includes("--remote-debugging-pipe"));

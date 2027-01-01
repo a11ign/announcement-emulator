@@ -18,8 +18,9 @@ const writeAll = (lines = []) => { for (const line of lines) write(line); };
 
 function greet() {
   const { protocol = 1 } = behaviour;
-  write({ type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) });
-  if (!behaviour.neverReaches) write({ type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } });
+  const ready = { type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) };
+  const reached = { type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } };
+  write((behaviour.neverReaches ? [ready] : [ready, reached]).map((message) => JSON.stringify(message)).join("\n"));      // in one write: they are read together, as they can be from the engine
   if (!behaviour.neverListens) writeAll(PAGES.slice(0, behaviour.pages).map((target, page) => ({ type: "page", target, page })));
   writeAll(behaviour.afterReady);
 }

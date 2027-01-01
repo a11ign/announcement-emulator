@@ -41,9 +41,14 @@ async function start(settings: Settings): Promise<Started> {
   const reached = new EventTarget();
   const proven = once(reached, "proven");
   const onRecord = hearing(reached, (record) => session.record(record));
-  const engine = await engineOf(settings, { mark, chromium, pages, onRecord });
+  const engine = await engineOf(settings, { mark, chromium, pages, onReady: telling(stream), onRecord });
   const session = new LiveSession({ id, engine, browser: new ManagedBrowser(chromium, pages, timeouts), ready: REACHED, stream, timeouts });
   return { session, engine, chromium, pages, stream, proven };
+}
+
+/** Tells on `stream` that the engine has booted. */
+function telling(stream: EventStream): EngineOptions["onReady"] {
+  return () => { stream.emit({ kind: "status", status: "engine-ready" }); };
 }
 
 /** Hands each record on to `tell`, and says on `reached` that the engine has proven its browser where a record does. */
@@ -56,11 +61,11 @@ function hearing(reached: EventTarget, tell: EngineOptions["onRecord"]): EngineO
 
 /** The engine of the browser that `wanted` names by its mark, telling of its records and of the pages it listens in, as `settings` say. */
 async function engineOf(settings: Settings, wanted: EngineFor): Promise<Engine> {
-  const { mark, chromium, pages, onRecord } = wanted;
+  const { mark, chromium, pages, onReady, onRecord } = wanted;
   const onPage = (target: string, number: number) => pages.numbered(target, number);
   const browserArguments = ["--browser-mark", mark, "--profile", chromium.profile];
   try {
-    return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, browserArgs: browserArguments, onRecord, onPage });
+    return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, browserArgs: browserArguments, onReady, onRecord, onPage });
   } catch (error) {
     await chromium.close(settings.timeouts.close);
     throw new ForesayError("engine-failed", `the engine could not be started: ${String(error)}`, { cause: error });
@@ -95,7 +100,6 @@ async function attached(started: Started): Promise<Found> {
 
 async function booted(started: Started, settings: Settings): Promise<void> {
   await reach(started, settings, { work: started.engine.ready, ms: settings.timeouts.engine, code: "engine-timeout", what: "the engine did not boot" });
-  started.stream.emit({ kind: "status", status: "engine-ready" });
 }
 
 async function observing(started: Started, settings: Settings, connected: Promise<Found>): Promise<Found> {
