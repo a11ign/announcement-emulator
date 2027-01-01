@@ -382,7 +382,7 @@ class Converter(TreeSets):
         if role in MATH_ROLES and backend is not None: out['mathContent'] = dom.inner_html(backend)
         if d.get('tag') == 'input': out['inputType'] = (attrs.get('type') or 'text').lower()
         if style.get('display') and d.get('type') == 1: out['display'] = style['display']
-        if role in ('link', 'button') and style.get('position') == 'fixed' and dom.get(d.get('up')).get('tag') == 'body': out['fixedInBody'] = True      # the element's parent, not the node's: a wrapper the tree ignores counts (predictor/scrolling.py `leaves_a_blank_line`)
+        if role in ('link', 'button') and 'seq' in d and dom.get(d.get('up')).get('tag') == 'body': out['heldByBody'] = True      # the element's parent, not the node's, and in the page's own document (`seq`): predictor/scrolling.py `leaves_a_blank_line`
         out['language'] = (d['language'] if d.get('language') is not None else None) or (parent_lang if parent_lang is not None else page.get('lang') or '')
         if props.get('level') is not None: out['hierarchicalLevel'] = props['level']
         if props.get('invalid') is not None: out['invalidState'] = str(props['invalid'])

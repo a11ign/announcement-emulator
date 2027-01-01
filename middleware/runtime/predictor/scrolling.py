@@ -1,4 +1,5 @@
 """The predictor (predictor.py): what a scroll shows, swaps or drops."""
+import frame_tree
 from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of, TEXT_NODES
 
 
@@ -325,21 +326,28 @@ def unmet_from_the_top(snap, low, walked):
     return unmet
 
 
-def shown_after_the_end(snap, low, walked):
-    """The uids of what only a scroll shows in `walked` that Control+End does not meet when it is pressed with the page at its top: `snap`, the tree there, has no node for them. The graphics' walk presses it there: the walk
-    of the frames before it began with Control+Home (q3/sweep.py `WORKER_ORDER`), which takes the page to its top (`scrolls_back_to_the_top`), unless it then went to a frame that needs a scroll. NVDA moves to the last line
-    of the buffer as it stands (cursorManager.py `script_bottomOfDocument`) and scrolls after that, so the rest of the walk meets them. None where a frame does not say its place."""
+def shown_only_by_a_scroll(snap, low, walked):
+    """The nodes of `walked` that a scroll shows and the page at its top does not have (`snap`, the tree there), where the graphics' walk presses Control+End with the page at its top: the walk of the frames before it began
+    with Control+Home (q3/sweep.py `WORKER_ORDER`), which takes the page to its top (`scrolls_back_to_the_top`), unless it then went to a frame that needs a scroll. None where a frame does not say its place."""
     if not scrolls_back_to_the_top(snap, low): return []
     if any(node.get('location') is None or needs_a_scroll(snap, node, low) for node in swept_nodes(snap) if node['role'] == 'iframe'): return []
     at_top = by_uid(snap)
     parent = {child: node for node in walked['nodes'] for child in node.get('childrenIx', ())}
-    return [node['uid'] for node in walked['nodes'] if node['uid'] not in at_top and node['ix'] in parent and parent[node['ix']]['uid'] in at_top]
+    return [node for node in walked['nodes'] if node['uid'] not in at_top and node['ix'] in parent and parent[node['ix']]['uid'] in at_top]
 
 
-def leaves_a_blank_line(walked, after_the_end):
-    """Whether NVDA's last line is a blank one where Control+End does not meet `after_the_end` (`shown_after_the_end`): a scroll showed one of them and the page hid it again, and it is a fixed link or button whose
-    element is a child of the body (`fixedInBody`, axtree.py). Measured on NVDA 2026.3.2, with no line of its source found for it (rules.md `sweep-scroll`)."""
-    return any(node.get('fixedInBody') for node in walked['nodes'] if node['uid'] in after_the_end)
+def shown_after_the_end(snap, walked, scroll_only):
+    """The uids of those of `scroll_only` (`shown_only_by_a_scroll`) that Control+End does not meet: the ones after everything the page at its top has NVDA say. It moves to the last line of the buffer as it stands
+    (cursorManager.py `script_bottomOfDocument`) and scrolls after that, so the walk back from there meets the others in their places."""
+    at_top = by_uid(snap)
+    last = last_that_says_something([node for node in walked['nodes'] if node['uid'] in at_top])
+    return [node['uid'] for node in scroll_only if node['ix'] > last]
+
+
+def leaves_a_blank_line(scroll_only):
+    """Whether NVDA's last line is a blank one with the page at its top: a scroll showed one of `scroll_only` (`shown_only_by_a_scroll`) and the page hid it again, and it is a link or button whose element is a child
+    of the page's body (`heldByBody`, axtree.py), wherever in the body. Measured on NVDA 2026.3.2, with no line of its source found for it (rules.md `sweep-scroll`)."""
+    return any(node.get('heldByBody') and node['uid'] < frame_tree.FRAME_BASE for node in scroll_only)
 
 
 SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them

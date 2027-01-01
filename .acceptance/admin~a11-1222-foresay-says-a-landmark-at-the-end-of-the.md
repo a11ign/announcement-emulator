@@ -1,4 +1,4 @@
-Foresay's walk of the graphics starts where NVDA's Control+End lands with the page at its top: without what only a scroll shows, and from a blank line where a fixed link or button that is a child of the body was shown and hidden again.
+Foresay's walk of the graphics starts where NVDA's Control+End lands with the page at its top: without what only a scroll shows, and from a blank line where a link or button that is a child of the body was shown and hidden again.
 
 Acceptance:
 

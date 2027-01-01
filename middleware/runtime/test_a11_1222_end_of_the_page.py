@@ -3,10 +3,10 @@ control the page shows only once it is scrolled is not there: the walk starts in
 import sys, types, unittest
 from unittest import mock
 
-import axtree, node_facts, sweeper
+import axtree, frame_tree, node_facts, sweeper
 from page_raw import STYLES
 from predictor.predictor import Predictor
-from predictor.scrolling import last_that_says_something, leaves_a_blank_line, shown_after_the_end, with_what_scrolling_shows
+from predictor.scrolling import last_that_says_something, leaves_a_blank_line, shown_after_the_end, shown_only_by_a_scroll, with_what_scrolling_shows
 from predictor.trees import with_a_blank_last_line
 from test_replay import ROOT
 from test_a11_1004_from_the_top import BAR_LINK, DEPTH, FAR, MENU, TITLE, element, page
@@ -26,7 +26,8 @@ def marked(tree, uid, **keys):
 
 def after_the_end(top, low):
     top, low = page(0, *top), page(DEPTH, *low)
-    return shown_after_the_end(top, low, with_what_scrolling_shows(top, low))
+    walked = with_what_scrolling_shows(top, low)
+    return shown_after_the_end(top, walked, shown_only_by_a_scroll(top, low, walked))
 
 
 class WhatControlEndDoesNotMeet(unittest.TestCase):
@@ -61,9 +62,9 @@ class TheTreeThatIsWalked(StandInNvda):
     def test_has_no_such_key_where_there_is_nothing(self):
         self.assertNotIn('shownAfterTheEnd', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR)))
 
-    def test_says_the_last_line_is_blank_where_a_fixed_child_of_the_body_was_shown_and_hidden(self):
+    def test_says_the_last_line_is_blank_where_a_child_of_the_body_was_shown_and_hidden(self):
         """The made page `aria.html` of fleet job fj-20270101T035156Z-28be0c: NVDA says "blank"."""
-        self.assertIs(self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP), fixedInBody=True)['blankLastLine'], True)
+        self.assertIs(self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True)['blankLastLine'], True)
 
     def test_says_no_such_thing_of_a_control_in_a_wrapper(self):
         """`wrapped.html` and `ignored.html`: the walk starts in the footer."""
@@ -72,11 +73,22 @@ class TheTreeThatIsWalked(StandInNvda):
     def test_says_no_such_thing_of_a_control_no_scroll_showed(self):
         """`never.html`, and one that is there at the top: nothing is left out of the walk, so nothing was hidden again."""
         self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR)))
-        self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR, TO_THE_TOP), (TITLE, MENU, FAR, TO_THE_TOP), fixedInBody=True))
-        self.assertFalse(leaves_a_blank_line(marked(page(0, TO_THE_TOP), 20, fixedInBody=True), []))
+        self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR, TO_THE_TOP), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True))
+        self.assertFalse(leaves_a_blank_line([]))
+
+    def test_says_it_of_one_the_walk_meets_in_its_place(self):
+        """`before.html`: the control is before the footer, and NVDA's last line is blank all the same. The walk back meets it where it is, so nothing is left out."""
+        top, low = (TITLE, MENU, FAR), (TITLE, TO_THE_TOP, MENU, FAR)
+        held = marked(page(0, *low), 20, heldByBody=True)
+        button = next(node for node in held['nodes'] if node['uid'] == 20)
+        self.assertTrue(leaves_a_blank_line([button]))
+        self.assertEqual(shown_after_the_end(page(0, *top), held, [button]), [])
+
+    def test_says_nothing_of_a_control_of_a_frame(self):
+        self.assertFalse(leaves_a_blank_line([{'uid': frame_tree.FRAME_BASE + 20, 'heldByBody': True}]))
 
 
-class WhichElementsAreFixedChildrenOfTheBody(unittest.TestCase):
+class WhichControlsTheBodyHolds(unittest.TestCase):
     """The trees are converted from what the DevTools protocol would give of a made page: a body that holds one element, or a wrapper the accessibility tree ignores that does (18129's `div`)."""
     def converted(self, tag='a', role='link', position='fixed', wrapped=False):
         strings, number = [], {name: n for n, name in node_facts.ROLES.items()}
@@ -94,17 +106,18 @@ class WhichElementsAreFixedChildrenOfTheBody(unittest.TestCase):
         style = {'display': 'block', 'position': position}
         layout = {'nodeIndex': list(range(len(rows))), 'styles': [[s(style.get(name, '')) for name in STYLES] for _ in rows], 'bounds': [[0, 20 * i, 100, 20] for i in range(len(rows))], 'text': [-1] * len(rows)}
         raw = {'ax': ax, 'dom': {'strings': strings, 'documents': [{'baseURL': -1, 'nodes': nodes, 'layout': layout}]}, 'viewport': {}, 'page': {'url': 'http://a11-1222.test/', 'title': 'Page', 'readyState': 'complete', 'lang': 'en'}}
-        return [n for n in axtree.Converter().convert(raw)['nodes'] if n.get('fixedInBody')]
+        return [n for n in axtree.Converter().convert(raw)['nodes'] if n.get('heldByBody')]
 
-    def test_a_fixed_link_or_button_the_body_holds(self):
+    def test_a_link_or_button_the_body_holds(self):
         self.assertEqual([n['role'] for n in self.converted()], ['link'])
         self.assertEqual([n['role'] for n in self.converted('button', 'button')], ['button'])
 
     def test_not_one_in_a_wrapper_the_tree_ignores(self):
         self.assertEqual(self.converted(wrapped=True), [])
 
-    def test_not_one_that_is_not_fixed(self):
-        self.assertEqual(self.converted(position='static'), [])
+    def test_one_that_is_not_fixed_too(self):
+        """`static.html`, fleet job fj-20270101T041427Z-088285."""
+        self.assertEqual([n['role'] for n in self.converted(position='static')], ['link'])
 
     def test_not_a_box(self):
         self.assertEqual(self.converted('div', 'genericContainer'), [])
@@ -138,6 +151,9 @@ class TheGraphicsWalk(unittest.TestCase):
     def test_starts_from_a_blank_line_where_the_button_left_one(self):
         """The stand-in walk says the footer's words where the walk starts outside it, as it does from the blank line."""
         self.assertEqual(self.graphics('tail', shownAfterTheEnd=[20], blankLastLine=True), ['content info landmark, Seal', 'Crest'])
+
+    def test_starts_from_a_blank_line_where_nothing_is_left_out(self):
+        self.assertEqual(self.graphics('tail', blankLastLine=True), ['content info landmark, Seal', 'Crest'])
 
     def test_starts_at_the_button_where_it_is(self):
         self.assertEqual(self.graphics('tail'), ['content info landmark, Seal', 'Crest'])

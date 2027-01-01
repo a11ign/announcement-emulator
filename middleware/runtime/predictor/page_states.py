@@ -2,7 +2,7 @@
 import math
 from . import clock
 from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature, read_by, tree_in_force
-from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, shown_after_the_end, leaves_a_blank_line, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
+from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, shown_only_by_a_scroll, shown_after_the_end, leaves_a_blank_line, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
 from .modals import behind_a_modal_dialog, dialog_with_the_focus, dom_nodes_under, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, still_shows, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
 from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus, move_shown, tree_before_the_key
@@ -100,9 +100,10 @@ class PageStates:
         if walking_up: walked = dict(walked, unmetWalkingUp=walking_up)
         from_the_top = unmet_from_the_top(snap, low, walked)
         if from_the_top: walked = dict(walked, unmetFromTop=from_the_top)
-        after_the_end = shown_after_the_end(snap, low, walked)
+        scroll_only = shown_only_by_a_scroll(snap, low, walked)
+        after_the_end = shown_after_the_end(snap, walked, scroll_only)
         if after_the_end: walked = dict(walked, shownAfterTheEnd=after_the_end)
-        return dict(walked, blankLastLine=True) if leaves_a_blank_line(walked, after_the_end) else walked
+        return dict(walked, blankLastLine=True) if leaves_a_blank_line(scroll_only) else walked
 
     def opened_by_the_keys(self, page, snap):
         """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last
