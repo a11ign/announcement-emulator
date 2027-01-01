@@ -57,6 +57,7 @@ test("without /proc, an owner in another time zone is still the process that run
   asOnAMacInItsZone(() => {
     process.env.TZ = "UTC";
     const made = makeProfile();
+    assert.match(readFileSync(join(made, OWNER_FILE), "utf8"), /"started":"[^"]+"/);
     process.env.TZ = "Pacific/Auckland";
     removeDeadProfiles();
     assert.ok(existsSync(made), "a profile of a process that runs stays");

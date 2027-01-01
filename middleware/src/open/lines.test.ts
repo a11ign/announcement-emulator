@@ -35,6 +35,7 @@ test("a list with nothing in it is said and is no prediction", () => {
   assert.deepEqual(lines({ start: 0, lists: true })(empty), ["+0.00s  lists: nothing found"]);
   assert.equal(isPrediction(empty), false);
   assert.equal(isPrediction(speech(0, null, "x")), true);
+  assert.equal(isPrediction({ ...empty, counts: { links: 1 } } as SessionEvent), true);
 });
 
 test("the lines of the command's own say what is not known", () => {

@@ -312,3 +312,11 @@ test("a reader that takes nothing does not keep two Ctrl+C from ending the comma
   assert.equal(code, 130);
   assertNothingLeft(given, run);
 });
+
+test("a runtime that names no NVDA release is said to be of an unknown one", async () => {
+  const given = standIns();
+  writeFileSync(join(given.bundle, "bundle.json"), JSON.stringify({ commit: "c0ffee" }));
+  const run = command(given, [`${PAGE}browser-goes`]);
+  assert.equal(await run.ended, 0);
+  assert.match(run.err, /^foresay: runtime with NVDA unknown, engine c0ffee$/m);
+});
