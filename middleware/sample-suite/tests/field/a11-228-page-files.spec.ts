@@ -170,6 +170,14 @@ test("what a frame asked for before it showed another document is not waited for
   expect(page.held.coming()).toEqual(["not here: Script http://a/framed", "here, waits for those before it: Document http://a/next", "not here: Script http://a/its-own", "not here: Script http://a/preloaded"]);
 });
 
+test("the document a frame is on its way to is kept when the frame shows an earlier one, whose files are not", async () => {
+  const page = await files();
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "later", { id: "later", type: "Document" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect(page.held.coming()).toEqual(["not here: Document http://a/later"]);
+});
+
 test("two files of a left document that are taken out together start no rest", async () => {
   const page = await files();
   await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
