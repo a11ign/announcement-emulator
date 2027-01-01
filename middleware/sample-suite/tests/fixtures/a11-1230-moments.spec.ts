@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
@@ -57,6 +57,27 @@ test("a walk by the real clock waits for no age", async ({}, info) => {
   expect(loadsOf(unheld, CAROUSEL), "loaded no more often than the page the box did not load again").toBe(loadsOf(unheld, COUNTER));
 });
 
+/** A walk.ts as it was before it took a wait before a press: what production_exam.sh puts in the suite for its old-walk side. */
+const OLD_WALK = `export const TAB_PACE_MS = 300;
+export async function tabThrough(page) {
+  for (let press = 0; press < 5; press += 1) {
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(TAB_PACE_MS);
+  }
+  return { stops: [], ended: "cap", hasLeft: false };
+}
+`;
+
+test("the corpus test still loads with the earlier walk of the old-walk side, which keeps no ages", async ({}, info) => {
+  test.setTimeout(300_000);
+  const old = info.outputPath("old-walk-suite");
+  for (const entry of readdirSync(suite)) if (entry !== "test-results") cpSync(join(suite, entry), join(old, entry), { recursive: true });
+  writeFileSync(join(old, "tests", "corpus", "walk.ts"), OLD_WALK);
+  const walked = await walk(info, { clock: "", pages: [COUNTER], holdsMoments: true, from: old });
+  rmSync(old, { recursive: true, force: true });
+  expect(toldBy(walked.notes, COUNTER).map((note) => note.step)).toContain("typing");
+});
+
 /** The page of `made` showed, at each step of the `paced` walk, what it shows at the box's age, and other things in the `unpaced` one. */
 function assertAtTheBoxsAges(made: Made, { paced, unpaced }: Both): void {
   const expected = stepsOf(made).map(([step, age]) => [step, SHOWN[made.name]?.(age)]);
@@ -107,7 +128,7 @@ async function closingAfter({ server }: Serving, work: Promise<void>): Promise<v
   }
 }
 
-async function runCorpusProject(info: TestInfo, { clock, pages, holdsMoments }: Reading, origin: string): Promise<void> {
+async function runCorpusProject(info: TestInfo, { clock, pages, holdsMoments, from = suite }: Reading, origin: string): Promise<void> {
   const name = `${clock || "unheld"}-${holdsMoments}`;
   const listed = info.outputPath(`pages-${name}.json`);
   const entries = pages.map((made) => ({ address: `${origin}/${made.name}.html`, ...(holdsMoments && { moments: made.moments }) }));
@@ -116,7 +137,7 @@ async function runCorpusProject(info: TestInfo, { clock, pages, holdsMoments }: 
   const environment = { ...Object.fromEntries(outer), AE_PAGE_CLOCK: clock, ANNOUNCEMENT_EMULATOR_REPORT_FOCUS: "1", CORPUS_PAGES: listed, SAMPLE_SUITE_PORT: "", PLAYWRIGHT_JSON_OUTPUT_NAME: undefined, PLAYWRIGHT_JSON_OUTPUT_FILE: undefined };
   const output = info.outputPath(`walk-${name}`);
   const commandLine = [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--workers=2", "--reporter=line", `--output=${output}`];
-  await promisify(execFile)(process.execPath, commandLine, { cwd: suite, env: environment, maxBuffer: 1 << 26 });
+  await promisify(execFile)(process.execPath, commandLine, { cwd: from, env: environment, maxBuffer: 1 << 26 });
 }
 
 /** Serves the made pages, and keeps what they tell and how often each is asked for. */

@@ -19,7 +19,7 @@ import { readThrough } from "./read-through.ts";
 import { scrollThrough } from "./settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
-import { MAX_STOPS, tabThrough as pressTabs } from "./walk.ts";
+import * as walkFile from "./walk.ts";
 import type { Walk } from "./walk.types.ts";
 import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, SETTLE_MS, walkedAsSwept } from "./walk-start.ts";
 
@@ -34,11 +34,13 @@ test.beforeEach(async ({ page }, info) => {
 
 /** The walk waits for the page to have the box's age at each step (moments.ts, A11-1230), and the ages it made them at are attached, also where the test threw. */
 const momentsOf = new Map(pages.map((p) => [p.address, p.moments]));
+/** production_exam.sh reads its old-walk side with an earlier walk.ts, which waits for nothing before a press: it has no `MAX_STOPS` either, and that side keeps no ages. */
+const maxStops = "MAX_STOPS" in walkFile ? walkFile.MAX_STOPS : undefined;
 const walking = { pace: new Pace() };
 test.beforeEach(({}, info) => {
-  walking.pace = new Pace(momentsOf.get(info.title.replace("keyboard walk of ", "")));
+  walking.pace = new Pace(maxStops === undefined ? undefined : momentsOf.get(info.title.replace("keyboard walk of ", "")));
   const { moments } = walking.pace;
-  if (isPacedRun && moments && info.timeout) test.setTimeout(info.timeout + allowanceMs(moments, MAX_STOPS));
+  if (isPacedRun && moments && info.timeout) test.setTimeout(info.timeout + allowanceMs(moments, Number(maxStops)));
 });
 test.afterEach(async ({}, info) => {
   const { ages } = walking.pace;
@@ -106,7 +108,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
-  const walk = await pressTabs(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
+  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
   stopWatching();
   return walk;
 };

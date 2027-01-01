@@ -10,8 +10,8 @@ export type Serving = { server: Server; origin: string; notes: Note[]; loads: st
 /** A made page's entry of the pages file, with the ages its walk is to keep. */
 export type Made = { name: string; moments: Required<Omit<Moments, "reloadedBeforeEscape">> & Pick<Moments, "reloadedBeforeEscape">; };
 
-/** One walk of the made `pages`: `clock` is `AE_PAGE_CLOCK`, and `holdsMoments` says whether the pages file holds the ages. */
-export type Reading = { clock: string; pages: Made[]; holdsMoments: boolean; };
+/** One walk of the made `pages`: `clock` is `AE_PAGE_CLOCK`, `holdsMoments` says whether the pages file holds the ages, and `from` is the suite that reads them, this one where none is named. */
+export type Reading = { clock: string; pages: Made[]; holdsMoments: boolean; from?: string; };
 
 /** What a made page shows at an `age` of it, in ms. */
 export type ShownAt = (age: number) => string | undefined;
