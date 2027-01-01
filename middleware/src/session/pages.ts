@@ -72,6 +72,8 @@ export class Pages {
   private detached(sessionId: string): void {
     const gone = this.targetWhere((target) => this.pages.get(target)?.sessionId === sessionId);
     this.pages.delete(gone);
+    this.numbers.delete(gone);
+    this.managed.delete(gone);
     this.changes();
   }
 

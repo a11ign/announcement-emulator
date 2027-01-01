@@ -122,7 +122,7 @@ export class LiveSession implements Session {
    * Drains asked for together share one answer, and the time limit of the first one's `options`.
    */
   drain(options: DrainOptions = {}): Promise<DrainResult> {
-    if (this.closing) return Promise.resolve(unanswered(this.unheard()));
+    if (this.closing) return Promise.resolve(unanswered("engine-exited"));
     this.draining ??= this.sharedDrain(options.timeoutMs ?? this.parts.timeouts.drain);
     return this.draining;
   }
@@ -135,18 +135,13 @@ export class LiveSession implements Session {
     }
   }
 
-  /** Why the engine gives no totals: a close that was asked for ends it, and any other end is its own. */
-  private unheard(): "closed" | "engine-exited" {
-    return this.reason === null || this.reason === "engine-exited" ? "engine-exited" : "closed";
-  }
-
-  /** One drain, `ms` long at most. A close while the engine drains cuts it short, and the engine cannot say by how much. */
+  /** One drain, `ms` long at most. A close while the engine drains ends the engine's wait, so what it then answers is not all of it. */
   private async drainOnce(ms: number): Promise<DrainResult> {
     const stats = await this.totals(ms);
     if (stats === "timeout") return unanswered("timeout");
-    if (!stats) return unanswered(this.unheard());
+    if (!stats) return unanswered("engine-exited");
     const answer = this.drains.answer(stats);
-    return this.closing ? { ...answer, complete: false, incomplete: [...answer.incomplete, "closed"] } : answer;
+    return this.closing ? { ...answer, complete: false, incomplete: [...answer.incomplete, "engine-exited"] } : answer;
   }
 
   private async totals(ms: number) {

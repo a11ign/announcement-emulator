@@ -66,7 +66,7 @@ export type Draft = EventDetails & Partial<Pick<EventBase, "t" | "clock" | "page
 
 export interface DrainResult { complete: boolean; incomplete: IncompleteReason[]; counts: DrainCounts; }
 
-export type IncompleteReason = "timeout" | "engine-exited" | "lost-events" | "sweeps-skipped" | "sweeps-failed" | "closed";
+export type IncompleteReason = "timeout" | "engine-exited" | "lost-events" | "sweeps-skipped" | "sweeps-failed";
 
 /** What the engine counted since the drain before this one. */
 export type DrainCounts = Pick<DrainStats, "snapshots" | "keys" | "lostSnapshots" | "lostEvents" | "skippedSweeps"> & { failedSweeps: number; };

@@ -173,14 +173,14 @@ test("drains asked for together share one answer, and each later one says only w
   });
 });
 
-test("a drain that is not answered in time says so, and after a close a drain says the session is closed", async () => {
+test("a drain that is not answered in time says so, and after a close a drain says the engine has ended", async () => {
   await withSession(standIns({ engine: { neverDrains: true } }), async (session) => {
     const unheard = await session.drain({ timeoutMs: 100 });
     assert.deepEqual(unheard.incomplete, ["timeout"]);
     const cut = session.drain({ timeoutMs: 5000 });
     await session.close();
     const partial = await cut, after = await session.drain();
-    assert.deepEqual([partial.complete, partial.incomplete, after.incomplete], [false, ["closed"], ["closed"]]);
+    assert.deepEqual([partial.complete, partial.incomplete, after.incomplete], [false, ["engine-exited"], ["engine-exited"]]);
   });
 });
 
