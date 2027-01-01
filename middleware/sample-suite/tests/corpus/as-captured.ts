@@ -45,7 +45,7 @@ export async function resizeAsTheBoxDid(page: Page, { capMs = RESIZE_CAP_MS }: R
   if (!read) return tellResize(page);
   await during(page, page.setViewportSize(read));
   if (await unlessRefused(during(page, resizeHeard(page, capMs)))) return;
-  console.warn(`asCaptured: ${page.url()} did not say in ${capMs} ms that it had heard its window was resized (it drew no frame, or it has gone to another document), and the walk goes on`);
+  console.warn(`asCaptured: ${page.url()} did not say that it had heard its window was resized (it drew no frame in ${capMs} ms, or it has gone to another document), and the walk goes on`);
 }
 
 /**

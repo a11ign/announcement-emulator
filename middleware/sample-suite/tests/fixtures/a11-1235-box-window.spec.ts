@@ -81,7 +81,7 @@ for (const isHeld of [false, true]) {
       const said: string[] = [];
       console.warn = (line: string) => { said.push(line); };
       await resizeAsTheBoxDid(page, { capMs: 200 });
-      expect(said).toEqual([expect.stringContaining("did not say in 200 ms")]);
+      expect(said).toEqual([expect.stringContaining("drew no frame in 200 ms")]);
     });
 
     test("a page that goes elsewhere on resize does not end the walk", async () => {
