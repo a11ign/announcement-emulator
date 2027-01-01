@@ -19,12 +19,12 @@ driver = nvda.driver
 def node(ix, role, name='', kids=(), state=None, **more):
     return dict(ix=ix, uid=100 + ix, depth=ix, role=role, name=name, nameFrom='contents', childrenIx=list(kids), state=state or {}, **more)
 
-def tree(outer, focus=None, shift=False, moved=False):
+def tree(outer, focus=None, shift=False, moved=False, popup='dialog', role='button', sort=None, uids=True, outer_uid=101):
     # a document, a button that opens a dialog, and the focus on a button inside it; `shift` puts a node before them, so that every index moves
     first = 2 if shift else 1
     nodes = [node(0, 'rootWebArea', 'A page', [1, first] if shift else [1])]
     if shift: nodes.append(dict(node(1, 'staticText', 'New'), uid=999))
-    nodes.append(dict(node(first, 'button', 'Menu', [first + 1], dict({'focusable': True}, **outer), htmlTag='div', hasPopup='dialog'), uid=101))
+    nodes.append(dict(node(first, role, 'Menu', [first + 1], dict({'focusable': True}, **outer), htmlTag='div', hasPopup=popup, sortDirection=sort), uid=outer_uid))
     nodes.append(dict(node(first + 1, 'button', 'Close', [], dict({'focusable': True, 'focused': True}, **(focus or {})), htmlTag='button'), uid=102))
     focus_ix = first + 1
     if moved:      # a second button beside the focused one, which the focus goes to
@@ -32,6 +32,7 @@ def tree(outer, focus=None, shift=False, moved=False):
         nodes.append(dict(node(focus_ix, 'button', 'Apply', [], {'focusable': True, 'focused': True}, htmlTag='button'), uid=103))
     else:
         nodes[first]['childrenIx'].append(first + 2); nodes.append(dict(node(first + 2, 'button', 'Apply', [], {'focusable': True}, htmlTag='button'), uid=103))
+    if not uids: nodes = [{k: v for k, v in n.items() if k != 'uid'} for n in nodes]
     return dict(nodes=nodes, focusIx=focus_ix, sel=None, t=0, url='http://x/')
 
 def said(act):
@@ -62,6 +63,15 @@ def after_an_action_that_moves_the_focus(before, later):
     session.snap = later
     return [said(lambda: doc.settle(moves_focus=True, acted=True)), said(lambda: doc.settle(acted=True, stayed=True))]
 
+def focus_announced_in_another_state():
+    # the focus is announced expanded, from a tree whose changes nothing is offered; the next tree has it collapsed, as the first one did
+    session = predictor_nvda.SnapshotSession(tree(collapsed, focus=collapsed))
+    doc = nvda.live.LiveDoc(session=session)
+    session.snap = tree(collapsed, focus=expanded)
+    said(lambda: doc.settle(moves_focus=True))
+    session.snap = tree(collapsed, focus=collapsed)
+    return [said(lambda: doc.settle(acted=True, stayed=True))]
+
 collapsed, expanded = {'collapsed': True}, {'expanded': True}
 print(json.dumps({
     'nothingChanged': after(tree(collapsed), tree(collapsed)),
@@ -71,6 +81,11 @@ print(json.dumps({
     'changedInAReadThatRaisedNothing': after_a_read_that_raises_nothing(tree(collapsed), tree(expanded)),
     'changedAsTheFocusMoved': after_an_action_that_moves_the_focus(tree(collapsed), tree(expanded, moved=True)),
     'movedWithNoChange': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True)),
+    'popupKindChanged': after(tree(collapsed), tree(collapsed, popup='menu')),
+    'sortChanged': after(tree({}, popup=None, role='columnHeader', sort='ascending'), tree({}, popup=None, role='columnHeader', sort='descending')),
+    'noIds': after(tree(collapsed, uids=False), tree(collapsed, uids=False), tree(expanded, uids=False)),
+    'newAncestor': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True, outer_uid=201)),
+    'focusBackAsItWas': focus_announced_in_another_state(),
     'focusPressed': after(tree(collapsed), tree(collapsed, focus={'expanded': True}), tree(collapsed, focus={'expanded': True})),
 }))"""
 
@@ -109,6 +124,25 @@ class StateOfAnAncestor(unittest.TestCase):
         moved, again = self.said['movedWithNoChange']
         self.assertEqual(moved.split('\n')[1:], [])      # the focus's own line alone
         self.assertEqual(again, '')
+
+    def test_another_kind_of_popup_is_a_change(self):
+        self.assertIn('sub Menu', self.said['popupKindChanged'][0])
+
+    def test_another_sort_of_a_column_is_a_change(self):
+        self.assertIn('sorted descending', self.said['sortChanged'][0])
+
+    def test_a_tree_with_no_ids_is_matched_by_index(self):
+        unchanged, changed = self.said['noIds']
+        self.assertEqual(unchanged, '')
+        self.assertIn('expanded', changed)
+
+    def test_an_ancestor_new_to_the_tree_has_changed_no_state(self):
+        moved, again = self.said['newAncestor']
+        self.assertEqual(moved.split('\n')[1:], [])
+        self.assertEqual(again, '')
+
+    def test_the_focus_is_offered_every_tree_whatever_the_last_offered_one_held(self):
+        self.assertEqual(self.said['focusBackAsItWas'], ['collapsed'])
 
     def test_the_focus_says_its_own_change_once(self):
         changed, again = self.said['focusPressed']
