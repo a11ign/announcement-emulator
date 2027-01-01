@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { type BrowserContext, type CDPSession, type Page, type Response, test as base } from "@playwright/test";
 
@@ -131,9 +132,10 @@ class PageClock {
     Object.assign(this.page, { waitForTimeout: (ms: number) => this.wait(ms) });
   }
 
-  /** Opens `address`, waiting for its files, with the page's time going on until it has loaded. */
+  /** Opens `address`, waiting for its files, with the page's time going on until it has loaded. The page's own time starts at 0. */
   async load(address: string): Promise<Response | null> {
     await this.leaveWhatNeverCame();
+    await this.letTheComputerPass();
     this.policy = "pauseIfNetworkFetchesPending";
     return this.during(this.page.goto(address, { waitUntil: "load", timeout: 0 }), this.bounds.loadLimitMs);
   }
@@ -141,6 +143,16 @@ class PageClock {
   /** Stops what the document about to be left still waits for, which is what the clock gave up: while it is on its way time stands, the navigation away never ends, and the next step is never answered. */
   private async leaveWhatNeverCame(): Promise<void> {
     if (this.files.coming().length > 0) await unlessRefused(this.page.evaluate(() => globalThis.stop()));
+  }
+
+  /**
+   * Waits, by the computer's own timer and not by `page.waitForTimeout`, which moves the held time, until the computer's time has passed the held time (A11-1225). Chromium dates a navigation Playwright asks for by the computer's clock, and the page counts its own time from that date:
+   * where the held time is ahead, `performance.now()` starts that far on, which is another number in every reading. The held time is on the scale of Node's `hrtime`: both are the computer's monotonic clock.
+   */
+  private async letTheComputerPass(): Promise<void> {
+    const held = this.ticks + (this.now - this.began);
+    const ahead = () => held - Number(process.hrtime.bigint()) / 1e6;
+    while (ahead() >= 0) await sleep(Math.ceil(ahead()) + 1);
   }
 
   /** Moves the page's time until `work` is done, for `limitMs` at most, and wakes the waits of the work as it goes. */
