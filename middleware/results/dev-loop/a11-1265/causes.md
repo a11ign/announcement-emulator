@@ -10,6 +10,21 @@ NVDA compares the containers of the new position with those of what it last spok
 
 18166 `formFields` 0, which the ticket does not list, has the first cause: its body takes a click.
 
+## The readings
+
+Compute server, both builds (160.0.8195.19 and 159.0.8154.6 agree), the failing, guard and end-of-page pages, base `8accd455` against the change; the reading of the final code says the same.
+
+| lists, of 3732 units | base | change |
+|---|---|---|
+| `scrollAsNvda` off | 3711 | 3712 |
+| `scrollAsNvda` on | 3723 | 3729 |
+
+No miss is new. With the option on, six are gone: `links` 0 and `formFields` 0 of 18120 and of 18124, `graphics` 0 of 18153 and `formFields` 0 of 18166. With it off, only 18166 `formFields` 0 is gone.
+
+**18120 and 18124 with the option off** (the default) still miss their four places. That reading never scrolls the page (`usage.md`), and it is on a scroll that these pages add the boxes, so nothing makes the body be rendered again. The option exists for this.
+
+A replay of 18153 under the option lost one link: its walk asks about the body where the recording had asked about another node, and gets no further trees. The live readings lose nothing there.
+
 ## The made pages
 
 Fleet job `fj-20270101T204103Z-17e7ce`, NVDA 2026.3.2, Edge 156, 1 pass. Control+End reads `blank` where boxes are added to the body and removed (the body with a click or without), where one is added and left, and inside a navigation that loses a part. It reads the footer's last line where nothing changes, and where the boxes go from a group with no name round the footer. Foresay says the same lists on all eight pages, and on four of them (`boxes`, `clicked`, `left`, `nav`) did not before.
