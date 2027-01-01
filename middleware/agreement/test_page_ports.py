@@ -422,6 +422,21 @@ class ARemovedPage(unittest.TestCase):
         self.assertEqual([(page['address'], page['port']) for page in kept], [(page['address'], page['port']) for page in self.entries])
         self.assertEqual([page['served'] == 'before' for page in kept], [False, True, False, True, False])
 
+    def test_the_ports_of_the_removed_pages_are_not_ones_a_server_holds(self):
+        self.assertEqual(page_ports.served_ports(self.home), [self.port, self.port + 2, self.port + 4])
+
+    def test_a_passs_own_server_is_asked_for_the_recorded_ports(self):
+        with mock.patch.object(page_ports, 'run_frozen_pages', return_value=1) as run: page_ports.keep(self.home, BIND, str(self.port))
+        self.assertEqual(run.call_args.args, (self.home, 'serve-start', '--own', '--recorded', BIND, str(self.port)))
+
+    def test_writing_serve_json_again_keeps_the_pages_that_are_not_served(self):
+        home = fp.Home(os.path.join(self.home, 'snapshots'), os.path.join(self.home, 'serve.json'), recorded=True)
+        home.found, home.unserved = fp.recorded_servers(self.home, home.root, BIND)
+        for server, _ in home.found: self.addCleanup(server.server_close)
+        fp.publish(home, BIND, {})
+        kept = fp.load(home.out)['pages']
+        self.assertEqual([(page['address'], page['port']) for page in kept], [(page['address'], page['port']) for page in self.entries])
+
     def test_a_pass_finds_each_page_by_its_recorded_port(self):
         needed = page_ports.needed_pages(self.home, self.pages_file(2, 4), [self.port + i for i in range(5)])
         self.assertEqual({port: os.path.basename(folder) for port, folder in needed.items()}, {self.port + 2: 'page-002', self.port + 4: 'page-004'})
