@@ -184,7 +184,7 @@ class ThroughThePredictor(unittest.TestCase):
         event = {'e': 'focusin', 'page': 3, 't': NOTED_AT, 'backendNodeId': FIELD, 'control': {'value': 'at the focus'}}
         if reading: event['reading'] = {'t': 1030, 'control': {'value': 'at NVDA+Tab'}}
         p = Predictor.__new__(Predictor)
-        p.typed = {3: [(TYPED_AT, 'key', None)]} if typed else {}; p.moves_heard = []; p.report_focus = report_focus; p.stats = {'drawnUnread': 0}
+        p.typed = {3: [(TYPED_AT, 'key', None, 0)]} if typed else {}; p.moves_heard = []; p.report_focus = report_focus; p.stats = {'drawnUnread': 0}
         read, heard, asked = [], [], []
         value = lambda: node_of(read[-1], 2)['value']
         def speak(cause, t, page, node, action, report=False, before_repeat=None, **more):
@@ -221,7 +221,7 @@ class ToldOnItsReading(unittest.TestCase):
     def heard(self, **reading):
         p = Predictor.__new__(Predictor)
         p.report_focus = True
-        p.typed = {1: [(NOTED_AT, 'focus', 'd')]}
+        p.typed = {1: [(NOTED_AT, 'focus', 'd', 0)]}
         waiting = {'e': 'focusin', 'page': 1, 'stop': 's', 't': NOTED_AT, 'doc': 'd'}
         p.events = [waiting]
         seen = []
@@ -307,7 +307,7 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, file, loads, cases] = process.argv.slice(1);
+const [python, main, file, loads, cases, noting] = process.argv.slice(1);      // `noting`: the cases whose timers are noted, as an agreement run does
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 const CASES = JSON.parse(cases);      // what each case's test types after its Tab
 
@@ -329,6 +329,7 @@ const CASES = JSON.parse(cases);      // what each case's test types after its T
       await until((m) => m.type === 'ready');
       const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
       const context = await browser.newContext();
+      if (JSON.parse(noting || '[]').includes(name)) await require('./sample-suite/tests/corpus/focus-timers.ts').noteFocusTimers(context);
       const page = await context.newPage();
       await attached;
       await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));

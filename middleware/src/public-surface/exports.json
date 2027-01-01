@@ -4,6 +4,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.mjs"
+    },
     "./reporter": {
       "types": "./dist/reporter.d.ts",
       "default": "./dist/reporter.mjs"
@@ -13,11 +17,51 @@
   "exports": {
     ".": [
       "FLEET_VIEWPORT",
+      "foresay",
       "LABEL",
       "readListsAsNvda",
       "type Options",
       "type Viewport",
       "withAnnouncements"
+    ],
+    "./core": [
+      "EVENT_SCHEMA_VERSION",
+      "FLEET_VIEWPORT",
+      "foresay",
+      "ForesayError",
+      "LABEL",
+      "parseEvent",
+      "type DrainCounts",
+      "type DrainOptions",
+      "type DrainResult",
+      "type EndReason",
+      "type EventBase",
+      "type EventDetails",
+      "type EventKind",
+      "type EventListener",
+      "type EventOf",
+      "type EventPage",
+      "type EventsOptions",
+      "type ExpectedSession",
+      "type ExpectOptions",
+      "type ForesayErrorCode",
+      "type GapReason",
+      "type IncompleteReason",
+      "type LaunchOptions",
+      "type Limits",
+      "type NavigateOptions",
+      "type Ownership",
+      "type Provenance",
+      "type Readiness",
+      "type Session",
+      "type SessionEvent",
+      "type SessionOptions",
+      "type SessionPage",
+      "type SessionViewport",
+      "type StatusName",
+      "type StopListening",
+      "type Timeouts",
+      "type Viewport"
     ],
     "./reporter": [
       "default",
@@ -37,7 +81,11 @@
   "peers": {
     "@playwright/test": ">=1.40"
   },
-  "peerNotes": {},
+  "peerNotes": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
   "dependencies": {},
   "engines": {
     "node": ">=20"

@@ -1,5 +1,5 @@
 """A11-1202: what the browser half makes of its runs, over made summaries, a made layout and made probe files: no browser is started and no side is run."""
-import contextlib, io, json, os, pathlib, sys, tempfile, unittest
+import contextlib, io, json, os, pathlib, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -118,7 +118,7 @@ class Honest(unittest.TestCase):
         def crash(*_): raise KeyError('drainMs')
         side = sides.Side('made', 'tree', {}, 'abc', 'layout')
         with mock.patch.object(sides, 'find_layout', lambda given: 'layout'), mock.patch.object(sides, 'export', lambda *_: side), mock.patch.object(compare, 'measure', crash), mock.patch.object(browser, 'cases', lambda: {}):
-            result = compare.compare(compare.parser().parse_args(['base', '--out', os.path.join(tempfile.gettempdir(), 'never-made')]), say=lambda line: None)
+            result = compare.compare(compare.parser().parse_args(['base', '--long', '--out', os.path.join(tempfile.gettempdir(), 'never-made')]), say=lambda line: None)
         self.assertEqual(result['exit'], judge.FAILED)
         self.assertIn('drainMs', result['failure'])
 
@@ -155,12 +155,12 @@ class Proposal(unittest.TestCase):
     def result(self):
         figures = [each for each in browser.figures_of(pairs(run(1.0), run(1.0, parts={part: 1.0 for part in browser.PARTS})))[0]]
         for each in figures: each['verdict'] = judge.verdict(each, 0.05)
-        return {'sides': {name: {'commit': name * 2} for name in ('base', 'candidate')}, 'settings': {'cases': [], 'browserCases': {'form-100': {}}, 'suite': 'quick', 'pairs': 5}, 'machine': {'processor': 'made', 'cores': 2},
+        return {'sides': {name: {'commit': name * 2} for name in ('base', 'candidate')}, 'settings': {'cases': [], 'browserCases': {'form-100': {}}, 'suite': 'long', 'pairs': 5}, 'machine': {'processor': 'made', 'cores': 2},
                 'figures': figures, 'noiseFloor': 0.05, 'sameAsBase': 'yes', 'agreementWithNvda': 'not measured', 'differences': [], 'limits': [], 'undecided': [], 'varied': []}
 
     def test_a_proposal_names_the_costliest_part_how_to_repeat_it_and_how_to_undo_it(self):
         text = propose.proposal(self.result())
-        for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --quick --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
+        for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --long --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
             self.assertIn(expected, text)
 
     def test_the_costliest_part_comes_first_and_the_command_keeps_the_half_that_was_measured(self):
@@ -170,7 +170,7 @@ class Proposal(unittest.TestCase):
         result['settings']['half'] = 'browser'
         text = propose.proposal(result)
         self.assertIn('**matching** in', text)
-        self.assertIn('--quick --half browser --pairs 5', text)
+        self.assertIn('--long --half browser --pairs 5', text)
 
     def test_a_comparison_with_no_times_gives_no_proposal(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
@@ -190,7 +190,53 @@ class Targets(unittest.TestCase):
         self.assertIn(': not affected', line(1.0))
 
 
+# Runs one case's test against a page that only notes what it is asked to do, and prints the notes. `evaluate` runs the case's function over a stand-in `document`, its timers noted and run at once.
+NOTED = r"""
+const { BROWSER_CASES } = await import(process.argv[1]);
+const did = [];
+const status = { set textContent(text) { did.push(["status", text]); } };
+globalThis.document = { getElementById: (id) => (id === "status" ? status : null) };
+globalThis.setTimeout = (run, ms) => { did.push(["timer", ms]); queueMicrotask(run); };
+const note = (...done) => async () => { did.push(done); };
+const tab = {
+  goto: (url) => note("goto", url)(),
+  waitForTimeout: (ms) => note("wait", ms)(),
+  evaluate: (run) => run(),
+  locator: (selector) => ({ focus: note("focus", selector) }),
+  keyboard: { press: (key) => note("press", key)(), type: (text, { delay }) => note("type", text.length, delay)() },
+};
+await BROWSER_CASES[process.argv[2]].run(tab, 0);
+console.log(JSON.stringify(did));
+"""
+
+
+def done_by(name):
+    """What one test of the browser case `name` asks of its page, in order."""
+    script = os.path.join(browser.HARNESS, 'cases.mjs')
+    ran = subprocess.run(['node', '--input-type=module', '-e', NOTED, script, name], capture_output=True, text=True, check=True, timeout=60)
+    return json.loads(ran.stdout)
+
+
 class Cases(unittest.TestCase):
+    def assert_under_load(self, name, sent):
+        """The case `name` loads its page, waits for the sweep to be running, sends `sent` and waits for what it brought."""
+        self.assertEqual(done_by(name), [['goto', f'/{name}'], ['wait', 6000], *sent, ['wait', 2000]])
+
+    def test_the_focus_case_sends_sixty_tabs_a_tenth_of_a_second_apart(self):
+        self.assert_under_load('focus-workers-4', [['press', 'Tab'], ['wait', 100]] * 60)
+
+    def test_the_keys_case_types_two_hundred_characters_in_a_field(self):
+        self.assert_under_load('keys-workers-4', [['focus', '#Sender-name'], ['type', 200, 20]])
+
+    def test_the_live_case_updates_the_live_region_a_hundred_times(self):
+        updates = [step for n in range(1, 101) for step in (['status', f'Update {n}'], ['timer', 50])]
+        self.assert_under_load('live-workers-4', updates[:-1])
+
+    def test_the_contention_cases_are_eight_tests_by_four_workers_and_only_full_takes_them(self):
+        table = browser.cases()
+        for name in ('focus-workers-4', 'keys-workers-4', 'live-workers-4'):
+            self.assertEqual((table[name]['workers'], table[name]['tests'], table[name]['quick']), (4, 8, False), name)
+
     def test_the_quick_cases_are_the_committed_pages_and_full_takes_every_case(self):
         with mock.patch.object(browser, 'cases', lambda: {'form-100': {'quick': True}, 'focus-500': {'quick': False}}):
             quick = compare.chosen_cases(compare.parser().parse_args(['base']))

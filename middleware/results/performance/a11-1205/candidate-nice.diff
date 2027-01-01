@@ -1,0 +1,12 @@
+diff --git a/middleware/runtime/sweeper.py b/middleware/runtime/sweeper.py
+index 4fb3a1a0..7e3bb42e 100644
+--- a/middleware/runtime/sweeper.py
++++ b/middleware/runtime/sweeper.py
+@@ -337,6 +337,7 @@ def read_input(take, ended, wait):
+ 
+ 
+ def main():
++    os.nice(10)
+     signal.signal(signal.SIGTERM, leave)
+     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
+     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a result

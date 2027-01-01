@@ -5,7 +5,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 import { reachField, walkField } from "../corpus/field.ts";
 import { noteFocusTimers } from "../corpus/focus-timers.ts";
 import { tabThrough } from "../corpus/walk.ts";
-import type { ManifestWithRepository, Reading, TabAndReadFrame, WithGot, WithSaid, WithSent } from "./a11-1128-at-rest.types.ts";
+import type { ManifestWithRepository, Reading, TabAndReadFrame, WithGot, WithRuns, WithSaid, WithSent } from "./a11-1128-at-rest.types.ts";
 
 /**
  * A11-1128: a stop is read once the work its focus began has ended: a timer set since the key, and a finite animation or transition of the element or around it.
@@ -14,7 +14,14 @@ import type { ManifestWithRepository, Reading, TabAndReadFrame, WithGot, WithSai
  */
 const pageScript = readFileSync(new URL("../../../runtime/page_script.py", import.meta.url), "utf8");
 const LISTENER = /LISTENER = r"""(.*?)"""/s.exec(pageScript)![1]!;
-const COLLECT = `window.sent = []; window.__ae ??= (said) => window.sent.push(JSON.parse(said));\n${LISTENER}`;
+/** Each reading is kept with when it was heard, by the page's clock, and when the last noted timer had then run (-Infinity where none had). */
+const HEAR = `window.sent = []; window.runs = []; window.__ae ??= (said) => {
+  const heard = performance.now(), ranAt = window[Symbol.for("a11yFocusTimers")]?.ask(0).ranAt;
+  window.sent.push({ ...JSON.parse(said), heard, ranAt, runs: [...window.runs] });
+};`;
+const COLLECT = `${HEAR}\n${LISTENER}`;
+/** What the runtime's page script waits after a noted timer has run. */
+const STILL_MS = 100;
 
 const readingsOf = (frame: Page | Frame) => frame.evaluate(() => (globalThis as unknown as WithSent).sent.filter((said) => said.e === "reading"));
 
@@ -74,6 +81,11 @@ test("a skip link whose transition waits out a delay is read on the screen", asy
   expect(reading).toMatchObject({ ended: "still", waitedFor: ["animation"] });
 });
 
+function expectReadAfterItsTimer({ heard, ranAt }: Reading): void {
+  expect(ranAt, "a noted timer had run when the reading was heard").toBeGreaterThan(0);
+  expect(heard - ranAt).toBeGreaterThanOrEqual(STILL_MS);
+}
+
 /** What a page does that is no reason to wait: each is read as soon as a still page, by the same bound. */
 const AT_ONCE = 300;
 const LINK = '<a id="stop" href="#x">A link</a>';
@@ -112,20 +124,23 @@ test("a focus that changes the page is not waited for by the listener's own time
 test("a timer is waited for until 100 ms after it ran, though it moved nothing", async ({ page }) => {
   const reading = await readMade(page, onFocus("setTimeout(() => {}, 400);"));
   expect(reading).toMatchObject({ ended: "still", waitedFor: ["timer"] });
-  expect(reading.waitedMs).toBeGreaterThanOrEqual(500);
+  expectReadAfterItsTimer(reading);
 });
 
 test("a chain of timeouts that the focus starts is waited for once", async ({ page }) => {
-  const reading = await readMade(page, onFocus("const poll = () => setTimeout(poll, 200); poll();"));
+  const reading = await readMade(page, onFocus("const poll = () => { window.runs.push(performance.now()); setTimeout(poll, 200); }; setTimeout(poll, 200);"));
   expect(reading.ended).toBe("still");
-  expect(reading.waitedMs).toBeGreaterThanOrEqual(300);
-  expect(reading.waitedMs).toBeLessThan(600);
+  expectReadAfterItsTimer(reading);
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as WithRuns).runs.length)).toBeGreaterThan(1);
+  const [, second] = await page.evaluate(() => (globalThis as unknown as WithRuns).runs);
+  expect(reading.ranAt, "the timer the reading waited for is not the chain's second").toBeLessThan(second);
 });
 
 test("a timer set by a timer's callback with another delay is waited for too", async ({ page }) => {
-  const reading = await readMade(page, onFocus("setTimeout(() => setTimeout(() => {}, 250), 200);"));
+  const reading = await readMade(page, onFocus("setTimeout(() => setTimeout(() => window.runs.push(performance.now()), 250), 200);"));
   expect(reading.ended).toBe("still");
-  expect(reading.waitedMs).toBeGreaterThanOrEqual(550);
+  expect(reading.runs, "the second timer had run when the reading was heard").toHaveLength(1);
+  expectReadAfterItsTimer(reading);
 });
 
 test("the page's timers are given what they were given", async ({ page }) => {

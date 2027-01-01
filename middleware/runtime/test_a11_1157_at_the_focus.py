@@ -248,6 +248,11 @@ const long = '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) 
       const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
       const context = await browser.newContext();
       await noteFocusTimers(context);      // as an agreement run does
+      // t300's timer is held until the note at the focus is sent: a busy host's second frame can end after 300 ms, and the page would then be open at the focus
+      await context.addInitScript(() => {
+        const set = window.setTimeout.bind(window);
+        window.setTimeout = (f, ms, ...rest) => { if (ms !== 300) return set(f, ms, ...rest); window.held = () => set(f, ms, ...rest); return 0; };
+      });
       const page = await context.newPage();
       await attached;
       await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8').replace('</main>', '</main>' + long)}));
@@ -257,8 +262,12 @@ const long = '<aside>' + '<p><span>Line of</span> <b>text</b></p>'.repeat(1500) 
       await page.waitForTimeout(1000);      // the load has gone quiet
       await page.keyboard.press('Tab');
       await page.waitForTimeout(1000);
+      await page.evaluate(() => {      // the field's note at the focus, as the page script sends it
+        const send = window.__ae;
+        window.__ae = (said) => { send(said); if (JSON.parse(said).e !== 'at-focus') return; window.noted = true; window.held?.(); };
+      });
       await page.keyboard.press(by === 'tab' ? 'Tab' : 'Enter');
-      await page.waitForTimeout(100);      // past the frames of the focus, and short of the read of a tree
+      await page.waitForFunction(() => window.noted);      // and short of the read of a tree
       await page.keyboard.press('Tab');
       await page.waitForTimeout(1500);
       const drained = until((m) => m.type === 'drained');

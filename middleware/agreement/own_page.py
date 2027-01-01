@@ -139,6 +139,7 @@ def failures(report):
     """{address: reasons} of the pages of a report that are to be read again."""
     found = {}
     for address, spec in specs(report):
+        if browser_crash.did_not_start(spec): found[address] = ['its browser did not start']
         prediction = prediction_in(spec)
         if not prediction: continue
         reasons = contradicts(prediction) if over_memory(spec) else not_a_reading(prediction)      # a page over its limit is closed by design, and not read again for that

@@ -1,14 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { type BrowserContext, type CDPSession, type Page, type Response, test as base } from "@playwright/test";
 
 import { drawnPage } from "./drawn-page.ts";
 import { reachForesay } from "./foresay-clock.ts";
 import type { Foresay } from "./foresay-clock.types.ts";
-import type { ClockGiven, Drawing, Fixtures, HeldBounds, IsStillNeeded, Limit, Marks, Policy, Tracked, Use, Wake, Work } from "./page-clock.types.ts";
+import type { ClockGiven, Drawing, Fixtures, HeldBounds, IsStillNeeded, Limit, Marks, Policy, Tracked, Use, Wake } from "./page-clock.types.ts";
 import { HEARD_MS, PageFiles } from "./page-files.ts";
 import { unlessRefused } from "./unless-refused.ts";
+import { after, track } from "./work.ts";
 
 /**
  * The page's clock in the walk's hand (A11-228). A page goes on by itself while a walk reads it: on a busy computer more of its timers have run, and more or fewer of its frames were drawn, by the time a key is pressed,
@@ -27,6 +29,8 @@ const STEP_GUARD_MS = 60_000;
 const ANSWER_GUARD_MS = 90_000;
 /** Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up */
 const LOAD_LIMIT_MS = 30_000;
+/** a wait for the computer's clock at least this long is named in the run's output: it counts against the test's time */
+const WAIT_TOLD_MS = 1000;
 const DEFAULT_BOUNDS: Required<HeldBounds> = { stepGuardMs: STEP_GUARD_MS, answerGuardMs: ANSWER_GUARD_MS, loadLimitMs: LOAD_LIMIT_MS };
 
 /** one a context: earlier_probes.mjs reads many pages at once */
@@ -104,6 +108,7 @@ class PageClock {
   private ticks = 0;
   private policy: Policy = "pauseIfNetworkFetchesPending";
   private isMoving = false;
+  private goneOn: Promise<unknown> = Promise.resolve();
   /** the waits of the work that `during` moves the time for */
   private readonly waits = new Set<Wake>();
 
@@ -131,9 +136,10 @@ class PageClock {
     Object.assign(this.page, { waitForTimeout: (ms: number) => this.wait(ms) });
   }
 
-  /** Opens `address`, waiting for its files, with the page's time going on until it has loaded. */
+  /** Opens `address`, waiting for its files, with the page's time going on until it has loaded. The page's own time starts at 0. */
   async load(address: string): Promise<Response | null> {
     await this.leaveWhatNeverCame();
+    await this.letTheComputerPass(address);
     this.policy = "pauseIfNetworkFetchesPending";
     return this.during(this.page.goto(address, { waitUntil: "load", timeout: 0 }), this.bounds.loadLimitMs);
   }
@@ -141,6 +147,17 @@ class PageClock {
   /** Stops what the document about to be left still waits for, which is what the clock gave up: while it is on its way time stands, the navigation away never ends, and the next step is never answered. */
   private async leaveWhatNeverCame(): Promise<void> {
     if (this.files.coming().length > 0) await unlessRefused(this.page.evaluate(() => globalThis.stop()));
+  }
+
+  /**
+   * Waits, by the computer's own timer and not by `page.waitForTimeout`, which moves the held time, until the computer's time has passed the held time (A11-1225), before the load of `address`. Chromium dates a navigation Playwright asks for by the computer's clock, and the page counts its own time from that date:
+   * where the held time is ahead, `performance.now()` starts that far on, which is another number in every reading. The held time is on the scale of Node's `hrtime`: both are the computer's monotonic clock.
+   */
+  private async letTheComputerPass(address: string): Promise<void> {
+    const held = this.ticks + (this.now - this.began);
+    const ahead = () => held - Number(process.hrtime.bigint()) / 1e6;
+    if (ahead() >= WAIT_TOLD_MS) console.log(`page-clock: the load of ${address} waits ${Math.round(ahead())} ms for the computer's clock`);
+    while (ahead() >= 0) await sleep(Math.ceil(ahead()) + 1);
   }
 
   /** Moves the page's time until `work` is done, for `limitMs` at most, and wakes the waits of the work as it goes. */
@@ -233,13 +250,24 @@ class PageClock {
     if (!isEnded) this.giveUpOnTheFiles();
   }
 
+  /** `goOnAlone` of `ending` and `isStillNeeded`, one call at a time (`goneOn` is the last): of two at once, the second's `advance` could follow the step's end, which the first's had brought about. */
+  private goOn(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
+    const gone = after(this.goneOn, () => this.goOnAlone(ending, isStillNeeded));
+    this.goneOn = unlessRefused(gone);
+    return gone;
+  }
+
   /**
    * The rest of the step `ending`, whatever the page still waits for, where `isStillNeeded` once its scripts have ended.
    * Without a budget of its own, which would be a second one beside the step's: its end would then end the next step too early.
+   * The page's time is stopped first (A11-1227): the step can end on its own while this is on its way, and time with no budget then ran on for hours, past the dates of the frames drawn next. A stopped step cannot end, and keeps its budget:
+   * one not over once the stop is answered is not over when the `advance` arrives. So the `advance` then follows, needed or not: nothing else moves a stopped step.
    */
-  private async goOn(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
+  private async goOnAlone(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
     const isAnswered = await unlessRefused(this.cdp.send("Runtime.evaluate", { expression: "0" }));
     if (!isAnswered || ending.isOver() || !isStillNeeded()) return;
+    const isStopped = await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" }));
+    if (!isStopped || ending.isOver()) return;
     await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }));
   }
 
@@ -255,23 +283,4 @@ class PageClock {
     drawing.last = unlessRefused(drawn);
     await drawn;
   }
-}
-
-/** `work`, with what says whether it is over, whichever way. */
-function track<T>(work: Promise<T>): Tracked<T> {
-  let isOver = false;
-  const done = (async () => {
-    try {
-      return await work;
-    } finally {
-      isOver = true;
-    }
-  })();
-  return { done, isOver: () => isOver };
-}
-
-/** `work`, begun once `previous` has ended. */
-async function after<T>(previous: Promise<unknown>, work: Work<T>): Promise<T> {
-  await previous;
-  return work();
 }

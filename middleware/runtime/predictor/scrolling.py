@@ -1,4 +1,5 @@
 """The predictor (predictor.py): what a scroll shows, swaps or drops."""
+import frame_tree
 from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of, TEXT_NODES
 
 
@@ -50,13 +51,26 @@ def same_place_in_the_document(node, there):
     return here is not None and box is not None and all(abs(here[side] - box[side]) <= SAME_PLACE for side in ('left', 'top'))
 
 
+def says_nothing(node):
+    """Whether NVDA's buffer holds no text for `node` itself: a text of blanks, or a box with no name and no description that takes neither the focus nor a click. An empty node that does is given a space, and so has a
+    line (gecko_ia2.cpp:1308-1326, 18513)."""
+    if node['role'] not in ('genericContainer', 'staticText', *TEXT_NODES) or (node.get('name') or '').strip(): return False
+    return not (node.get('description') or node.get('state', {}).get('focusable') or node.get('defaultActionVerb') == 'click')
+
+
+def last_that_says_something(nodes):
+    """The `ix` of the last node of `nodes`, a tree's in document order, that says something (`says_nothing`): a part that goes after it is after everything NVDA reads."""
+    return max((node['ix'] for node in nodes if not says_nothing(node)), default=0)
+
+
 def parts_shown_by_scrolling(snap, low, other, at_top):
     """The parts of `low` that are added to `snap` (`with_what_scrolling_shows`), as `with_parts` takes them."""
     ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
     backends = {n['backendId'] for n in snap['nodes'] if 'backendId' in n} | removed_by_the_page(low, snap, at_top)      # what the page has removed is new nowhere in a part
     links = {n.get('name') for n in snap['nodes'] if n['role'] == 'link'}
     holds = {n['uid']: set(n.get('childrenIx', [])) for n in snap['nodes']}
-    at_the_end = with_ancestors(snap['nodes'], snap['nodes'][-1]['ix'])      # the last node and what holds it: a part after all their children is after everything
+    last = last_that_says_something(snap['nodes'])
+    holds_the_last = with_ancestors(snap['nodes'], last)      # it and what it stands in: a part after all their children is after everything
     low_at = {n['ix']: n for n in low['nodes']}
     def is_new(node): return node['uid'] not in ix_of_uid and node.get('backendId') not in backends
 
@@ -73,7 +87,7 @@ def parts_shown_by_scrolling(snap, low, other, at_top):
         for place, kid in enumerate(kids):
             if not (is_new(kid) and 'backendId' in kid): continue
             before = next((ix_of_uid[later['uid']] for later in kids[place + 1:] if ix_of_uid.get(later['uid']) in holds[node['uid']]), None)      # one that has moved elsewhere says nothing of the place
-            after_everything = before is None and under in at_the_end
+            after_everything = before > last if before is not None else under > last or under in holds_the_last
             shown = after_everything or stays_in_the_window(kid, low, other) or pictures_kept_by_the_page(kid, low_at, low, other)
             if shown and not repeats_navigation(source[kid['ix']], source, links):
                 parts.setdefault(under, []).append((before, source, kid['ix']))
@@ -310,6 +324,32 @@ def unmet_from_the_top(snap, low, walked):
             if node.get('location') is None or needs_a_scroll(snap, at_top[node['uid']], low): scrolled.add(role)
         elif role not in scrolled and node.get('location') is not None: unmet.setdefault(WALKED_UP_ONCE[role], []).append(node['uid'])
     return unmet
+
+
+def shown_only_by_a_scroll(snap, low, walked):
+    """The nodes of `walked` that a scroll shows and the page at its top does not have (`snap`, the tree there), where the graphics' walk presses Control+End with the page at its top: the walk of the frames before it began
+    with Control+Home (q3/sweep.py `WORKER_ORDER`), which takes the page to its top (`scrolls_back_to_the_top`), unless it then went to a frame that needs a scroll. None where a frame does not say its place."""
+    if not scrolls_back_to_the_top(snap, low): return []
+    if any(node.get('location') is None or needs_a_scroll(snap, node, low) for node in swept_nodes(snap) if node['role'] == 'iframe'): return []
+    at_top = by_uid(snap)
+    parent = {child: node for node in walked['nodes'] for child in node.get('childrenIx', ())}
+    return [node for node in walked['nodes'] if node['uid'] not in at_top and node['ix'] in parent and parent[node['ix']]['uid'] in at_top]
+
+
+def shown_after_the_end(snap, walked, scroll_only):
+    """The uids of those of `scroll_only` (`shown_only_by_a_scroll`) that Control+End does not meet: the ones after everything the page at its top has NVDA say. It moves to the last line of the buffer as it stands
+    (cursorManager.py `script_bottomOfDocument`) and scrolls after that, so the walk back from there meets the others in their places."""
+    at_top = by_uid(snap)
+    last = last_that_says_something([node for node in walked['nodes'] if node['uid'] in at_top])
+    return [node['uid'] for node in scroll_only if node['ix'] > last]
+
+
+def holder_of_a_blank_line(walked, scroll_only):
+    """The uid of the node NVDA's last line is a blank one of with the page at its top, or None. A scroll showed one of `scroll_only` (`shown_only_by_a_scroll`) and the page hid it again, and it is a link or button
+    whose element is a child of the page's body (`heldByBody`, axtree.py), wherever in the body: the line is the last of what held it in the tree, the body where the tree has one (18153, whose body takes a click and is
+    not entered again). Measured on NVDA 2026.3.2, with no line of its source found for it (rules.md `sweep-scroll`)."""
+    held = {node['ix'] for node in scroll_only if node.get('heldByBody') and node['uid'] < frame_tree.FRAME_BASE}
+    return next((node['uid'] for node in walked['nodes'] if held.intersection(node.get('childrenIx', ()))), None)
 
 
 SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them

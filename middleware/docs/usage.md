@@ -2,7 +2,7 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start.
+**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start. To read a page with no tests and no Playwright, see [Foresay without a test runner](standalone.md).
 
 - [API and options](#api-and-options)
 - [Command line](#command-line)
@@ -62,7 +62,8 @@ The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; t
 | command | |
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
-| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
+| `npx foresay test [playwright test arguments]` | Needs `@playwright/test`, and says what to install where it is not there. Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
+| `npx foresay open <address>` | Opens an `http:`, `https:` or `file:` page in a browser of its own, with no test and no Playwright, and prints the speech predicted for it as you use it, one announcement on each line, until you close the browser or press Ctrl+C (a second Ctrl+C skips the wait for the last speech). `--browser <path>` names the Chrome, Chromium or Edge to use, `--headless` opens no window, `--viewport <width>x<height>` sets the size, `--no-sandbox` is for pages you trust, `--no-sweeps` reads no lists, `--lists` prints them in full, and `--jsonl` writes one event on each line of stdout and nothing else there. It exits 0 when the browser was closed, 130 after Ctrl+C, 1 for a failure and 2 for a wrong command line. What it prints is a prediction, never evidence |
 | `npx foresay doctor` | Prints where the runtime is and whether its Python starts. In a Playwright project it prints your Playwright version, its Chromium build, whether that build has a measured figure and whether that Chromium starts. It also names the installed Chrome, Chromium or Edge a session without Playwright would use (`FORESAY_BROWSER` names one). It does not start a run |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
