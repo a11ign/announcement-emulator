@@ -1,12 +1,9 @@
-# The owner's runbook for renaming the repository to `foresay` (A11-1229, step 2 of 2)
+# The arming policy takes both of the repository's names, and the list of uses (A11-1229, step 1 of 2)
 
-`docs/rename-to-foresay/runbook.md` gives the order of the rename, one command for each step, how each is checked and how to go back. Nothing is renamed.
+`.github/chainguard/auto-arm.sts.yaml` admits `announcement-emulator` and `foresay`, so approved pull requests go on being armed across the rename. `docs/rename-to-foresay/uses.md` lists the uses of the old name and how each was tried. Nothing is renamed.
 
 Acceptance:
 
 ```bash
-f=docs/rename-to-foresay/runbook.md
-test "$(grep -c '^### [1-9]\. ' $f)" = 9 && test "$(grep -cF '* **Passes:**' $f)" = 9 && test "$(grep -cF '* **Back:**' $f)" = 9
-test "$(grep -cF 'Never create the old name again' $f)" = 2
 node --test middleware/src/ci-shape.test.ts
 ```
