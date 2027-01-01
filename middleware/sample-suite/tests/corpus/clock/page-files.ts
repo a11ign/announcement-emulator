@@ -68,6 +68,7 @@ export class PageFiles {
 
   private listen(): void {
     this.cdp.on("Page.frameDetached", (event) => this.detached(event));
+    this.cdp.on("Page.frameNavigated", ({ frame }) => this.inStep(() => this.navigated(frame.id)));
     this.cdp.on("Network.loadingFinished", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Network.loadingFailed", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Fetch.requestPaused", (event) => this.inStep(() => this.paused(event)));
@@ -79,6 +80,15 @@ export class PageFiles {
     this.gone.add(frameId);
     const its = this.asked.filter(({ frame }) => frame === frameId);
     for (const each of its) this.inStep(() => this.over(each.id));
+  }
+
+  /**
+   * The frame `frameId` shows another document, and what the one it left asked for is not waited for: of some of it nothing is told ever after, not even that it failed, and its body is never had.
+   * First in the queue, such a file held up every file of the new document (18540's `cart.js`, A11-1233).
+   */
+  private navigated(frameId: string): void {
+    const left = this.asked.filter(({ frame, isDocument }) => frame === frameId && !isDocument);
+    for (const each of left) this.over(each.id);
   }
 
   /** Gives the first file, where it is here. */

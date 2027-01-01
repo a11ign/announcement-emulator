@@ -159,6 +159,15 @@ test("a file asked for again after a redirect is waited for as long as it was at
   expect(page.held.coming()).toEqual(["not here: Script http://a/moved"]);
 });
 
+test("what a frame asked for before it showed another document is not waited for, where nothing more is told of it", async () => {
+  const page = await files();
+  page.paused({ id: "dead", type: "XHR" });
+  page.paused({ id: "framed", frame: "inner" });
+  await askAndAnswer(page, { id: "next", type: "Document" });
+  page.tell("Page.frameNavigated", { frame: { id: "main" } });
+  expect(page.held.coming()).toEqual(["not here: Script http://a/framed", "here, waits for those before it: Document http://a/next"]);
+});
+
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
   const page = await files();
   const began = Date.now();
