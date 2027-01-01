@@ -484,6 +484,7 @@ class LeaseSlice(unittest.TestCase):
         self.assertEqual([words[-2:] for words in self.asked if words[0] == 'set-property'], [('MemorySwapMax=infinity', 'CPUWeight=100'), ('MemorySwapMax=infinity', 'CPUWeight=10000')])
 
     def test_a_caller_with_no_limit_or_no_memory_controller_gets_no_slice(self):
+        self.assertIsNone(pass_scope.lease_slice(7, {}))
         self.group(self.SCOPE, **{'memory.max': 'max'})
         self.assertIsNone(self.made())
         os.remove(os.path.join(self.cgroups + self.SCOPE, 'memory.max'))
