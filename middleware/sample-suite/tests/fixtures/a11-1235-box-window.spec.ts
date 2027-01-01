@@ -74,7 +74,7 @@ for (const isHeld of [false, true]) {
     test("a page with no window size of its own is told one resize", async () => {
       const page = await openIn(null);
       await asCaptured(page);
-      await expect.poll(async () => (await heard(page)).length).toBe(1);
+      await expect.poll(() => heard(page)).toEqual([expect.any(String)]);
     });
 
     test("a second load is in the window the box read in", async () => {
