@@ -15,7 +15,7 @@ const PAGES = ["T1", "T2", "T3"];
 const write = (line) => process.stdout.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
 const writeAllTo = (stream, lines = []) => { for (const line of lines) stream.write(`${line}\n`); };
 const writeAll = (lines = []) => { for (const line of lines) write(line); };
-/** In one write, so that they are read together, as the engine's messages can be. */
+/** Writes `messages` in one write, so that they are read together, as the engine's can be. */
 const writeTogether = (messages) => { write(messages.map((message) => JSON.stringify(message)).join("\n")); };
 
 function greet() {
