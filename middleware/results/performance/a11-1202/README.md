@@ -48,7 +48,7 @@ Not paired, so no ratio and no verdict: a profile of `main`, Foresay with sweeps
 
 | case | nodes | event to prediction, median / p95 | last test to reports | peak memory | largest parts | lost events |
 | --- | --- | --- | --- | --- | --- | --- |
-| `focus-500` | 1,502 | 30 ms / 76 ms | **86 s** | 366 MB | speech 56 s, sweeps 16 s; deepest queue 1,430 | **152** (and 41 keys not heard) |
+| `focus-500` | 1,502 | 30 s / 76 s | **86 s** | 366 MB | speech 56 s, sweeps 16 s; deepest queue 1,430 | **152** (and 41 keys not heard) |
 | `keys-1000` | 102 | 24 ms / 50 ms | 0.7 s | 241 MB | capture 8.3 s; 596 full reads fallen back to | 0 |
 | `live-updates` | 11 | 8 ms / 14 ms | 0.6 s | 228 MB | capture 1.8 s | 0 |
 | `workers-1` | 1,037 | 190 ms / 427 ms | 5.6 s | 326 MB | sweeps 47 s, speech 11 s | 0 |
