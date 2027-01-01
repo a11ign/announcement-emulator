@@ -8,8 +8,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
 import { gotoHeld } from "../corpus/clock/page-clock.ts";
 import type { Held } from "./a11-228-page-clock.types.ts";
-import { from, html, onDrawnPage, script } from "./a11-228-served.ts";
-import type { NotingPage, Printing, Times, Work } from "./a11-1225-reloaded-page.types.ts";
+import { from, html, onDrawnPage, printedBy, script } from "./a11-228-served.ts";
+import type { NotingPage, Times, Work } from "./a11-1225-reloaded-page.types.ts";
 
 /** A held page's own time starts at 0 in every load of it (A11-1225, tests/corpus/clock/page-clock.ts): it started as far on as the held time was ahead of the computer's clock, another number in every reading. */
 
@@ -107,14 +107,3 @@ test("a load that waits long for the computer's clock says in the run's output h
     expect(afterWaiting).toEqual([expect.stringMatching(/^page-clock: the load of http:\S+ waits \d{4,} ms for the computer's clock$/)]);
   });
 });
-
-/** What `work` printed with `console.log`. */
-async function printedBy(work: Printing): Promise<string[]> {
-  const printed: string[] = [];
-  const { log } = console;
-  console.log = (line: string) => { printed.push(line); };
-  const [outcome] = await Promise.allSettled([work()]);
-  console.log = log;
-  expect(outcome.status).toBe("fulfilled");
-  return printed;
-}

@@ -32,6 +32,9 @@ export type Count = () => number;
 
 export type Work = () => Promise<unknown>;
 
+/** What is done while what it prints is kept. */
+export type Printing = () => Promise<unknown>;
+
 export type FilesOptions = { answerGuardMs?: number; };
 
 /** What a test does with the files of a page whose session is a stand-in. */

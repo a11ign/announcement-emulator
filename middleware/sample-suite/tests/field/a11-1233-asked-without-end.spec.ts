@@ -3,17 +3,22 @@ import process from "node:process";
 import { expect, test } from "@playwright/test";
 
 import { gotoHeld } from "../corpus/clock/page-clock.ts";
-import { from, html, onDrawnPage, script } from "./a11-228-served.ts";
-import type { AskingPage, Printing } from "./a11-1233-asked-without-end.types.ts";
+import { from, html, onDrawnPage, printedBy, script } from "./a11-228-served.ts";
+import type { AskingPage } from "./a11-1233-asked-without-end.types.ts";
 
 /**
  * A held page that asks for one file again as soon as it has it (18540) has its second answer of a step held until the next one (tests/corpus/clock/page-files.ts). Loaded again then, the new document
  * waited behind that answer, and the browser answered nothing of the step until the document was there (A11-1233): the load ended only as not done.
+ * A frame's document holds no step up, which the second test shows.
  */
 
-/** The page asks for `file` without end; its frame's document is asked for while it does. */
+const ASKS = `<script>window.answered = 0; (function ask() { fetch("file").then((got) => got.text()).then(() => { window.answered += 1; ask(); }); })();</script>`;
+
+/** The page at the root asks for `file` without end. `framed` puts a frame into itself while it does. */
 const PAGES = from({
-  "": html(`<script>window.answered = 0; (function ask() { fetch("file").then((got) => got.text()).then(() => { window.answered += 1; ask(); }); })();</script>`),
+  "": html(ASKS),
+  framed: html(`${ASKS}<script>setTimeout(() => { const frame = document.createElement("iframe"); frame.onload = () => { window.framedAt = window.answered; }; frame.src = "inner"; document.body.append(frame); }, 120);</script>`),
+  inner: html("inner"),
   file: script("1"),
 });
 
@@ -36,13 +41,14 @@ test("a page that asks for one file without end is loaded a second time", async 
   });
 });
 
-/** What `work` printed with `console.log`. */
-async function printedBy(work: Printing): Promise<string[]> {
-  const printed: string[] = [];
-  const { log } = console;
-  console.log = (line: string) => { printed.push(line); };
-  const [outcome] = await Promise.allSettled([work()]);
-  console.log = log;
-  expect(outcome.status).toBe("fulfilled");
-  return printed;
-}
+test("a frame loaded while the page asks for one file without end holds no step up", async ({ playwright }) => {
+  await onDrawnPage({ playwright, route: PAGES }, async ({ page, url }) => {
+    const printed = await printedBy(async () => {
+      await gotoHeld(page, `${url}framed`, BOUNDS);
+      await page.waitForTimeout(500);
+    });
+    const framedAt = await page.evaluate(() => (globalThis as unknown as AskingPage).framedAt);
+    expect(printed, "no step met its guard").toEqual([]);
+    expect(framedAt, "the frame has loaded").toBeGreaterThan(0);
+  });
+});

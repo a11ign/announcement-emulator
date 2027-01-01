@@ -40,7 +40,10 @@ function standIn() {
   const listeners = new Map<string, Listener>();
   const cdp = {
     on: (name: string, listener: Listener) => listeners.set(name, listener),
-    send: async (method: string, parameters?: Record<string, unknown>) => { sent.push([method, parameters]); },
+    send: async (method: string, parameters?: Record<string, unknown>) => {
+      sent.push([method, parameters]);
+      return method === "Page.getFrameTree" ? { frameTree: { frame: { id: "main" } } } : undefined;
+    },
   } as unknown as CDPSession;
   const tell = (name: string, event: unknown) => listeners.get(name)?.(event);
   return { cdp, sent, tell };
@@ -124,7 +127,7 @@ test("a request that a script waits for where it stands ends the rest, so that w
   expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
 });
 
-test("a document on its way ends the rest and starts none: the browser answers nothing of a step while it is held (A11-1233)", async () => {
+test("the page's own document on its way ends the rest and starts none: the browser answers nothing of a step while it is held (A11-1233)", async () => {
   const page = await files();
   await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
   page.tell("Network.loadingFinished", { requestId: "one" });
@@ -137,6 +140,23 @@ test("a document on its way ends the rest and starts none: the browser answers n
   expect([page.held.areHeld(), page.given("three")]).toEqual([false, []]);
   page.tell("Network.loadingFinished", { requestId: "next" });
   expect([page.held.areHeld(), page.given("three")], "with the document here, the rest is as before").toEqual([true, []]);
+});
+
+test("a frame's document neither ends a rest nor keeps one from starting", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  await askAndAnswer(page, { id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.paused({ id: "framed", type: "Document", frame: "inner" });
+  expect([page.given("two"), page.held.areHeld()]).toEqual([[], true]);
+});
+
+test("a file asked for again after a redirect is waited for as long as it was at first", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "moved" });
+  page.paused({ id: "moved" });
+  await new Promise((resolve) => setTimeout(resolve, HEARD_MS + 50));
+  expect(page.held.coming()).toEqual(["not here: Script http://a/moved"]);
 });
 
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
