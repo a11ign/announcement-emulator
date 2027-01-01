@@ -98,6 +98,7 @@ jobs:
     permissions:
       id-token: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Mint the arming token (Octo STS, `auto-arm.sts.yaml`) -- no fallback to `GITHUB_TOKEN`, see the header (a11ign/a11ign#4199)
         id: octo-sts
@@ -162,6 +163,7 @@ jobs:
     permissions:
       actions: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Hand the pull request to `main`'s copy of this workflow, which arms it only if it is approved and unheld (#4969)
         env:
@@ -184,6 +186,7 @@ jobs:
     permissions:
       id-token: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Mint the arming token (Octo STS, `auto-arm.sts.yaml`) -- no fallback to `GITHUB_TOKEN`, see the header (a11ign/a11ign#4199)
         id: octo-sts

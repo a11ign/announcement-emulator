@@ -28,6 +28,7 @@ jobs:
   # The middleware package: build first, so that a build which fails reads red here, then lint, typecheck and the rstest suite.
   middleware:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: middleware
@@ -52,6 +53,7 @@ jobs:
   # on this plain runner those skip and the rest run. The shares of the runtime and agreement suites that need NVDA's source are run by `runtime-nvda` and `runtime-browser`, below.
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +76,7 @@ jobs:
   # There is no browser here, so a module that needs one may skip (`runtime-browser` fails on its skips). A skip in any other module fails the job: no other job would run that test (A11-1184).
   runtime-nvda:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # test_why.py (A11-1137) makes a report with replay_report.mjs, which runs the package's TypeScript: the runner's own Node is not asked to
@@ -143,7 +146,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         shard: [1, 2, 3, 4]
     steps:
@@ -174,10 +177,11 @@ jobs:
   sample-suite:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Three parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
     # Every step below names its part: a step without one runs in all three.
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         part: [suite, memory-limit, readings-and-keys]
     defaults:
@@ -292,6 +296,7 @@ jobs:
     needs: [middleware, python, runtime-nvda, runtime-browser, benchmark-quick, keep-lists, sample-suite, core-only]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every job ran, and ran clean
         run: |

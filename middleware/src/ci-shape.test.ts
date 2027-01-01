@@ -1018,3 +1018,24 @@ test("every step of ci.yml's sample-suite after its set-up runs in exactly one p
   const partOf = steps.slice(setUp + 1).map((step) => /^(?:failure\(\) && )?matrix\.part == '([\w-]+)'$/.exec(step.if ?? "")?.[1] ?? assert.fail(`the step ${step.run ?? step.uses} names no part`));
   assert.deepEqual([...new Set(partOf)].sort(), [...parts].sort());
 });
+
+/** GitHub's own limit is 6 hours. This one file is written by the toolchain's `dependabot-config`, which gives its jobs their limits in a later release than the one installed here. */
+const GENERATED = "dependabot-auto.yml";
+
+/** Whether `limit` is a number, or one of two numbers chosen by an expression. */
+const hasLimit = (limit?: number | string) => /^(?:\d+|\$\{\{ .+ && \d+ \|\| \d+ \}\})$/.test(String(limit));
+
+test("every job has a time limit, or calls a workflow whose jobs have theirs", () => {
+  const unlimited = names.filter((name) => name !== GENERATED).flatMap((name) => jobsOf(name)
+    .filter(([, job]) => !job.uses && !hasLimit(job["timeout-minutes"]))
+    .map(([job]) => `${name}: ${job}`));
+  assert.deepEqual(unlimited, [], "these jobs have no timeout-minutes, so GitHub lets each run for 6 hours");
+});
+
+test("a pull request never measures the demo's cost, which runs the whole project 27 times", () => {
+  const script = jobsOf(SPIKE).filter(([name]) => name === "demo").flatMap(([, job]) => stepsOf(job)).map((step) => step.run ?? "").find((run) => run.includes("cost.mjs")) ?? assert.fail("no step measures the cost");
+  const guard = script.split("\n").find((line) => line.includes("GITHUB_EVENT_NAME")) ?? assert.fail("the cost has no guard");
+  const isMeasured = (event: string) => spawnSync("bash", ["-c", `${guard}\necho measured`], { env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event }, encoding: "utf8" }).stdout.trim() === "measured";
+  assert.ok(script.indexOf(guard) < script.indexOf("playwright.baseline.config.ts"), "the guard comes before the first run without Foresay");
+  assert.deepEqual(["pull_request", "push", "schedule", "workflow_dispatch"].filter(isMeasured), ["schedule", "workflow_dispatch"]);
+});
