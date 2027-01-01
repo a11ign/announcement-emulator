@@ -20,9 +20,30 @@ Agreed of all units, as after step 1 then now. Pass `a11-1230-s2-nine-3`, and `a
 
 No guard page gained a miss in the three readings of the nine.
 
+## All 129 pages
+
+Pass `a11-1230-s2-final-all2` (commit c312b79e) against `a11-1230-s2-before-all`. The `before` of this comparison is the walk from **before the ticket** (eed64ed3, with a log of when each kind began), not step 1's.
+
+| Agreed units | 160 before → after | 159 before → after |
+|---|---|---|
+| Default | 27,954 → 27,957 | 27,959 → 27,955 |
+| `scrollAsNvda` on, against the default before | 27,954 → 27,968 | 27,959 → 27,966 |
+
+Of 27,998 units after, in each build. The guard pages (18113, 18137, 18179, 18502, 18510, 18609) gained no miss. Pages with fewer agreed units:
+
+* 18166, both builds, both settings: 357 → 356 of 358, the Tab stop `close, button, focused`. A second reading of the final code (`a11-1230-s2-guards`) repeats it. Which step lost it is not traced.
+* 18540, 159: 153 of 153 → 146 of 146. Seven typed units left the figure: the walk made no Escape or typing there (box: 99 s and 103 s). The `before` pass made none in 160 either.
+* `scrollAsNvda` on only: 18153 (one `graphics` unit lacks `content info landmark`) and 18170 (above the floor in the default reading, 70 of 77 with the option).
+
+Time of the pass: 83 min 9 s before, 88 min 16 s after, on a server shared with other work.
+
 ## When the lists begin
 
-The tables: [step-ages-step-2-nine.md](step-ages-step-2-nine.md). Of 212 rows, 2 were within 100 ms of the box before and 130 after. The rest were reached after their age had passed. Every kind begun late is printed by an `--only` reading with both ages (`late_kinds.py`).
+The table for every page: [step-ages-step-2.md](step-ages-step-2.md). Of 3,040 rows, 10 were within 100 ms of the box before and 1,720 after. 1,316 were reached after their age had passed; 4 are steps the walk did not make (18540).
+
+Every kind a walk began late is printed by an `--only` reading with both ages (`late_kinds.py`): 380 of 903 in 160 and 391 in 159.
+
+**A second walk is not paced.** Where a page's step plan ends a direction on its steps, the walk is made a second time, and the lists that did not end so are taken from it. It waits for no age, so its kinds begin later than the box's and are not among the counted ones. This was so on 119 pages in each build; the reading's output names them.
 
 ## The 26 minutes (9 expected) of the first reading
 
