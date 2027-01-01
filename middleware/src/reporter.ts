@@ -10,6 +10,7 @@ import { annotationsFor, assign, attachments, browserBuild, describe } from "./f
 import type { Output, Window } from "./format.types.ts";
 import { treeSettingNote } from "./launch.ts";
 import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
+import { writeRecords } from "./record-store.ts";
 import type { Gap, IsOfACallRecord, ReporterOptions, Seen, Silent, WriteOptions } from "./reporter.types.ts";
 import { publishRun } from "./run.ts";
 import { Runtime } from "./runtime.ts";
@@ -117,7 +118,7 @@ export default class AnnouncementsReporter implements Reporter {
   }
 
   private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, unheardKeys, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests }: WriteOptions): void {
-    for (const [i, r] of this.runtimes.entries()) writeFileSync(join(this.dir, `records-${i}.json`), JSON.stringify(r.records, null, 1));
+    for (const [i, r] of this.runtimes.entries()) writeRecords(join(this.dir, `records-${i}.json`), r.records);
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
     const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure && { failure: r.failure }) })), tests: this.seen.length, flags: flagged, lostEvents, unheardKeys, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda && { scrollAsNvda: true }) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
