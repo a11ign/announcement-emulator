@@ -30,7 +30,7 @@ async function removingAfter(file: string, run: Run): Promise<number> {
 /** Stops a run whose config, `named` as `--config` gave it, is where no Playwright can be resolved, and says what to install. It is asked before the config is looked for: a folder without Playwright need have none. */
 function refuseWithoutPlaywright(named: string): void {
   const at = resolve(named);
-  const folder = statSync(at, { throwIfNoEntry: false })?.isDirectory() ? at : dirname(resolve(named || "playwright.config.ts"));
+  const folder = statSync(at, { throwIfNoEntry: false })?.isDirectory() ? at : dirname(at);
   try { createRequire(join(folder, "noop.js")).resolve("@playwright/test/cli"); } catch { throw new Error(NO_PLAYWRIGHT); }
 }
 

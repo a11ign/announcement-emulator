@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { EVIDENCE_FIELDS } from "../format.ts";
 import { LABEL } from "../label.ts";
 import { parseEvent } from "../session/events.ts";
+import { argumentsOf } from "./arguments.ts";
 import type { Behaviours, Invocation } from "../session/stand-ins.types.ts";
 import type { CommandRun, Given, Holds } from "./open.test.types.ts";
 
@@ -319,4 +320,15 @@ test("a runtime that names no NVDA release is said to be of an unknown one", asy
   const run = command(given, [`${PAGE}browser-goes`]);
   assert.equal(await run.ended, 0);
   assert.match(run.err, /^foresay: runtime with NVDA unknown, engine c0ffee$/m);
+});
+
+test("the address is read on a Node 20 that has no `URL.parse`, as those before 20.18 have not", () => {
+  const { parse } = URL;
+  Reflect.deleteProperty(URL, "parse");
+  try {
+    assert.equal(argumentsOf(["https://example.com"]).asked?.url, "https://example.com");
+    assert.match(argumentsOf(["example.com"]).problem ?? "", /^"example.com" is not an http:, https: or file: address/);
+  } finally {
+    URL.parse = parse;
+  }
 });

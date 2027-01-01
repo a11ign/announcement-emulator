@@ -78,7 +78,7 @@ Each session has a profile folder of its own under the temporary folder, and nev
 |---|---|
 | `--browser <path>` | The Chrome, Chromium or Edge to run |
 | `--headless` | Open no window |
-| `--viewport <width>x<height>` | The size pages are laid out at (default 1920x1009, the size the agreement figures are measured at) |
+| `--viewport <width>x<height>` | The size pages are laid out at. With `--headless` the default is 1920x1009, the size the agreement figures are measured at; with a window, pages are laid out at the window's own size, and what is said about `off screen` and a responsive layout follows it |
 | `--no-sweeps` | Read no lists |
 | `--lists` | Print the lists in full |
 | `--jsonl` | Write events as JSON lines |
@@ -86,11 +86,11 @@ Each session has a profile folder of its own under the temporary folder, and nev
 
 ## Quitting and exit codes
 
-Close the browser, or press Ctrl+C. Foresay then waits up to 5 seconds for the last speech; a second Ctrl+C skips the wait. Where something is missing, the last line says what.
+Close the browser, or press Ctrl+C. Foresay then waits up to 5 seconds for the last speech; a second Ctrl+C skips the wait. Where something is missing, a line says what.
 
 | exit code | |
 |---|---|
-| 0 | the browser was closed, or the reader of stdout went away (`| head`) |
+| 0 | the browser was closed, or the reader of stdout went away (`\| head`) |
 | 1 | a failure: the message says what failed and what to do |
 | 2 | the command line is wrong |
 | 129, 130, 143 | ended by SIGHUP, Ctrl+C, SIGTERM |
