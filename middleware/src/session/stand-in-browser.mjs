@@ -3,6 +3,7 @@
  * A Chromium's side of `--remote-debugging-pipe`, as far as a session asks of it: one blank page, more when asked, and a load for each navigation.
  * What it does otherwise comes from `behaviour.json` beside the executable that loaded it.
  */
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { Socket } from "node:net";
 import { dirname, join } from "node:path";
@@ -74,4 +75,6 @@ if (behaviour.dies) {
   process.stderr.write(behaviour.dies);
   process.exit(1);
 }
+if (behaviour.garbles) writeSync(4, "oops\0null\0");
+if (behaviour.leavesHelper) spawn("sleep", ["5"], { detached: true, stdio: ["ignore", "ignore", "inherit"] }).unref();
 serve();

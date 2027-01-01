@@ -5,9 +5,11 @@ import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 
 import { browserArgs as engineFlags } from "../launch.ts";
+import { atProcessEnd } from "./at-process-end.ts";
+import type { Cleanup } from "./at-process-end.types.ts";
 import type { CdpMessage, CdpResult, ChromiumOptions, FlagOptions, Hearer, Pending } from "./chromium.types.ts";
 import { ForesayError } from "./errors.ts";
-import { endWithin, killGroup } from "./process.ts";
+import { endWithin, finished, killGroup } from "./process.ts";
 
 const KEPT_STDERR = 2000;
 
@@ -48,13 +50,13 @@ export class Chromium {
   private buffer = "";
   private stderr = "";
   private gone = false;
-  private readonly atExit = () => { killGroup(this.child); this.removeProfile(); };
+  private readonly forget: Cleanup;
 
   constructor(options: ChromiumOptions) {
     this.profile = mkdtempSync(join(tmpdir(), "foresay-profile-"));
     this.flags = flags({ ...options, profile: this.profile });
-    this.child = spawn(options.executable, this.flags, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: true });
-    process.once("exit", this.atExit);
+    this.child = spawned(options.executable, this.flags, this.profile);
+    this.forget = atProcessEnd(() => { killGroup(this.child); removeProfile(this.profile); });
     this.listen();
     this.exited = this.closed();
   }
@@ -78,8 +80,8 @@ export class Chromium {
     void Promise.allSettled([this.send("Browser.close")]);
     await endWithin(this.child, ms);
     await this.exited;
-    process.removeListener("exit", this.atExit);
-    this.removeProfile();
+    this.forget();
+    removeProfile(this.profile);
   }
 
   send(method: string, parameters: object = {}, sessionId?: string): Promise<CdpResult> {
@@ -102,7 +104,13 @@ export class Chromium {
   private read(data: string): void {
     const parts = (this.buffer + data).split("\0");
     this.buffer = parts.pop() ?? "";
-    for (const part of parts) this.dispatch(JSON.parse(part) as CdpMessage);
+    for (const part of parts) this.take(part);
+  }
+
+  private take(part: string): void {
+    const message = messageIn(part);
+    if (message) this.dispatch(message);
+    else process.stderr.write(`foresay: the browser sent what is not a message: ${part.slice(0, 200)}\n`);
   }
 
   private dispatch(message: CdpMessage): void {
@@ -118,11 +126,11 @@ export class Chromium {
   }
 
   private async closed(): Promise<string> {
-    const [code, signal] = await new Promise<unknown[]>((resolve) => { this.child.once("close", (...how) => resolve(how)); });
+    const how = await finished(this.child);
     this.gone = true;
     for (const waiting of this.pending.values()) abandon(waiting);
     this.pending.clear();
-    return `the browser ended (${String(signal ?? code)})`;
+    return `the browser ended (${how})`;
   }
 
   /** Why a browser that ended while it was started did so, `cause` being what the start saw. */
@@ -132,9 +140,27 @@ export class Chromium {
     }
     return new ForesayError("browser-failed", `the browser did not start: ${this.stderr.trim() || String(cause)}`, { cause });
   }
+}
 
-  private removeProfile(): void {
-    rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+function spawned(executable: string, flagsGiven: string[], profile: string): ChildProcess {
+  try {
+    return spawn(executable, flagsGiven, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], detached: true });
+  } catch (error) {
+    removeProfile(profile);
+    throw new ForesayError("browser-failed", `the browser could not be started: ${String(error)}`, { cause: error });
+  }
+}
+
+function removeProfile(profile: string): void {
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+}
+
+function messageIn(part: string): CdpMessage | null {
+  try {
+    const value: unknown = JSON.parse(part);
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
   }
 }
 

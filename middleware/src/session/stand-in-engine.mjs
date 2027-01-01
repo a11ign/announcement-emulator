@@ -19,7 +19,7 @@ function greet() {
   const { protocol = 1 } = behaviour;
   write({ type: "ready", bootMs: 1, ...(protocol !== 0 && { protocol }) });
   if (!behaviour.neverReaches) write({ type: "record", rec: { kind: "start", what: "devtools", t: Date.now(), browser: "Chrome/161.0.1.2" } });
-  if (!behaviour.neverListens) writeAll(PAGES.map((target, page) => ({ type: "page", target, page })));
+  if (!behaviour.neverListens) writeAll(PAGES.slice(0, behaviour.pages).map((target, page) => ({ type: "page", target, page })));
   writeAll(behaviour.afterReady);
 }
 

@@ -123,6 +123,6 @@ export class EventStream {
 
 /** Calls each of `listeners` with `event`, at once. One that throws is its caller's fault, and is said on stderr: it ends neither the session nor the others. */
 async function call(listeners: Listener[], event: SessionEvent): Promise<void> {
-  const outcomes = await Promise.allSettled(listeners.map(async (listener) => { listener(event); }));
+  const outcomes = await Promise.allSettled(listeners.map(async (listener) => listener(event)));
   for (const outcome of outcomes) if (outcome.status === "rejected") console.error("foresay: a listener threw", outcome.reason);
 }

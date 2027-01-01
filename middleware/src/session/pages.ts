@@ -12,7 +12,7 @@ export class Pages {
   private readonly pages = new Map<string, Page>();
   private readonly numbers = new Map<string, number>();
   private readonly managed = new Set<string>();
-  private readonly waiting = new Set<Look>();
+  private readonly waiting = new Map<string, Look>();
   private readonly pipe: Pipe;
   private readonly viewport: Viewport | null;
 
@@ -105,22 +105,29 @@ export class Pages {
     return target;
   }
 
+  /** Closes the page of `target`, which nobody waits for any longer. */
+  async discard(target: string): Promise<void> {
+    this.waiting.delete(target);
+    this.managed.delete(target);
+    await Promise.allSettled([this.pipe.send("Target.closeTarget", { targetId: target })]);
+  }
+
   /** Resolves with the page of `target` once the engine listens in it. */
   listed(target: string): Promise<SessionPage> {
     return new Promise((resolve) => {
       const look = () => {
         const page = this.listing(target);
         if (!page) return;
-        this.waiting.delete(look);
+        this.waiting.delete(target);
         resolve(page);
       };
-      this.waiting.add(look);
+      this.waiting.set(target, look);
       look();
     });
   }
 
   private changes(): void {
-    for (const look of this.waiting) look();
+    for (const look of this.waiting.values()) look();
   }
 
   /** The pipe's session of the page Foresay may navigate: the one numbered `id`, or else its first. */

@@ -26,6 +26,23 @@ function signalGroup(child: ChildProcess, leader: number): void {
   }
 }
 
+/**
+ * How `child` ended, once it has and what it wrote is read. Where something it started still holds its pipes `ms` after it ended, they are let go, so that
+ * no helper of a child's holds up its end.
+ */
+export async function finished(child: ChildProcess, ms = 500): Promise<string> {
+  const closed = new Promise<unknown[]>((resolve) => { child.once("close", (...how) => resolve(how)); });
+  await ended(child);
+  const timer = setTimeout(() => letGo(child), ms);
+  const [code, signal] = await closed;
+  clearTimeout(timer);
+  return String(signal ?? code);
+}
+
+function letGo(child: ChildProcess): void {
+  for (const stream of child.stdio) stream?.destroy();
+}
+
 /** Resolves when `child` has ended, and also for one that never started (`once` rejects at its `error`). */
 export async function ended(child: ChildProcess): Promise<void> {
   if (!hasEnded(child)) await Promise.allSettled([once(child, "exit")]);

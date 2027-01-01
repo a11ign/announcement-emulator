@@ -3,6 +3,7 @@ import { setImmediate } from "node:timers/promises";
 import type { RuntimeRecord } from "../runtime.types.ts";
 import type { Hearer } from "./chromium.types.ts";
 import { bounded } from "./deadline.ts";
+import type { Bound } from "./deadline.types.ts";
 import { Drains, unanswered } from "./drains.ts";
 import { ForesayError } from "./errors.ts";
 import { draftOf } from "./events.ts";
@@ -91,12 +92,18 @@ export class LiveSession implements Session {
   async openPage(): Promise<SessionPage> {
     this.mustBeOpen();
     const bound = { ms: this.parts.timeouts.page, code: "page-timeout", what: "the new page was not listened on", signal: this.ending.signal } as const;
-    return await this.unlessClosed(bounded(this.opened(), bound));
+    return await this.unlessClosed(this.opened(bound));
   }
 
-  private async opened(): Promise<SessionPage> {
+  /** A new page, listened on within `bound`; one that is not is closed again. */
+  private async opened(bound: Bound): Promise<SessionPage> {
     const target = await this.parts.pages.open();
-    return await this.parts.pages.listed(target);
+    try {
+      return await bounded(this.parts.pages.listed(target), bound);
+    } catch (error) {
+      await this.parts.pages.discard(target);
+      throw error;
+    }
   }
 
   on<K extends EventKind>(kind: K, listener: EventListener<K>): StopListening { return this.parts.stream.on(kind, listener as Listener); }
@@ -115,7 +122,7 @@ export class LiveSession implements Session {
    * Drains asked for together share one answer, and the time limit of the first one's `options`.
    */
   drain(options: DrainOptions = {}): Promise<DrainResult> {
-    if (this.closing) return Promise.resolve(unanswered(this.reason === "engine-exited" ? "engine-exited" : "closed"));
+    if (this.closing) return Promise.resolve(unanswered(this.unheard()));
     this.draining ??= this.sharedDrain(options.timeoutMs ?? this.parts.timeouts.drain);
     return this.draining;
   }
@@ -128,11 +135,16 @@ export class LiveSession implements Session {
     }
   }
 
+  /** Why the engine gives no totals: a close that was asked for ends it, and any other end is its own. */
+  private unheard(): "closed" | "engine-exited" {
+    return this.reason === null || this.reason === "engine-exited" ? "engine-exited" : "closed";
+  }
+
   /** One drain, `ms` long at most. A close while the engine drains cuts it short, and the engine cannot say by how much. */
   private async drainOnce(ms: number): Promise<DrainResult> {
     const stats = await this.totals(ms);
     if (stats === "timeout") return unanswered("timeout");
-    if (!stats) return unanswered("engine-exited");
+    if (!stats) return unanswered(this.unheard());
     const answer = this.drains.answer(stats);
     return this.closing ? { ...answer, complete: false, incomplete: [...answer.incomplete, "closed"] } : answer;
   }

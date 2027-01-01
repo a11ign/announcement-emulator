@@ -5,7 +5,7 @@ import { engineCommand } from "../runtime.ts";
 import type { DrainStats, Message, RuntimeRecord } from "../runtime.types.ts";
 import type { Answer, Engine, EngineOptions, Greeting } from "./engine.types.ts";
 import { ForesayError } from "./errors.ts";
-import { endWithin } from "./process.ts";
+import { endWithin, finished } from "./process.ts";
 
 /** The version of what the engine takes on stdin and gives on stdout that this package drives (runtime/main.py `PROTOCOL`). */
 const PROTOCOL = 1;
@@ -57,8 +57,7 @@ class EngineProcess implements Engine {
   }
 
   private async closed(): Promise<string> {
-    const [code, signal] = await new Promise<unknown[]>((resolve) => { this.child.once("close", (...how) => resolve(how)); });
-    const why = `the engine ended (${String(signal ?? code)})`;
+    const why = `the engine ended (${await finished(this.child)})`;
     this.greet(new ForesayError("engine-failed", `${why} before it was ready: ${this.stderr.trim()}`));
     for (const answer of this.waiting.values()) answer(null);
     this.waiting.clear();

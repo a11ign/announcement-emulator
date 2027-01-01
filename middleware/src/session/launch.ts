@@ -21,14 +21,14 @@ import { EventStream } from "./stream.ts";
  */
 export async function launch(options: LaunchOptions = {}): Promise<Session> {
   const settings = settingsOf(options);
-  const started = start(settings);
+  const started = await start(settings);
   await readyOrClosed(started, settings);
   started.session.watch();
   return started.session;
 }
 
 /** Makes the parts of a session as `settings` say and starts its two processes. Nothing is waited for here. */
-function start(settings: Settings): Started {
+async function start(settings: Settings): Promise<Started> {
   const { executable, headless, sandbox, limits, timeouts } = settings;
   const id = randomUUID(), mark = randomUUID(), stream = new EventStream(id, limits);
   const chromium = new Chromium({ executable, mark, headless, sandbox });
@@ -36,7 +36,7 @@ function start(settings: Settings): Started {
   const reached = new EventTarget();
   const proven = once(reached, "proven");
   const onRecord = hearing(reached, (record) => session.record(record));
-  const engine = engineOf(settings, { mark, chromium, pages, onRecord });
+  const engine = await engineOf(settings, { mark, chromium, pages, onRecord });
   const session = new LiveSession({ id, engine, chromium, pages, stream, timeouts });
   return { session, engine, chromium, pages, stream, proven };
 }
@@ -50,11 +50,16 @@ function hearing(reached: EventTarget, tell: EngineOptions["onRecord"]): EngineO
 }
 
 /** The engine of the browser that `wanted` names by its mark, telling of its records and of the pages it listens in, as `settings` say. */
-function engineOf(settings: Settings, wanted: EngineFor): Engine {
+async function engineOf(settings: Settings, wanted: EngineFor): Promise<Engine> {
   const { mark, chromium, pages, onRecord } = wanted;
   const onPage = (target: string, number: number) => pages.numbered(target, number);
   const browserArguments = ["--browser-mark", mark, "--profile", chromium.profile];
-  return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, browserArgs: browserArguments, onRecord, onPage });
+  try {
+    return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, browserArgs: browserArguments, onRecord, onPage });
+  } catch (error) {
+    await chromium.close(settings.timeouts.close);
+    throw new ForesayError("engine-failed", `the engine could not be started: ${String(error)}`, { cause: error });
+  }
 }
 
 async function readyOrClosed(started: Started, settings: Settings): Promise<void> {

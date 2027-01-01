@@ -12,6 +12,8 @@ export interface Attached { sessionId: string; targetInfo: TargetInfo; }
 
 export type Look = () => void;
 
+export type IsNewest = () => boolean;
+
 export type Fits = (target: string) => boolean;
 
 export interface NavigationBounds {

@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { foresay } from "../core.ts";
 import { FLEET_VIEWPORT } from "../viewport.ts";
 import type { EventKind, EventOf, LaunchOptions, Session, SessionEvent } from "./session.types.ts";
-import type { Asked, Behaviour, Behaviours, Invocation, StandIns, Unnamed, Work } from "./stand-ins.types.ts";
+import type { Asked, Behaviour, Behaviours, Invocation, Restore, StandIns, Unnamed, Work } from "./stand-ins.types.ts";
 
 const PAGE = "http://site/";
 
@@ -50,6 +53,9 @@ const isAlive = (pid: number): boolean => { try { process.kill(pid, 0); return t
 const flagged = ({ args }: Invocation, flag: string): string => args.find((given) => given.startsWith(flag))?.slice(flag.length) ?? "";
 const profileOf = (started: Invocation): string => flagged(started, "--user-data-dir=");
 const ofKind = <K extends EventKind>(events: SessionEvent[], kind: K): EventOf<K>[] => events.filter((event): event is EventOf<K> => event.kind === kind);
+
+const asksFor = (given: StandIns, wanted: string): number => given.asked().filter(({ method }) => method === wanted).length;
+const profiles = (): string[] => readdirSync(tmpdir()).filter((name) => name.startsWith("foresay-profile-")).toSorted((a, b) => a.localeCompare(b));
 
 /** Nothing of a session of `given` is left: neither process, nor the profile. */
 function assertNothingLeft(given: StandIns): void {
@@ -174,7 +180,7 @@ test("a drain that is not answered in time says so, and after a close a drain sa
     const cut = session.drain({ timeoutMs: 5000 });
     await session.close();
     const partial = await cut, after = await session.drain();
-    assert.deepEqual([partial.complete, after.incomplete], [false, ["closed"]]);
+    assert.deepEqual([partial.complete, partial.incomplete, after.incomplete], [false, ["closed"], ["closed"]]);
   });
 });
 
@@ -318,3 +324,101 @@ test("a session leaves no listener on the process", async () => {
   await withSession(standIns(), async () => { assert.equal(process.listenerCount("exit"), before + 1); });
   assert.equal(process.listenerCount("exit"), before);
 });
+
+/** What `work` does with nothing written to the console or to stderr. */
+async function quietly(work: Unnamed): Promise<void> {
+  const loud = hush();
+  try {
+    await work();
+  } finally {
+    loud();
+  }
+}
+
+/** Takes the console and stderr until what it returns is called. */
+function hush(): Restore {
+  const { error } = console, { write } = process.stderr;
+  console.error = () => {};
+  process.stderr.write = () => true;
+  return () => {
+    console.error = error;
+    process.stderr.write = write;
+  };
+}
+
+test("a listener that rejects ends neither the program nor the session", async () => {
+  await quietly(() => withSession(standIns(), async (session) => {
+    let heard = 0;
+    session.on("status", async () => { heard += 1; throw new Error("mine"); });
+    await session.close();
+    await setImmediate();
+    assert.equal(heard, 1);
+  }));
+});
+
+test("a navigation that fails, or that a later one has taken over from, stops no loading", async () => {
+  const given = standIns();
+  await withSession(given, async (session) => {
+    await assert.rejects(session.navigate(`${PAGE}refused`), { code: "navigation-failed" });
+    const first = assert.rejects(session.navigate(`${PAGE}never-loads`, { timeoutMs: 100 }), { code: "navigation-timeout" });
+    await session.navigate(PAGE);
+    await first;
+    assert.equal(asksFor(given, "Page.stopLoading"), 0);
+  });
+});
+
+test("a navigation that is cancelled before it is asked for asks the browser nothing", async () => {
+  const given = standIns();
+  await withSession(given, async (session) => {
+    const signal = AbortSignal.abort();
+    await assert.rejects(session.navigate(PAGE, { signal }), { code: "cancelled" });
+    assert.equal(asksFor(given, "Page.navigate"), 0);
+  });
+});
+
+test("a new page the engine does not listen on is closed again", async () => {
+  const given = standIns({ engine: { pages: 1 } });
+  await withSession(given, async (session) => {
+    await assert.rejects(session.openPage(), { code: "page-timeout" });
+    assert.equal(asksFor(given, "Target.closeTarget"), 1);
+  }, { timeouts: { page: 300 } });
+});
+
+test("what the browser says that is no message is passed over", async () => {
+  const given = standIns({ browser: { garbles: true } });
+  await quietly(() => withSession(given, async (session) => {
+    await session.navigate(PAGE);
+    assert.equal(session.pages()[0]?.url, PAGE);
+  }));
+});
+
+test("a close is not held up by a helper of the browser that stays on", async () => {
+  const given = standIns({ browser: { leavesHelper: true } });
+  const session = await foresay.launch(given.options);
+  const started = Date.now();
+  await session.close();
+  assert.ok(Date.now() - started < 3000, "the close waited for the helper");
+  assertNothingLeft(given);
+});
+
+test("an engine that cannot be started fails the launch and leaves no browser", async () => {
+  const given = standIns();
+  const folder = mkdtempSync(join(tmpdir(), "ae-session-file-")), bundle = join(folder, "bundle");
+  writeFileSync(bundle, "");
+  const before = profiles();
+  await assert.rejects(foresay.launch({ ...given.options, bundle }), { code: "engine-failed" });
+  assert.deepEqual(profiles(), before);
+});
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  test(`a program ended by ${signal} leaves no profile`, async () => {
+    const given = standIns();
+    const program = new URL("stand-in-host.mjs", import.meta.url).pathname, launched = JSON.stringify(given.options);
+    const host = spawn(process.execPath, [program, launched], { stdio: ["ignore", "pipe", "inherit"] });
+    await once(host.stdout, "data");
+    host.kill(signal);
+    const [, ended] = await once(host, "exit");
+    const profile = profileOf(given.browser());
+    assert.deepEqual([ended, existsSync(profile)], [signal, false]);
+  });
+}
