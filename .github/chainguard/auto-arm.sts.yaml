@@ -20,10 +20,13 @@
 # public repository by default since 2026-12-04, and the chairman left that default on (2026-12-05, A11-536; a11ign/agent-org#2162 did the same).
 #
 # `sub` carries IMMUTABLE ids (`repo:<owner>@<id>/<repo>@<id>`), so `repo:a11ign/announcement-emulator:...` never matches.
+#
+# TWO NAMES (A11-1229): the repository is to be renamed from `announcement-emulator` to `foresay`, and GitHub puts the CURRENT name in both claims, so
+# both are admitted across the rename. The ids do not change with a rename and stay pinned, so no other repository can use either name.
 issuer: https://token.actions.githubusercontent.com
-subject_pattern: repo:a11ign@320310787/announcement-emulator@1423581964:ref:refs/heads/main
+subject_pattern: repo:a11ign@320310787/(announcement-emulator|foresay)@1423581964:ref:refs/heads/main
 claim_pattern:
-  job_workflow_ref: a11ign/announcement-emulator/\.github/workflows/auto-arm\.yml@refs/heads/main
+  job_workflow_ref: a11ign/(announcement-emulator|foresay)/\.github/workflows/auto-arm\.yml@refs/heads/main
   event_name: push|workflow_dispatch
 permissions:
   pull_requests: write

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Gated, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -356,12 +356,12 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
 
 // ---- 6: the gate passes when the heavy jobs are not run
 
-test("gate needs only jobs that always run: ci.yml has no path filter and no job but the three heavy jobs has a condition, and no job of it is another workflow", () => {
+test("gate needs only jobs that always run: ci.yml has no path filter and no job but the four heavy jobs has a condition, and no job of it is another workflow", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["benchmark-quick", "keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
-  const heavyJobs = new Set(["benchmark-quick", "runtime-browser", "sample-suite"]);
+  assert.deepEqual(needs.sort(), ["benchmark-quick", "core-only", "keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
+  const heavyJobs = new Set(["benchmark-quick", "core-only", "runtime-browser", "sample-suite"]);
   for (const name of needs) assert.equal(ci.jobs![name]!.if, heavyJobs.has(name) ? DRAFT : undefined, name);   // only the heavy jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
@@ -439,6 +439,39 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   assert.match(script, /"\$runtime_browser\$draft" != "skippedtrue"/, "a skip of the runtime's browser tests passes on a draft and nowhere else");
   assert.ok(workflow("ci.yml").on!.pull_request!.types!.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
+});
+
+test("A11-1207: the gate holds core-only, which installs the packed package with no Playwright and lets no failure pass", () => {
+  const jobs = new Map(jobsOf("ci.yml"));
+  const jobNamed = (name: string): Job => jobs.get(name) ?? assert.fail(`ci.yml has no job ${name}`);
+  const job = jobNamed("core-only");
+  const steps = stepsOf(job);
+  const runs = steps.map((step) => step.run ?? "");
+  assert.ok(runs.includes(`middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle"`), "the lean bundle is not built");
+  assert.ok(runs.includes(`middleware/core-check/core-check.sh "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/core-check.log"`), "the check is not run");
+  assert.ok(runs.every((run) => !run.includes("playwright install")), "a Playwright browser is installed, which discovery must do without");
+  for (const part of [job, ...steps]) assert.equal(part["continue-on-error"], undefined);
+  for (const step of steps) assert.equal(step.if, undefined);
+  const gate = stepsOf(jobNamed("gate")).map((step) => step.run ?? "").join("\n");
+  assert.match(gate, /needs\['core-only'\]\.result/);
+  assert.match(gate, /"\$core_only\$draft" != "skippedtrue"/, "a skip passes on a draft and nowhere else");
+});
+
+/** The gate's script, run as Actions runs it over jobs that all succeeded but `core-only`, which ended as `result`, on a pull request that `gated` says is a draft or not. */
+function gateOver(result: string, gated: Gated): number | null {
+  const gate = new Map(jobsOf("ci.yml")).get("gate") ?? assert.fail("ci.yml has no gate");
+  const script = stepsOf(gate).map((step) => step.run ?? "").join("\n")
+    .replaceAll(/\$\{\{ needs(?:\.|\[')([\w-]+)(?:'\])?\.result \}\}/g, (_, job) => (job === "core-only" ? result : "success"))
+    .replace(/\$\{\{ github\.event_name[^}]*\}\}/, () => String(gated.draft));
+  return spawnSync("bash", ["-e", "-c", script], { env: { PATH: process.env.PATH } }).status;
+}
+
+test("A11-1207: the gate fails on a core-only that did not succeed, and accepts its skip on a draft only", () => {
+  assert.equal(gateOver("success", { draft: false }), 0);
+  assert.equal(gateOver("failure", { draft: false }), 1);
+  assert.equal(gateOver("failure", { draft: true }), 1);
+  assert.equal(gateOver("skipped", { draft: false }), 1);
+  assert.equal(gateOver("skipped", { draft: true }), 0);
 });
 
 /** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */
@@ -530,8 +563,10 @@ test("A11-909: every agreement module with a test that needs NVDA's source is on
 
 const POLICY_FILE = join(REPOSITORY, ".github", "chainguard", "auto-arm.sts.yaml");
 const policy = parse(readFileSync(POLICY_FILE, "utf8")) as Policy;
-const REPOSITORY_SUB = "repo:a11ign@320310787/announcement-emulator@1423581964";
-const ARM_WORKFLOW = "a11ign/announcement-emulator/.github/workflows/auto-arm.yml";
+/** The names the repository has on either side of its rename (A11-1229). GitHub puts the current one in both claims, and the ids stay. */
+const REPOSITORY_NAMES = ["announcement-emulator", "foresay"];
+const subOf = (name: string): string => `repo:a11ign@320310787/${name}@1423581964`;
+const armWorkflowOf = (name: string): string => `a11ign/${name}/.github/workflows/auto-arm.yml`;
 /** Octo STS matches every pattern against the WHOLE claim (v0.11.2): a policy mints only when the subject and every claim it names match. */
 const fullMatch = (pattern: string, value: string): boolean => new RegExp(`^(?:${pattern})$`).test(value);
 const mintsFor = (candidate: Policy, claims: Claims): boolean =>
@@ -672,31 +707,54 @@ test("A11-536: each minting job mints for the auto-arm identity with a pinned ac
   }
 });
 
+function assertMintsMainsCopyOnly(name: string): void {
+  for (const event_name of ["push", "workflow_dispatch"]) assert.ok(mints({ ...mainsCopyOf(name), event_name }), `${name}: ${event_name} on main must mint`);
+  for (const [label, claims] of refusedClaimsOf(name)) assert.ok(!mints(claims), `${name}: ${label} must NOT mint`);
+}
+
+/**
+ * The claims that are near `main`'s copy, and that the policy must refuse.
+ * @param name the repository's name in those claims
+ */
+function refusedClaimsOf(name: string): [string, Claims][] {
+  const sub = (tail: string) => `${subOf(name)}:${tail}`;
+  const workflowRef = armWorkflowOf(name);
+  const mainsCopy = mainsCopyOf(name);
+  return [
+    ["pull_request_target, main's copy (no longer admitted)", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/heads/main`, event_name: "pull_request_target" }],
+    ["pull_request_target presenting main's ref", { ...mainsCopy, event_name: "pull_request_target" }],
+    ["pull_request, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/pull/12/merge`, event_name: "pull_request" }],
+    ["pull_request_review, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/pull/12/merge`, event_name: "pull_request_review" }],
+    ["a dispatch on another branch", { sub: sub("ref:refs/heads/agent/x"), job_workflow_ref: `${workflowRef}@refs/heads/agent/x`, event_name: "workflow_dispatch" }],
+    ["another workflow of this repository", { sub: mainsCopy.sub, job_workflow_ref: `a11ign/${name}/.github/workflows/ci.yml@refs/heads/main`, event_name: "push" }],
+    ["main's copy on a schedule", { ...mainsCopy, event_name: "schedule" }],
+    ["main's copy on a workflow_run", { ...mainsCopy, event_name: "workflow_run" }],
+    ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
+    ["this name with another repository's id", { ...mainsCopy, sub: `repo:a11ign@320310787/${name}@1:ref:refs/heads/main`, event_name: "push" }],
+    ["a third name with this repository's id", { ...mainsCopy, sub: `${subOf(`${name}-two`)}:ref:refs/heads/main`, event_name: "push" }],
+    ["a third name's copy of the workflow", { ...mainsCopy, job_workflow_ref: `${armWorkflowOf(`${name}-two`)}@refs/heads/main`, event_name: "push" }],
+    ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: `a11ign/${name}/xgithub/workflows/auto-arm.yml@refs/heads/main`, event_name: "push" }],
+  ];
+}
+
+/**
+ * What `main`'s copy of `auto-arm.yml` presents on a push.
+ * @param name the name the repository has then
+ */
+function mainsCopyOf(name: string): Claims {
+  return { sub: `${subOf(name)}:ref:refs/heads/main`, job_workflow_ref: `${armWorkflowOf(name)}@refs/heads/main`, event_name: "push" };
+}
+
 test("A11-536: the policy admits main's copy on push and workflow_dispatch and refuses pull_request_target, the branch's copy and every other workflow", () => {
   assert.deepEqual(policy.permissions, { pull_requests: "write", contents: "write", workflows: "write" });
   assert.deepEqual(Object.keys(policy.claim_pattern).sort(), ["event_name", "job_workflow_ref"], "a deleted claim is a widened policy");
   assert.equal(policy.claim_pattern.event_name, "push|workflow_dispatch");
-  assert.equal(policy.subject_pattern, `${REPOSITORY_SUB}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
-  const sub = (tail: string) => `${REPOSITORY_SUB}:${tail}`;
-  const mainsCopy = { sub: sub("ref:refs/heads/main"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main` };
-  for (const event_name of ["push", "workflow_dispatch"]) assert.ok(mints({ ...mainsCopy, event_name }), `${event_name} on main must mint`);
-  const refusedClaims: [string, Claims][] = [
-    ["pull_request_target, main's copy (no longer admitted)", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "pull_request_target" }],
-    ["pull_request_target presenting main's ref", { ...mainsCopy, event_name: "pull_request_target" }],
-    ["pull_request, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request" }],
-    ["pull_request_review, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request_review" }],
-    ["a dispatch on another branch", { sub: sub("ref:refs/heads/agent/x"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/agent/x`, event_name: "workflow_dispatch" }],
-    ["another workflow of this repository", { sub: mainsCopy.sub, job_workflow_ref: "a11ign/announcement-emulator/.github/workflows/ci.yml@refs/heads/main", event_name: "push" }],
-    ["main's copy on a schedule", { ...mainsCopy, event_name: "schedule" }],
-    ["main's copy on a workflow_run", { ...mainsCopy, event_name: "workflow_run" }],
-    ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
-    ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: "a11ign/announcement-emulator/xgithub/workflows/auto-arm.yml@refs/heads/main", event_name: "push" }],
-  ];
-  for (const [label, claims] of refusedClaims) assert.ok(!mints(claims), `${label} must NOT mint`);
+  assert.equal(policy.subject_pattern, `${subOf("(announcement-emulator|foresay)")}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
+  for (const name of REPOSITORY_NAMES) assertMintsMainsCopyOnly(name);
 });
 
 test("A11-536 POSITIVE CONTROL for the policy matcher: a policy widened to any subject mints for what the real one refuses", () => {
-  const claims = { sub: "repo:evil@1/evil@2:pull_request", job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "push" };
+  const claims = { sub: "repo:evil@1/evil@2:pull_request", job_workflow_ref: `${armWorkflowOf("foresay")}@refs/heads/main`, event_name: "push" };
   assert.ok(mintsFor({ ...policy, subject_pattern: ".*" }, claims), "the matcher must be able to say yes");
   assert.ok(!mints(claims), "and the real policy says no");
 });

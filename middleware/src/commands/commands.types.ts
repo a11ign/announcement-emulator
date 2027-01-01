@@ -13,4 +13,4 @@ export type ViewportFromResult = { viewport?: Viewport | "none"; rest: string[];
 
 export type Run = () => Promise<number>;
 
-export type ConfigFromResult = { path: string; rest: string[]; };
+export type ConfigFromResult = { named: string; rest: string[]; };

@@ -49,6 +49,48 @@ def walked(reloaded, scroll_y):
     return {'status': 200, 'capture': {'environment': {'innerWidth': 1904, 'innerHeight': 1041}, 'diagnostics': marks}}
 
 
+def timed(tabs=(11_000, 11_500, 12_100), reloaded=False, extra=()):
+    """A record whose page loaded at 1,000 ms of its marks' clock, and again at 20,000 where the box loaded it again before Escape."""
+    marks = [{'event': 'pageSettled', 'atMs': 1500, 'waitedMs': 500}, {'event': 'sweep', 'type': 'heading', 'atMs': 5030, 'prevMs': 20, 'nextMs': 10}, {'event': 'sweep', 'type': 'link', 'atMs': 9030, 'prevMs': 20, 'nextMs': 10},
+             {'event': 'walkPresses', 'atMs': 13_000, 'walkEndedAtMs': 1_013_000, 'pressTimes': [t + 1_000_000 for t in tabs]}]
+    if reloaded: marks.append({'event': 'pageSettled', 'atMs': 20_500, 'waitedMs': 500})
+    marks += [{'event': 'keyboardReturn', 'atMs': 21_000, 'reload': {'reloaded': reloaded}}, {'event': 'dialogEscape', 'atMs': 23_000}, {'event': 'typingLanding', 'atMs': 24_000}, {'event': 'typedFeedback', 'atMs': 28_000},
+              {'event': 'ownNvdaRecord', 'atMs': 29_000, 'steps': [{'key': 'escape', 'sentAtEpochMs': 1_021_900}, {'key': 'nvda+t', 'sentAtEpochMs': 1_025_000}, {'key': 'typed', 'sentAtEpochMs': 1_026_500}]}, *extra]
+    return {'status': 200, 'capture': {'diagnostics': marks}}
+
+
+class Moments(unittest.TestCase):
+    """A11-1230: the page's age at each step of the box's walk."""
+
+    def test_each_step_is_at_the_pages_age_since_its_latest_load(self):
+        self.assertEqual(cv.recorded_moments(timed()), {'lists': 4000, 'tabs': [10_000, 10_500, 11_100], 'tabGap': 550, 'escape': 20_900, 'typing': 25_500})
+        self.assertEqual(cv.recorded_moments(timed(reloaded=True)), {'lists': 4000, 'tabs': [10_000, 10_500, 11_100], 'tabGap': 550, 'escape': 1900, 'typing': 6500, 'reloadedBeforeEscape': True})
+
+    def test_a_record_with_no_capture_has_none(self):
+        self.assertEqual([cv.recorded_moments(r) for r in (None, {}, {'capture': {'error': 'no page'}})], [None, None, None])
+
+    def test_the_pages_file_holds_the_first_captures(self):
+        found = cv.with_viewports({'sample': [{'address': 'a'}]}, lambda p: [timed(), timed(tabs=(12_000, 12_500))])
+        self.assertEqual(found['sample'][0]['moments']['tabs'], [10_000, 10_500, 11_100])
+
+    def test_the_tabs_of_a_load_the_walk_here_does_not_make_are_left_out(self):
+        loaded = timed(extra=[{'event': 'walkStartReload', 'atMs': 9500, 'reloaded': True}])
+        kept = timed(extra=[{'event': 'walkStartReload', 'atMs': 9500, 'reloaded': False}])
+        moments = lambda records: cv.with_viewports({'sample': [{'address': 'a'}]}, lambda p: records)['sample'][0]['moments']
+        self.assertEqual(sorted(moments([loaded, kept])), ['escape', 'lists', 'typing'])
+        self.assertIn('tabs', moments([loaded, loaded]))
+        self.assertIn('tabs', moments([kept, loaded]))
+
+    def test_a_step_with_no_time_gets_the_median_of_the_pages_that_loaded_alike(self):
+        bare = {'status': 200, 'capture': {'diagnostics': [{'event': 'pageSettled', 'atMs': 1500, 'waitedMs': 500}]}}
+        again = {'status': 200, 'capture': {'diagnostics': [{'event': 'pageSettled', 'atMs': 1500, 'waitedMs': 500}, {'event': 'keyboardReturn', 'atMs': 2000, 'reload': {'reloaded': True}}]}}
+        of_page = {'kept': [timed()], 'again': [timed(tabs=(13_000, 13_100), reloaded=True)], 'bare': [bare], 'reloaded': [again], 'none': []}
+        found = {p['address']: p.get('moments') for p in cv.with_viewports({'sample': [{'address': a} for a in of_page]}, lambda p: of_page[p['address']])['sample']}
+        self.assertEqual(found['bare'], {'lists': 4000, 'tabs': [11_000], 'tabGap': 325, 'escape': 20_900, 'typing': 25_500})
+        self.assertEqual(found['reloaded'], {'lists': 4000, 'tabs': [11_000], 'tabGap': 325, 'escape': 1900, 'typing': 6500, 'reloadedBeforeEscape': True})
+        self.assertIsNone(found['none'])
+
+
 class WalkStartOf(unittest.TestCase):
     """A11-971: where the box's Tab walk started from."""
 

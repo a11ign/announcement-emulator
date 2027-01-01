@@ -12,7 +12,8 @@ import { EVIDENCE_FIELDS } from "../evidence-fields.ts";
 import { LABEL } from "../label.ts";
 import { parseEvent } from "../session/events.ts";
 import type { Behaviours, Invocation } from "../session/stand-ins.types.ts";
-import type { CommandRun, Given, Holds } from "./open.test.types.ts";
+import { argumentsOf } from "./arguments.ts";
+import type { Check, CommandRun, Given, Holds } from "./open.test.types.ts";
 
 const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
 const PAGE = "http://site/";
@@ -320,3 +321,21 @@ test("a runtime that names no NVDA release is said to be of an unknown one", asy
   assert.equal(await run.ended, 0);
   assert.match(run.err, /^foresay: runtime with NVDA unknown, engine c0ffee$/m);
 });
+
+test("the address is read on a Node 20 that has no `URL.parse`, as those before 20.18 have not", () => {
+  withoutUrlParse(() => {
+    assert.equal(argumentsOf(["https://example.com"]).asked?.url, "https://example.com");
+    assert.match(argumentsOf(["example.com"]).problem ?? "", /^"example.com" is not an http:, https: or file: address/);
+  });
+});
+
+/** Runs `check` with `URL.parse` taken away, and puts it back whatever `check` does. */
+function withoutUrlParse(check: Check): void {
+  const { parse } = URL;
+  try {
+    Reflect.deleteProperty(URL, "parse");
+    check();
+  } finally {
+    URL.parse = parse;
+  }
+}

@@ -2,7 +2,7 @@
   "name": "@a11ign/foresay",
   "version": "0.0.0",
   "private": true,
-  "description": "Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access. A preview for Playwright tests: the prediction is advisory, never evidence.",
+  "description": "Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access. A preview, on its own or in Playwright tests: the prediction is advisory, never evidence.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/a11ign/announcement-emulator.git",
@@ -71,6 +71,11 @@
   },
   "peerDependencies": {
     "@playwright/test": ">=1.40"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
   },
   "packageManager": "pnpm@10.34.5",
   "engines": {
