@@ -100,6 +100,7 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
     meets them, as does one that goes back down) and those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). And with the banner of `redrawnBanner` in place of its own for a walk that
     meets it (`meets_redrawn_banner`, A11-1010). And without the links of `notDrawnTopLinks` for a walk
     `NOT_DRAWN_BY` names: the links' walk that goes on from the top never meets them, and of the graphics' `tail` walk only the walk back does not, so what the tail alone hears is told after it.
+    The walk back of that `tail` walk also leaves out `shownAfterTheEnd`, and starts from a blank line where `blankLastLine` names the node that has one.
     The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
     link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)

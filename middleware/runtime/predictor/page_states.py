@@ -84,7 +84,7 @@ class PageStates:
 
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
-        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). The tree also names what a walk up (`unmet_walking_up`) and a walk down from the top (`unmet_from_the_top`) do not meet, and carries the banner the scroll redraws (`redrawn_banner`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). The tree also names what a walk up (`unmet_walking_up`) and a walk down from the top (`unmet_from_the_top`) do not meet, and carries the banner the scroll redraws (`redrawn_banner`), and says where NVDA's Control+End lands with the page at its top (`shownAfterTheEnd`, `blankLastLine`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
         dialog = self.dialog_read_from(page, snap)
         if dialog is not None: return dict(snap, rootedAt=dialog, rooted=rooted_record(snap, dialog, self.keys_of_the_document(page), page.focused_dialogs.get(dialog)))
