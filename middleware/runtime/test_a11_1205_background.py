@@ -11,8 +11,7 @@ from test_sweeper import WithASweeper
 HERE = os.path.dirname(os.path.abspath(__file__))
 # `argv[1]`: a mark written when a sweep begins; `argv[2]`: the seconds it takes. What it finds is the links of the tree it was sent.
 REAL_MAIN = r"""
-import signal, sys, time, types
-signal.signal(signal.SIGINT, signal.default_int_handler)
+import sys, time, types
 sys.path.insert(0, sys.argv[3])
 sys.modules['predictor.nvda'] = types.SimpleNamespace(boot_nvda=lambda: None, SweepSession=None)
 sys.modules['predictor.trees'] = types.SimpleNamespace(with_parts=None, without_elements=None, with_a_blank_last_line=None)
@@ -26,8 +25,7 @@ sweeper.main()
 """
 # A runtime with one sweep out, for a run that is cancelled: SIGINT reaches its whole process group, as a Ctrl-C does.
 RUNTIME = r"""
-import signal, sys, time
-signal.signal(signal.SIGINT, signal.default_int_handler)      # a suite started behind a `&` hands down an ignored SIGINT
+import sys, time
 sys.path.insert(0, sys.argv[1])
 import sweeper
 made = sweeper.Sweeper(command=[sys.executable, '-c', sys.argv[2], sys.argv[3], '60', sys.argv[1]])
@@ -78,8 +76,7 @@ class TheSwitch(unittest.TestCase):
 class TheProcesses(WithASweeper):
     def setUp(self):
         super().setUp()
-        environ = mock.patch.dict(os.environ); environ.start(); self.addCleanup(environ.stop)
-        os.environ.pop(background.VARIABLE, None)      # a shell that has the switch set does not turn it on for the runs without
+        os.environ.pop(background.VARIABLE, None)
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup); self.folder = pathlib.Path(folder.name)
 
     def sweeping(self, value, seconds):
@@ -124,7 +121,7 @@ class TheProcesses(WithASweeper):
                 mark = self.folder / f'cancelled-{value}'
                 with switched(value):
                     runtime = subprocess.Popen([sys.executable, '-c', RUNTIME, HERE, REAL_MAIN, str(mark)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
-                self.addCleanup(runtime.stdout.close); self.addCleanup(runtime.wait); self.addCleanup(runtime.kill)
+                self.addCleanup(runtime.stdout.close)
                 child = int(runtime.stdout.readline())
                 self.assertTrue(waited_for(mark.exists), 'the sweep never began')
                 os.killpg(runtime.pid, signal.SIGINT)
