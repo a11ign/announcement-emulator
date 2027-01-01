@@ -400,6 +400,12 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   assert.deepEqual((JSON.parse(ignores[1]!) as string[]).filter((entry) => entry.includes("sample-suite")), []);
 });
 
+test("no spec of the fixtures project holds a page's clock: the demo runs that project with Foresay attached, and only an agreement run serves the clock (A11-1235)", () => {
+  const fixtures = join(REPOSITORY, "middleware", "sample-suite", "tests", "fixtures");
+  const holding = readdirSync(fixtures).filter((file) => file.endsWith(".ts") && /from "\.\.\/corpus\/clock\/page-clock\.ts"/.test(readFileSync(join(fixtures, file), "utf8")));
+  assert.deepEqual(holding, []);
+});
+
 test("in CI the sample suite's log names each test it runs: Playwright adds only dots to reporters that print nothing (A11-921)", () => {
   const config = join(REPOSITORY, "middleware", "sample-suite", "base.config.ts");
   const print = `import(${JSON.stringify(config)}).then(({ config }) => console.log(JSON.stringify(config.reporter.map(([name]) => name))))`;

@@ -7,7 +7,7 @@ The first block holds the resize against made pages, with the page's clock held 
 Acceptance:
 
 ```bash
-env -C middleware/sample-suite ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=fixtures fixtures/a11-1235 fixtures/as-captured fixtures/window --output=/tmp/a11-1235-acceptance
+env -C middleware/sample-suite ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=field --project=fixtures field/a11-1235 fixtures/as-captured fixtures/window --output=/tmp/a11-1235-acceptance
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1235_reading_window.py' -v
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_large_walk.py' -v
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_structure_walk.py' -v

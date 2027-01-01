@@ -11,6 +11,7 @@ import type { Heard } from "./a11-1235-box-window.types.ts";
 /**
  * A11-1235: a box opens a page in one window and reads it in another, and the walk does the same. The made page (pages/a11-1235/window.html) has a button 960 px down, inside 988 px and outside 948 px, and a row of
  * two 952 px halves, which wraps at 1896 px and not at 1912 px. Each case is run with the page's time going on by itself, and with the walk holding it.
+ * It is a spec of the `field` project, which runs with no Foresay: a held clock looks for Foresay's clock where Foresay is attached, and only an agreement run serves one.
  */
 const PAGE = "/a11-1235/window.html";
 const heard = (page: Page) => page.evaluate(() => (globalThis as unknown as Heard).heard);
@@ -26,13 +27,15 @@ for (const isHeld of [false, true]) {
   test.describe(isHeld ? "with the page's clock held" : "with the page's time going on", () => {
     test.beforeEach(() => { test.info().skip(isHeld && process.platform !== "linux", "Chromium lets nobody else draw its frames on macOS"); });
     let browser: Browser;
-    let context: BrowserContext;
+    let context: BrowserContext | undefined;
     test.beforeAll(async ({ playwright }) => { browser = await playwright.chromium.launch({ args: isHeld ? DRAWN_BY_THE_WALK : [] }); });
     test.afterAll(async () => { await browser.close(); });
     test.afterEach(async () => {
       console.warn = warn;
+      if (!context) return;
       await letGo(context);
       await context.close();
+      context = undefined;
     });
 
     async function openIn(opened: WindowSize | null): Promise<Page> {
