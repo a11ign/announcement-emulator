@@ -101,9 +101,22 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
   for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
 });
 
-/** `text` with each `${{ a || b }}` replaced by the first of its paths that `context` holds. */
+/** `text` with each `${{ a || (b == 1 && c) }}` in it replaced by the first of its alternatives that holds in `context`. */
 const filled = (text: string, context: object): string =>
-  text.replaceAll(/\$\{\{ (.*?) \}\}/g, (_, paths: string) => String(paths.split(" || ").map((path) => valueAt(context, path)).find(Boolean) ?? ""));
+  text.replaceAll(/\$\{\{ (.*?) \}\}/g, (_, expression: string) => String(expression.split(" || ").map((alternative) => allOf(context, alternative)).find(Boolean) ?? ""));
+
+/** What the `&&` chain `chain` gives in `context`, as Actions reads it: its last term, or the first one that does not hold. */
+function allOf(context: object, chain: string): unknown {
+  const values = chain.replaceAll(/[()]/g, "").split(" && ").map((term) => termOf(context, term));
+  return values.find((value) => !value) ?? values.at(-1);
+}
+
+/** The value in `context` of the path `term`, or whether it equals what follows `==` in it. */
+function termOf(context: object, term: string): unknown {
+  const [path = "", expected] = term.split(" == ", 2);
+  const value = valueAt(context, path);
+  return expected === undefined ? value : String(value) === expected;
+}
 
 /** What `context` holds at the dotted `path`. */
 function valueAt(context: unknown, path: string): unknown {
@@ -114,11 +127,12 @@ function valueAt(context: unknown, path: string): unknown {
 
 test("A11-1263: two builds of one merge-queue entry are in one concurrency group of ci.yml that cancels, and two entries are not", () => {
   const { group = "", "cancel-in-progress": cancel } = workflow("ci.yml").concurrency ?? {};
-  const build = (number: number, base: string) => filled(group, {
-    github: { event: { merge_group: { head_commit: { message: `Merge pull request #${number} from a11ign/b\n\ntitle` } } }, ref: `refs/heads/gh-readonly-queue/main/pr-${number}-${base}` },
+  const build = (number: number, base: string, attempt = 1) => filled(group, {
+    github: { run_attempt: attempt, event: { merge_group: { head_commit: { message: `Merge pull request #${number} from a11ign/b\n\ntitle` } } }, ref: `refs/heads/gh-readonly-queue/main/pr-${number}-${base}` },
   });
   assert.equal(build(541, "50c132a4"), build(541, "aebd9205"));
   assert.notEqual(build(541, "50c132a4"), build(533, "50c132a4"));
+  assert.notEqual(build(541, "50c132a4", 2), build(541, "aebd9205"), "an old build run again by hand must not end the current one");
   assert.match(String(cancel), /github\.event_name == 'merge_group'/);
 });
 

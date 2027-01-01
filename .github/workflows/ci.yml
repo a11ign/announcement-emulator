@@ -21,9 +21,10 @@ permissions:
   contents: read
 
 # A new push cancels the run it supersedes, and so does a new build of a merge-queue entry (A11-1263). The queue's ref holds its base's commit, so it is new at every rebuild; the merge commit's message names the pull
-# request and stays the same. GitHub does this by itself, so it works while every computer is taken. The entries that left and were not built again are end-stale-runs.yml's.
+# request and stays the same. GitHub does this by itself, so it works while every computer is taken. The entries that left and were not built again are end-stale-runs.yml's. A queue run run again by hand is grouped by its ref,
+# so that an old one cannot end the entry's current run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.event.merge_group.head_commit.message || github.ref }}
+  group: ci-${{ github.event.pull_request.number || (github.run_attempt == 1 && github.event.merge_group.head_commit.message) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
 
 jobs:

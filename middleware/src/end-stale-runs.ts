@@ -142,15 +142,21 @@ async function stalePullRequestRuns(github: Github, runs: Run[]): Promise<Stale[
 async function staleOfPullRequest(github: Github, run: Run): Promise<Stale[]> {
   const [workflow = ""] = run.path.split("@", 1);
   if (!OF_A_PULL_REQUEST.has(workflow) || !run.head_repository) return [];
-  const pulls = await openPullsOf(github, run.head_repository, run.head_branch);
-  if (pulls.length === 0) return [{ run, reason: "its pull request has merged or closed" }];
+  const ever = await pullsOf(github, run.head_repository, run.head_branch);
+  const pulls = ever.filter((pull) => pull.state === "open");
+  if (pulls.length === 0) return startedAfterTheClose(run, ever) ? [] : [{ run, reason: "its pull request has merged or closed" }];
   const isOfAnEarlierOne = pulls.every((pull) => Date.parse(run.created_at) < Date.parse(pull.created_at));
   return isOfAnEarlierOne ? [{ run, reason: "the open pull request of its branch was made after it" }] : [];
 }
 
-/** The open pull requests of `branch` in `head`, asked of `github` by head so that a list which moves while it is paged cannot hide one. */
-async function openPullsOf(github: Github, head: Head, branch: string): Promise<Pull[]> {
-  const pulls = await all<Pull>(github, `/pulls?state=open&head=${encodeURIComponent(`${head.owner.login}:${branch}`)}`);
+/** Whether `run`, or this attempt of it, started after the last of `closed` had closed: somebody ran it again, and waits for it. */
+function startedAfterTheClose(run: Run, closed: Pull[]): boolean {
+  return closed.length > 0 && closed.every((pull) => Date.parse(run.run_started_at) > Date.parse(pull.closed_at ?? ""));
+}
+
+/** The pull requests of `branch` in `head`, open or not, asked of `github` by head so that a list which moves while it is paged cannot hide one. */
+async function pullsOf(github: Github, head: Head, branch: string): Promise<Pull[]> {
+  const pulls = await all<Pull>(github, `/pulls?state=all&head=${encodeURIComponent(`${head.owner.login}:${branch}`)}`);
   return pulls.filter((pull) => pull.head.ref === branch && pull.head.repo?.full_name === head.full_name);
 }
 
