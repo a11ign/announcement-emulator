@@ -101,14 +101,24 @@ const capitalised = (text: string): string => text.charAt(0).toUpperCase() + tex
 export function hostLookup(environment: NodeJS.ProcessEnv = process.env, platform: string = process.platform, arch: string = process.arch): BrowserLookup {
   return {
     platform, arch, env: environment, home: homedir(),
-    isFile: (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false,
+    isFile: isFileOnDisk,
     realPath: (path) => realpathSync(path),
     head: headOf,
     version: browserVersion,
   };
 }
 
+/** Whether `path` is a file. A folder of the `PATH` that may not be entered holds nothing that can be started. */
+function isFileOnDisk(path: string): boolean {
+  try { return statSync(path).isFile(); } catch { return false; }
+}
+
+/** The start of the file at `path`, and nothing of one that may be started and not read. */
 function headOf(path: string): string {
+  try { return firstBytes(path); } catch { return ""; }
+}
+
+function firstBytes(path: string): string {
   const start = Buffer.alloc(4096);
   const file = openSync(path, "r");
   try { return start.toString("utf8", 0, readSync(file, start)); } finally { closeSync(file); }

@@ -116,3 +116,15 @@ test("this machine's lookup follows links, reads a wrapper's start and asks a re
   assert.equal(lookup.realPath(link).endsWith("chrome-wrapper"), true);
   assert.match(lookup.head(link), /^#!\/bin\/sh/);
 });
+
+test("a folder that may not be entered and a browser that may not be read stop nothing", (context) => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-browsers-shut-"));
+  const shut = join(folder, "shut"), sealed = join(folder, "sealed");
+  mkdirSync(shut, { mode: 0o000 });
+  context.after(() => chmodSync(shut, 0o700));
+  writeFileSync(sealed, "#!/bin/sh\n", { mode: 0o111 });
+  const lookup = hostLookup({}, "linux", "x64");
+  assert.equal(lookup.isFile(join(shut, "chromium")), false);
+  assert.equal(lookup.isFile(join(sealed, "chromium")), false);
+  assert.equal(lookup.head(sealed), "");
+});
