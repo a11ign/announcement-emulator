@@ -7,7 +7,7 @@
     python3 page_queue.py kept <queue.json>                             the folders of the runs that are the reading, in the set's order; status 1 where a page has not exactly one
     python3 page_queue.py idle <queue.json> [--among <queue.json>...]   the copy-minutes that were idle; of queues read together, told of the one whose page ended last
 
-A run of a page is dead where its status is not 0, it left no `report.json` or `run.json`, or its runtime failed, and where its loop ended with the page still taken. A dead page goes back to the front once, for another
+A run of a page is dead where its status is not 0, it left no `report.json` or `run.json`, its browser did not start, or its runtime failed, and where its loop ended with the page still taken. A dead page goes back to the front once, for another
 copy than the one it died on, ahead of every other queue's pages, and its run's folder is moved out of the build's batches, so that it is never joined or replayed. A second death stands: a run that left no report keeps the build from being kept, and
 one whose runtime failed spoils the reading, as before. A copy that has had REFUSE_AT of a build's pages a kill at the memory limit was blamed on (copy_limit.py) ends that build's reading."""
 import argparse, contextlib, fcntl, json, os, shutil, sys, time
@@ -84,12 +84,19 @@ def take(queues, copy, now):
 def folder_of(file): return file.removesuffix('.json')
 
 
+def browser_did_not_start(suite):
+    """True where a test of the report's suite failed as its browser was started: it never began, so its page was not read, though the run leaves a report."""
+    errors = (error.get('message', '') for spec in suite.get('specs', []) for test in spec['tests'] for result in test['results'] for error in result.get('errors', []))
+    return any('browserType.launch:' in message for message in errors) or any(map(browser_did_not_start, suite.get('suites', [])))
+
+
 def why_dead(file, status):
     """(why the run of the page file is dead, or None; whether it left a reading)."""
     folder = folder_of(file)
     report, run = (os.path.join(folder, name) for name in ('report.json', 'run.json'))
     if not (os.path.isfile(report) and os.path.isfile(run)): return 'it left no reading', False
     if status: return f'it ended with status {status}', False
+    if browser_did_not_start(load(report)): return 'its browser did not start', False
     if broken_runtimes(load(run)): return 'its runtime failed', True
     return None, True
 
