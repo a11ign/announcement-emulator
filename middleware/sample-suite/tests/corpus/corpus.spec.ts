@@ -13,6 +13,7 @@ import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
 import type { MemoryProbe } from "./memory.types.ts";
+import { Pace } from "./moments.ts";
 import { openPage } from "./open.ts";
 import { readThrough } from "./read-through.ts";
 import { scrollThrough } from "./settle.ts";
@@ -29,6 +30,15 @@ const viewports = new Map<string, NonNullable<Page["viewport"]>>(pages.flatMap((
 test.beforeEach(async ({ page }, info) => {
   const viewport = viewports.get(info.title);
   if (viewport) await page.setViewportSize(viewport);
+});
+
+/** The ages of the page at each of the walk's steps, beside the box's (moments.ts, A11-1230), attached also where the test threw. */
+const momentsOf = new Map(pages.map((p) => [p.address, p.moments]));
+const walking = { pace: new Pace() };
+test.beforeEach(({}, info) => { walking.pace = new Pace(momentsOf.get(info.title.replace("keyboard walk of ", ""))); });
+test.afterEach(async ({}, info) => {
+  const { ages } = walking.pace;
+  if (ages.length > 0) await info.attach("test-moments.json", { body: JSON.stringify(ages), contentType: "application/json" });
 });
 
 /** What each page holds in memory is attached to its test, and a tab over the limit fails that test alone (memory.ts, A11-940). CORPUS_TAB_LIMIT_MB is for the check of it on a local page. */
@@ -74,6 +84,7 @@ const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkSta
 // Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the page is loaded again, on the page the box swept.
 const LISTS_CAP_MS = 1_800_000;      // two walks under a step plan, each within the runtime's own limit of 900 s
 const loadAgain = async (page: BrowserPage, address: string) => {
+  await walking.pace.reach(page, "lists");
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
@@ -86,7 +97,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
-  const walk = await pressTabs(page);
+  const walk = await pressTabs(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
   stopWatching();
   return walk;
 };
@@ -95,6 +106,11 @@ const tabThrough = async (page: BrowserPage) => {
  * Above the constants too: the structure and large projects keep their walk.
  */
 const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
+  const probed = await loadAgainWhereLeft(page, address, { hasLeft });
+  await walking.pace.reach(probed, "escape");
+  return probed;
+};
+const loadAgainWhereLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
   if (!hasLeft || process.platform !== "linux") return page;
   const { timeout } = test.info();
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
@@ -108,6 +124,7 @@ const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: 
 const inOneStep: InOneStep = (walk) => (isPageClockHeld ? test.step("the walk", walk) : walk());
 /** Types `typed` into `field`. Where the walk holds the page's clock, the page is then given a second of its own: nothing goes on in it unless the walk waits. */
 const typeInto = async (field: Parameters<typeof typeText>[0], typed: string) => {
+  await walking.pace.reach(field.page(), "typing");
   await typeText(field, typed);
   if (isPageClockHeld) await field.page().waitForTimeout(1000);
 };

@@ -10,13 +10,17 @@ Its `walkStart` is `{ "scrollY": N }`, where the box's sweeps left the page, whe
 the page again before that walk, a feed (A11-991) or not (A11-1188: what a page does while it is read is in the next document's history, so a link to it is `visited` there), and with `"reloaded": true` where any pass
 says so: what its sweeps had scrolled inside the page was not so for that walk (A11-1149).
 `"earlierTabs": [8, 8]` says that probes of the box pressed Tab between those sweeps and its walk, which then started where those Tabs left the page: `earlier_probes.mjs` measures that place and writes it as `scrollY`
-before the pages are read (A11-1173)."""
-import argparse, collections, json, os, sys
+before the pages are read (A11-1173).
+Its `moments` are the page's ages, in ms since its latest load, at which the first capture made each step of the walk (A11-1230, `sample-suite/tests/corpus/moments.ts`): `lists`, the start of the first list; `tabs`,
+each press of Tab, with `tabGap`, their median gap; `escape`; `typing`; and `reloadedBeforeEscape` where the box loaded the page again between its walk and Escape. A step a capture has no time for gets the median
+over the pages that have one."""
+import argparse, collections, json, os, statistics, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
 import capture_fleet       # noqa: E402
 import fleet_capture as fc  # noqa: E402
+import measure              # noqa: E402
 import round2_records as records  # noqa: E402
 
 
@@ -78,13 +82,65 @@ def walk_start_of(records):
             **({'earlierTabs': earlier} if earlier and all(start.get('earlierTabs') == earlier for start in found) else {})}
 
 
+def recorded_moments(record):
+    """`{lists, tabs, tabGap, escape, typing, reloadedBeforeEscape}` of one record: the page's age in ms since its latest load (two_readers/moments.py `loads`) at each step of the walk, each left out where the record
+    holds no time for it. None where there is no capture. The Tabs are the walk's own presses, not the focus log: that log has no entry for a Tab that moved no focus."""
+    capture = (record or {}).get('capture') or {}
+    if not capture.get('diagnostics'): return None
+    from two_readers import moments      # here and not above: it reads measure, which reads what reads this
+    loads, marks, keys = moments.loads(capture), moments.marks(capture), moments.key_records(capture)
+
+    def age(at):
+        before = [load for load in loads if at is not None and load <= at]
+        return round(at - max(before)) if before else None
+
+    def first_key(channel, key):
+        start, end = moments.part_of_answer(capture, channel)
+        if start is None or end is None: return None
+        return age(next((at for at, sent, _ in keys if sent == key and start <= at <= end), None))
+
+    sweep = next((m for m in marks if m.get('event') == 'sweep' and 'prevMs' in m), None)
+    presses = moments.tab_presses(capture)
+    tabs = [age(at) for at in presses]
+    found = {'lists': None if sweep is None else age(sweep['atMs'] - sweep['prevMs'] - sweep.get('nextMs', 0)),
+             'tabs': tabs if tabs and None not in tabs else None,
+             'tabGap': round(statistics.median(b - a for a, b in zip(presses, presses[1:]))) if len(presses) > 1 else None,
+             'escape': first_key('escape', 'escape'), 'typing': first_key('field', 'typed')}
+    returned = (measure.last_mark(capture, 'keyboardReturn') or {}).get('reload') or {}
+    return {**{step: at for step, at in found.items() if at is not None}, **({'reloadedBeforeEscape': True} if returned.get('reloaded') is True else {})}
+
+
+# which second load, if any, came before a step: the median of a step that has no time is of the pages that loaded alike
+LOAD_BEFORE = {'lists': None, 'tabs': 'loadedBeforeWalk', 'tabGap': None, 'escape': 'reloadedBeforeEscape', 'typing': 'reloadedBeforeEscape'}
+
+
+def with_median_moments(found):
+    """[(moments or None, loaded before the walk)] of the pages, in order, with each step a page has no time for given the median over the pages that have it; None stays None."""
+    pages = [None if moments is None else ({**moments, 'loadedBeforeWalk': True} if loaded else moments) for moments, loaded in found]
+    held = [page for page in pages if page is not None]
+
+    def median(step, page):
+        alike = LOAD_BEFORE[step]
+        values = [other[step][0] if step == 'tabs' else other[step] for other in held if step in other and (alike is None or other.get(alike) == page.get(alike))]
+        if not values: return None
+        value = round(statistics.median(values))
+        return [value] if step == 'tabs' else value
+
+    def filled(page):
+        medians = {step: median(step, page) for step in LOAD_BEFORE if step not in page}
+        return {**{step: at for step, at in medians.items() if at is not None}, **{key: value for key, value in page.items() if key != 'loadedBeforeWalk'}}
+
+    return [None if page is None else filled(page) for page in pages]
+
+
 def with_viewports(pages, records_of):
-    """The pages file `{sample: [...]}` with what its records say of the box put on each page: `viewport`, and `walkStart` (A11-971). `records_of(page)` is that page's records, in pass order. Where they give none, the page
+    """The pages file `{sample: [...]}` with what its records say of the box put on each page: `viewport`, `walkStart` (A11-971) and `moments` (A11-1230). `records_of(page)` is that page's records, in pass order. Where they give none, the page
     is left as it is, and so is a `viewport` or `walkStart` it already holds."""
+    records_by_page = [records_of(page) for page in pages['sample']]
+    of_first = [(recorded_moments(of_page[0]), bool((recorded_walk_start(of_page[0]) or {}).get('reloaded'))) if of_page else (None, False) for of_page in records_by_page]
     sample = []
-    for page in pages['sample']:
-        of_page = records_of(page)
-        said = {'viewport': viewport_of(of_page), 'walkStart': walk_start_of(of_page)}
+    for page, of_page, moments in zip(pages['sample'], records_by_page, with_median_moments(of_first)):
+        said = {'viewport': viewport_of(of_page), 'walkStart': walk_start_of(of_page), 'moments': moments}
         sample.append({**page, **{key: value for key, value in said.items() if value}})
     return {**pages, 'sample': sample}
 
