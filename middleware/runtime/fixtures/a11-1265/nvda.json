@@ -1,0 +1,214 @@
+{
+ "job": "fj-20270101T204103Z-17e7ce",
+ "nvda": "2026.3.2",
+ "edge": "156.0.4314.42",
+ "note": "What the fleet's NVDA said of sample-suite/pages/a11-1265/<page>.html, 1 pass: `pages.<page>` its lists, `controlEnd.<page>` what it said at Control+End, `plans.<page>` the step plan its walks were made under, where one decides the words.",
+ "pages": {
+  "boxes": {
+   "links": [
+    "content info landmark, list, with 2 items, Footer link, same page, link",
+    "Footer picture, graphic, same page, link"
+   ],
+   "formFields": [
+    "content info landmark, Footer button, button"
+   ],
+   "graphics": [
+    "content info landmark, list, with 2 items, Footer picture, graphic, same page, link"
+   ]
+  },
+  "clicked": {
+   "links": [
+    "content info landmark, list, with 2 items, Footer link, same page, link",
+    "Footer picture, graphic, same page, link"
+   ],
+   "formFields": [
+    "content info landmark, Footer button, button"
+   ],
+   "graphics": [
+    "content info landmark, list, with 2 items, Footer picture, graphic, same page, link"
+   ]
+  },
+  "left": {
+   "links": [
+    "content info landmark, list, with 2 items, Footer link, same page, link",
+    "Footer picture, graphic, same page, link"
+   ],
+   "formFields": [
+    "content info landmark, Footer button, button"
+   ],
+   "graphics": [
+    "content info landmark, list, with 2 items, Footer picture, graphic, same page, link"
+   ]
+  },
+  "nav": {
+   "links": [
+    "list, with 2 items, Extra link, same page, link"
+   ],
+   "formFields": [
+    "list, with 2 items, Extra button, button"
+   ],
+   "graphics": []
+  },
+  "still": {
+   "links": [
+    "Footer picture, graphic, same page, link",
+    "Footer link, same page, link"
+   ],
+   "formFields": [
+    "Footer button, button"
+   ],
+   "graphics": [
+    "Footer picture, graphic, same page, link"
+   ]
+  },
+  "after": {
+   "links": [
+    "content info landmark, list, with 2 items, Footer link, same page, link",
+    "Footer picture, graphic, same page, link"
+   ],
+   "formFields": [
+    "content info landmark, Footer button, button"
+   ],
+   "graphics": [
+    "content info landmark, list, with 2 items, Footer picture, graphic, same page, link"
+   ]
+  },
+  "before": {
+   "links": [
+    "Many, navigation landmark, list, with 60 items, Link 60, same page, link",
+    "Link 59, same page, link",
+    "Link 58, same page, link",
+    "Link 57, same page, link",
+    "Link 56, same page, link",
+    "Link 55, same page, link",
+    "Link 54, same page, link",
+    "Link 53, same page, link",
+    "Link 52, same page, link",
+    "Link 51, same page, link",
+    "Link 50, same page, link",
+    "Link 49, same page, link",
+    "Link 48, same page, link",
+    "Link 47, same page, link",
+    "Link 46, same page, link",
+    "Link 45, same page, link",
+    "Link 44, same page, link",
+    "Link 43, same page, link",
+    "Link 42, same page, link",
+    "Link 41, same page, link",
+    "Link 40, same page, link",
+    "Link 39, same page, link",
+    "Link 38, same page, link",
+    "Link 37, same page, link",
+    "Link 36, same page, link",
+    "Link 35, same page, link",
+    "Link 34, same page, link",
+    "Link 33, same page, link",
+    "Link 32, same page, link",
+    "Link 31, same page, link",
+    "Link 30, same page, link",
+    "Link 29, same page, link",
+    "Link 28, same page, link",
+    "Link 27, same page, link",
+    "Link 26, same page, link",
+    "Link 25, same page, link",
+    "Link 24, same page, link",
+    "Link 23, same page, link",
+    "Link 22, same page, link",
+    "Link 21, same page, link",
+    "Link 20, same page, link",
+    "Link 19, same page, link",
+    "Link 18, same page, link",
+    "Link 17, same page, link",
+    "Link 16, same page, link",
+    "Link 15, same page, link",
+    "Link 14, same page, link",
+    "Link 13, same page, link",
+    "Link 12, same page, link",
+    "Link 11, same page, link",
+    "Link 10, same page, link",
+    "Link 9, same page, link",
+    "Link 8, same page, link",
+    "Link 7, same page, link",
+    "Link 6, same page, link",
+    "Link 5, same page, link",
+    "Link 4, same page, link",
+    "Link 3, same page, link",
+    "Many, navigation landmark, list, with 60 items, Link 1, same page, link",
+    "Link 2, same page, link"
+   ],
+   "formFields": [],
+   "graphics": []
+  },
+  "wrapped": {
+   "links": [
+    "Footer picture, graphic, same page, link",
+    "Footer link, same page, link"
+   ],
+   "formFields": [
+    "Footer button, button"
+   ],
+   "graphics": [
+    "Footer picture, graphic, same page, link"
+   ]
+  }
+ },
+ "controlEnd": {
+  "boxes": [
+   "blank",
+   "out of list, blank"
+  ],
+  "clicked": [
+   "blank",
+   "out of list, blank"
+  ],
+  "left": [
+   "blank",
+   "out of list, blank"
+  ],
+  "nav": [
+   "Extra, navigation landmark",
+   "blank",
+   "out of list, blank"
+  ],
+  "still": [
+   "bullet, same page, link, Footer link",
+   "content info landmark, list, with 2 items, bullet, same page, link, Footer link",
+   "list, with 2 items, bullet, same page, link, Footer link"
+  ],
+  "after": [
+   "Words after the footer.",
+   "out of list, Words after the footer."
+  ],
+  "before": [
+   "Words after the navigation.",
+   "out of list, Words after the navigation."
+  ],
+  "wrapped": [
+   "bullet, same page, link, Footer link",
+   "content info landmark, list, with 2 items, bullet, same page, link, Footer link",
+   "list, with 2 items, bullet, same page, link, Footer link"
+  ]
+ },
+ "plans": {
+  "before": {
+   "caps": {
+    "heading": 150,
+    "landmark": 150,
+    "link": 58,
+    "formField": 44,
+    "list": 7,
+    "frame": 7,
+    "graphic": 150
+   },
+   "forward": {
+    "link": "fromTop"
+   },
+   "head": {
+    "link": true
+   },
+   "meet": {
+    "link": 60
+   }
+  }
+ }
+}

@@ -1,6 +1,7 @@
 """The predictor (predictor.py): looking things up in a tree, changing its parts and comparing trees."""
 import hashlib, json
 import frame_tree
+from node_facts import RENDERED_WITHOUT_TEXT
 
 TEXT_NODES = ('inlineTextBox', 'lineBreak')
 
@@ -75,6 +76,7 @@ def renumbered_tree(snap, parts):
     out = []
     for i, (source, node, depth, kids) in enumerate(order):
         new = dict(node, ix=i, depth=depth)
+        if source is own and any(holds_words(part) for _, part, _ in parts.get(node['ix'], ())): new.pop(RENDERED_WITHOUT_TEXT, None)      # NVDA renders it again with that part, and writes it
         for key, value in node.items():
             if not key.endswith('Ix') or key == 'childrenIx': continue
             if isinstance(value, list): new[key] = [-1 if found is None else found for found in (renumbered(source, ix) for ix in value)]      # -1: a target that is in no tree, as frame_tree.py keeps it
@@ -85,6 +87,9 @@ def renumbered_tree(snap, parts):
         for place, kid in enumerate(new.get('childrenIx', [])): out[kid]['indexInParent'] = place
     focus = number.get((id(own), snap.get('focusIx')), -1)
     return dict({k: v for k, v in snap.items() if not k.startswith('_')}, nodes=out, focusIx=focus)      # not `index_children`'s lookups, which are of the nodes as they were
+
+
+def holds_words(part): return any(node.get('name') for node in part.values())
 
 
 def scrolled_to(snap): return (snap.get('viewport') or {}).get('pageY', 0)

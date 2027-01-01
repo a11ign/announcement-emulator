@@ -6,7 +6,7 @@ tree: its nodes and the names of the facts that differ, never a page's words."""
 import json, os
 
 from .trees import scrolled_to, by_uid, index_children
-from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE
+from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE, RENDERED_WITHOUT_TEXT
 
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
@@ -14,6 +14,7 @@ UPDATES_ITS_PARENT = ('rowGroup', 'caption')      # `requiresParentUpdate` (891-
 RENDERS_ITS_CHILDREN_AGAIN = (*UPDATES_ITS_PARENT, 'row', 'layoutTableRow')      # `alwaysRerenderChildren` (908-912)
 NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'layoutTableCell', 'gridCell', 'columnHeader', 'rowHeader')      # `denyReuseIfPreviousSiblingsChanged` (893-896)
 SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
+WRITTEN_EVEN_WHEN_EMPTY = ('splitter', 'cell', 'layoutTableCell', 'gridCell', 'columnHeader', 'rowHeader', 'unknown')      # a separator, a table cell and an unknown get a space with nothing in them (`gecko_ia2.cpp:1302-1324`)
 # What a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422), and what it changes in for none: `browser_accessibility_manager_win.cc` `FireGeneratedEvent`, 159.0.8154.6 and
 # 160.0.8195.19, over `ax_event_generator.cc` (A11-1055). Silent there is a change that raises a UI Automation event alone, which NVDA's buffer does not hear, or nothing. `aria-busy` raises a state change.
 # A description is not silent: Chromium raises a UI Automation event alone for it, and Windows gives NVDA `EVENT_OBJECT_DESCRIPTIONCHANGE` for that one (Chromium's expected events,
@@ -126,6 +127,7 @@ def keep_read_words(before, snap):
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     keep_rendered_alone(before, snap)
     keep_named_while_empty(before, snap)
+    keep_rendered_without_text(before, snap)
     if not is_loading(before):
         old = by_identity(before)
         stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
@@ -179,6 +181,35 @@ def keep_named_while_empty(before, snap):
     marked |= {which for which in named - fresh if old.get(which, {}).get(NAMED_WHILE_EMPTY)}
     nodes = [with_mark(node, identity(node) in marked, NAMED_WHILE_EMPTY) for node in snap['nodes']]
     if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
+
+
+def keep_rendered_without_text(before, snap):
+    """Mark each node of `snap`, the tree read after `before` of the same document, that NVDA rendered again and wrote no text in (`RENDERED_WITHOUT_TEXT`, rules.md `blank-after-reused`).
+    A child it reuses is a reference with no text yet (`gecko_ia2.cpp:585`, `addReferenceNodeToBuffer`), so such a node has a length of 0 as its render ends, and one that is interactive, a separator, or has a name or a
+    description gets a space after its last child (1315-1324; which of them it is, is asked where it is written, `emu/standin.py` `Builder.fill`). The reused children are put back round that space (`storage.cpp`
+    `replaceSubtrees`), which is a line of its own until the node is rendered again with text that is not reused."""
+    if is_loading(before) or is_loading(snap): return
+    old, fresh = by_identity(before), rendered_again(before, snap)
+    holding_text, marked = set(), set()
+    for node, kids in reversed(list(platform_children(snap))):      # a node before the one that holds it
+        which = identity(node)
+        if any(has_text_in_this_render(kid, fresh, holding_text) for kid in kids): holding_text.add(which)
+        elif kids and which in old and which in fresh: marked.add(which)
+    marked |= {which for which, node in old.items() if node.get(RENDERED_WITHOUT_TEXT) and which not in fresh}
+    nodes = [with_mark(node, identity(node) in marked, RENDERED_WITHOUT_TEXT) for node in snap['nodes']]
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
+
+
+def has_text_in_this_render(node, fresh, holding_text):
+    """Whether `node` gives the one that holds it any text, white space too (`getLength`), as NVDA renders that one again. A text is the holder's own and is always written; a reused node has none yet."""
+    if node['role'] == 'staticText': return bool(node.get('name'))
+    return identity(node) in fresh and (identity(node) in holding_text or writes_when_empty(node))
+
+
+def writes_when_empty(node):
+    """Whether NVDA writes something for a node it renders that holds no text: a name, a value, or the space of one that is interactive, described, a separator or a cell."""
+    interactive = is_click(node) or any(node.get('state', {}).get(state) for state in ('focusable', 'linked', 'editable', 'disabled'))
+    return interactive or node['role'] in WRITTEN_EVEN_WHEN_EMPTY or any(node.get(key) for key in ('name', 'description', 'value'))
 
 
 def says_text(node):
