@@ -9,8 +9,8 @@
  */
 import { pathToFileURL } from "node:url";
 
-import type { Change, Comparison, GreenRuns, Night } from "./nightly-report.types.ts";
-import { type Api, githubApi } from "./rerun-no-runner.ts";
+import type { Change, Commit, GreenRuns, Night } from "./nightly-report.types.ts";
+import { all, type Api, githubApi } from "./rerun-no-runner.ts";
 
 /** The board quotes five lines: the job, the list of pull requests, and the titles of this many. */
 const TITLES = 3;
@@ -35,12 +35,13 @@ export async function report(api: Api, night: Night): Promise<string[]> {
   }
 }
 
-/** What `api` says merged between the last green scheduled run of `workflow` and the commit `sha`. */
-async function changesSince(api: Api, { workflow, sha }: Night): Promise<string[]> {
+/** What `api` says merged in `repository` between the last green scheduled run of `workflow` and the commit `sha`. Every page is read: one answer holds 250 commits at most, fewer than two busy days. */
+async function changesSince(api: Api, { repository, workflow, sha }: Night): Promise<string[]> {
   const green = (await api.get(`/actions/workflows/${workflow}/runs?event=schedule&status=success&per_page=1`)) as GreenRuns;
   const last = green.workflow_runs[0]?.head_sha;
   if (!last) return ["Failed, and no green night is on record to compare with."];
-  const { html_url: url, commits } = (await api.get(`/compare/${last}...${sha}`)) as Comparison;
+  const commits = await all<Commit>(api, `/compare/${last}...${sha}`, "commits");
+  const url = `https://github.com/${repository}/compare/${last}...${sha}`;
   return linesOf(commits.flatMap(({ commit }) => changeOf(commit.message)).toReversed(), `${last.slice(0, 8)} (${url})`);
 }
 

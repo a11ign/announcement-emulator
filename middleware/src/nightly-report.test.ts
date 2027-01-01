@@ -5,6 +5,7 @@ import { report } from "./nightly-report.ts";
 import type { Night } from "./nightly-report.types.ts";
 import { type Api, githubApi } from "./rerun-no-runner.ts";
 
+const COMPARE = "https://github.com/a11ign/announcement-emulator/compare/0123456789abcdef...new";
 const NIGHT: Night = { repository: "a11ign/announcement-emulator", workflow: "middleware-spike.yml", sha: "new", runUrl: "https://example.test/run/9", job: "trace (linux-x64)" };
 const FAILED = "Nightly job failed: trace (linux-x64) of middleware-spike.yml, https://example.test/run/9";
 const merge = (number: number) => ({ commit: { message: `Merge pull request #${number} from a11ign/b\n\nfix: change ${number}` } });
@@ -13,8 +14,8 @@ const merge = (number: number) => ({ commit: { message: `Merge pull request #${n
 function github(green: string[], commits: ReturnType<typeof merge>[]): Api {
   const get = async (path: string) => {
     if (path === "/actions/workflows/middleware-spike.yml/runs?event=schedule&status=success&per_page=1") return { workflow_runs: green.map((head) => ({ head_sha: head })) };
-    assert.equal(path, "/compare/0123456789abcdef...new");
-    return { html_url: "https://example.test/compare", commits };
+    const page = Number(/^\/compare\/0123456789abcdef\.\.\.new\?per_page=100&page=(\d+)$/.exec(path)?.[1] ?? assert.fail(path));
+    return { commits: commits.slice((page - 1) * 100, page * 100) };
   };
   return { get, post: async () => assert.fail("a report writes nothing") };
 }
@@ -23,7 +24,7 @@ test("the job is named, then every pull request merged since the last green nigh
   const commits = [merge(1), { commit: { message: "fix: a commit of a pull request" } }, merge(2), merge(3), merge(4)];
   assert.deepEqual(await report(github(["0123456789abcdef"], commits), NIGHT), [
     FAILED,
-    "Failed since the last green night 01234567 (https://example.test/compare), merged: #4 #3 #2 #1",
+    `Failed since the last green night 01234567 (${COMPARE}), merged: #4 #3 #2 #1`,
     "Failed after #4: fix: change 4",
     "Failed after #3: fix: change 3",
     "Failed after #2: fix: change 2",
@@ -31,7 +32,7 @@ test("the job is named, then every pull request merged since the last green nigh
 });
 
 test("a night with nothing merged, and one with no green night before it, say so", async () => {
-  assert.deepEqual(await report(github(["0123456789abcdef"], []), NIGHT), [FAILED, "Failed with no pull request merged since the last green night 01234567 (https://example.test/compare)."]);
+  assert.deepEqual(await report(github(["0123456789abcdef"], []), NIGHT), [FAILED, `Failed with no pull request merged since the last green night 01234567 (${COMPARE}).`]);
   assert.deepEqual(await report(github([], []), NIGHT), [FAILED, "Failed, and no green night is on record to compare with."]);
 });
 
@@ -46,4 +47,10 @@ test("every line is one the board quotes as an error line, and there are no more
   const lines = await report(github(["0123456789abcdef"], [merge(1), merge(2), merge(3), merge(4)]), NIGHT);
   assert.ok(lines.length <= 5);
   assert.ok(lines.every((line) => /fail/i.test(line)));
+});
+
+test("a pull request merged after more commits than one answer holds is still listed", async () => {
+  const commits = Array.from({ length: 260 }, (_, index) => merge(index + 1));
+  const lines = await report(github(["0123456789abcdef"], commits), NIGHT);
+  assert.match(lines[1] ?? "", /merged: #260 #259 .* #1$/);
 });

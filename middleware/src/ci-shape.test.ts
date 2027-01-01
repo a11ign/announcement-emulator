@@ -99,10 +99,9 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
   for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
 });
 
-test("A11-1263: every job of a scheduled workflow that checks out ends by saying what failed and what merged since the last green night", () => {
+test("A11-1263: every job of a scheduled workflow ends by saying what failed and what merged since the last green night", () => {
   const silent = [SPIKE, "release-dry-run.yml", "release-bundles.yml"].flatMap((name) => jobsOf(name)
-    .filter(([, job]) => stepsOf(job).some((step) => step.uses?.startsWith("actions/checkout@")))
-    .filter(([, job]) => !isReport(stepsOf(job).at(-1)))
+    .filter(([, job]) => !job.uses && !isReport(stepsOf(job).at(-1)))
     .map(([job]) => `${name}: ${job}`));
   assert.deepEqual(silent, []);
 });
@@ -256,10 +255,13 @@ test("the spike runs for a pull request that changes a keep input, nightly, on d
   assert.ok(on.pull_request?.types?.includes("ready_for_review"), "a draft that is marked ready runs");
 });
 
+/** Whether `job` of the workflow `name` is one that no pull request runs, draft or not. */
+const isNeverForAPullRequest = (name: string, job: string) => name === SPIKE && ["transcripts", "bundle-format", "demo"].includes(job);
+
 test("a draft pull request runs none of the spike's jobs and none of the dry run's", () => {
   for (const name of [SPIKE, "release-dry-run.yml"]) for (const [job, definition] of jobsOf(name)) {
     if (name === SPIKE && job === "trace") assert.equal(traceRuns({ draft: true }), false, "trace");
-    else assert.equal(definition.if, definition.if === NOT_ON_PULL_REQUEST ? NOT_ON_PULL_REQUEST : DRAFT, `${name}: ${job}`);
+    else assert.equal(definition.if, isNeverForAPullRequest(name, job) ? NOT_ON_PULL_REQUEST : DRAFT, `${name}: ${job}`);
   }
 });
 

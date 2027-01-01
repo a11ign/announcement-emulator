@@ -92,6 +92,13 @@ jobs:
             echo "demo={\"include\": [$(echo "$demo" | tr -d '\n')]}"
           } >> "$GITHUB_OUTPUT"
           echo "mode: $mode" >> "$GITHUB_STEP_SUMMARY"
+      - if: failure() && github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }}
 
   # One lean bundle for each platform, built here: a stripped Python with the packages in it, and the files of NVDA's source and of the standard library that a trace of the runtime read (keep/<platform>.txt), in one copy.
   # The full layout is built beside it (--full-dir): what a run could read, nothing pruned. It is the one build of the platform in this run: `transcripts`, `trace` and `demo` take it as
