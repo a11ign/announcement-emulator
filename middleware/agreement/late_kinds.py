@@ -13,7 +13,7 @@ def late_of(report):
     for suite in report.get('suites', []):
         for title, _, result in silent_readings.results(suite):
             spoken = silent_readings.attachment(result, 'predicted-nvda-speech.json') or {}
-            for sweep in spoken.get('sweeps', []):
+            for sweep in (each for each in spoken.get('sweeps', []) if each.get('trigger') == 'asked'):
                 for kind, (asked, own) in ((sweep.get('planned') or {}).get('kindAges') or {}).items():
                     begun += 1
                     if own - asked > LATE_MS: late.append((silent_readings.page_of(title), kind, asked, own))

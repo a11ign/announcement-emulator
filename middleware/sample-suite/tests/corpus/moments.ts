@@ -73,10 +73,10 @@ export class Pace {
     return isWaitedFor ? 0 : otherwise;
   }
 
-  /** How long after its load a page that turns is waited for: to the box's age at its lists where the walk is paced, and `otherwise` ms at most. A longer wait would make every later step after the box's (18170, A11-1230). */
-  turningCapMs(otherwise: number): number {
+  /** How long after its load a page that turns is waited for, where `thenMs` more pass before its lists: to the box's age there where the walk is paced, and `otherwise` ms at most. A longer wait would make every later step after the box's (18170, A11-1230). */
+  turningCapMs(otherwise: number, thenMs: number): number {
     const asked = this.isPaced && this.moments ? askedAge(this.moments, "lists") : undefined;
-    return asked === undefined ? otherwise : Math.min(otherwise, asked);
+    return asked === undefined ? otherwise : Math.min(otherwise, Math.max(0, asked - thenMs));
   }
 
   /** Where the walk is paced, waits until `page` has the box's age at `step`; then notes the age the step is made at. */

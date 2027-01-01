@@ -2,7 +2,8 @@
 A kind whose age has passed is begun at once, and the later ones still wait for theirs.
 
 The runtime with real NVDA over a page that counts in its button and its link, asked for through the package's own `readListsAsNvda`. The tests skip where node, playwright, a Chromium or NVDA is missing."""
-import json, pathlib, re, shutil, sys, tempfile, unittest
+import json, pathlib, re, shutil, sys, tempfile, unittest, os
+from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
@@ -130,3 +131,21 @@ class Waiting(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NeverQuiet(unittest.TestCase):
+    """A page that never rests is not waited for once it has the age at which the box began its first kind (18170)."""
+    def queued_at(self, now):
+        page = type('Page', (), {'uid': 1, 'url': 'http://x/', 'root_uid': 1, 'last': {}, 'state': {'trigger': 'load'}})()
+        page.asked = asked.Asked(page, 'id', 30_000, 30.0, age=29_000)      # loaded at 1 s of its clock, and called at 30 s
+        predictor = asked.AskedLists(); predictor.pages = {1: page}; predictor.calls = {}
+        queued = []; predictor.queue_walk = queued.append; predictor.say_at_work = lambda walk, now: None
+        with tempfile.TemporaryDirectory() as folder:
+            plans = os.path.join(folder, 'plans.json')
+            with open(plans, 'w', encoding='utf-8') as f: json.dump({'http://x/': {'caps': {}, 'starts': {'link': 35_000, 'heading': 30_400}}}, f)
+            with mock.patch.dict(os.environ, {'AE_SWEEP_PLANS': plans}): predictor.start_walks(now, reading=False)
+        return bool(queued)
+
+    def test_it_is_waited_for_until_the_box_began(self):
+        self.assertFalse(self.queued_at(31.3))
+        self.assertTrue(self.queued_at(31.4))

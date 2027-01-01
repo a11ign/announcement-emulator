@@ -3,7 +3,7 @@
 A call waits for the load to go quiet, as the load sweep does, and goes before the sweeps that wait. The walk's trees are its own: they open no state, keep no scrolled tree and speak nothing.
 """
 from lists_as_scrolled import changes
-from sweeper import SWEEP_GUARD
+from sweeper import SWEEP_GUARD, plan_of
 from . import clock
 from .clock import is_time
 from .trees import index_children, address_of, without_fragment
@@ -39,6 +39,13 @@ class Asked:
         self.kind_ages = {}      # {kind: [the box's age, the page's own]} in ms, at which each kind began
 
 
+def box_age_passed(walk, now):
+    """Whether the page has the age at which the box began its first kind of list: the walk then waits no longer for the load to go quiet, which a page that never rests does not (18170; A11-1230)."""
+    if walk.loaded_at is None: return False
+    starts = (plan_of(walk.page.url) or {}).get('starts')
+    return bool(starts) and now * 1000 >= walk.loaded_at + min(starts.values())
+
+
 class AskedLists:
     """A part of `Predictor`."""
     def on_asked(self, event, arrived=None):
@@ -63,7 +70,7 @@ class AskedLists:
                 if now - walk.began > WALK_LIMIT: self.stop_walk(walk, f'the walk reached its limit of {WALK_LIMIT} s')
                 elif walk.due is not None and now >= walk.due: self.end_wait(walk)
                 elif walk.after is not None and now - walk.waiting > READ_LIMIT: self.answer_walk(walk, None)
-            elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT): self.queue_walk(walk)
+            elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT or box_age_passed(walk, now)): self.queue_walk(walk)
             self.say_at_work(walk, now)
 
     def walk_is_at_work(self):
@@ -195,7 +202,7 @@ class AskedLists:
     def start_overdue(self, walk):
         """A page that goes on changing leaves the runtime no idle moment, at which calls are otherwise taken up and walks sent: one that has waited `QUIET_LIMIT` is, as a tree of its page comes."""
         now = clock.time.time()
-        if now - walk.since <= QUIET_LIMIT: return
+        if now - walk.since <= QUIET_LIMIT and not box_age_passed(walk, now): return
         self.start_walks(now, reading=True)
         self.run_sweep()
 
