@@ -92,6 +92,10 @@ class TheShortVerdict(unittest.TestCase):
         self.assertEqual(self.told(judge.PROCESSOR, 1.06, 1.06, 1.04), judge.NO_DIFFERENCE)
         self.assertEqual((self.told(judge.WALL, 1.2, 1.2, 1.2), self.told(judge.WALL, 1.3, 1.3, 1.3)), (judge.NO_DIFFERENCE, judge.WORSE))
 
+    def test_pairs_past_the_difference_on_both_sides_tell_nothing(self):
+        # every pair is past it, so whichever side were taken alone would be a verdict
+        self.assertEqual((self.told(judge.MEMORY, 1.2, 1.2, 0.8), self.told(judge.PROCESSOR, 0.8, 1.2, 0.8)), (judge.NO_DIFFERENCE, judge.NO_DIFFERENCE))
+
     def test_one_pair_is_enough_for_memory_past_five_percent_and_for_nothing_else(self):
         self.assertEqual((self.told(judge.MEMORY, 1.06), self.told(judge.MEMORY, 0.94)), (judge.WORSE, judge.BETTER))
         self.assertEqual(self.told(judge.MEMORY, 1.04, 1.04), judge.NO_DIFFERENCE)
