@@ -457,11 +457,12 @@ test("A11-1207: the gate holds core-only, which installs the packed package with
   assert.match(gate, /"\$core_only\$draft" != "skippedtrue"/, "a skip passes on a draft and nowhere else");
 });
 
-/** The gate's script, run as Actions runs it over jobs that all succeeded but `core-only`, which ended as `result`, on a pull request that is a draft or not. */
-function gateOver(result: string, { draft }: Gated): number | null {
-  const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!
+/** The gate's script, run as Actions runs it over jobs that all succeeded but `core-only`, which ended as `result`, on a pull request that `gated` says is a draft or not. */
+function gateOver(result: string, gated: Gated): number | null {
+  const gate = new Map(jobsOf("ci.yml")).get("gate") ?? assert.fail("ci.yml has no gate");
+  const script = stepsOf(gate).map((step) => step.run ?? "").join("\n")
     .replaceAll(/\$\{\{ needs(?:\.|\[')([\w-]+)(?:'\])?\.result \}\}/g, (_, job) => (job === "core-only" ? result : "success"))
-    .replace(/\$\{\{ github\.event_name[^}]*\}\}/, String(draft));
+    .replace(/\$\{\{ github\.event_name[^}]*\}\}/, () => String(gated.draft));
   return spawnSync("bash", ["-e", "-c", script], { env: { PATH: process.env.PATH } }).status;
 }
 
