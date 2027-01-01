@@ -13,13 +13,21 @@ def report(kind_ages, **planned):
 
 
 class Late(unittest.TestCase):
-    def test_a_kind_over_the_tolerance_is_counted_with_both_ages(self):
-        self.assertEqual(late_kinds.said(report({'heading': [30_400, 51_100], 'link': [60_000, 60_100]})),
-                         "lists begun late: 1 of 2 kinds, on 1 pages (the box's age -> the walk's)\n  18100: heading 30.4 -> 51.1 s")
+    def test_a_kind_100_ms_or_more_after_its_age_is_counted_with_both_ages(self):
+        self.assertEqual(late_kinds.said(report({'heading': [30_400, 51_100], 'link': [60_000, 60_100], 'list': [61_000, 61_099]})).splitlines(),
+                         ["lists begun late: 2 of 3 kinds, on 1 pages (the box's age -> the walk's); no age: second walk, 0 kinds on 0 pages",
+                          '  18100: heading 30.4 -> 51.1 s, link 60.0 -> 60.1 s'])
 
-    def test_a_page_walked_twice_is_named_as_not_counted(self):
-        said = late_kinds.said(report({'heading': [30_400, 30_400]}, listedAgain=True))
-        self.assertEqual(said.splitlines()[-1], '  not counted: a second walk, which waits for no age, on 1 pages (18100)')
+    def test_the_kinds_taken_from_a_second_walk_are_named_beside_the_late_ones(self):
+        """The headings ended on their steps, so their list and the containers walked after them are the plan's walk's."""
+        walks = {'heading': {'prevStop': 'budget', 'nextStop': 'end'}, **{kind: {'prevStop': 'end', 'nextStop': 'end'} for kind in ('landmark', 'link', 'graphic', 'list')}}
+        said = late_kinds.said(report({'heading': [30_400, 51_100]}, listedAgain=True, walks=walks))
+        self.assertEqual(said.splitlines(), ["lists begun late: 1 of 1 kinds, on 1 pages (the box's age -> the walk's); no age: second walk, 2 kinds on 1 pages",
+                                             '  18100: heading 30.4 -> 51.1 s; no age: second walk, 2 kinds (link, graphic)'])
+
+    def test_a_page_with_no_late_kind_still_says_its_second_walk(self):
+        said = late_kinds.said(report({'link': [60_000, 60_000]}, listedAgain=True, walks={'link': {'prevStop': 'end', 'nextStop': 'end'}}))
+        self.assertEqual(said.splitlines()[-1], '  18100: no age: second walk, 1 kinds (link)')
 
     def test_an_only_readings_output_counts_each_builds(self):
         with tempfile.TemporaryDirectory() as folder:

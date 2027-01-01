@@ -41,9 +41,9 @@ Time of the pass: 83 min 9 s before, 88 min 16 s after, on a server shared with 
 
 The table for every page: [step-ages-step-2.md](step-ages-step-2.md). Of 3,040 rows, 10 were within 100 ms of the box before and 1,720 after. 1,316 were reached after their age had passed; 4 are steps the walk did not make (18540).
 
-Every kind a walk began late is printed by an `--only` reading with both ages (`late_kinds.py`): 380 of 903 in 160 and 391 in 159.
+An `--only` reading prints every kind begun 100 ms or more after the box's age, with both ages (`late_kinds.py`). The pass of all pages counted 380 of 903 in 160 and 391 in 159 with its code of then, which left out a kind at exactly 100 ms.
 
-**A second walk is not paced.** Where a page's step plan ends a direction on its steps, the walk is made a second time, and the lists that did not end so are taken from it. It waits for no age, so its kinds begin later than the box's and are not among the counted ones. This was so on 119 pages in each build; the reading's output names them.
+**A second walk is not paced.** Where a page's step plan ends a direction on its steps, the walk is made a second time, and the lists that did not end so are taken from it. It waits for no age. This was so on 119 pages in each build. A kind taken from it has no age, and none is made up: the reading's output says beside the late ones how many such kinds each page has and which (`no age: second walk`). On the guard pages' pass (`a11-1230-s2-guards`), whose reports are still served, it names 13 kinds on 5 of 8 pages in each build.
 
 ## The 26 minutes (9 expected) of the first reading
 
