@@ -49,7 +49,7 @@ export type GapReason = "lost-event" | "sweep-skipped" | "sweep-failed" | "dropp
 
 export type EventDetails =
   | ({ kind: "session" } & Provenance)
-  | { kind: "status"; status: StatusName; reason?: EndReason; }
+  | { kind: "status"; status: StatusName; reason?: EndReason; incomplete?: IncompleteReason[]; }
   | { kind: "speech"; text: string; utterances: string[]; cause: string; }
   | { kind: "list"; lists: Record<string, unknown>; counts: Record<string, unknown>; }
   | { kind: "flag"; flag: string; detail: string; }
@@ -128,7 +128,7 @@ export interface SessionOptions {
 
 export interface LaunchOptions extends SessionOptions {
   browser?: "chromium";
-  /** The Chrome, Chromium or Edge to start; else the one `FORESAY_BROWSER` names. */
+  /** The Chrome, Chromium or Edge to start; else the one `FORESAY_BROWSER` names, or the first compatible one installed. */
   executablePath?: string;
   /** No window. The default is a window. */
   headless?: boolean;

@@ -1,15 +1,13 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 
 import { browserArgs as engineFlags } from "../launch.ts";
+import { makeProfile, removeProfile } from "../profile/profile.ts";
 import { atProcessEnd } from "./at-process-end.ts";
 import type { Cleanup } from "./at-process-end.types.ts";
 import type { CdpMessage, CdpResult, ChromiumOptions, FlagOptions, Hearer, Pending } from "./chromium.types.ts";
 import { ForesayError } from "./errors.ts";
-import { endWithin, finished, killGroup } from "./process.ts";
+import { endGroup, endWithin, finished, killGroup } from "./process.ts";
 
 const KEPT_STDERR = 2000;
 
@@ -53,7 +51,7 @@ export class Chromium {
   private readonly forget: Cleanup;
 
   constructor(options: ChromiumOptions) {
-    this.profile = mkdtempSync(join(tmpdir(), "foresay-profile-"));
+    this.profile = makeProfile();
     this.flags = flags({ ...options, profile: this.profile });
     this.child = spawned(options.executable, this.flags, this.profile);
     this.forget = atProcessEnd(() => { killGroup(this.child); removeProfile(this.profile); });
@@ -80,6 +78,7 @@ export class Chromium {
     void Promise.allSettled([this.send("Browser.close")]);
     await endWithin(this.child, ms);
     await this.exited;
+    await endGroup(this.child);
     this.forget();
     removeProfile(this.profile);
   }
@@ -149,10 +148,6 @@ function spawned(executable: string, flagsGiven: string[], profile: string): Chi
     removeProfile(profile);
     throw new ForesayError("browser-failed", `the browser could not be started: ${String(error)}`, { cause: error });
   }
-}
-
-function removeProfile(profile: string): void {
-  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 }
 
 function messageIn(part: string): CdpMessage | null {
