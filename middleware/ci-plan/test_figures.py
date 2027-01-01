@@ -1,5 +1,5 @@
 """The figures of a pull request's jobs (figures.py, A11-1263)."""
-import unittest
+import contextlib, io, unittest
 
 import figures
 
@@ -32,7 +32,7 @@ class Figures(unittest.TestCase):
         asked = []
         real, figures.gh = figures.gh, lambda path: asked.append(path) or [{**PULL, 'workflow_runs': [], 'jobs': []}]
         self.addCleanup(setattr, figures, 'gh', real)
-        figures.main(['7'])
+        with contextlib.redirect_stdout(io.StringIO()): figures.main(['7'])
         figures.jobs_of_run(run('pull_request', 'topic'))
         self.assertEqual({path.rsplit('/actions', 1)[0].rsplit('/pulls', 1)[0] for path in asked}, {'repos/a11ign/foresay'})
         self.assertTrue(any('/pulls/7' in path for path in asked) and any('/jobs' in path for path in asked))
