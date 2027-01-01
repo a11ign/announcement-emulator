@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import datetime
 from urllib.parse import quote
 
-REPOSITORY = 'repos/a11ign/announcement-emulator'
+REPOSITORY = 'repos/a11ign/foresay'
 QUEUE = 'gh-readonly-queue/main/pr-'
 
 

@@ -28,6 +28,15 @@ class Figures(unittest.TestCase):
         self.assertEqual(figures.runs_of(PULL, queued), [run('pull_request', 'topic'), queued[0]])
         self.assertEqual(asked, ['branch=topic', 'branch=refs%2Fpull%2F7%2Fhead'])
 
+    def test_runs_jobs_and_pull_requests_are_asked_of_the_repository_under_its_name(self):
+        asked = []
+        real, figures.gh = figures.gh, lambda path: asked.append(path) or [{**PULL, 'workflow_runs': [], 'jobs': []}]
+        self.addCleanup(setattr, figures, 'gh', real)
+        figures.main(['7'])
+        figures.jobs_of_run(run('pull_request', 'topic'))
+        self.assertEqual({path.rsplit('/actions', 1)[0].rsplit('/pulls', 1)[0] for path in asked}, {'repos/a11ign/foresay'})
+        self.assertTrue(any('/pulls/7' in path for path in asked) and any('/jobs' in path for path in asked))
+
     def test_a_pull_request_still_open_has_no_end(self):
         open_one = {**PULL, 'merged_at': None, 'closed_at': None}
         self.assertTrue(figures.of_pull_request(run('pull_request', 'topic', '2027-01-02T00:00:00Z'), open_one))
