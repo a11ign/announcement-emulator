@@ -79,7 +79,7 @@ class RenderedWithoutText(unittest.TestCase):
         self.assertFalse(marked(holder(words(10), link), holder(words(10), link, bare(20))))
 
     def test_not_where_the_part_that_comes_has_something_written_for_it_with_no_text_in_it(self):
-        for more in ({'name': 'Part'}, {'description': 'about'}, {'value': '5'}, {'defaultActionVerb': 'click'}, {'state': {'focusable': True}}, {'state': {'linked': True}}):
+        for more in ({'name': 'Part'}, {'description': 'about'}, {'value': '5'}, {'defaultActionVerb': 'click'}, {'state': {'focusable': True}}, {'state': {'linked': True}}, {'state': {'editable': True}}):
             self.assertFalse(marked(holder(words(10)), holder(words(10), bare(20, **more))), more)
         for role in ('splitter', 'cell'):
             self.assertFalse(marked(holder(words(10)), holder(words(10), node(20, role))), role)
@@ -97,6 +97,7 @@ class RenderedWithoutText(unittest.TestCase):
         self.assertFalse(marked(holder(words(10)), holder(words(10))))
         self.assertFalse(marked(tree(node(50, 'genericContainer', words(10))), tree(node(50, 'genericContainer', words(10), node(HOLDER, 'genericContainer', words(20))))))
         self.assertFalse(marked(holder(words(10)), holder()))
+        self.assertFalse(marked(tree(node(50, 'genericContainer', words(10))), tree(node(50, 'genericContainer', words(10), node(HOLDER, 'genericContainer', bare(20))))))
 
     def test_it_stays_until_it_is_rendered_again_with_text(self):
         first, emptied = holder(words(10)), holder(words(10), bare(20))
