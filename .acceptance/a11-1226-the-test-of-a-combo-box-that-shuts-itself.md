@@ -7,10 +7,5 @@ The block needs a Chromium, `middleware/node_modules` and the pinned NVDA's sour
 Acceptance:
 
 ```bash
-set -euo pipefail
-cd middleware/runtime
-export EMU_DOWNLOADS="${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-a11-832}"
-out="$(AE_TURN_LOADS=1 python3 -m unittest -v test_a11_1142_after_the_turn 2>&1)" || { echo "$out"; exit 1; }
-echo "$out"
-if grep -qF "... skipped" <<< "$out" || grep -qF "skipped=" <<< "$out"; then echo "a test was skipped"; exit 1; fi
+bash -c 'cd middleware/runtime || exit 1; out="$(EMU_DOWNLOADS="${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-a11-832}" AE_TURN_LOADS=1 python3 -m unittest -v test_a11_1142_after_the_turn 2>&1)"; s=$?; echo "$out"; [ $s -eq 0 ] && ! grep -qF skipped <<< "$out"'
 ```
