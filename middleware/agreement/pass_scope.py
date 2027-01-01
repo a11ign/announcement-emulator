@@ -28,7 +28,7 @@ GRACE_SECONDS = 15
 POLL_SECONDS = 0.05
 LEASE_POLL_SECONDS = 5
 AT_CAP_STATUS = 137
-SLICE_MARK = '-foresay'
+SLICE_MARK = 'foresay'
 MAIN = 'PASS_SCOPE_MAIN'
 CGROUPS = '/sys/fs/cgroup'      # the roots that are read, so that the check is tested over made-up groups
 PROC = '/proc'
@@ -127,21 +127,22 @@ def unit_of(group, *suffixes):
     return None
 
 
-def slice_of_pass(caller, pid):
-    """The name of the slice of the pass `pid`: systemd puts `a-b.slice` below `a.slice`."""
-    parent = unit_of(caller, '.slice')
-    return f'{parent.removesuffix(".slice")}{SLICE_MARK}{pid}.slice' if parent else f'{SLICE_MARK[1:]}{pid}.slice'
+def slice_holding(group):
+    """(the folder of the slice `group` is in, what the slices of passes below it are named with before the pid): systemd puts `a-b.slice` below `a.slice`, and a top one in the user manager itself."""
+    folder = os.path.dirname(group)
+    while folder != os.path.dirname(folder) and not (folder.endswith('.slice') or os.path.basename(folder).startswith('user@')): folder = os.path.dirname(folder)
+    name = os.path.basename(folder)
+    return folder, f'{name.removesuffix(".slice")}-{SLICE_MARK}' if name.endswith('.slice') else SLICE_MARK
 
 
-def remove_dead_slices(parent, name):
-    """Stops the slices of passes that are over: those below `parent` named as `name` is, whose pid no longer lives and which hold nothing."""
-    before = name[:name.rindex(SLICE_MARK[1:])]
-    for other in os.listdir(parent):
-        pid = other.removeprefix(before + SLICE_MARK[1:]).removesuffix('.slice')
-        if other != f'{before}{SLICE_MARK[1:]}{pid}.slice' or not pid.isdigit() or os.path.exists(f'{PROC}/{pid}'): continue
+def remove_dead_slices(folder, prefix):
+    """Stops the slices of passes that are over: those in `folder` named `<prefix><pid>.slice` whose pid no longer lives and which hold nothing."""
+    for name in os.listdir(folder):
+        pid = name.removeprefix(prefix).removesuffix('.slice')
+        if name != f'{prefix}{pid}.slice' or not pid.isdigit() or os.path.exists(f'{PROC}/{pid}'): continue
         try:
-            if 'populated 0' not in read(os.path.join(parent, other, 'cgroup.events')): continue
-            systemctl('stop', other); systemctl('revert', other)
+            if 'populated 0' not in read(os.path.join(folder, name, 'cgroup.events')): continue
+            systemctl('stop', name); systemctl('revert', name)
         except OSError as error:      # another pass's start removed it, or the manager refused: this pass is not held up by what is left
             print(f'pass_scope.py: the slice of an ended pass is left: {error}', file=sys.stderr)
 
@@ -154,10 +155,9 @@ def lease_slice(pid, env):
     except FileNotFoundError: return None      # a group with no memory controller has no limit
     if not held.isdigit(): return None
     swap = read(os.path.join(caller, 'memory.swap.max'))
-    name = slice_of_pass(caller, pid)
-    parent = os.path.dirname(caller)
-    while parent.count(os.sep) > 1 and not parent.endswith('.slice'): parent = os.path.dirname(parent)
-    remove_dead_slices(parent, name)
+    folder, prefix = slice_holding(caller)
+    remove_dead_slices(folder, prefix)
+    name = f'{prefix}{pid}.slice'
     # each copy has a share of the processor among the host's scopes: in one slice they would have one share together
     weight = min(100 * int(env.get('ATOMAUT_BUDGET_JOBS') or 1), 10000)
     systemctl('set-property', '--runtime', name, f'MemoryMax={held}', f'MemorySwapMax={"infinity" if swap == "max" else swap}', f'CPUWeight={weight}')

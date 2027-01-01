@@ -450,6 +450,93 @@ class Leased(Scoped):
         self.assertFalse(os.path.exists(os.path.join(self.home, 'ran')))
 
 
+class LeaseSlice(unittest.TestCase):
+    """What is asked of systemd for a pass inside a lease, over made-up groups and a stand-in `systemctl`: no scope is made."""
+    SLICE = '/user.slice/user@1000.service/app.slice/app-runs.slice'
+    SCOPE = SLICE + '/lease.scope'
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.cgroups, self.proc = os.path.join(folder.name, 'cgroup'), os.path.join(folder.name, 'proc')
+        self.asked, self.part_of = [], 'one.service two.service'
+        for name, value in (('CGROUPS', self.cgroups), ('PROC', self.proc), ('systemctl', self.systemctl)):
+            patch = mock.patch.object(pass_scope, name, value); patch.start(); self.addCleanup(patch.stop)
+        write(os.path.join(self.proc, 'self', 'cgroup'), f'0::{self.SCOPE}\n')
+        self.group(self.SCOPE, **{'memory.max': '1000', 'memory.swap.max': '0'})
+
+    def systemctl(self, *words):
+        self.asked.append(words)
+        return self.part_of if words[0] == 'show' else ''
+
+    def group(self, name, **files):
+        for file, text in files.items(): write(os.path.join(self.cgroups + name, file), text + '\n')
+        return self.cgroups + name
+
+    def made(self, **env): return pass_scope.lease_slice(7, {'ATOMAUT_BUDGET_MEMORY': '1', **env})
+
+    def test_the_slice_and_what_ends_it_are_asked_for(self):
+        self.assertEqual(self.made(ATOMAUT_BUDGET_JOBS='2'), (self.cgroups + self.SCOPE, ['--slice=app-runs-foresay7.slice', '-p', 'PartOf=one.service', '-p', 'PartOf=two.service']))
+        self.assertEqual(self.asked, [('set-property', '--runtime', 'app-runs-foresay7.slice', 'MemoryMax=1000', 'MemorySwapMax=0', 'CPUWeight=200'), ('show', '-p', 'PartOf', '--value', 'lease.scope')])
+
+    def test_a_lease_with_swap_without_jobs_and_one_with_very_many(self):
+        self.group(self.SCOPE, **{'memory.swap.max': 'max'})
+        self.made(); self.made(ATOMAUT_BUDGET_JOBS='500')
+        self.assertEqual([words[-2:] for words in self.asked if words[0] == 'set-property'], [('MemorySwapMax=infinity', 'CPUWeight=100'), ('MemorySwapMax=infinity', 'CPUWeight=10000')])
+
+    def test_a_caller_with_no_limit_or_no_memory_controller_gets_no_slice(self):
+        self.group(self.SCOPE, **{'memory.max': 'max'})
+        self.assertIsNone(self.made())
+        os.remove(os.path.join(self.cgroups + self.SCOPE, 'memory.max'))
+        self.assertIsNone(self.made())
+        self.assertEqual(self.asked, [])
+
+    def test_a_slice_is_named_below_the_one_that_holds_the_caller(self):
+        top = '/user.slice/user@1000.service'
+        self.assertEqual(pass_scope.slice_holding(self.SCOPE + '/commands'), (self.SLICE, 'app-runs-foresay'))
+        self.assertEqual(pass_scope.slice_holding(top + '/init.scope'), (top, 'foresay'))
+
+    def test_a_slice_that_will_not_go_does_not_hold_the_pass_up(self):
+        self.group(self.SLICE + '/app-runs-foresay99.slice', **{'cgroup.events': 'populated 0'})
+        def refuse(*words):
+            if words[0] == 'stop': raise OSError('refused')
+            return ''
+        with mock.patch.object(pass_scope, 'systemctl', refuse), mock.patch('sys.stderr') as said:
+            self.assertIsNotNone(self.made())
+        self.assertIn('the slice of an ended pass is left: refused', ''.join(call.args[0] for call in said.write.call_args_list))
+
+    def lease(self, limit='1000'):
+        inside = self.SLICE + '/app-runs-foresay7.slice'
+        self.group(inside, **{'memory.max': limit, 'memory.events.local': 'low 0\noom 2\noom_kill 0'})
+        return pass_scope.Lease(self.cgroups + self.SCOPE, self.cgroups + inside + '/run-x.scope')
+
+    def test_a_slice_with_no_limit_is_not_started_in(self):
+        with self.assertRaisesRegex(SystemExit, 'has no limit'): self.lease('max')
+
+    def test_only_a_rise_of_the_slices_own_count_reaches_the_lease(self):
+        lease = self.lease()
+        self.assertFalse(lease.reached())
+        self.group(self.SLICE + '/app-runs-foresay7.slice', **{'memory.events.local': 'low 0\noom 3\noom_kill 0'})
+        self.assertTrue(lease.reached())
+
+    def test_a_callers_group_that_is_gone_or_unlimited_changes_nothing_and_a_refused_raise_is_said(self):
+        for theirs in ('max', None):
+            lease = self.lease()
+            if theirs: self.group(self.SCOPE, **{'memory.max': theirs})
+            else: os.remove(os.path.join(self.cgroups + self.SCOPE, 'memory.max'))
+            lease.follow()
+        self.assertEqual(self.asked, [])
+        self.group(self.SCOPE, **{'memory.max': '2000'})
+        with mock.patch.object(pass_scope, 'systemctl', side_effect=OSError('refused')), mock.patch('sys.stderr') as said: self.lease().follow()
+        self.assertIn('was not raised: refused', ''.join(call.args[0] for call in said.write.call_args_list))
+
+    def test_systemctl_is_asked_without_a_disabled_session_bus(self):
+        mock.patch.stopall()
+        for bus, kept in (('disabled:', None), ('unix:path=/a', 'unix:path=/a')):
+            with mock.patch.dict(os.environ, {'DBUS_SESSION_BUS_ADDRESS': bus}), mock.patch.object(pass_scope.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, ' x\n', '')) as ran:
+                self.assertEqual(pass_scope.systemctl('show'), 'x')
+            self.assertEqual(ran.call_args.kwargs['env'].get('DBUS_SESSION_BUS_ADDRESS'), kept)
+
+
 class Promote(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
