@@ -3,7 +3,8 @@ focus move the page tells after the stop's `focusin` (predictor/keys.py `turn_en
 
 Pure tests on small trees; `move_focus` with both notes; and the words of the runtime with real NVDA over the generated page sample-suite/pages/a11-1142, where the next Tab is pressed as soon as the combo box
 has gone through its case's states, before a tree can have been read (no fixed wait decides what is read), against what the fleet's NVDA said of the same page (fixtures/a11-1142/nvda.json). The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME`
-names another Chromium to run and `AE_TURN_LOADS` how often each case is loaded (3 by default)."""
+names another Chromium to run and `AE_TURN_LOADS` how often each case is loaded (3 by default).
+NVDA+Tab taking the focus note is caught by `ThroughThePredictor` every time; the browser's `shuts-itself` catches it on a quiet host only, as under load the focus note can come after the page has shut its list."""
 import json, os, pathlib, sys, types, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
@@ -150,7 +151,7 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, file, loads, cases, delay] = process.argv.slice(1);
+const [python, main, file, loads, cases, delay, hold] = process.argv.slice(1);
 // the page as it stands, or with what it does 50 ms after the focus put off to `delay`
 const served = () => {
   const parts = readFileSync(file, 'utf8').split('), 50)');
@@ -190,18 +191,20 @@ const STATES = {leaves: [true], timer: [true], 'tab-key': [true], stays: [true],
       await loaded;
       await drain(0);      // the runtime has nothing of the load left to read
       // `window.caseDone` is kept once the combo box has had the focus and gone through its case's states. Until then the runtime's reading is told that a timer is pending (page_script.py `timerNotes`), or a held
-      // thread has it taken before the page has acted. The note at the focus, which asks only about its next 50 ms (BOUND_MS), is not held: it is taken as in a user's run, and shuts-itself is told from it.
+      // thread has it taken before the page has acted. It is then taken at the latest by its limit timer (LIMIT_MS, 1000 ms), which is due after the page's and so runs after it. The note at the focus is not held:
+      // it is taken as in a user's run, and shuts-itself is told from it. The two are told apart by how far from the focus they ask: BOUND_MS (50 ms) and LIMIT_MS.
       // Nothing is written into the document, which the runtime would read again for.
-      await page.evaluate((states) => {
+      await page.evaluate(({states, hold}) => {
         const box = document.querySelector('[role="combobox"]'), seen = [];
-        let focused = false, done = false;
-        window[Symbol.for('a11yFocusTimers')] = {unnoted: setTimeout.bind(window), ask: (deadline) => ({pending: !done && deadline - performance.now() > 50, ranAt: -Infinity})};
+        let focused = false, done = false, focusedAt = 0;
+        window[Symbol.for('a11yFocusTimers')] = {unnoted: setTimeout.bind(window), ask: (deadline) => ({pending: !done && deadline - focusedAt > 500, ranAt: -Infinity})};
         window.caseDone = new Promise((resolve) => {
           const check = () => { if (focused && String(seen) === String(states)) { done = true; resolve(); } };
           new MutationObserver(() => { seen.push(box.getAttribute('aria-expanded') === 'true'); check(); }).observe(box, {attributeFilter: ['aria-expanded']});
-          box.addEventListener('focus', () => { focused = true; check(); });
+          box.addEventListener('focus', () => { focused = true; focusedAt = performance.now(); check(); });
+          if (hold) box.addEventListener('focus', () => setTimeout(() => { const end = performance.now() + hold; while (performance.now() < end); }, 20));      // the page's thread held, as a busy computer does
         });
-      }, STATES[name]);
+      }, {states: STATES[name], hold: Number(hold)});
       await page.keyboard.press('Tab');
       await within(page.evaluate(() => window.caseDone), `states ${JSON.stringify(STATES[name])} of the combo box (${name}, load ${load})`);
       // at once: the key has to come before a tree can have been read
@@ -256,7 +259,7 @@ class OpenWhileFocused(unittest.TestCase):
     """The words of the Tab stop on the combo box of each case are the fleet's."""
     @classmethod
     def setUpClass(cls):
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TURN_LOADS', '3'), json.dumps(CASES), '50')
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TURN_LOADS', '3'), json.dumps(CASES), '50', '0')
         cls.fleet = json.loads(NVDA.read_text(encoding='utf-8'))['said']
 
     def check(self, name):
@@ -275,8 +278,10 @@ class OpenWhileFocused(unittest.TestCase):
 @unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
 class APageThatActsLater(unittest.TestCase):
     """The next Tab and the reading wait for what the page does, however late it does it: the two cases with a timer, their 50 ms put off to 400. The words are of the page's own states: the fleet was not asked about this delay."""
+    HOLD = '0'
+
     @classmethod
-    def setUpClass(cls): cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), '1', json.dumps(['timer', 'shuts-itself']), '400')
+    def setUpClass(cls): cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), '1', json.dumps(['timer', 'shuts-itself']), '400', cls.HOLD)
 
     def said(self, name):
         load = self.got[name][0]
@@ -285,6 +290,11 @@ class APageThatActsLater(unittest.TestCase):
 
     def test_timer(self): self.assertIn(', expanded,', self.said('timer'))
     def test_shuts_itself(self): self.assertIn(', collapsed,', self.said('shuts-itself'))
+
+
+class APageHeldPastTheReadingsLimit(APageThatActsLater):
+    """The page's thread is held from 20 ms after the focus until after the reading's limit of 1000 ms: the reading still comes after what the page does."""
+    HOLD = '1000'
 
 
 if __name__ == '__main__': unittest.main()
