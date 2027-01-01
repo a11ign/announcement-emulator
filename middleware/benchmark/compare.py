@@ -10,7 +10,7 @@ what a pull request's check runs. Without it the base is also run against itself
 half (browser.py), on made pages in a real local Chromium. `--quick` (the default) runs the small cases; `--full` the heavy ones too, which takes hours.
 
 Exit status: 0 nothing slower, 1 something slower or a limit passed, 2 a side failed, 3 inconclusive."""
-import argparse, concurrent.futures, json, os, platform, shutil, statistics, subprocess, sys, tempfile
+import argparse, concurrent.futures, json, os, platform, shutil, statistics, subprocess, sys, tempfile, traceback
 
 import browser, judge, report, sides
 from bundle_store import hashes_under      # on the path `sides` added
@@ -18,6 +18,7 @@ from bundle_store import hashes_under      # on the path `sides` added
 DEFAULT_PAIRS = 7
 HALVES = ('replay', 'browser')
 HEAVY_REPLAY = {'nodes-10000': 900, 'nodes-100000': 1800}      # cases recorded by the base on the day, too large to commit: {case: seconds one run of it is given}
+QUICK_LIMIT = 900      # seconds one run of a committed case is given
 SETTLE_MS = {'nodes-10000': 4000, 'nodes-100000': 30000}      # what the runtime is given after each action while they are recorded
 
 
@@ -40,16 +41,19 @@ def counts(both, cases, inputs):
         return {name: [run.result()['cases'] for run in pair] for name, pair in runs.items()}
 
 
-def alternated(first, second, cases, args, say, unfinished, stop=None):
+def alternated(first, second, cases, args, say, unfinished, stop=None, hung=None):
     """{case: [(the run of `first`, the run of `second`)]}. Each run is a process of one case, so that its cold figures are a first pass. Which side goes first changes from pair to pair, so that what drifts on the machine
-    falls on both. A case that does not finish in its time is told in `unfinished`; `stop(case, pairs so far)` ends a heavy case early."""
+    falls on both. A case that does not finish in its time is told in `unfinished`, and in `hung` where it was `second`'s run; `stop(case, pairs so far)` ends a heavy case early."""
     found = {case: [] for case in cases}
     for case, inputs in cases.items():
         for n in range(args.pairs):
             order = (first, second) if n % 2 == 0 else (second, first)
-            try: runs = [sides.drive('time', side, [case], inputs, HEAVY_REPLAY.get(case)) for side in order]
+            runs, side = [], None
+            try:
+                for side in order: runs.append(sides.drive('time', side, [case], inputs, HEAVY_REPLAY.get(case, QUICK_LIMIT)))
             except sides.DidNotFinish as e:
                 unfinished.append(f'{case} replay did not finish in {e.args[0]} s')
+                if hung is not None and side is second: hung.append(f'{case} replay')
                 break
             found[case].append(tuple(runs if n % 2 == 0 else reversed(runs)))
             say(f'  {case}: pair {n + 1} of {args.pairs}')
@@ -141,15 +145,17 @@ def timed_comparison(args, both, chosen, say):
         say('== the base against itself, for the noise floor')
         same_replay = alternated(both['base'], both['base'], replayed, args, say, unfinished)
         same_live, stuck = browser.runs([ready.get('base')] * 2, live, table, args.pairs, say) if live else ({}, {})
-        unfinished.extend(f'{line} (the base against itself)' for line in stuck.values())
+        unfinished.extend(f'{line} (the base against itself)' for _, line in stuck.values())
+        hung = []
         same_figures, missing_same = figures_of(same_replay)
         same_browser, missing_same_browser = browser.figures_of(same_live)
         floor = judge.noise_floor(same_figures + same_browser)
         say(f'== the base against the candidate (noise floor {floor:.3f})')
-        timed = alternated(both['base'], both['candidate'], replayed, args, say, unfinished, replay_stop(floor))
+        timed = alternated(both['base'], both['candidate'], {case: inputs for case, inputs in replayed.items() if case in same_replay}, args, say, unfinished, replay_stop(floor), hung)
         able = [case for case in live if case not in stuck]
         seen, stuck = browser.runs([ready.get('base'), ready.get('candidate')], able, table, args.pairs, say, browser.decided(floor)) if able else ({}, {})
-        unfinished.extend(stuck.values())
+        unfinished.extend(line for _, line in stuck.values())
+        hung.extend(case for case, (side, _) in stuck.items() if side == 1)
     figures, missing = figures_of(timed)
     browser_figures, browser_missing = browser.figures_of(seen)
     figures += browser_figures
@@ -157,7 +163,7 @@ def timed_comparison(args, both, chosen, say):
     replays = [{case: timed[case][0][side]['cases'][case]['replay'] for case in timed} for side in (0, 1)]
     differences, undecided, varied = browser.words_between(same_live, seen)
     nodes = {**{case: found[0][0]['cases'][case]['conversion'].get('nodes', 0) for case, found in timed.items()}, **{f'{case} (in the browser)': count for case, count in browser.node_counts(seen).items()}}
-    return {'figures': figures, 'noiseFloor': floor, 'differences': words_between(*replays, ' (with sweeps)') + differences, 'varied': varied, 'nodes': nodes,
+    return {'figures': figures, 'noiseFloor': floor, 'hung': hung, 'differences': words_between(*replays, ' (with sweeps)') + differences, 'varied': varied, 'nodes': nodes,
             'undecided': sorted({*missing_same, *missing, *missing_same_browser, *browser_missing, *browser.missing_names(seen), *undecided, *unfinished}),
             'pairsRun': {case: len(pairs) for case, pairs in [*timed.items(), *seen.items()]}}
 
@@ -176,6 +182,7 @@ def chosen_cases(args):
     replay = [case for case in index['cases'] if not args.case or case in args.case]
     if args.half == 'browser' or args.counts_only: replay, heavy = replay if args.counts_only else [], []
     if args.half == 'replay' or args.counts_only: live = []
+    if not (replay or heavy or live): raise sides.Failed('nothing to measure: no case asked for is in the half asked for')
     return {'replay': replay, 'heavy': heavy, 'browser': live, 'table': table}
 
 
@@ -188,7 +195,7 @@ def measure(args, both, chosen, say):
     if not args.counts_only:
         timed = timed_comparison(args, both, chosen, say)
         found.update({**timed, 'differences': found['differences'] + timed['differences'], 'undecided': found['undecided'] + timed['undecided']})
-    return {**found, 'sameAsBase': 'no' if found['differences'] else 'yes', 'exit': judge.status(found['limits'], found['undecided'], found['figures'])}
+    return {**found, 'sameAsBase': 'no' if found['differences'] else 'yes', 'exit': judge.status(found['limits'], found['undecided'], found['figures'], found.get('hung', []))}
 
 
 def compare(args, say=print):
@@ -198,7 +205,7 @@ def compare(args, say=print):
     chosen = chosen_cases(args) if not args.counts_only else {'replay': args.case or index['cases'], 'heavy': [], 'browser': [], 'table': {}}
     unknown = [case for case in chosen['replay'] if case not in index['cases']]
     if unknown: raise sides.Failed(f'no such case: {", ".join(unknown)}; there are {", ".join(index["cases"])}')
-    result = {'machine': machine(), 'settings': {'cases': [*chosen['replay'], *chosen['heavy']], 'browserCases': {case: chosen['table'][case] for case in chosen['browser']}, 'suite': 'full' if args.full else 'quick',
+    result = {'machine': machine(), 'settings': {'cases': [*chosen['replay'], *chosen['heavy']], 'browserCases': {case: chosen['table'][case] for case in chosen['browser']}, 'suite': 'full' if args.full else 'quick', 'half': args.half,
                                                  'pairs': None if args.counts_only else args.pairs, 'hashSeed': 0, 'layouts': layouts, 'nvda': {name: sides.layout_nvda(path) for name, path in layouts.items()},
                                                  'baseLimit': judge.BASE_LIMIT, 'growthLimit': judge.GROWTH_LIMIT}, 'memoryMethod': sides.memory_method(), 'agreementWithNvda': 'not measured'}
     result['inputs'] = {'index': index, 'files': hashes_under(args.inputs)}
@@ -208,7 +215,9 @@ def compare(args, say=print):
         both = {name: sides.export(spec, os.path.join(work, name), layouts[name]) for name, spec in (('base', args.base), ('candidate', args.candidate))}
         result['sides'] = {name: sides.identity(side) for name, side in both.items()}
         try: result.update(measure(args, both, chosen, say))
-        except sides.Failed as e: result.update({'failure': str(e), 'exit': judge.FAILED, 'sameAsBase': 'not measured'})
+        except Exception as e:      # whatever ends it, the exit status must not read as "something slower", and what was found so far is written
+            failure = str(e) if isinstance(e, sides.Failed) else traceback.format_exc()[-3000:]
+            result.update({'failure': failure, 'exit': judge.FAILED, 'sameAsBase': 'not measured'})
     recorded = os.path.join(os.path.abspath(args.out), 'recorded')
     if os.path.isdir(recorded): result['inputs']['recorded'] = hashes_under(recorded)
     return result

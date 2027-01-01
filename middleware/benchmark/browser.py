@@ -110,13 +110,19 @@ class Watch:
             pids, now = [self.root], collections.Counter()
             while pids:
                 pid = pids.pop(); pids.extend(children.get(pid, ()))
-                kind = kind_of(pid, self.root, command_of(pid), self.bundle)
-                now[kind] += sides.pss(pid) if held is None else held.get(pid, 0)
                 found = ticks_of(pid)
-                self.seen[pid] = found[1] if found else None
-                if found: self.ticks[pid] = (kind, found[0], pid == self.root)
+                kind = self.note(pid, command_of(pid), found)
+                now[kind] += sides.pss(pid) if held is None else held.get(pid, 0)
             for kind, value in now.items(): self.peak[kind] = max(self.peak[kind], value)
             self.ended.wait(sides.SAMPLE_SECONDS)
+
+    def note(self, pid, command, found):
+        """Keeps what one sample saw of a process and gives its kind. A process that has ended and is not yet reaped has no command line: it stays what it was."""
+        before = self.ticks.get(pid)
+        kind = before[0] if before and not command.strip() else kind_of(pid, self.root, command, self.bundle)
+        self.seen[pid] = found[1] if found else None
+        if found: self.ticks[pid] = (kind, found[0], pid == self.root)
+        return kind
 
     def stop(self): self.ended.set(); self.thread.join()
 
@@ -198,13 +204,14 @@ def lines_of(path):
 
 def probed(folder, side):
     """What the probes of a run's processes wrote, put together, refused where a process loaded a file that is not the side's."""
-    found = {'latency': [], 'spoken': 0, 'depth': 0, 'sent': 0, 'bytes': 0, 'matching': 0.0, 'transport': 0.0, 'waited': [], 'missing': set(), 'loaded': {}}
+    found = {'runtimes': [], 'unmatched': 0, 'latency': [], 'spoken': 0, 'depth': 0, 'sent': 0, 'bytes': 0, 'matching': 0.0, 'transport': 0.0, 'waited': [], 'missing': set(), 'loaded': {}}
     for path in glob.glob(os.path.join(folder, '*-*.jsonl')):
-        totals, counted = {}, 0
+        totals, counted, spoke = {}, 0, []
         for row in lines_of(path):
             if 'spoke' in row:
                 found['spoken'] += 1
-                if row['latency'] is not None: found['latency'].append((row['spoke'], row['latency']))
+                if row['latency'] is not None: spoke.append((row['spoke'], row['latency']))
+                else: found['unmatched'] += 1
             if 'depth' in row: found['depth'] = max(found['depth'], row['depth'])
             if 'waited' in row: found['waited'].append(row['waited'])
             if 'sent' in row:
@@ -212,10 +219,37 @@ def probed(folder, side):
             if 'missing' in row: found['missing'].add(row['missing'])
             if 'totals' in row:
                 totals = row['totals']; found['loaded'].update(row['loaded'])
+        if spoke: found['runtimes'].append(spoke)
+        found['latency'] += spoke
         found['bytes'] += max(totals.get('bytes', 0), counted)
         for name in ('matching', 'transport'): found[name] += totals.get(name, 0.0)
     sides.check_loaded(side, {'loaded': found['loaded'], 'elsewhere': []})
     return found
+
+
+def by_temperature(runtimes, ends):
+    """The latencies of each runtime's first test (cold) and of its later ones (warm): a runtime is one worker's, and its first test is the first to end after its first prediction."""
+    cold, warm = [], []
+    for spoke in runtimes:
+        first = min(at for at, _ in spoke)
+        cold_until = min((end for end in ends if end >= first), default=first)
+        for at, seconds in spoke: (cold if at <= cold_until else warm).append(seconds)
+    return {'cold': cold, 'warm': warm}
+
+
+def losses_of(run):
+    """The losses a run's summary tells: its own totals where it has them (they are the sum over its workers already), else the sum of the workers'. A count that is not written is None, never zero."""
+    workers = run.get('workers') or []
+    def summed(name):
+        values = [each.get(name) for each in workers]
+        return None if not values or None in values else sum(values)
+    return {name: run[name] if name in run else summed(name) for name in LOSSES}
+
+
+def total(rows, name, scale=1.0):
+    """The sum of `name` over `rows`, or None where there are no rows to sum or none of them says it."""
+    values = [row[name] for row in rows if name in row]
+    return sum(values) * scale if values else None
 
 
 def run_json(work):
@@ -230,16 +264,17 @@ def summary_of(work, prepared, timing, watch, clock):
     if prepared is None: return summary
     found, run = probed(os.path.join(work, 'probe'), prepared.side), run_json(work)
     reads = lines_of(os.path.join(work, 'probe', 'profile.jsonl'))
-    first_end = min(test['end'] for test in tests) / 1000
     cpu = watch.cpu_of_runtimes()
-    workers = run.get('workers', [])
+    workers = run.get('workers') or []
+    swept = [{'sweepMs': sum(each['sweepMs'])} for each in workers if 'sweepMs' in each]
+    losses = losses_of(run)
     summary.update({
-        'latency': {'cold': [seconds for at, seconds in found['latency'] if at <= first_end], 'warm': [seconds for at, seconds in found['latency'] if at > first_end]},
-        'announcements': found['spoken'], 'cpuPerAnnouncement': None if cpu is None else cpu / max(found['spoken'], 1), 'transferBytes': found['bytes'], 'nodes': max((read.get('nodes', 0) for read in reads), default=0),
-        'nodesSent': found['sent'], 'fallbacks': sum(read.get('how') == 'full' and read.get('reason') not in ('first', 'document') for read in reads), 'queueDepth': found['depth'], 'handlingDelay': found['waited'],
-        'parts': {'capture': sum(read.get('fetchMs', 0) for read in reads) / 1000, 'conversion': sum(read.get('convertMs', 0) for read in reads) / 1000, 'transport': found['transport'], 'matching': found['matching'],
-                  'speech': sum(each.get('speechMs', 0) for each in workers) / 1000, 'sweeps': sum(sum(each.get('sweepMs', [])) for each in workers) / 1000, 'reporting': max(summary['drain'] - run.get('drainMs', 0) / 1000, 0.0)},
-        'losses': {name: run.get(name, 0) + sum(each.get(name) or 0 for each in workers) for name in LOSSES}, 'missing': sorted(found['missing'])})
+        'latency': by_temperature(found['runtimes'], [test['end'] / 1000 for test in tests]), 'unmatched': found['unmatched'],
+        'announcements': found['spoken'], 'cpuPerAnnouncement': None if cpu is None else cpu / max(found['spoken'], 1), 'transferBytes': found['bytes'], 'nodes': max((read.get('nodes', 0) for read in reads), default=None),
+        'nodesSent': found['sent'], 'fallbacks': sum(read.get('how') == 'full' and read.get('reason') not in ('first', 'document') for read in reads) if reads else None, 'queueDepth': found['depth'], 'handlingDelay': found['waited'],
+        'parts': {'capture': total(reads, 'fetchMs', 0.001), 'conversion': total(reads, 'convertMs', 0.001), 'transport': found['transport'], 'matching': found['matching'],
+                  'speech': total(workers, 'speechMs', 0.001), 'sweeps': total(swept, 'sweepMs', 0.001), 'reporting': max(summary['drain'] - run['drainMs'] / 1000, 0.0) if 'drainMs' in run else None},
+        'losses': losses, 'missing': sorted(found['missing'] | {f'the count {name}' for name, value in losses.items() if value is None})})
     return summary
 
 
@@ -259,12 +294,20 @@ def pair_of(case, made, both, order):
     """One pair of `case`: {form: [the run of each of `order`]}, the control once for both. `order` says which side goes first."""
     if case == REPORTING: return {'report': [reporting_once(both[side]) for side in order]}
     found = {CONTROL: run_once(case, made, None, CONTROL)}
-    for form in FORMS: found[form] = [run_once(case, made, both[side], form) for side in order]
+    for form in FORMS: found[form] = [of_side(side, run_once, case, made, both[side], form) for side in order]
     return found
 
 
+def of_side(side, run, *args):
+    """`run(*args)`, a run that does not finish saying which side's it was."""
+    try: return run(*args)
+    except sides.DidNotFinish as e:
+        e.side = side
+        raise
+
+
 def runs(both, names, table, pairs, say, stop=None):
-    """({case: [pair]}, {case: why it did not finish}). `both` is [first, second]; which goes first changes from pair to pair. `stop(case, pairs so far)` ends a case early."""
+    """({case: [pair]}, {case: (which of `both` did not finish, why)}). `both` is [first, second]; which goes first changes from pair to pair. `stop(case, pairs so far)` ends a case early."""
     found, unfinished = {}, {}
     for case in names:
         found[case] = []
@@ -273,7 +316,7 @@ def runs(both, names, table, pairs, say, stop=None):
             began = time.monotonic()
             try: pair = pair_of(case, table[case], both, order)
             except sides.DidNotFinish as e:
-                unfinished[case] = f'{case} did not finish in {e.args[0]} s'
+                unfinished[case] = (getattr(e, 'side', None), f'{case} did not finish in {e.args[0]} s')
                 break
             if n % 2: pair = {form: value if form == CONTROL else value[::-1] for form, value in pair.items()}
             found[case].append(pair)
@@ -301,7 +344,6 @@ def listed(value): return value if isinstance(value, list) else [value]
 def figure_of(name, pairs, path, unit, judged, statistic=None):
     """(the figure of one measure over the pairs, what cannot be compared). A measure a side does not give is never zero and never a pass."""
     samples = [tuple(value_of(run, *path) for run in pair) for pair in pairs]
-    if all(not one and not two and one is not None and two is not None for one, two in samples) and unit == 's': return None, None      # neither side had any: nothing to say
     if any(value is None or value == [] for pair in samples for value in pair): return None, f'{name} is not comparable'
     samples = [tuple(listed(value) for value in pair) for pair in samples]
     if statistic is statistic_p95 and min(len(each) for pair in samples for each in pair) < judge.P95_SAMPLES: return None, None
@@ -317,7 +359,7 @@ def measures():
     return [*latency, (' CPU per announcement', ('cpuPerAnnouncement',), 's', True, None), (' peak memory of the process tree', ('peakBytes',), 'bytes', True, None),
             (' peak memory of Chromium', ('browserPeakBytes',), 'bytes', False, None), (' Playwright wall time', ('wall',), 's', True, None), (' last test to finished reports', ('drain',), 's', True, None),
             (' last test to the last process gone', ('shutdown',), 's', True, None), (' browser transfer', ('transferBytes',), 'bytes', True, None), (' nodes sent to the runtime', ('nodesSent',), 'count', False, None),
-            (' full reads fallen back to', ('fallbacks',), 'count', False, None), (' deepest queue', ('queueDepth',), 'count', False, None), (' arrival to handling', ('handlingDelay',), 's', False, None),
+            (' full reads fallen back to', ('fallbacks',), 'count', False, None), (' predictions with no event to time them from', ('unmatched',), 'count', False, None), (' deepest queue', ('queueDepth',), 'count', False, None), (' arrival to handling', ('handlingDelay',), 's', False, None),
             *((f' part: {part}', ('parts', part), 's', False, None) for part in PARTS)]
 
 
@@ -366,15 +408,17 @@ def compared(base_runs, candidate_runs, name):
     differences, undecided, varied = [], [], []
     words = {spoken(run) for run in base_runs}
     if len(words) > 1: varied.append(f'{name}: the base\'s own {len(base_runs)} runs gave {len(words)} different predictions')
-    if not words & {spoken(run) for run in candidate_runs}:
-        if len(words) == 1:
-            was, now = json.loads(next(iter(words))), candidate_runs[0]['words']
-            changed = [title for (title, before), (_, after) in zip(was, now) if before != after]
-            differences.append(f'{name}: the predicted words, or the test they belong to, differ from the base\'s in {changed or "the tests run"}')
-        else: undecided.append(f'{name}: the predictions vary from run to run, and none of the candidate\'s is one of the base\'s')
+    others = [run for run in candidate_runs if spoken(run) not in words]
+    if others and len(words) == 1:
+        was, now = json.loads(next(iter(words))), others[0]['words']
+        changed = [title for (title, before), (_, after) in zip(was, now) if before != after]
+        differences.append(f'{name}: the predicted words, or the test they belong to, differ from the base\'s in {changed or "the tests run"}, in {len(others)} of {len(candidate_runs)} runs')
+    elif others and len(others) == len(candidate_runs): undecided.append(f'{name}: the predictions vary from run to run, and none of the candidate\'s is one of the base\'s')
+    elif others: varied.append(f'{name}: {len(others)} of {len(candidate_runs)} runs of the candidate gave predictions no run of the base gave')
     for loss in LOSSES:
-        before, after = max(run['losses'][loss] for run in base_runs), max(run['losses'][loss] for run in candidate_runs)
-        if after > before: differences.append(f'{name}: {loss} {before} -> {after}')
+        counted = [[run['losses'][loss] for run in side] for side in (base_runs, candidate_runs)]
+        if any(value is None for side in counted for value in side): undecided.append(f'{name}: {loss} is not comparable')
+        elif max(counted[1]) > max(counted[0]): differences.append(f'{name}: {loss} {max(counted[0])} -> {max(counted[1])}')
     before, after = max(len(run['failedTests']) for run in base_runs), max(len(run['failedTests']) for run in candidate_runs)
     if after != before: differences.append(f'{name}: failed tests {before} -> {after}')
     return differences, undecided, varied
@@ -388,6 +432,7 @@ def words_between(same, timed):
         if case == REPORTING:
             before, after = ({pair['report'][side].get('reported') for pair in pairs} for side in (0, 1))
             if before != after: differences.append(f'{case}: reports with their predictions {sorted(before, key=str)} -> {sorted(after, key=str)}')
+            elif before != {REPORTING_LOAD['tests']}: undecided.append(f'{case}: {sorted(before, key=str)} of {REPORTING_LOAD["tests"]} reports held their predictions')
             continue
         for form in FORMS:
             base = runs_of(same, case, form, 0) + runs_of(same, case, form, 1) + runs_of(timed, case, form, 0)

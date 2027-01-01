@@ -25,7 +25,11 @@ def command_of(result):
     sides, settings = result['sides'], result['settings']
     cases = [*settings['cases'], *settings['browserCases']]
     chosen = ' '.join(f'--case {shlex.quote(case)}' for case in dict.fromkeys(cases))
-    return f"python3 middleware/benchmark/compare.py {sides['base']['commit'].split('+')[0]} {sides['candidate']['commit'].split('+')[0]} --{settings['suite']} --pairs {settings['pairs']} {chosen}"
+    half = f" --half {settings['half']}" if settings.get('half') else ''
+    base, candidate = (sides[name]['commit'] for name in ('base', 'candidate'))
+    # a candidate with changes that are in no commit is the checkout it was run in, which the command without a candidate measures
+    measured = '' if candidate.endswith('+changes') else f' {candidate}'
+    return f"python3 middleware/benchmark/compare.py {base.split('+')[0]}{measured} --{settings['suite']}{half} --pairs {settings['pairs']} {chosen}"
 
 
 def expensive(figures):

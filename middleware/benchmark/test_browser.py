@@ -45,7 +45,7 @@ class Figures(unittest.TestCase):
 class Words(unittest.TestCase):
     def test_a_changed_word_and_a_lost_event_are_differences(self):
         differences, undecided, _ = browser.words_between(pairs(run(), run()), pairs(run(), run(words=(('a test', ['Field 2']),), losses={'lostEvents': 3})))
-        self.assertIn("form-100 sweeps: the predicted words, or the test they belong to, differ from the base's in ['a test']", differences)
+        self.assertIn("form-100 sweeps: the predicted words, or the test they belong to, differ from the base's in ['a test'], in 5 of 5 runs", differences)
         self.assertIn('form-100 sweeps: lostEvents 0 -> 3', differences)
         self.assertEqual(undecided, [])
 
@@ -61,6 +61,60 @@ class Words(unittest.TestCase):
         self.assertEqual(differences, [])
         self.assertIn('form-100 sweeps: the predictions vary from run to run', undecided[0])
         self.assertTrue(varied)
+
+
+class Honest(unittest.TestCase):
+    """What must never read as a pass."""
+
+    def test_a_process_that_has_ended_and_is_not_reaped_keeps_its_kind_and_its_time(self):
+        watch = browser.Watch.__new__(browser.Watch)
+        watch.root, watch.bundle, watch.ticks, watch.seen = 1, '/made/bundle', {}, {}
+        watch.note(7, '/made/bundle/python/bin/python3 -I page_reader.py', (50, 'start', 'R'))
+        self.assertEqual(watch.note(7, '', (60, 'start', 'Z')), 'foresay')
+        self.assertEqual(watch.ticks[7], ('foresay', 60, False))
+
+    def test_a_word_one_run_of_the_candidate_loses_is_a_difference(self):
+        timed = pairs(run(), run())
+        timed['form-100'][2]['sweeps'][1] = run(words=(('a test', []),))
+        differences = browser.words_between(pairs(run(), run()), timed)[0]
+        self.assertTrue(differences and 'in 1 of 5 runs' in differences[0], differences)
+
+    def test_a_run_s_total_of_a_loss_is_not_added_to_its_workers_and_a_count_not_written_is_not_zero(self):
+        losses = browser.losses_of({'lostEvents': 1, 'unheardKeys': 0, 'workers': [{'lostEvents': 1, 'failedSweeps': 2, 'skippedSweeps': 0}]})
+        self.assertEqual(losses, {'lostEvents': 1, 'unheardKeys': 0, 'failedSweeps': 2, 'skippedSweeps': 0, 'lostSnapshots': None})
+        undecided = browser.words_between(pairs(run(), run()), pairs(run(), run(losses={'lostSnapshots': None})))[1]
+        self.assertIn('form-100 sweeps: lostSnapshots is not comparable', undecided)
+
+    def test_a_latency_neither_side_gives_is_not_comparable(self):
+        silent = run(latency={'cold': [], 'warm': []})
+        self.assertIn('form-100 sweeps event to prediction, median, warm is not comparable', browser.figures_of(pairs(silent, silent))[1])
+
+    def test_cold_is_each_runtime_s_own_first_test(self):
+        # two workers: the second's first prediction comes after the first worker's first test has ended
+        found = browser.by_temperature([[(1.0, 0.1), (11.0, 0.2)], [(6.0, 0.3), (16.0, 0.4)]], [5.0, 10.0, 15.0, 20.0])
+        self.assertEqual(found, {'cold': [0.1, 0.3], 'warm': [0.2, 0.4]})
+
+    def test_reports_that_hold_no_prediction_on_either_side_are_not_a_pass(self):
+        reports = {browser.REPORTING: [{'report': [{'reported': 0}, {'reported': 0}]}]}
+        self.assertTrue(browser.words_between(reports, reports)[1])
+
+    def test_a_selection_that_measures_nothing_is_refused(self):
+        with mock.patch.object(browser, 'cases', lambda: {'focus-500': {'quick': False}}), self.assertRaises(sides.Failed):
+            compare.chosen_cases(compare.parser().parse_args(['base', '--half', 'replay', '--case', 'focus-500']))
+
+    def test_a_case_only_the_candidate_does_not_finish_is_slower_and_not_merely_undecided(self):
+        self.assertEqual(judge.status([], ['x did not finish'], [], ['x']), judge.SOMETHING_SLOWER)
+        with mock.patch.object(browser, 'run_once', lambda case, made, prepared, form: (_ for _ in ()).throw(sides.DidNotFinish(5)) if prepared == 'candidate' else {}):
+            _, unfinished = browser.runs(['base', 'candidate'], ['form-100'], {'form-100': {}}, 2, lambda line: None)
+        self.assertEqual(unfinished['form-100'][0], 1)
+
+    def test_a_crash_of_the_harness_is_a_side_that_failed_and_not_something_slower(self):
+        def crash(*_): raise KeyError('drainMs')
+        side = sides.Side('made', 'tree', {}, 'abc', 'layout')
+        with mock.patch.object(sides, 'find_layout', lambda given: 'layout'), mock.patch.object(sides, 'export', lambda *_: side), mock.patch.object(compare, 'measure', crash), mock.patch.object(browser, 'cases', lambda: {}):
+            result = compare.compare(compare.parser().parse_args(['base', '--out', os.path.join(tempfile.gettempdir(), 'never-made')]), say=lambda line: None)
+        self.assertEqual(result['exit'], judge.FAILED)
+        self.assertIn('drainMs', result['failure'])
 
 
 class Sides(unittest.TestCase):

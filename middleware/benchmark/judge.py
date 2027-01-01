@@ -145,8 +145,8 @@ def verdict(each, floor):
     return INCONCLUSIVE
 
 
-def status(rows, undecided, figures):
-    """The exit status of the whole comparison: a slower figure or a limit passed is told before what could not be decided."""
-    if any(not row['passed'] for row in rows) or any(each['verdict'] == SLOWER for each in figures): return SOMETHING_SLOWER
+def status(rows, undecided, figures, hung=()):
+    """The exit status of the whole comparison: a slower figure, a limit passed or a case only the candidate does not finish is told before what could not be decided."""
+    if hung or any(not row['passed'] for row in rows) or any(each['verdict'] == SLOWER for each in figures): return SOMETHING_SLOWER
     if undecided or any(each['verdict'] == INCONCLUSIVE for each in figures): return UNDECIDED
     return NOTHING_SLOWER
