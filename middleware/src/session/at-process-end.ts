@@ -16,14 +16,18 @@ export function atProcessEnd(cleanup: Cleanup): Cleanup {
 
 function listen(how: "on" | "off"): void {
   process[how]("exit", runAll);
-  for (const signal of SIGNALS) process[how](signal, onSignal);
+  const toSignals = how === "on" ? "prependListener" : "off";
+  for (const signal of SIGNALS) process[toSignals](signal, onSignal);
 }
 
 function runAll(): void {
   for (const cleanup of cleanups) cleanup();
 }
 
-/** A program that handles `signal` itself decides what it ends: it may drain first. Where nothing else does, the signal would end the process with no `exit`. */
+/**
+ * A program that handles `signal` itself decides what it ends: it may drain first. Where nothing else does, the signal would end the process with no `exit`.
+ * It is heard before the program's own, which may take themselves off as they are called and would then not be counted.
+ */
 function onSignal(signal: NodeJS.Signals): void {
   if (process.listenerCount(signal) > 1) return;
   runAll();

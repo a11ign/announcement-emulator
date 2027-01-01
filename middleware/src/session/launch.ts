@@ -73,7 +73,7 @@ async function readyOrClosed(started: Started, settings: Settings): Promise<void
 
 /** The three stages of the start of `started`, each reported as it is reached, and then where the session came from, within what `settings` give. */
 async function ready(started: Started, settings: Settings): Promise<void> {
-  const connected = connect(started);
+  const connected = attached(started);
   void Promise.allSettled([connected]);
   await booted(started, settings);
   const found = await observing(started, settings, connected);
@@ -81,7 +81,7 @@ async function ready(started: Started, settings: Settings): Promise<void> {
 }
 
 /** Learns the browser's build over the pipe of `started` and attaches to its pages; gives the first. */
-async function connect(started: Started): Promise<Found> {
+async function attached(started: Started): Promise<Found> {
   const { product } = await started.chromium.send("Browser.getVersion");
   const build = String(product).split("/", 2)[1] ?? null;
   started.stream.browserIs(build);

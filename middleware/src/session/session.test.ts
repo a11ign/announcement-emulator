@@ -422,3 +422,15 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     assert.deepEqual([ended, existsSync(profile)], [signal, false]);
   });
 }
+
+test("a program that drains at SIGINT itself, once, is left to do so", async () => {
+  const given = standIns();
+  const program = new URL("stand-in-host.mjs", import.meta.url).pathname, launched = JSON.stringify(given.options);
+  const host = spawn(process.execPath, [program, launched, "handles"], { stdio: ["ignore", "pipe", "inherit"] });
+  await once(host.stdout, "data");
+  const said = once(host.stdout, "data"), exit = once(host, "exit");
+  host.kill("SIGINT");
+  const [code] = await exit;
+  const [line] = await said;
+  assert.deepEqual([code, String(line).trim()], [0, "drained true"]);
+});
