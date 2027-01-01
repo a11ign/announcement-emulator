@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A button held by the box a case names</title>
+<!-- made up for A11-1200: a box 3000 px down with a button inside it. `?css=` styles the box, `?as=` says what the box is, `?position=` how the button is placed. -->
+<style>
+  body { margin: 0; font: 16px sans-serif }
+  .gap { height: 3000px }
+  .after { height: 900px }
+  #holder { height: 100px; contain-intrinsic-size: auto 100px }      /* the same height whether or not the browser has drawn what is in it */
+  #target { left: 0; top: 900px }      /* below the window: fixed to the window, no scroll brings it in; held by a box, the page scrolls to it */
+</style>
+<div class="gap"></div>
+<div id="around"></div>
+<div class="after"></div>
+<script>
+  const asked = new URLSearchParams(location.search);
+  const [as, css, position] = [asked.get('as') || 'div', asked.get('css') || '', asked.get('position') || 'fixed'];
+  const button = '<button id="target" style="position: ' + position + (position === 'absolute' ? '; top: 600px' : '') + '">Back to top</button>';
+  const held = (tag, inside) => '<' + tag + ' id="holder" style="' + css + '">' + inside + '</' + tag + '>';
+  document.getElementById('around').innerHTML = {
+    div: held('div', 'Footer ' + button),
+    fieldset: held('fieldset', button),
+    control: held('button', button.replace(/button/g, 'b')),
+    rt: '<ruby>Footer' + held('rt', button) + '</ruby>',
+    span: held('span', 'Footer ' + button),
+    row: '<table><tbody><tr id="holder" style="' + css + '"><td>Footer ' + button + '</td></tr></tbody></table>',
+    group: '<table><tbody id="holder" style="' + css + '"><tr><td>Footer ' + button + '</td></tr></tbody></table>',
+    svg: '<svg width="300" height="100"><foreignObject id="holder" width="300" height="100">' + button + '</foreignObject></svg>',
+    root: button,
+    scroller: '<div id="scroller" style="height: 200px; overflow: auto">' + held('div', button + '<div style="height: 800px"></div>') + '</div>',
+  }[as];
+  if (as === 'root') document.documentElement.style.cssText = css;
+</script>

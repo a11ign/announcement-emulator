@@ -1008,9 +1008,6 @@
     "clean-code/name-length-matches-scope": {
       "count": 2
     },
-    "clean-code/no-complex-condition": {
-      "count": 1
-    },
     "max-depth": {
       "count": 1
     },
@@ -2682,9 +2679,6 @@
     },
     "clean-code/name-length-matches-scope": {
       "count": 2
-    },
-    "clean-code/no-complex-condition": {
-      "count": 1
     },
     "max-depth": {
       "count": 1
