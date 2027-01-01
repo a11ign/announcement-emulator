@@ -66,6 +66,10 @@ class TheVerdict(unittest.TestCase):
             each = judge.figure('a', [([1.0], [factor])] * 5, max, 's')
             self.assertEqual(judge.verdict(each, 0.05), expected)
 
+    def test_fewer_than_three_pairs_say_nothing_though_their_interval_is_past_the_floor(self):
+        for pairs in (1, 2):
+            self.assertEqual(judge.verdict(judge.figure('a', [([1.0], [2.0])] * pairs, max, 's'), 0.05), judge.INCONCLUSIVE)
+
     def test_a_time_too_short_to_judge_sets_no_floor_and_is_not_judged(self):
         each = judge.figure('a', [([0.001], [0.004]), ([0.001], [0.001])], max, 's')
         self.assertEqual((judge.noise_floor([each]), judge.verdict(each, 0.0)), (0.0, judge.NOT_JUDGED))

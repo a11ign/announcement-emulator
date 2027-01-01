@@ -30,7 +30,7 @@ python3 middleware/benchmark/propose.py middleware/test-results/benchmark/result
 | `--quick`, `--full` | which cases; quick is the default |
 | `--half replay`, `--half browser` | one half alone |
 | `--case <name>` | these cases alone; may be given more than once |
-| `--pairs <n>` | pairs of runs, 7 when not given. With fewer than 5 the interval is narrow by accident: read it so |
+| `--pairs <n>` | pairs of runs, 7 when not given. Fewer than 3 say nothing (inconclusive), and with fewer than 5 the interval is narrow by accident |
 | `--counts-only` | what a pull request's check runs: no time is read |
 | `--out <folder>` | where `result.json` and `result.md` go (`middleware/test-results/benchmark`) |
 

@@ -9,6 +9,7 @@ METRICS = ('calls', 'nodes', 'bytes')
 NOT_WORTH_JUDGING = 0.005      # seconds: a time under this is reported and not judged, as it moves by more than any limit from one run to the next and would set the noise floor for every other figure
 SAME_FLOOR = 0.05      # a figure is called the same only where the noise floor is this or less
 P95_SAMPLES = 20
+LEAST_PAIRS = 3      # pairs under which nothing is called slower, faster or the same: the interval of one or two pairs is narrow by accident (a revision against itself was called slower from one)
 RESAMPLES, SEED = 10000, 1202
 LOST = ('lostEvents', 'failedSweeps', 'skippedSweeps', 'lostSnapshots')
 SLOWER, FASTER, SAME, INCONCLUSIVE, NOT_JUDGED = 'slower', 'faster', 'same', 'inconclusive', 'not judged'
@@ -139,6 +140,7 @@ def noise_floor(self_figures):
 def verdict(each, floor):
     low, high = each['interval']
     if not each['judged']: return NOT_JUDGED
+    if len(each['pairs']) < LEAST_PAIRS: return INCONCLUSIVE
     if low > 1 + floor: return SLOWER
     if high < 1 - floor: return FASTER
     if floor <= SAME_FLOOR and low >= 1 - floor and high <= 1 + floor: return SAME
