@@ -109,7 +109,8 @@ class Scoped(unittest.TestCase):
 
     def start(self, argv, env=None):
         output = open(os.path.join(self.home, 'output'), 'a', encoding='utf-8'); self.addCleanup(output.close)      # a file, not a pipe: what a pass left behind would hold a pipe open
-        done = subprocess.Popen(argv, stdout=output, stderr=output, env={**os.environ, 'PASS_SCOPE_GRACE': '2', **(env or {})}, cwd=self.home, start_new_session=True)
+        # no lease of the caller's unless a test gives one: a suite run under `budget run` has a real one round it (A11-1239)
+        done = subprocess.Popen(argv, stdout=output, stderr=output, env={**os.environ, 'PASS_SCOPE_GRACE': '2', 'ATOMAUT_BUDGET_MEMORY': '', **(env or {})}, cwd=self.home, start_new_session=True)
         self.addCleanup(done.wait); self.addCleanup(done.kill)
         return done
 
@@ -308,6 +309,145 @@ class With(Scoped):
         done = self.start(self.supervised(f'"{sys.executable}" "{SUPERVISOR}" run --with "$PASS_SCOPE_MAIN" -- touch "{self.home}/ran"\n'))
         self.assertEqual(done.wait(30), 0, self.output())
         self.assertTrue(os.path.exists(os.path.join(self.home, 'ran')))
+
+
+MIB = 1024 * 1024
+
+
+def takes(mib, then='time.sleep(300)'):
+    """The words of a process that holds `mib` MiB, written to, and then does `then`."""
+    return f'"{sys.executable}" -c "import time; held = b\'x\' * ({mib} * {MIB}); {then}"'
+
+
+class Leased(Scoped):
+    """A11-1239: a pass inside a lease. The lease is stood in for by a scope with a limit of its own and $ATOMAUT_BUDGET_MEMORY, in a slice only this test uses, so that no other pass's slice is near."""
+    def setUp(self):
+        super().setUp()
+        self.parent = f'passtest{os.getpid()}.slice'
+        self.lease_file = os.path.join(self.home, 'lease')
+        self.addCleanup(self.remove_slices)
+
+    def remove_slices(self):
+        made = [name for _, names, _ in os.walk(pass_scope.CGROUPS) for name in names if name.startswith(self.parent.removesuffix('.slice')) and name.endswith('.slice')]
+        for name in sorted(made, key=len, reverse=True):
+            for verb in ('stop', 'revert'): subprocess.run(['systemctl', '--user', verb, name], capture_output=True, check=False)
+
+    def lease(self, body, mib=300, env=None, properties=(), before=''):
+        """A pass over `body` started as `budget run` starts a command: in a scope that `mib` MiB caps (none: no cap)."""
+        script = write(os.path.join(self.home, 'body.sh'), body)
+        command = write(os.path.join(self.home, 'command.sh'), f'echo "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)" > "{self.lease_file}"\n{before}\nHERE="{HERE}"; . "$HERE/pass_scope.sh"; exec_in_pass_scope "" sh "{script}"\n')
+        cap = [] if mib is None else ['-p', f'MemoryMax={mib * MIB}', '-p', 'MemorySwapMax=0']
+        # a name of its own, as `budget run` gives: the pass's scope is asked for by the same process, and systemd would name both alike
+        return self.start([*IN_A_SCOPE, f'--slice={self.parent}', f'--unit={self.parent.removesuffix(".slice")}-lease{time.monotonic_ns()}', *cap, *properties, 'sh', command], {'ATOMAUT_BUDGET_MEMORY': str((mib or 300) * MIB), 'ATOMAUT_BUDGET_JOBS': '3', **(env or {})})
+
+    def copy(self, name, words, own_mib):
+        """The line of a pass's body that starts `words` as copy_limit.py starts a copy: in a scope of its own beside the pass's, under its own limit."""
+        script = write(os.path.join(self.home, f'{name}.sh'), f'cut -d: -f3 /proc/self/cgroup >> "{self.scopes}"\necho $$ >> "{self.pids}"\nexec {words}\n')
+        return (f'systemd-run --user --scope --quiet --collect --slice-inherit -p MemoryMax={own_mib * MIB} -p MemorySwapMax=0 -p OOMPolicy=continue '
+                f'"{sys.executable}" "{SUPERVISOR}" run --with "$PASS_SCOPE_MAIN" -- sh "{script}"')
+
+    def held(self, name): return read(os.path.join(self.home, name)).strip()
+
+    READ_BACK = ('G=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup); S=$(dirname "$G")\n'
+                 'for f in memory.max memory.swap.max; do cat "$G/$f" > "{home}/scope.$f"; cat "$S/$f" > "{home}/slice.$f"; done\n'
+                 'cat "$S/cpu.weight" > "{home}/weight"; echo "$S" > "{home}/slice"\n'
+                 'systemctl --user show -p PartOf --value "$(basename "$G")" > "{home}/partof"\n')
+
+    def test_two_copies_under_their_own_limits_are_held_together_to_the_lease(self):
+        words = takes(120)
+        done = self.lease(f'{self.leave}{self.copy("one", words, 200)} &\n{self.copy("two", words, 200)} &\nwait\nsleep 300\n', mib=200)
+        self.assertEqual(done.wait(60), 137, self.output())
+        self.assertIn('the pass reached the memory cap of its lease, 0.2 GB', self.output())
+        self.assert_nothing_is_left(at_least=3)
+
+    def test_a_copy_over_only_its_own_limit_leaves_the_pass_going(self):
+        done = self.lease(f'{self.copy("one", takes(100, "pass"), 50)}\necho $? > "{self.home}/copy"\nsleep 1; exit 7\n')
+        self.assertEqual(done.wait(60), 7, self.output())
+        self.assertNotEqual(self.held('copy'), '0', self.output())
+        self.assertNotIn('memory cap', self.output())
+
+    def test_the_slice_holds_the_lease_and_the_scope_ends_with_what_the_caller_ends_with(self):
+        unit = f'passtest{os.getpid()}-herdr.service'
+        subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit={unit}', 'sleep', '300'], check=True)
+        self.addCleanup(subprocess.run, ['systemctl', '--user', 'stop', unit], capture_output=True, check=False)
+        done = self.lease(self.READ_BACK.format(home=self.home) + self.leave + f'touch "{self.home}/ready"; sleep 300\n', properties=['-p', f'PartOf={unit}'])
+        self.wait_for('pass', lambda: os.path.exists(os.path.join(self.home, 'ready')))
+        self.assertEqual((self.held('slice.memory.max'), self.held('slice.memory.swap.max'), self.held('scope.memory.max'), self.held('partof')), (str(300 * MIB), '0', 'max', unit))
+        self.assertEqual(self.held('weight'), '300')
+        self.assertRegex(os.path.basename(self.held('slice')), rf'^passtest{os.getpid()}-foresay\d+\.slice$')
+        subprocess.run(['systemctl', '--user', 'stop', unit], check=True)
+        done.wait(30)
+        self.assert_nothing_is_left()
+
+    def test_a_lease_that_is_raised_raises_the_passs_limit_and_one_that_is_lowered_does_not(self):
+        done = self.lease(self.READ_BACK.format(home=self.home) + f'touch "{self.home}/ready"; sleep 300\n')
+        self.wait_for('pass', lambda: os.path.exists(os.path.join(self.home, 'ready')))
+        limit = os.path.join(self.held('slice'), 'memory.max')
+        scope = os.path.basename(self.held('lease'))
+        def set_lease(mib): subprocess.run(['systemctl', '--user', 'set-property', '--runtime', scope, f'MemoryMax={mib * MIB}'], check=True)
+        set_lease(400)
+        self.wait_for('the raised limit', lambda: read(limit).strip() == str(400 * MIB), 15)
+        set_lease(250)
+        time.sleep(pass_scope.LEASE_POLL_SECONDS + 1)
+        self.assertEqual(read(limit).strip(), str(400 * MIB), self.output())
+        done.terminate()
+        self.assertEqual(done.wait(30), 143, self.output())
+
+    def test_what_holds_the_callers_scope_holds_no_lock_and_ends_with_the_pass(self):
+        lock = os.path.join(self.home, 'reading.lock')
+        done = self.lease(f'touch "{self.home}/ready"; sleep 300\n', before=f'exec 9>> "{lock}"')
+        self.wait_for('pass', lambda: os.path.exists(os.path.join(self.home, 'ready')))
+        group = self.held('lease')
+        def holders(): return [int(p) for p in lines(os.path.join(group, 'cgroup.procs'))]
+        holds = lambda pid: any(os.path.realpath(f'/proc/{pid}/fd/{fd}') == lock for fd in os.listdir(f'/proc/{pid}/fd'))
+        self.wait_for('one process in the caller\'s scope, which holds no lock', lambda: len(holders()) == 1 and not holds(holders()[0]), 10)
+        done.terminate()
+        self.assertEqual(done.wait(30), 143, self.output())
+        self.wait_for('end of the caller\'s scope', lambda: not os.path.exists(group), 10)
+
+    def make_slice(self, name):
+        for words in (['set-property', '--runtime', name, 'MemoryMax=1G'], ['start', name]): subprocess.run(['systemctl', '--user', *words], check=True)
+
+    def slices(self):
+        return {name for _, names, _ in os.walk(pass_scope.CGROUPS) for name in names if name.startswith(self.parent.removesuffix('.slice') + '-') and name.endswith('.slice')}
+
+    def test_a_start_removes_the_empty_slices_of_passes_that_are_over_and_no_other(self):
+        ended = [subprocess.Popen(['true']) for _ in range(2)]
+        for process in ended: process.wait()
+        before = self.parent.removesuffix('.slice')
+        over, busy = (f'{before}-foresay{process.pid}.slice' for process in ended)
+        living, other = f'{before}-foresay{os.getpid()}.slice', f'{before}-other{ended[0].pid}.slice'
+        for name in (over, busy, living, other): self.make_slice(name)
+        inside = subprocess.Popen([*IN_A_SCOPE, f'--slice={busy}', 'sleep', '300'], start_new_session=True)
+        self.addCleanup(inside.wait); self.addCleanup(inside.kill)
+        self.wait_for('the process in the slice', lambda: os.path.basename(os.path.dirname(pass_scope.group_of(inside.pid))) == busy)
+        done = self.lease(f'echo /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup) > "{self.home}/own"\n')
+        self.assertEqual(done.wait(30), 0, self.output())
+        own = os.path.basename(os.path.dirname(self.held('own')))
+        self.assertEqual(self.slices() - {own}, {busy, living, other}, self.output())
+
+    def start_arguments(self, mib, env=None):
+        """The words `systemd-run` was asked for by a pass started as `lease` starts one."""
+        asked = os.path.join(self.home, 'asked')
+        write(os.path.join(self.home, 'bin', 'systemd-run'), f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{asked}"\nexec "{shutil.which("systemd-run")}" "$@"\n', 0o755)
+        done = self.lease('true\n', mib=mib, env={**(env or {}), 'STANDINS': f'{self.home}/bin'}, before='PATH="$STANDINS:$PATH"')
+        self.assertEqual(done.wait(30), 0, self.output())
+        return read(asked).splitlines()[-1]
+
+    def test_without_a_lease_or_a_limit_the_arguments_are_as_before(self):
+        for name, mib, env in (('a limit and no lease', 300, {'ATOMAUT_BUDGET_MEMORY': ''}), ('a lease and no limit', None, {})):
+            with self.subTest(name):
+                if os.path.exists(os.path.join(self.home, 'asked')): os.remove(os.path.join(self.home, 'asked'))
+                asked = self.start_arguments(mib, env)
+                self.assertTrue(asked.startswith('--user --scope --quiet --collect --slice-inherit python3 '), asked)
+                self.assertNotIn('--lease', asked)
+
+    def test_a_limit_that_cannot_be_set_ends_the_start(self):
+        write(os.path.join(self.home, 'bin', 'systemctl'), '#!/bin/sh\necho refused >&2; exit 1\n', 0o755)
+        done = self.lease(f'touch "{self.home}/ran"\n', env={'STANDINS': f'{self.home}/bin'}, before='PATH="$STANDINS:$PATH"')
+        self.assertEqual(done.wait(30), 1, self.output())
+        self.assertIn('not started: a pass inside a lease is held to its limit, and that could not be set: systemctl --user set-property', self.output())
+        self.assertFalse(os.path.exists(os.path.join(self.home, 'ran')))
 
 
 class Promote(unittest.TestCase):
