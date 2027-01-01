@@ -10,5 +10,5 @@ Acceptance:
 cd middleware/runtime && python3 -B -m unittest test_a11_228_page_clock test_cdp
 cd middleware/sample-suite && node ../node_modules/@playwright/test/cli.js test --config playwright.plain.config.ts --project=field a11-228
 cd middleware/sample-suite && node ../node_modules/@playwright/test/cli.js test --config playwright.plain.config.ts --project=fixtures a11-228-held-walk
-cd middleware && node_modules/.bin/rstest run src/lists-as-nvda.test.ts
+pnpm --dir middleware exec rstest run src/lists-as-nvda.test.ts
 ```
