@@ -5,5 +5,5 @@
 Acceptance:
 
 ```bash
-node --test middleware/src/cli.test.ts middleware/src/package-files.test.ts middleware/src/ci-shape.test.ts middleware/src/public-surface.test.ts middleware/src/user-docs.test.ts middleware/src/open/open.test.ts
+node --test middleware/src/cli.test.ts middleware/src/package-files.test.ts middleware/src/ci-shape.test.ts middleware/src/public-surface.test.ts middleware/src/user-docs.test.ts middleware/src/open/open.test.ts middleware/src/core-package.test.ts
 ```
