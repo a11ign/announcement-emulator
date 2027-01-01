@@ -5,5 +5,5 @@ The files that will leave for `@a11ign/foresay-playwright` use core through `cor
 Acceptance:
 
 ```bash
-cd middleware && pnpm run build && pnpm exec rstest run src/session/core.test.ts src/public-surface.test.ts src/core-package.test.ts src/doctor.test.ts src/playwright-doctor.test.ts src/wrapper.test.ts
+cd middleware && pnpm exec rstest run src/session/core.test.ts src/public-surface.test.ts src/core-package.test.ts src/doctor.test.ts src/playwright-doctor.test.ts src/wrapper.test.ts
 ```
