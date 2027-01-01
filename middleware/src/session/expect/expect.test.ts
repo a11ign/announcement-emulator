@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import type { ForesayError } from "../../core.ts";
 import { foresay } from "../../core.ts";
 import type { EventKind, EventOf, SessionEvent } from "../session.types.ts";
 import type { Behaviour, Invocation } from "../stand-ins.types.ts";
@@ -177,5 +178,5 @@ test("nothing is started for a wait cancelled before it begins, or with no runti
   const bundle = mkdtempSync(join(tmpdir(), "ae-expect-file-"));
   writeFileSync(join(bundle, "bundle.json"), "{}");
   writeFileSync(join(bundle, "python"), "");
-  await assert.rejects(foresay.expectBrowser({ bundle }), (error: Error & { code?: string; }) => error.code === "engine-failed" && error.cause instanceof Error);
+  await assert.rejects(foresay.expectBrowser({ bundle }), (error: ForesayError) => error.code === "engine-failed" && error.cause instanceof Error);
 });
