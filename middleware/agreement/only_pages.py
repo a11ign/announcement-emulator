@@ -16,6 +16,7 @@ import argparse, collections, concurrent.futures, datetime, glob, json, os, shut
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dev_loop as loop            # noqa: E402
+import late_kinds                  # noqa: E402
 import measure                     # noqa: E402
 import replay_pass as replay       # noqa: E402
 import round2_records as records   # noqa: E402
@@ -391,6 +392,12 @@ def page_lines(page):
             *(['  with scrollAsNvda on (BEFORE against the same reading\'s `asked` lists):', *(f'  {line}' for line in scrolled)] if scrolled else [])]
 
 
+def late_lines(readings, builds):
+    """The kinds of list each build's walks began later than the box did (late_kinds.py, A11-1230); none where the reading walked at no age."""
+    said = {build: late_kinds.said(loop.load(os.path.join(readings, build, 'report.json'))) for build in builds}
+    return [line for build, text in said.items() if text for line in ('', f'{build}: {text}')]
+
+
 def list_lines(lists):
     import scrolled_lists
     return ['', *scrolled_lists.figure_lines(lists['figures'], lists['leftOut'])] if lists else []
@@ -409,7 +416,7 @@ def report_text(result):
     before = result['before']
     lines = [HEADING, '', f"BEFORE: pass {before['pass'] or '(unnamed)'}, ended {before['ended']}, commit {before['commit'][:10]}, {before['out']}", *result['warnings'], f"AFTER: readings {result['after']}", f"FLEET RECORDS: {'; '.join(map(reader_text, result['fleetRecords']))}", '']
     lines.extend(line for page in result['asked'] for line in page_lines(page))
-    lines.extend(['', *guard_lines(result['guard'], result['guardNotRead']), *list_lines(result.get('lists'))])
+    lines.extend(['', *guard_lines(result['guard'], result['guardNotRead']), *list_lines(result.get('lists')), *result.get('late', [])])
     return '\n'.join(lines).rstrip()
 
 
@@ -517,7 +524,7 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     earlier = not_main_warnings(before['commit']) if recorded else []
     named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
     result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings], 'fleetRecords': fleet_readers(rounds),
-              'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
+              'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read, 'late': late_lines(readings, builds)}
     on, left_out = scored_scrolled(out_dir, readings, rounds, builds)
     return write_report(out_dir, with_scrolled(result, sides, on, left_out) if on else result)      # readings made without the option are reported as before
 
