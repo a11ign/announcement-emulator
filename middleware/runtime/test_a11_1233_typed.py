@@ -41,8 +41,9 @@ class ATreeThatReadsOtherThanThePageNoted(unittest.TestCase):
         self.assertIs(control_note.as_noted(snap, snap['nodes'][1], noted('reading', '007'), FIELD, None)[0], snap)
         self.assertEqual(value_told(tree(self.AFTER, 90, '17', role='spinButton'), noted('reading', '7')), '7')
 
-    def test_a_note_with_no_value_leaves_the_tree_s(self):
-        self.assertEqual(value_told(tree(self.AFTER, 90, 'kept'), {'t': NOTED_AT, 'control': {'required': False}}), 'kept')
+    def test_a_note_with_no_value_leaves_the_tree_standing(self):
+        snap = tree(self.AFTER, 90, 'kept')
+        self.assertIs(control_note.as_noted(snap, snap['nodes'][1], {'e': 'reading', 't': NOTED_AT, 'control': {'required': True}}, FIELD, None)[0], snap)
 
     def test_a_rich_editor_s_tree_stands(self):
         """Its noted text is `innerText`, which differs from the tree's texts for reasons other than typing."""
@@ -91,6 +92,10 @@ class AKeyTypedIntoAField(unittest.TestCase):
     def test_a_command_key_outside_a_field_is_not_lost(self):
         """NVDA does not echo a single-letter command either."""
         self.assertEqual(lost(typing(('page', key(400, editable=False)), focus=2)), [])
+
+    def test_a_command_key_while_a_field_has_the_focus_is_not_lost(self):
+        """The key went to something that is not typed into."""
+        self.assertEqual(lost(typing(ESCAPE, ('page', key(400, editable=False)))), [])
 
     def test_a_field_the_focus_was_not_told_on_is_not_claimed(self):
         self.assertEqual(lost(typing(('page', key(400)), focus=2)), [])
