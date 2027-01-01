@@ -8,6 +8,8 @@ The owner's runbook. Nothing in it has been run: the repository still has its ol
 
 ## Where and how long
 
+* **`HELD` is the number of the held pull request**, which names `foresay` in Dependabot's two trust policies. Its branch is `admin/a11-1229-the-repository-announcement-emulator-is-ready-after-rename`. Put the number in place of `HELD` before using any command.
+
 * Run every command on the agents host, as `agent`, in a shell whose `gh` is signed in as an owner of `a11ign`. Renaming needs that; the workers' App cannot do it.
 * `pause` and `unpause` are tools of the board's MCP server (`atomaut mcp`).
 * **The board is paused for about 10 minutes.** Steps 1 to 9 are one command each. Timed on the agents host on 1 January 2027: reading GitHub 1 to 2 s a call, `git fetch` under 1 s, `atomaut doctor` 22 s, the `arm` job of `auto-arm` 9 to 15 s. The longest wait is the 5 minutes between step 2 and step 9. The rest of the 10 is for reading and copying.
