@@ -118,8 +118,13 @@ def in_browsers_name(name, snap, element):
     failed = {node['ix'] for node in nodes if node.get('htmlTag') in MEDIA_TAGS and node.get('name') == NOTICE}
     by_ix = {node['ix']: as_the_browser_has_it(node) if node['ix'] in failed else node for node in nodes}
     found = [part for child in kids[ix] for part in parts(child, by_ix, kids, failed)]
-    if not any(is_failed for _, is_failed in found): return name
+    if not any(is_failed for _, is_failed in found) or not is_made_of(name, found): return name
     return with_notices(squash(name), found) or name
+
+
+def is_made_of(name, found_parts):
+    """Whether `name` is the words of these parts and no others, white space aside: the browser says no source for the name asked for, and one the author gave holds no notice."""
+    return SPACES.sub('', ''.join(text for text, _ in found_parts)) == SPACES.sub('', name)
 
 
 def as_the_browser_has_it(node):
@@ -156,9 +161,8 @@ def restore(nodes, kids, parent_of, ax_nodes, dom):
     renamed = {i: renamed_from_contents(i, nodes, kids, failed) for i in holders}      # every name is made from the names the browser gave, before any is changed
     changed = {i: node for i, node in renamed.items() if node is not None}
     by_backend = {node.get('backendId'): i for i, node in enumerate(nodes) if node['role'] != 'inlineTextBox' and node.get('backendId') is not None}
-    related = {i: renamed_by_relation(i, nodes, kids, failed, by_backend, ax_nodes[i]) for i in range(len(nodes))}
-    related = {i: words for i, words in related.items() if words}
-    for i, words in related.items(): changed[i] = dict(changed.get(i, nodes[i]), **words)
+    by_relation = {i: words for i, ax_node in enumerate(ax_nodes) if (words := renamed_by_relation(i, nodes, kids, failed, by_backend, ax_node))}
+    for i, words in by_relation.items(): changed[i] = dict(changed.get(i, nodes[i]), **words)
     changed.update({i: named_by_notice(nodes[i]) for i in failed})
     for i, node in changed.items(): nodes[i] = node
-    return failed | above | set(related)
+    return failed | above | set(by_relation)

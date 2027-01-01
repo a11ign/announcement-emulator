@@ -55,6 +55,27 @@ class TheBrowsersNameAtAFocus(unittest.TestCase):
     def test_a_name_the_elements_words_are_not_found_in_is_left(self):
         self.assertEqual(on_focus(160, 'Something else'), 'Something else')
 
+    def test_an_authors_own_name_is_left_though_the_video_gives_nothing_to_it(self):
+        snap, section = self.made(video_description=None)
+        self.assertEqual(media_notice.in_browsers_name('Player', snap, section), 'Player')
+
+    def test_a_name_with_words_the_tree_no_longer_has_is_left(self):
+        snap, section = self.made(video_description=None, words='Notes')
+        self.assertEqual(media_notice.in_browsers_name('Notes My clip', snap, section), 'Notes My clip')
+
+    def test_a_titled_video_gives_its_title_and_takes_the_notice_in_its_place(self):
+        snap, section = self.made(video_description='A talk', words='Notes')
+        self.assertEqual(media_notice.in_browsers_name('Notes A talk', snap, section), f'Notes {NOTICE}')
+
+    @staticmethod
+    def made(video_description, words=None):
+        """(a tree, its section): a section that holds `words` and a failed video, whose title describes it where it has one."""
+        video = {'ix': 1, 'role': 'video', 'htmlTag': 'video', 'name': NOTICE, 'nameFrom': 'none'}
+        if video_description: video.update(description=video_description, descriptionFrom='title')
+        text = [{'ix': 2, 'role': 'staticText', 'name': words, 'nameFrom': 'contents'}] if words else []
+        section = {'ix': 0, 'role': 'genericContainer', 'nameFrom': 'none', 'childrenIx': [n['ix'] for n in (*text, video)]}
+        return {'nodes': [section, video, *text]}, section
+
     def test_the_name_of_an_element_that_holds_no_failed_video_is_left(self):
         snap = convert(160)
         plain = by_id(snap)['plain']
