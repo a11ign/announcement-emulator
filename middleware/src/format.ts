@@ -1,9 +1,6 @@
-import type { BundleManifest } from "./bundle.types.ts";
 import type { AssignResult, CutShort, DialogEvent, DialogMark, FollowedNode, Loss, NamedElement, Output, OwnerSearch, RunNote, SideTree, TabDifference, TabFinding, TabTarget, TimedTree, Window, WithQuietNodes, WithTreeNodes } from "./format.types.ts";
-import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL } from "./label.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
-import { percent, shapeRateFor } from "./supported.ts";
-import type { ShapeRate } from "./supported.types.ts";
+import type { BundleManifest, RuntimeRecord, ShapeRate } from "./integration.ts";
+import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL, percent, shapeRateFor } from "./integration.ts";
 
 const TREE_NOTE = "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says.";
 
@@ -56,8 +53,6 @@ function ownerOf(windows: Window[], time: number): Window | undefined {
   return windows.filter((w) => time >= w.start && time <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
 }
 
-/** Field names an a11ign evidence record uses (the fleet's capture, `screenreader-worker/src/capture-core.mjs`). A prediction never carries one (ADR 0047, Decision 2). */
-export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "observed", "media", "formInputs", "diagnostics", "focusOrder", "typedFeedback", "dialogEscape", "screenReader"] as const;
 
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
@@ -364,12 +359,3 @@ export const attachments = (o: Output) => [
   { name: ATTACH_TEXT, contentType: "text/plain", body: Buffer.from(o.text) },
   { name: ATTACH_JSON, contentType: "application/json", body: Buffer.from(JSON.stringify(o.json, null, 2)) },
 ];
-
-/** Every key anywhere in `value` that is an evidence field name: there must be none. */
-export function evidenceFieldsIn(value: unknown, path = ""): string[] {
-  if (Array.isArray(value)) return value.flatMap((v, i) => evidenceFieldsIn(v, `${path}[${i}]`));
-  if (value && typeof value === "object") {
-    return Object.entries(value).flatMap(([k, v]) => [...((EVIDENCE_FIELDS as readonly string[]).includes(k) ? [`${path}.${k}`] : []), ...evidenceFieldsIn(v, `${path}.${k}`)]);
-  }
-  return [];
-}

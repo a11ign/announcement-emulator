@@ -1,8 +1,5 @@
 import type { Window } from "./format.types.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
-
-/** What the runtime heard of one page (predictor/page_events.py `hear`): the keys and focus moves the page's script told it, with the time of the first event or tree the page gave. */
-export interface Heard { page: number; t: number | null; url: string | null; keys: number; focusMoves: number; byKey?: Record<string, number>; }
+import type { Heard, RuntimeRecord } from "./integration.ts";
 
 /** The part of a Playwright step that this file reads: its title, what it was called with, and the steps inside it. */
 export interface StepLike { title?: string; category?: string; params?: unknown; error?: unknown; steps?: readonly StepLike[]; }

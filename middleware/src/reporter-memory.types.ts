@@ -1,4 +1,4 @@
-import type { RuntimeRecord } from "./runtime.types.ts";
+import type { RuntimeRecord } from "./integration.ts";
 
 /** A made worker is the records its runtime sent. */
 export type MadeWorker = RuntimeRecord[];

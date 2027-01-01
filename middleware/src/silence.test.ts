@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Output, Window } from "./format.types.ts";
-import { ANNOTATION } from "./label.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
+import type { Heard, RuntimeRecord } from "./integration.ts";
+import { ANNOTATION } from "./integration.ts";
 import { assignHeard, heardElsewhere, judge, keysPressed, namedPresses, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent } from "./silence.ts";
-import type { Heard, Judgement, StepLike } from "./silence.types.ts";
+import type { Judgement, StepLike } from "./silence.types.ts";
 
 const window: Window = { title: "walk > page", start: 1000, end: 61_000 };
 const press = (key: string): StepLike => ({ category: "pw:api", title: `Press "${key}"`, params: { key } });

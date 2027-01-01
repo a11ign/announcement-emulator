@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import type { FullConfig } from "@playwright/test/reporter";
 
-import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
+import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./integration.ts";
 import AnnouncementsReporter, { NOTHING_ASKED } from "./reporter.ts";
 import type { Annotation, Attachment, EndOfRunOptions, Run, WithFailure, WithLostEvents, WithRuntimes, WithSkippedSweeps, Worker } from "./reporter.types.ts";
 import { RUN_ENV } from "./run.ts";
