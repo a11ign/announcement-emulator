@@ -52,6 +52,16 @@ Where the tree read for a silent Tab is of the key's own millisecond, has the fo
 
 Made pages: `runtime/test_a11_1227_tree_after_the_key.py`.
 
+Scored against NVDA on the compute server: `a11-1227-s2-base` (main `50c132a4`) and `a11-1227-s2-change` (`4ff41527`), one reading each of 18107, 18129, 18150, 18153, 18513, 18516 and 18634, both versions, 2,976 places. The same with `scrollAsNvda` off and on:
+
+| Place | main | change |
+|---|---|---|
+| 18107 `stops` 15, 159 and 160 | wrong | right |
+| 18107 `stops` 21, 160 | wrong | right |
+| 18107 `stops` 28, 159 | right | wrong |
+
+`stops` 28 is the carousel that turns by itself ([A11-1225](../a11-1225/causes.md)), not this change: replayed from that reading's own recording, main and the change differ only in focus records 22 and 128. No other place moved. 18516 did not lose its link in either reading, which proves nothing about it.
+
 ## 18516: the scroll's tree is not the tie (step 2, nothing changed)
 
 Read in the recordings `a11-1227-s1-base-1` to `-4`, Chromium 159; readings 2 and 4 are the two that lack the link.
