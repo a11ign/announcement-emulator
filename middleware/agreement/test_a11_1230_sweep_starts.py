@@ -15,9 +15,12 @@ def swept(kind, at, prev, following): return {'event': 'sweep', 'type': kind, 'a
 def record(*sweeps): return {'capture': {'diagnostics': [*sweeps, {'event': 'sweepStepPlan', 'fromCensus': True, 'caps': {'heading': 5}}]}}
 
 
-# a sweep mark is written as the walk ends: the heading walk began at 1,000 and the link walk at 9,000
-FIRST = record(swept('heading', 5000, 2500, 1500), swept('link', 12_000, 2000, 1000))
-SECOND = record(swept('heading', 7000, 2500, 1500), swept('link', 30_000, 2000, 1000))
+def loaded(at): return {'event': 'pageSettled', 'atMs': at + 500, 'waitedMs': 500}
+
+
+# a sweep mark is written as the walk ends: the heading walk began at 1,000 and the link walk at 9,000, of a page that had loaded at 400
+FIRST = record(loaded(400), swept('heading', 5000, 2500, 1500), swept('link', 12_000, 2000, 1000))
+SECOND = record(loaded(400), swept('heading', 7000, 2500, 1500), swept('link', 30_000, 2000, 1000))
 PAGES = {'sample': [{'address': 'http://x/'}]}
 
 
@@ -25,8 +28,12 @@ def plan(records, environ): return sweep_plans.plans_for(PAGES, lambda page: rec
 
 
 class Starts(unittest.TestCase):
-    def test_each_kind_begins_as_long_after_the_first_as_in_the_first_capture(self):
-        self.assertEqual(plan([FIRST, SECOND], {'AE_PAGE_CLOCK': '1'})['starts'], {'heading': 0, 'link': 8000})
+    def test_each_kind_begins_at_the_pages_age_at_which_the_first_capture_began_it(self):
+        self.assertEqual(plan([FIRST, SECOND], {'AE_PAGE_CLOCK': '1'})['starts'], {'heading': 600, 'link': 8600})
+
+    def test_the_age_counts_from_the_latest_load_before_the_walk(self):
+        again = record(loaded(400), swept('heading', 5000, 2500, 1500), loaded(8000), swept('link', 12_000, 2000, 1000))
+        self.assertEqual(plan([again], {'AE_PAGE_CLOCK': '1'})['starts'], {'heading': 600, 'link': 1000})
 
     def test_a_run_by_the_real_clock_is_given_none(self):
         self.assertNotIn('starts', plan([FIRST], {}))
@@ -36,8 +43,8 @@ class Starts(unittest.TestCase):
         self.assertNotIn('starts', sweep_plans.step_plan(FIRST))
 
     def test_a_discarded_attempts_walks_are_no_part_of_the_starts(self):
-        retried = record({'event': 'documentReady'}, swept('graphic', 3000, 500, 500), {'event': 'documentReady'}, swept('heading', 185_000, 2500, 1500), swept('landmark', 186_000, 500, 500))
-        self.assertEqual(plan([retried], {'AE_PAGE_CLOCK': '1'})['starts'], {'heading': 0, 'landmark': 4000})
+        retried = record(loaded(400), {'event': 'documentReady'}, swept('graphic', 3000, 500, 500), loaded(180_000), {'event': 'documentReady'}, swept('heading', 185_000, 2500, 1500), swept('landmark', 186_000, 500, 500))
+        self.assertEqual(plan([retried], {'AE_PAGE_CLOCK': '1'})['starts'], {'heading': 1000, 'landmark': 5000})
 
     def test_a_replay_walks_with_the_starts_the_recording_was_walked_with(self):
         with tempfile.TemporaryDirectory() as folder:

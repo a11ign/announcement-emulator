@@ -37,19 +37,17 @@ def box_ages(round_dir):
 def box_moments(record):
     """capture_viewport.py `recorded_moments` of a record, with the age at which it began each kind of list under that kind (`KINDS`)."""
     moments = capture_viewport.recorded_moments(record)
-    if not moments or 'lists' not in moments: return moments
-    return {**moments, **{kind: moments['lists'] + ms for kind, ms in sweep_plans.start_offsets(record).items()}}
+    return moments and {**moments, **sweep_plans.start_ages(record)}
 
 
-def kind_ages(result, ages):
-    """The ages at which one walk began each kind of list: its lists were asked for at its `lists` age, and the report of the walk says how long after that call each kind began (`startedAfterMs`). None with `scrollAsNvda` off."""
-    called = age_at(ages, 'lists', 0)
+def kind_ages(result):
+    """The page's ages at which one walk began each kind of list, as its report says (`kindAges`: the box's age and its own). None with `scrollAsNvda` off."""
     report = silent_readings.attachment(result, REPORTED)
-    asked = [sweep for sweep in (report or {}).get('sweeps', []) if sweep.get('trigger') == 'asked' and 'startedAfterMs' in (sweep.get('planned') or {})]
-    if called is None or not asked: return []
+    asked = [sweep for sweep in (report or {}).get('sweeps', []) if sweep.get('trigger') == 'asked' and 'kindAges' in (sweep.get('planned') or {})]
+    if not asked: return []
     planned = asked[-1]['planned']
     again = {'again': True} if planned.get('listedAgain') else {}
-    return [{'step': kind, 'age': called + ms, **again} for kind, ms in planned['startedAfterMs'].items()]
+    return [{'step': kind, 'age': own, **again} for kind, (_, own) in planned['kindAges'].items()]
 
 
 def walk_ages(reports):
@@ -61,7 +59,7 @@ def walk_ages(reports):
         for suite in report.get('suites', []):
             for title, _, result in silent_readings.results(suite):
                 ages = silent_readings.attachment(result, 'test-moments.json')
-                if ages is not None: found[(silent_readings.page_of(title), build)] = ages + kind_ages(result, ages)
+                if ages is not None: found[(silent_readings.page_of(title), build)] = ages + kind_ages(result)
     return found
 
 

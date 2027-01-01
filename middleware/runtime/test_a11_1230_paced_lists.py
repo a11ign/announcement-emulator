@@ -1,4 +1,5 @@
-"""A11-1230: the walk of a live page's lists (`readListsAsNvda`) begins each kind as long after the first as the page's plan says the box did (`starts`), so that a page that goes on by itself is listed as the box listed it.
+"""A11-1230: the walk of a live page's lists (`readListsAsNvda`) begins each kind at the page's age at which the page's plan says the box did (`starts`), so that a page that goes on by itself is listed as the box listed it.
+A kind whose age has passed is begun at once, and the later ones still wait for theirs.
 
 The runtime with real NVDA over a page that counts in its button and its link, asked for through the package's own `readListsAsNvda`. The tests skip where node, playwright, a Chromium or NVDA is missing."""
 import json, pathlib, re, shutil, sys, tempfile, unittest
@@ -10,8 +11,8 @@ from test_a11_1110_typed import driven
 from predictor import asked, clock
 
 NODE = shutil.which('node')
-# the ms after the first kind at which each begins, in the order the kinds are walked
-STARTS = {'heading': 0, 'landmark': 1000, 'link': 3000, 'formField': 5000, 'list': 6000, 'frame': 7000, 'graphic': 8000}
+# the page's age in ms at which each kind begins, in the order the kinds are walked; the call is made after 2.5 s, so the first two have passed
+STARTS = {'heading': 1000, 'landmark': 1500, 'link': 5000, 'formField': 6000, 'list': 7000, 'frame': 8000, 'graphic': 9000}
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
@@ -22,9 +23,9 @@ const {pathToFileURL} = require('node:url');
 const net = require('node:net');
 const [python, main, middleware, folder, starts] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
-// the seconds since the reading was asked for, shown by a link and by a picture from then on
+// the page's age in whole seconds, shown by a link and by a picture from then on
 const PAGE = '<h1>Count</h1><p><a href="#a" id="link">Link 0</a></p><p><img id="picture" alt="Picture 0" width="40" height="40" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></p>'
-  + '<script>window.count = () => { const began = Date.now(); setInterval(() => { const n = Math.floor((Date.now() - began) / 1000); link.textContent = "Link " + n; picture.alt = "Picture " + n; }, 100); }</script>';
+  + '<script>window.count = () => { const [load] = performance.getEntriesByType("navigation"); setInterval(() => { const n = Math.floor((performance.now() - load.loadEventStart) / 1000); link.textContent = "Link " + n; picture.alt = "Picture " + n; }, 100); }</script>';
 
 (async () => {
   const {readListsAsNvda} = await import(pathToFileURL(middleware + '/src/lists-as-nvda.ts').href);
@@ -49,7 +50,7 @@ const PAGE = '<h1>Count</h1><p><a href="#a" id="link">Link 0</a></p><p><img id="
     await attached;
     await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: PAGE}));
     await page.goto(url);
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(2500);      // the load has gone quiet
     await page.evaluate(() => window.count());
     process.env.ANNOUNCEMENT_EMULATOR_RUN = JSON.stringify({scrollAsNvda: true});
     const began = Date.now();
@@ -63,7 +64,7 @@ const PAGE = '<h1>Count</h1><p><a href="#a" id="link">Link 0</a></p><p><img id="
     runtime.stdin.end('{"cmd": "quit"}\n');
     await context.close();
     const asked = records.find((r) => r.kind === 'sweep' && r.trigger === 'asked');
-    got[name] = {seconds, lists: asked?.planned?.lists ?? null, startedAfterMs: asked?.planned?.startedAfterMs ?? null,
+    got[name] = {seconds, lists: asked?.planned?.lists ?? null, kindAges: asked?.planned?.kindAges ?? null,
       skipped: records.filter((r) => r.kind === 'sweep-skipped').map((r) => r.reason), errors: records.filter((r) => r.kind === 'error').map((r) => r.message)};
   }
   await browser.close();
@@ -88,17 +89,23 @@ class PacedLists(unittest.TestCase):
         word = 'Picture' if kind == 'graphics' else 'Link'
         return int(re.search(rf'{word} (\d+)', line)[1])
 
-    def test_each_kind_holds_the_count_of_its_own_time(self):
-        self.assertIn(self.counted('paced', 'links'), (3, 4))
-        self.assertIn(self.counted('paced', 'graphics'), (8, 9))
-        began = self.got['paced']['startedAfterMs']
-        self.assertEqual(list(began), list(STARTS))
-        for kind, at in STARTS.items(): self.assertGreaterEqual(began[kind] - began['heading'], at - 10, kind)
+    def test_each_kind_holds_the_count_of_its_own_age(self):
+        self.assertEqual(self.counted('paced', 'links'), 5)
+        self.assertEqual(self.counted('paced', 'graphics'), 9)
+        for kind, (asked, own) in self.got['paced']['kindAges'].items():
+            self.assertEqual(asked, STARTS[kind], kind)
+            self.assertGreaterEqual(own, asked - 10, kind)
+
+    def test_a_kind_whose_age_has_passed_is_begun_at_once_and_counted_late(self):
+        """Spaced from the first kind instead, which began late, the links would be read 4 s after it, past the page's sixth second."""
+        asked, own = self.got['paced']['kindAges']['heading']
+        self.assertGreater(own - asked, 1000)
+        self.assertEqual(self.counted('paced', 'links'), 5)
 
     def test_without_starts_they_hold_another(self):
-        self.assertLess(self.counted('unpaced', 'links'), 3)
-        self.assertLess(self.counted('unpaced', 'graphics'), 8)
-        self.assertIsNone(self.got['unpaced']['startedAfterMs'])
+        self.assertLess(self.counted('unpaced', 'links'), 5)
+        self.assertLess(self.counted('unpaced', 'graphics'), 9)
+        self.assertIsNone(self.got['unpaced']['kindAges'])
 
     def test_a_walk_that_is_stopped_while_it_waits_ends_at_once(self):
         stopped = self.got['stopped']

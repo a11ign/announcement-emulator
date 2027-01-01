@@ -64,10 +64,14 @@ def kind_starts(record):
     return {e['type']: e['atMs'] - e['prevMs'] - e.get('nextMs', 0) for e in last_attempt(diagnostics_of(record)) if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str) and 'prevMs' in e}
 
 
-def start_offsets(record):
-    """`{type: ms}`: how long after the first kind's walk each kind's began (A11-1230); empty where the record holds no times."""
+def start_ages(record):
+    """`{type: ms}`: the page's age, since its latest load (two_readers/moments.py `loads`), at which each kind's walk began (A11-1230); a kind the record holds no time for, or no load before, is left out."""
     starts = kind_starts(record)
-    return {kind: at - min(starts.values()) for kind, at in starts.items()}
+    if not starts: return {}
+    from two_readers import moments      # here and not above: it reads measure, which reads this
+    loads = moments.loads(record['capture'])
+    before = {kind: [load for load in loads if load <= at] for kind, at in starts.items()}
+    return {kind: round(at - max(before[kind])) for kind, at in starts.items() if before[kind]}
 
 
 def census_of(census, label):
@@ -91,7 +95,7 @@ def plans_for(pages, records_of, environ=os.environ):
         records = records_of(page)
         plans = [plan for plan in map(step_plan, records) if plan]
         if not plans: continue
-        starts = start_offsets(records[0]) if environ.get('AE_PAGE_CLOCK') == '1' else {}
+        starts = start_ages(records[0]) if environ.get('AE_PAGE_CLOCK') == '1' else {}
         found[page.get('url') or page['address']] = {**plans[0], **({'starts': starts} if starts else {})}
     return found
 

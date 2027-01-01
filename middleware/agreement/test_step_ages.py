@@ -52,12 +52,16 @@ class Table(unittest.TestCase):
         box = record(5000, [11_000])
         box['capture']['diagnostics'] += [{'event': 'sweep', 'type': 'heading', 'atMs': 5030, 'prevMs': 20, 'nextMs': 10}, {'event': 'sweep', 'type': 'link', 'atMs': 7030, 'prevMs': 20, 'nextMs': 10}]
         self.assertEqual(step_ages.box_moments(box)['link'], 6000)
-        result = {'attachments': [{'name': step_ages.REPORTED, 'body': base64.b64encode(json.dumps({'sweeps': [{'trigger': 'load'}, {'trigger': 'asked', 'planned': {'startedAfterMs': {'heading': 30, 'link': 2080}}}]}).encode()).decode()}]}
-        self.assertEqual(step_ages.kind_ages(result, [{'step': 'lists', 'age': 4000}]), [{'step': 'heading', 'age': 4030}, {'step': 'link', 'age': 6080}])
-        self.assertEqual(step_ages.kind_ages({'attachments': []}, [{'step': 'lists', 'age': 4000}]), [])
-        again = {'attachments': [{'name': step_ages.REPORTED, 'body': base64.b64encode(json.dumps({'sweeps': [{'trigger': 'asked', 'planned': {'listedAgain': True, 'startedAfterMs': {'link': 2000}}}]}).encode()).decode()}]}
-        ages = step_ages.kind_ages(again, [{'step': 'lists', 'age': 4000}])
-        self.assertEqual([row['reason'] for row in step_ages.rows({18100: [{'link': 6000}, None]}, {'after': {(18100, '1.2'): ages}})], [step_ages.AGAIN])
+
+        def reported(planned):
+            body = base64.b64encode(json.dumps({'sweeps': [{'trigger': 'load'}, {'trigger': 'asked', 'planned': planned}]}).encode()).decode()
+            return {'attachments': [{'name': step_ages.REPORTED, 'body': body}]}
+
+        ages = step_ages.kind_ages(reported({'kindAges': {'heading': [4000, 4030], 'link': [6000, 6080]}}))
+        self.assertEqual(ages, [{'step': 'heading', 'age': 4030}, {'step': 'link', 'age': 6080}])
+        self.assertEqual(step_ages.kind_ages({'attachments': []}), [])
+        again = step_ages.kind_ages(reported({'listedAgain': True, 'kindAges': {'link': [6000, 6000]}}))
+        self.assertEqual([row['reason'] for row in step_ages.rows({18100: [{'link': 6000}, None]}, {'after': {(18100, '1.2'): again}})], [step_ages.AGAIN])
         readings = {'before': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}]}, 'after': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}, {'step': 'link', 'age': 6080}]}}
         found = step_ages.rows({18100: [{'lists': 4000, 'heading': 4000, 'link': 6000}, None]}, readings)
         self.assertEqual([(row['kind'], row['ages'], row['reason']) for row in found], [('lists', {'before': 4000, 'after': 4000}, ''), ('link list', {'before': None, 'after': 6080}, '')])

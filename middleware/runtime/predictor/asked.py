@@ -5,6 +5,7 @@ A call waits for the load to go quiet, as the load sweep does, and goes before t
 from lists_as_scrolled import changes
 from sweeper import SWEEP_GUARD
 from . import clock
+from .clock import is_time
 from .trees import index_children, address_of, without_fragment
 from .read_again import keep_read_actions, keep_read_words
 from .walks import Request
@@ -19,7 +20,7 @@ class Asked:
     """One call of `readListsAsNvda`, and the walk it becomes. `found`, `not_made`, `fallback` and `snap` are what `Sweeps` reads of a walk (walks.py `Walk`)."""
     found = not_made = fallback = fullest = None
 
-    def __init__(self, page, ident, t, since):
+    def __init__(self, page, ident, t, since, age=None):
         self.page, self.page_uid, self.url, self.ident, self.t, self.since = page, page.uid, page.url, ident, t, since
         self.root = page.root_uid      # the document the call was made in
         self.requests = []; self.snap = self.tree = self.start = None      # `tree` is the walk's last, `start` the one it began from
@@ -32,10 +33,10 @@ class Asked:
         self.scrolls = self.reads = 0; self.stopped = None
         self.words_said, self.last_word = 0, since      # how often the helper has been told the runtime is at work, and when it last heard anything
         self.never_still = 0      # scrolls after which the page had not stopped at the helper's limit
-        self.first_wait = None      # when the walk first asked to wait, from which its later waits count (A11-1230)
+        self.loaded_at = t - age if is_time(age) else None      # when the page had loaded, on its own clock in ms, by the age the call told (A11-1230)
         self.due = None      # when the wait the walk is in ends
         self.waiting_for = None      # the question of that wait
-        self.began_after = {}      # {kind: ms from the test's call to the end of its wait}: when each kind began
+        self.kind_ages = {}      # {kind: [the box's age, the page's own]} in ms, at which each kind began
 
 
 class AskedLists:
@@ -49,8 +50,8 @@ class AskedLists:
         if page is not None and page.asked or event.get('page') in self.calls or not (self.scroll_as_nvda and self.sweeps and self.sweeper):
             return self.ask_page(event.get('page'), {'id': event.get('id'), 'done': True})
         since = clock.time.time() if arrived is None else arrived
-        if page is None: self.calls[event.get('page')] = (event.get('id'), event['t'], since, event.get('url'))      # a call made before the page's first tree was here
-        else: page.asked = Asked(page, event.get('id'), event['t'], since)
+        if page is None: self.calls[event.get('page')] = (event.get('id'), event['t'], since, event.get('url'), event.get('age'))      # a call made before the page's first tree was here
+        else: page.asked = Asked(page, event.get('id'), event['t'], since, event.get('age'))
 
     def start_walks(self, now, reading):
         """At an idle moment: a call whose page is quiet becomes a walk, and a walk that has gone on too long ends."""
@@ -78,15 +79,15 @@ class AskedLists:
 
     def take_up_calls(self, now):
         """A call made before its page had a tree is the page's once it has one, and is told as not made where none comes."""
-        for number, (ident, t, since, url) in list(self.calls.items()):
+        for number, (ident, t, since, _, age) in list(self.calls.items()):
             page = self.pages.get(number)
-            if page is not None: page.asked = Asked(page, ident, t, since)
+            if page is not None: page.asked = Asked(page, ident, t, since, age)
             elif now - since > QUIET_LIMIT: self.drop_call(number, 'the page was not read')
             else: continue
             self.calls.pop(number, None)
 
     def drop_call(self, number, reason):
-        ident, t, _, url = self.calls.pop(number)
+        ident, t, _, url, _ = self.calls.pop(number)
         self.record_not_made(number, url, Request('asked', t, t), reason)
         self.ask_page(number, {'id': ident, 'done': True})
 
@@ -115,18 +116,17 @@ class AskedLists:
         self.scroll_next(walk, fresh=bool(question['fresh']))
 
     def begin_wait(self, walk, question):
-        """The walk waits until the page has had `afterMs` since its first kind began (A11-1230). The first wait begins that kind at once, and reads nothing: the tree in hand is of that moment."""
-        now = clock.time.time()
+        """The walk waits until the page has the age `atAge`, the box's at this kind (A11-1230). A kind whose age has passed is begun at once, over the tree in hand, and so is every kind of a call that told no age."""
         walk.waiting_for = question
-        if walk.first_wait is None:
-            walk.first_wait = now - question['afterMs'] / 1000
-            self.note_kind_begun(walk)
-            return self.sweeper.answer(walk.number, {'tree': None})
-        walk.due = walk.first_wait + question['afterMs'] / 1000
-        if now >= walk.due: self.end_wait(walk)
+        if walk.loaded_at is None: return self.sweeper.answer(walk.number, {'tree': None})
+        walk.due = (walk.loaded_at + question['atAge']) / 1000
+        if clock.time.time() < walk.due: return
+        walk.due = None
+        self.note_kind_begun(walk)
+        self.sweeper.answer(walk.number, {'tree': None})
 
     def note_kind_begun(self, walk):
-        walk.began_after[walk.waiting_for['kind']] = round(clock.time.time() * 1000 - walk.t)
+        walk.kind_ages[walk.waiting_for['kind']] = [walk.waiting_for['atAge'], round(clock.time.time() * 1000 - walk.loaded_at)]
 
     def end_wait(self, walk):
         """The page is read again: a question that says something moved, about a node that is in view, so that no element is handed over and nothing is scrolled to."""
@@ -219,7 +219,7 @@ class AskedLists:
         found = dict(found); ms = found.pop('ms')
         self.stats['sweeps'].append(ms)
         never_still = {'neverStill': walk.never_still} if walk.never_still else {}
-        if walk.began_after and 'planned' in found: found['planned'] = {**found['planned'], 'startedAfterMs': walk.began_after}
+        if walk.kind_ages and 'planned' in found: found['planned'] = {**found['planned'], 'kindAges': walk.kind_ages}
         self.record_sweep({'page': walk.page_uid, 'url': walk.url, **found, 'treeReads': walk.reads, **never_still}, walk.requests[0], ms)
         self.end_call(walk)
 
