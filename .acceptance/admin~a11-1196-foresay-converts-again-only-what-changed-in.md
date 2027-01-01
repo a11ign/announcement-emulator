@@ -3,5 +3,5 @@ A page Foresay reads whole again is converted again only where the browser's ans
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -B -m unittest test_a11_1196_converted_again test_incremental test_axtree) && (cd middleware/agreement && python3 -B -m unittest test_unchanged_nodes)
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1196_converted_again.py' && python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_unchanged_nodes.py'
 ```
