@@ -11,11 +11,11 @@ const CI = ".github/workflows/ci.yml";
 
 const run = (id: number, over: Partial<Run>): Run => ({
   id, name: "ci", path: CI, event: "pull_request", head_sha: `sha${id}`, head_branch: "feature",
-  head_repository: { full_name: REPOSITORY, owner: { login: "a11ign" } }, created_at: ago(30), html_url: `https://example.test/${id}`, ...over,
+  head_repository: { full_name: REPOSITORY, owner: { login: "a11ign" } }, created_at: ago(30), run_started_at: ago(30), html_url: `https://example.test/${id}`, ...over,
 });
 const queueRun = (id: number, number: number, over: Partial<Run> = {}) => run(id, { event: "merge_group", head_branch: `gh-readonly-queue/main/pr-${number}-0a1b`, ...over });
 const entry = (number: number, oid: string | null): Entry => ({ headCommit: oid ? { oid } : null, pullRequest: { number } });
-const pull = (over: Partial<Pull> = {}): Pull => ({ created_at: ago(60), head: { ref: "feature", repo: { full_name: REPOSITORY } }, ...over });
+const pull = (over: Partial<Pull> = {}): Pull => ({ created_at: ago(60), state: "open", closed_at: null, head: { ref: "feature", repo: { full_name: REPOSITORY } }, ...over });
 
 /** The runs a sweep of `state` ends. */
 async function ended(state: FakeState): Promise<number[]> {
@@ -53,7 +53,7 @@ function fake(state: FakeState): Fake {
 
 /** The answer to a read of `path`, from `runs` and `pulls`. */
 function listed({ runs, pulls = [] }: FakeState, path: string): unknown {
-  if (path.startsWith("/pulls?state=open&head=")) return pulls;
+  if (path.startsWith("/pulls?state=all&head=")) return pulls;
   assert.match(path, /^\/actions\/runs\?status=/);
   return { workflow_runs: path.includes("status=in_progress&") ? runs : [] };
 }
@@ -168,4 +168,10 @@ test("the queue is asked of GraphQL for the repository and the branch, and an an
   const { variables } = JSON.parse(asked[0]?.body ?? "{}") as Record<string, unknown>;
   assert.deepEqual(variables, { owner: "a11ign", name: "announcement-emulator", branch: "main" });
   await assert.rejects(github.mergeQueue("main"), /502/);
+});
+
+test("a run somebody started again after its pull request closed is kept, and one that was running at the close is ended", async () => {
+  const runs = [run(1, { run_started_at: ago(5) }), run(2, { run_started_at: ago(20) })];
+  const closed = pull({ state: "closed", closed_at: ago(10) });
+  assert.deepEqual(await ended({ runs, pulls: [closed] }), [2]);
 });
