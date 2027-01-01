@@ -24,6 +24,9 @@ const FAMILIES = [
 /** `Google Chrome 161.0.8219.4`, `Chromium 153.0.8010.12 built on Debian`, `Microsoft Edge 156.0.3179.54`: a name Foresay knows, then the Chromium build. */
 const VERSION_LINE = /^((?:Google Chrome(?: for Testing| Beta| Dev)?|Chromium|Microsoft Edge(?: Beta| Dev)?))\s+(\d+\.\d+\.\d+\.\d+)/;
 
+/** A script with a line that runs `/snap/bin/`, not one that only names it, as one adding it to its `PATH` does. */
+const RUNS_A_SNAP = /^#![\s\S]*?\n[ \t]*(?:exec[ \t]+)?\/snap\/bin\//;
+
 const NAME_ONE = "give the path of Chrome, Chromium or Edge in FORESAY_BROWSER";
 
 export function findBrowser({ browser, lookup = hostLookup(), supported }: FindBrowserOptions = {}): BrowserSearch {
@@ -61,7 +64,7 @@ function nothingUsable(problems: string[], platform: string): BrowserSearch {
 
 function candidates({ platform, env, home }: BrowserLookup): string[] {
   if (platform === "darwin") return FAMILIES.flatMap(({ app }) => ["/Applications", join(home, "Applications")].map((folder) => join(folder, `${app}.app`, "Contents", "MacOS", app)));
-  const folders = (env.PATH ?? "").split(":").filter(Boolean);
+  const folders = (env.PATH ?? "").split(":").filter(Boolean).map((folder) => resolve(folder));
   return FAMILIES.flatMap(({ names, opt }) => [...names.flatMap((name) => folders.map((folder) => join(folder, name))), opt]);
 }
 
@@ -85,7 +88,7 @@ function judge(said: string, { at, oldest, path, chosenBy }: Judged): BrowserSea
 /** Whether `path` is a snap, or leads to one, as `lookup` reads it. Ubuntu's `chromium-browser` is a script that runs the snap, so the start of the file is read too. */
 function isSnap(path: string, lookup: BrowserLookup): boolean {
   const target = lookup.realPath(path);
-  return [path, target].some((at) => at.startsWith("/snap/")) || target === "/usr/bin/snap" || /^#![\s\S]*\/snap\/bin\//.test(lookup.head(path));
+  return [path, target].some((at) => at.startsWith("/snap/")) || target === "/usr/bin/snap" || RUNS_A_SNAP.test(lookup.head(path));
 }
 
 /** The oldest Chromium on the measured list, whose `builds` an unreadable list leaves empty: that sets no floor. */
@@ -104,7 +107,7 @@ export function hostLookup(environment: NodeJS.ProcessEnv = process.env, platfor
     isFile: isFileOnDisk,
     realPath: (path) => realpathSync(path),
     head: headOf,
-    version: browserVersion,
+    version: (executable) => browserVersion(executable, 20_000),
   };
 }
 
@@ -124,8 +127,8 @@ function firstBytes(path: string): string {
   try { return start.toString("utf8", 0, readSync(file, start)); } finally { closeSync(file); }
 }
 
-/** The first line of what `executable` answers to `--version`, or of what stopped it. */
-export function browserVersion(executable: string): VersionAnswer {
-  const run = spawnSync(executable, ["--version"], { encoding: "utf8", timeout: 20_000 });
+/** The first line of what `executable` answers to `--version`, or of what stopped it; after `timeout` milliseconds, if one is given, it is stopped. */
+export function browserVersion(executable: string, timeout?: number): VersionAnswer {
+  const run = spawnSync(executable, ["--version"], { encoding: "utf8", timeout });
   return { status: run.status, out: (run.stdout || run.stderr || String(run.error ?? "")).trim().split("\n", 1)[0] ?? "" };
 }

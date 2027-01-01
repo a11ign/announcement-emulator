@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 
 import type { SupportedVersions } from "../supported.types.ts";
-import { findBrowser, hostLookup } from "./browsers.ts";
+import { browserVersion, findBrowser, hostLookup } from "./browsers.ts";
 import type { BrowserLookup, FindBrowserOptions } from "./browsers.types.ts";
 
 const supported: SupportedVersions = { builds: [{ chromium: "160.0.8195.19", playwright: ["1.66.0"], measured: {} }, { chromium: "153.0.8010.12", playwright: ["1.63.0"], measured: {} }] };
@@ -84,11 +84,28 @@ test("a snap is refused by name and never started, however it is reached", () =>
   const ways: Partial<BrowserLookup>[] = [
     { realPath: () => "/usr/bin/snap" },
     { realPath: () => "/snap/chromium/1/usr/lib/chromium-browser/chrome" },
-    { head: () => '#!/bin/sh\nexec /snap/bin/chromium "$@"\n' },
+    { head: () => '#!/bin/sh\nif ! [ -x /snap/bin/chromium ]; then exit 1; fi\nexec /snap/bin/chromium "$@"\n' },
   ];
   for (const way of ways) assert.match(find(machine({ "/usr/bin/chromium-browser": "" }, { version, ...way })).problem ?? "", /\/usr\/bin\/chromium-browser is a snap, .*Install Google Chrome's own package, or give the path/);
   assert.match(find(machine({ "/snap/bin/chromium": "" }, { version }), { browser: "/snap/bin/chromium" }).problem ?? "", /is a snap/);
   assert.deepEqual(started, []);
+});
+
+test("a wrapper that only adds the snap folder to its PATH is not a snap", () => {
+  const lookup = machine({ [CHROME]: "Google Chrome 161.0.8219.4" }, { head: () => '#!/bin/sh\nexport PATH="$PATH:/snap/bin/"\nexec /opt/google/chrome/chrome-bin "$@"\n' });
+  assert.equal(find(lookup).browser?.path, CHROME);
+});
+
+test("a relative entry of the PATH gives an absolute path, so that what is started is what was found", () => {
+  const path = resolve("chromium");
+  assert.equal(find(machine({ [path]: "Chromium 160.0.8195.19" }, { env: { PATH: "." } })).browser?.path, path);
+});
+
+test("a browser that does not answer in the time given is stopped", () => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-browsers-slow-"));
+  const slow = join(folder, "slow");
+  writeFileSync(slow, "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+  assert.equal(browserVersion(slow, 200).status, null);
 });
 
 test("a host with no prediction runtime is told which hosts have one", () => {
