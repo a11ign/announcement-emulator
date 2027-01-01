@@ -58,6 +58,15 @@ def not_yet_shut(trees, snap, node, event):
     return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'restriction'})
 
 
+def set_grown_by_the_question(trees, node, event):
+    """True where the tree in force at the page's `reading`, which is NVDA+Tab's moment, already has the element's set as large as `node` has it. NVDA asks the element live then, its cache emptied after every pump
+    (`source/core.py:1036`, `invalidateCaches`), so the size it says there is not the one at the focus (A11-1232)."""
+    reading = event.get('reading')
+    then = None if reading is None else tree_in_force(trees, reading['t'])
+    was = None if then is None else node_of(then, node['uid'])
+    return was is not None and was.get('setSize') == node.get('setSize')
+
+
 def of_kind(snap, tag, role): return sum(n.get('htmlTag') == tag and n.get('role') == role for n in snap['nodes'])
 
 

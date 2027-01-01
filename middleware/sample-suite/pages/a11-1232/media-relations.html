@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Failed videos that name or describe something else</title>
+<style>video { width: 160px; height: 90px }</style></head>
+<body>
+<!-- A11-1232: a name or description taken by a relation from an element that holds a video which cannot be played. Chromium 159 puts "Unable to play media." in it; Chromium 160 does not, and the runtime puts it back
+(runtime/media_notice.py). Every video here fails but the one marked playable. -->
+<h1>Named and described by what holds a failed video</h1>
+<label for="by-label">Watch <video src="no-such-video.mp4"></video> first</label> <input id="by-label" type="checkbox">
+<label><input type="checkbox" id="wrapped"> Around <video src="no-such-video.mp4"></video></label>
+<p id="talk">Play <video src="no-such-video.mp4"></video> now</p>
+<button type="button" id="by-labelledby" aria-labelledby="talk">x</button>
+<span id="first">Chapter one</span> <span id="second"><video src="no-such-video.mp4"></video> extras</span>
+<input id="by-two" aria-labelledby="first second">
+<video id="alone" src="no-such-video.mp4" title="A clip"></video>
+<input id="by-the-video" aria-labelledby="alone">
+<div id="note">See <video src="no-such-video.mp4"></video> clip</div>
+<button type="button" id="by-describedby" aria-describedby="note">Go</button>
+<span id="plain">Only words</span> <button type="button" id="untouched" aria-labelledby="plain">y</button>
+<p id="fine">Sound <video src="never-fetched.mp4" preload="none" title="Playable"></video> on</p>
+<button type="button" id="playable" aria-labelledby="fine">z</button>
+<div tabindex="0" id="section">Notes <video src="no-such-video.mp4"></video> follow</div>
+</body>
+</html>
