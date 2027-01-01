@@ -7,9 +7,10 @@ import { type BrowserContext, type CDPSession, type Page, type Response, test as
 import { drawnPage } from "./drawn-page.ts";
 import { reachForesay } from "./foresay-clock.ts";
 import type { Foresay } from "./foresay-clock.types.ts";
-import type { ClockGiven, Drawing, Fixtures, HeldBounds, IsStillNeeded, Limit, Marks, Policy, Tracked, Use, Wake, Work } from "./page-clock.types.ts";
+import type { ClockGiven, Drawing, Fixtures, HeldBounds, IsStillNeeded, Limit, Marks, Policy, Tracked, Use, Wake } from "./page-clock.types.ts";
 import { HEARD_MS, PageFiles } from "./page-files.ts";
 import { unlessRefused } from "./unless-refused.ts";
+import { after, track } from "./work.ts";
 
 /**
  * The page's clock in the walk's hand (A11-228). A page goes on by itself while a walk reads it: on a busy computer more of its timers have run, and more or fewer of its frames were drawn, by the time a key is pressed,
@@ -107,6 +108,7 @@ class PageClock {
   private ticks = 0;
   private policy: Policy = "pauseIfNetworkFetchesPending";
   private isMoving = false;
+  private goneOn: Promise<unknown> = Promise.resolve();
   /** the waits of the work that `during` moves the time for */
   private readonly waits = new Set<Wake>();
 
@@ -248,13 +250,24 @@ class PageClock {
     if (!isEnded) this.giveUpOnTheFiles();
   }
 
+  /** `goOnAlone` of `ending` and `isStillNeeded`, one call at a time (`goneOn` is the last): of two at once, the second's `advance` could follow the step's end, which the first's had brought about. */
+  private goOn(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
+    const gone = after(this.goneOn, () => this.goOnAlone(ending, isStillNeeded));
+    this.goneOn = unlessRefused(gone);
+    return gone;
+  }
+
   /**
    * The rest of the step `ending`, whatever the page still waits for, where `isStillNeeded` once its scripts have ended.
    * Without a budget of its own, which would be a second one beside the step's: its end would then end the next step too early.
+   * The page's time is stopped first (A11-1227): the step can end on its own while this is on its way, and time with no budget then ran on for hours, past the dates of the frames drawn next. A stopped step cannot end, and keeps its budget:
+   * one not over once the stop is answered is not over when the `advance` arrives. So the `advance` then follows, needed or not: nothing else moves a stopped step.
    */
-  private async goOn(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
+  private async goOnAlone(ending: Tracked<boolean>, isStillNeeded: IsStillNeeded): Promise<void> {
     const isAnswered = await unlessRefused(this.cdp.send("Runtime.evaluate", { expression: "0" }));
     if (!isAnswered || ending.isOver() || !isStillNeeded()) return;
+    const isStopped = await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" }));
+    if (!isStopped || ending.isOver()) return;
     await unlessRefused(this.cdp.send("Emulation.setVirtualTimePolicy", { policy: "advance", maxVirtualTimeTaskStarvationCount: 100_000 }));
   }
 
@@ -270,23 +283,4 @@ class PageClock {
     drawing.last = unlessRefused(drawn);
     await drawn;
   }
-}
-
-/** `work`, with what says whether it is over, whichever way. */
-function track<T>(work: Promise<T>): Tracked<T> {
-  let isOver = false;
-  const done = (async () => {
-    try {
-      return await work;
-    } finally {
-      isOver = true;
-    }
-  })();
-  return { done, isOver: () => isOver };
-}
-
-/** `work`, begun once `previous` has ended. */
-async function after<T>(previous: Promise<unknown>, work: Work<T>): Promise<T> {
-  await previous;
-  return work();
 }

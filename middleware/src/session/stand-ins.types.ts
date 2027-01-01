@@ -1,3 +1,5 @@
+import type { ChildProcess } from "node:child_process";
+
 import type { LaunchOptions, Session } from "./session.types.ts";
 
 export interface Behaviours { engine?: Behaviour; browser?: Behaviour; }
@@ -46,3 +48,6 @@ export interface StandIns {
   browser: () => Invocation;
   asked: () => Asked[];
 }
+
+/** A stand-in browser run by hand, and the folder it keeps its files in. */
+export type StandInBrowser = { folder: string; browser: ChildProcess };
