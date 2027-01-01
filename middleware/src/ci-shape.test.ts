@@ -422,6 +422,16 @@ test("A11-1202: the gate holds benchmark-quick, which compares the change with i
   assert.match(commandsOf("gate").join("\n"), /needs\['benchmark-quick'\]\.result/);
 });
 
+test("A11-1202: the whole benchmark is started by hand only, keeps its result, and takes what was typed as variables and not as script", () => {
+  const benchmark = workflow("benchmark.yml");
+  assert.deepEqual(Object.keys(benchmark.on ?? {}), ["workflow_dispatch"]);
+  const steps = stepsOf(new Map(jobsOf("benchmark.yml")).get("full") ?? assert.fail("benchmark.yml has no job full"));
+  const compared = steps.find((step) => step.run?.includes("middleware/benchmark/compare.py"))?.run ?? assert.fail("benchmark.yml compares nothing");
+  assert.match(compared, /compare\.py "\$BASE" .* --full /);
+  assert.ok(steps.every((step) => !step.run?.includes("inputs.")), "an input is written into a script");
+  assert.ok(steps.some((step) => step.uses?.startsWith("actions/upload-artifact@")), "the result is not kept");
+});
+
 test("gate accepts success only, so a heavy job added to its needs later that a path filter skips would fail it", () => {
   const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!;
   assert.match(script, /!= "success"/);
