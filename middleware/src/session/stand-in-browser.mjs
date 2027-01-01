@@ -4,7 +4,7 @@
  * What it does otherwise comes from `behaviour.json` beside the executable that loaded it.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync, writeSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync, writeSync } from "node:fs";
 import { Socket } from "node:net";
 import { dirname, join } from "node:path";
 
@@ -65,10 +65,17 @@ function read(data) {
 
 function answer({ id, method, params, sessionId }) {
   state.asked.push({ method, params, sessionId });
-  writeFileSync(join(folder, "asked.json"), JSON.stringify(state.asked));
+  keepAsked();
   if (method === "Browser.close") process.exit(0);
   say({ id, result: ANSWERS[method]?.(params, sessionId) ?? {} });
   if (method === "Page.navigate" && params.url.includes("browser-goes")) setTimeout(() => process.exit(0), 20);
+}
+
+/** Replaces `asked.json` as a whole: a test reads it while the browser still answers. */
+function keepAsked() {
+  const next = join(folder, "asked.json.next");
+  writeFileSync(next, JSON.stringify(state.asked));
+  renameSync(next, join(folder, "asked.json"));
 }
 
 if (process.argv.includes("--version")) {

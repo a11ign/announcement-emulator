@@ -18,3 +18,6 @@ export interface CommandRun {
   ended: Promise<number>;
   profiles: () => string[];
 }
+
+/** What is run with something of the host taken away. */
+export type Check = () => void;
