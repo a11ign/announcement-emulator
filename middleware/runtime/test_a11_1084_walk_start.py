@@ -58,7 +58,7 @@ class ControlHomeAndFocusMode(unittest.TestCase):
                 predictor, document = Tabs(), types.SimpleNamespace(last={}, caret_top=None)
                 predictor.document_for, predictor.doc = lambda page, snap: None, types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
                 predictor.note_caret_to_top(document, control_home(180))
-                self.assertEqual(document.caret_top, caret_top)
+                self.assertEqual(document.caret_top and document.caret_top['t'], caret_top)
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

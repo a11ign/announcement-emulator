@@ -1,4 +1,5 @@
 """The predictor (predictor.py): a page's events, from their arrival until trees answer them."""
+import itertools
 from . import clock
 from .clock import is_time
 from .trees import without_fragment, trees_since
@@ -11,6 +12,8 @@ from .page import SETTLE_MS, LATE_FOCUS_MS, KEPT_TREES, NEXT_MOVE, SCROLLING
 
 class PageEvents:
     """A part of `Predictor`: a page's events, from their arrival until trees answer them."""
+    arrivals = itertools.count()      # numbers the events in the order they are heard (`nth`), by which two of one millisecond are ordered (`came_after`)
+
     def hear(self, page, t, url, event=None):
         """What each page has given the predictor, counted as it arrives and kept outside `self.pages` (`restart` drops those): the `keydown` and `focusin` events of a page, with the time of the first event or tree it gave (A11-807).
         A page whose script is deaf gives trees and no events, which no count of what was told can show, since nothing was told: the middleware sets these against the keys the test pressed (`silence.ts`), in all and by each
@@ -49,6 +52,7 @@ class PageEvents:
         self.note_page_time(event['t'])
         if event.get('e') == 'alert': return self.note_alert(event)
         if event.get('e') == 'observe': self.note_modal(event)
+        event['nth'] = next(self.arrivals)
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
         if event['e'] in ('focusin', 'keydown'): self.hear_move(event)

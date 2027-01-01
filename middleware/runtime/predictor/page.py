@@ -35,16 +35,16 @@ class Page:
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
         self.held = []      # the trees whose focus is the document's first, held back (`sampled_focus`) until the page's own event answers it: (tree, time), one for each focus they show
-        self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
+        self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't', 'nth', 'doc'}` (the last three the key's), until the browser's focus move for that Tab arrives
         self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
         self.focus_unknown = False      # the focus moved to an element the browser never named (`lose_unanswered`), and NVDA has not followed it
         self.left_by_escape = None      # the node whose focus mode an `Escape` left (`note_escape`), until the next focus move
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
         self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
-        self.caret_top = None      # the time of the Control+Home that put NVDA's caret at the top (`note_caret_to_top`), until the focus moves or an override goes from there
+        self.caret_top = None      # the Control+Home (the `keydown` event) that put NVDA's caret at the top (`note_caret_to_top`), until the focus moves or an override goes from there
         self.tab_at = None      # the time of the last key, where it was a plain Tab: a `focusin` soon after it is that Tab's move (`move_focus`)
         self.tab_stop = None      # the last stop, where the Tab before the next key moved the focus to it and the page may yet take it away (`tell_focus_left`), `{'t', 'doc'}`
-        self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'doc', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
+        self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'nth', 'doc', 'shift', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
         self.first_stop = None      # the stop of a Tab past the last one that waits for the next Tab's `focusin`, `{'tree', 'node', 't'}` (`arrive_or_tell_the_first_stop`)
 
 
