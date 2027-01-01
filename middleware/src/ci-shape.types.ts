@@ -1,6 +1,6 @@
 type Trigger = { paths?: string[]; types?: string[]; branches?: string[]; workflows?: string[]; } | null;
 
-export type Step = { "continue-on-error"?: boolean; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; "working-directory"?: string; with?: { name?: string; identity?: string; }; };
+export type Step = { "continue-on-error"?: boolean; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; "working-directory"?: string; with?: { name?: string; identity?: string; "fetch-depth"?: number; }; };
 
 export type Job = {
   "timeout-minutes"?: number | string; "continue-on-error"?: boolean; if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string; }; };
@@ -47,7 +47,3 @@ export type WithDirectoryUse<T> = (directory: string) => T;
 export type TraceRunsOver = { mode?: string; bundle?: string; draft?: boolean; cancelled?: boolean; };
 
 export type StepShape = { name?: string; "continue-on-error"?: boolean; };
-
-export type WithPart = { part: string[]; };
-
-export type Gated = { draft: boolean; };
