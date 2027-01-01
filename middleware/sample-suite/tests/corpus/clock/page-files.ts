@@ -14,6 +14,7 @@ export const HEARD_MS = 500;
  *
  * A script that asks for the same thing again as soon as it has it (a shop's basket, 18540) would do so without end while the page's time stands: its second answer in one step is given in the next.
  * `rests` is called when that holds the files up, and `nextStep` gives them. Nothing is held up while a script waits for a file where it stands (a synchronous request): the page does nothing until it has it (18705).
+ * Nor while a document is on its way.
  */
 export class PageFiles {
   /** the walk's: called when a file is first held until the next step */
@@ -131,10 +132,11 @@ export class PageFiles {
     this.goOn(event.requestId);
   }
 
-  /** Puts the file `id` in its place. A synchronous request (`resourceType`, `request`) is asked for above the others; `frameId` is the frame that asked. */
+  /** Puts the file `id` in its place. A synchronous request (`resourceType`, `request`) is asked for above the others; `frameId` is the frame that asked.
+   * A document on its way is waited for like it: while it is held the browser answers nothing of a step, so that the step which would end a rest never does (a second load of 18540, A11-1233). */
   private note(id: string, { resourceType, request, frameId }: Paused): void {
     if (resourceType === "Document") this.leave(frameId, id);
-    const isWaitedFor = resourceType === "XHR" && request.initialPriority === "VeryHigh";
+    const isWaitedFor = resourceType === "Document" || (resourceType === "XHR" && request.initialPriority === "VeryHigh");
     const known = this.asked.find((each) => each.id === id);
     if (known) Object.assign(known, { give: undefined, given: false });
     else this.asked.push({ id, again: askedAgainAs(resourceType, request.url), isWaitedFor, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => this.over(id), this.answerGuardMs) });

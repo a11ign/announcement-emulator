@@ -124,6 +124,21 @@ test("a request that a script waits for where it stands ends the rest, so that w
   expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
 });
 
+test("a document on its way ends the rest and starts none: the browser answers nothing of a step while it is held (A11-1233)", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  await askAndAnswer(page, { id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.paused({ id: "next", type: "Document" });
+  expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
+  page.tell("Network.loadingFinished", { requestId: "two" });
+  await askAndAnswer(page, { id: "three", type: "XHR", url: "http://a/basket?3" });
+  await page.answer({ id: "next", type: "Document" });
+  expect([page.held.areHeld(), page.given("three")]).toEqual([false, []]);
+  page.tell("Network.loadingFinished", { requestId: "next" });
+  expect([page.held.areHeld(), page.given("three")], "with the document here, the rest is as before").toEqual([true, []]);
+});
+
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
   const page = await files();
   const began = Date.now();

@@ -56,6 +56,7 @@ jobs:
       # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
+      - run: python3 -m unittest discover -s emu -t emu -p 'test_a11_*.py' -v
       - run: python3 -m unittest discover -s emu/gatefixes -t emu/gatefixes -p 'test_*.py' -v
       - run: python3 -m unittest discover -s emu/langnames -t emu/langnames -p 'test_*.py' -v
       - run: python3 -m unittest discover -s q3 -t q3 -p 'test_fleet_capture.py' -v
