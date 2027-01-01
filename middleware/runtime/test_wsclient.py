@@ -36,4 +36,23 @@ class Receiving(unittest.TestCase):
         with self.assertRaises(ConnectionError): client(frame(b'x' * 100)[:50], size=7).recv()
 
 
+class Handshake(unittest.TestCase):
+    def host(self, url):
+        """The `Host` line of the handshake with `url`."""
+        said = []
+        class Socket:
+            def sendall(self, data): said.append(data.decode())
+            def recv(self, limit): return b''
+        real = wsclient.socket.create_connection
+        wsclient.socket.create_connection = lambda *a, **k: Socket()
+        try:
+            with self.assertRaises(ConnectionError): wsclient.WebSocket(url)
+        finally: wsclient.socket.create_connection = real
+        return next(line for line in said[0].split('\r\n') if line.startswith('Host:'))
+
+    def test_an_ipv6_address_keeps_its_brackets(self):
+        self.assertEqual(self.host('ws://[::1]:9222/devtools/browser/a'), 'Host: [::1]:9222')
+        self.assertEqual(self.host('ws://127.0.0.1:9222/devtools/browser/a'), 'Host: 127.0.0.1:9222')
+
+
 if __name__ == '__main__': unittest.main()
