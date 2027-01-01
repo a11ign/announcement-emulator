@@ -72,17 +72,24 @@ c=~/.local/share/a11ign/frozen-pages-service/announcement-emulator; git -C $c re
 * **Passes:** it prints `active`.
 * **Back:** the same `set-url` with `https://github.com/a11ign/announcement-emulator.git`.
 
-### 4. Repoint the two clones on the compute server
+### 4. Check that the compute server still fetches, and repoint its clones
 
-`claude` is the login the inventory's example names (`control`, `ansible/compute/inventory.example.yml`); use yours if it differs. `sudo` may ask for its password. **This command has not been run on that server;** only its quoting was tried, on two scratch clones.
+The check needs no login there, only `foresay-server`. `submit` first fetches in the server's clone, and then refuses a commit that is on no branch, so no pass is started.
 
 ```sh
-ssh -t claude@"$(cat ~/.config/a11ign/compute-server)" 'sudo -u foresay sh -c "set -e; for c in /home/foresay/repo /home/foresay/.local/share/a11ign/frozen-pages-service/announcement-emulator; do git -C \$c remote set-url origin https://github.com/a11ign/foresay.git; git -C \$c fetch -q origin; git -C \$c remote get-url origin; done"' && foresay-server status
+foresay-server submit rename-check 0000000000000000000000000000000000000000 --only 00000 --before own1-oldclock
 ```
 
-* **Passes:** the new address twice, then `foresay-server`'s list.
-* **If it cannot be run:** carry on. A fetch of the old address follows the redirect, so do this step afterwards.
-* **Back:** the same command with the old address.
+* **Passes:** it prints `foresay-gate: 0000000000000000000000000000000000000000 is in no branch of the repository`. Anything else, a Python traceback above all, means the fetch was not shown to work: do not unpause, [go back](#going-back). On 1 January 2027, before the rename, it printed that line and left no pass.
+* **Back:** nothing was changed.
+
+Then give the server's two clones the new address. `claude` is the login the inventory's example names (`control`, `ansible/compute/inventory.example.yml`); use yours if it differs. `sudo` may ask for its password. **This command has not been run on that server;** only its quoting was tried, on two scratch clones. If it cannot be run, carry on, since the check above has passed, and run it afterwards.
+
+```sh
+ssh -t claude@"$(cat ~/.config/a11ign/compute-server)" 'sudo -u foresay sh -c "set -e; for c in /home/foresay/repo /home/foresay/.local/share/a11ign/frozen-pages-service/announcement-emulator; do git -C \$c remote set-url origin https://github.com/a11ign/foresay.git; git -C \$c fetch -q origin; git -C \$c remote get-url origin; done"'
+```
+
+It prints the new address twice. To undo it, run it with the old address.
 
 ### 5. Write the new name in `host.json`
 
