@@ -184,6 +184,26 @@ class TheOrderOfTheDetach(unittest.TestCase):
         self.assertEqual(order, ['stop', 'Page.removeScriptToEvaluateOnNewDocument', 'Runtime.removeBinding', 'stop', 'Accessibility.disable', 'Page.disable', 'Runtime.disable'])
 
 
+class WhatIsNotAPageToWatch(unittest.TestCase):
+    def test_a_target_of_another_kind_or_another_name_is_not_attached_to(self):
+        for info in ({'type': 'iframe', 'targetId': 'T'}, {'type': 'page', 'targetId': 'U'}):
+            it = connection(ended=False, generation=1); it._post = lambda *a, **k: it.sent.append(a)
+            it._checked({'result': {'targetInfo': {**info, 'url': 'http://x/'}}})
+            self.assertEqual((it.told, it.sent), ([{'state': 'page-closed'}], []), info)
+
+
+class APageThatIsLeft(unittest.TestCase):
+    def test_it_is_not_told_as_a_page_that_closed(self):
+        delivered = []
+        it = connection(detaching=True, on_page_closed=delivered.append)
+        it._deliver = delivered.append
+        it._tell_closed(0)
+        self.assertEqual(delivered, [])
+        it.detaching = False
+        it._tell_closed(0)
+        self.assertEqual(len(delivered), 2)
+
+
 class AFrameThatStillHasItsListener(unittest.TestCase):
     def test_one_whose_stop_threw_or_whose_browser_went(self):
         failed = scoped.ScopedCdp._stop_failed
@@ -345,10 +365,22 @@ class Relay:
     def close(self): self.server.close(); self.cut()
 
 
+# `main.py` with its main loop held for a quarter of a minute once it has been told of a window, as a long read or a full pipe holds it
+HELD = f'''import sys, time
+sys.path.insert(0, {str(HERE)!r})
+import main
+handle = main.Feed.handle
+def held(self, kind, body, arrived_at=0):
+    handle(self, kind, body, arrived_at)
+    if kind == 'scope' and body['state'] == 'window-opened': time.sleep(15)
+main.Feed.handle = held
+main.main()'''
+
+
 class Engine:
-    def __init__(self, *arguments):
+    def __init__(self, *arguments, program=(str(HERE / 'main.py'),)):
         self.messages = []
-        self.process = subprocess.Popen([str(PYTHON), '-I', str(HERE / 'main.py'), '--no-sweeps', '--tell-pages', *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        self.process = subprocess.Popen([str(PYTHON), '-I', *program, '--no-sweeps', '--tell-pages', *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                         env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.errors = []
         self.threads = [threading.Thread(target=lambda: self.messages.extend(json.loads(line) for line in self.process.stdout), daemon=True),
@@ -430,8 +462,8 @@ class AttachedToOnePage(unittest.TestCase):
         self.relay = Relay(self.browser.port); self.addCleanup(self.relay.close)
         self.address = f'ws://127.0.0.1:{self.relay.port}{self.browser.path}'
 
-    def attach(self, target=None, address=None):
-        engine = Engine('--address', address or self.address, '--target', target or self.target); self.addCleanup(engine.close)
+    def attach(self, target=None, address=None, **engine):
+        engine = Engine('--address', address or self.address, '--target', target or self.target, **engine); self.addCleanup(engine.close)
         return engine
 
     def tab(self, engine, expected):
@@ -538,6 +570,29 @@ class AttachedToOnePage(unittest.TestCase):
             self.assertEqual(self.browser.value(self.session, STATE), own, drain_first)
             self.assertNotIn('left-behind', engine.states())
             self.relay.commands.clear()
+
+    def test_a_quit_or_the_end_of_input_detaches_while_the_main_loop_is_held(self):
+        own = listeners(self.browser, self.session)
+        for quit_said in (True, False):
+            engine = self.attach(program=('-c', HELD)); engine.watching()
+            self.assertNotEqual(listeners(self.browser, self.session), own)
+            self.browser.send('Runtime.evaluate', {'expression': 'document.getElementById("open").click()', 'userGesture': True}, self.session)
+            engine.wait(lambda: 'window-opened' in engine.states(), 'the window to be told of')
+            if quit_said: engine.say(cmd='quit')
+            else: engine.process.stdin.close()
+            self.browser.wait(lambda: listeners(self.browser, self.session) == own, f'the listeners to be taken out, quit said: {quit_said}', 5)
+            engine.close()
+
+    def test_a_listener_that_a_killed_runtime_left_does_not_keep_the_next_one_from_reading(self):
+        own = listeners(self.browser, self.session)
+        killed = self.attach(); killed.watching()
+        killed.process.kill(); killed.process.wait()
+        self.assertNotEqual(listeners(self.browser, self.session), own)
+        again = self.attach(); again.watching()
+        self.browser.click_heading(self.session)
+        self.tab(again, 'First link')
+        again.say(cmd='quit'); self.assertEqual(again.end()[0], 0)
+        self.assertEqual(listeners(self.browser, self.session), own)
 
     def test_an_open_dialog_stays_open_and_the_listener_is_said_to_be_left(self):
         engine = self.attach(); engine.watching()

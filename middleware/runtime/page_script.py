@@ -848,7 +848,7 @@ LISTENER = r"""(() => {
   const onPress = e => { if (e.isTrusted && (e.type === 'pointerdown') === (e.pointerType === 'mouse')) send({e: 'activated'}); };
   const renewOwn = () => window.__aeRenew();
   const onFrameLoad = e => renew(e.target);
-  const unlistenOn = removeEventListener, listeners = [];      // taken with `listenOn`, so that a wrapper of both still finds what it added
+  const unlistenOn = globalThis.removeEventListener, listeners = [];      // taken with `listenOn`, so that a wrapper of both still finds what it added
   const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
   // The window's own too: a page's `dispatchEvent` can send nothing, and every listener would seem lost. In a page that was loaded before this script, the window's is already the page's, so the browser's is taken. A page's `EventTarget`
   // can be anything, and what is no class is not asked.
