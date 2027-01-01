@@ -40,7 +40,8 @@ const walking = { pace: new Pace() };
 test.beforeEach(({}, info) => {
   walking.pace = new Pace(maxStops === undefined ? undefined : momentsOf.get(info.title.replace("keyboard walk of ", "")));
   const { moments } = walking.pace;
-  if (isPacedRun && moments && info.timeout) test.setTimeout(info.timeout + allowanceMs(moments, Number(maxStops)));
+  const isWaiting = isPacedRun && moments && maxStops;
+  if (isWaiting && info.timeout) test.setTimeout(info.timeout + allowanceMs(moments, maxStops));
 });
 test.afterEach(async ({}, info) => {
   const { ages } = walking.pace;

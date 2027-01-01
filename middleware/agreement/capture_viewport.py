@@ -133,13 +133,18 @@ def with_median_moments(found):
     return [None if page is None else filled(page) for page in pages]
 
 
+def of_first_capture(records):
+    """(the moments of one page's first capture, whether the box loaded the page again before its walk in it); (None, False) where the page has no record."""
+    if not records: return None, False
+    return recorded_moments(records[0]), bool((recorded_walk_start(records[0]) or {}).get('reloaded'))
+
+
 def with_viewports(pages, records_of):
     """The pages file `{sample: [...]}` with what its records say of the box put on each page: `viewport`, `walkStart` (A11-971) and `moments` (A11-1230). `records_of(page)` is that page's records, in pass order. Where they give none, the page
     is left as it is, and so is a `viewport` or `walkStart` it already holds."""
     records_by_page = [records_of(page) for page in pages['sample']]
-    of_first = [(recorded_moments(of_page[0]), bool((recorded_walk_start(of_page[0]) or {}).get('reloaded'))) if of_page else (None, False) for of_page in records_by_page]
     sample = []
-    for page, of_page, moments in zip(pages['sample'], records_by_page, with_median_moments(of_first)):
+    for page, of_page, moments in zip(pages['sample'], records_by_page, with_median_moments([of_first_capture(of_page) for of_page in records_by_page])):
         said = {'viewport': viewport_of(of_page), 'walkStart': walk_start_of(of_page), 'moments': moments}
         sample.append({**page, **{key: value for key, value in said.items() if value}})
     return {**pages, 'sample': sample}

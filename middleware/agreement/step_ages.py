@@ -16,7 +16,7 @@ import silent_readings     # noqa: E402
 
 TOLERANCE_MS = 100
 RECORD = re.compile(r'capture-host-(\d+)-.*\.f(\d+)\.json')      # capture_fleet.py file_name of a saved page: its port is the page's number
-KINDS = ('lists', 'first Tab', 'later Tabs', 'Escape', 'typing')
+STEPS = {'lists': 'lists', 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
 
 
@@ -46,20 +46,21 @@ def walk_ages(reports):
 def box_cell(moments, kind, press):
     """The box's age at `kind`, or at its press `press`, in ms; None where it has none."""
     if moments is None: return None
-    if kind in ('first Tab', 'later Tabs'):
+    if STEPS[kind] == 'tab':
         tabs = moments.get('tabs') or []
         return tabs[press] if press < len(tabs) else None
-    return moments.get({'lists': 'lists', 'Escape': 'escape', 'typing': 'typing'}[kind])
+    return moments.get(STEPS[kind])
 
 
-def walk_cell(ages, kind, box):
-    """(the walk's age at `kind`, the press it is of) in one walk: of the later Tabs, the one furthest from the box's; (None, None) where the walk made no such step."""
-    if kind == 'first Tab': made = [a for a in ages if a['step'] == 'tab' and a['press'] == 0]
-    elif kind == 'later Tabs': made = [a for a in ages if a['step'] == 'tab' and a['press'] > 0 and box_cell(box, kind, a['press']) is not None]
-    else: made = [a for a in ages if a['step'] == {'lists': 'lists', 'Escape': 'escape', 'typing': 'typing'}[kind]]
-    if not made: return None, None
-    worst = max(made, key=lambda a: abs(a['age'] - (box_cell(box, kind, a.get('press', 0)) or a['age'])))
-    return worst['age'], worst.get('press', 0)
+def age_at(ages, kind, press):
+    """One walk's age at `kind`, or at its press `press` of Tab; None where it made no such step."""
+    return next((a['age'] for a in ages if a['step'] == STEPS[kind] and a.get('press', 0) == press), None)
+
+
+def worst_press(ages, box):
+    """The press after the first at which one walk is furthest from the box's; the second where it pressed none the box did."""
+    off = {a['press']: abs(a['age'] - box_cell(box, 'later Tabs', a['press'])) for a in ages if a['step'] == 'tab' and a['press'] > 0 and box_cell(box, 'later Tabs', a['press']) is not None}
+    return max(off, key=off.get) if off else 1
 
 
 def reason(age, asked):
@@ -69,21 +70,19 @@ def reason(age, asked):
 
 
 def rows(boxes, readings, ports=None):
-    """[{page, build, kind, press, box, second, ages: {reading: ms}, reason}] for each step the box's first capture made, of each page the last reading walked."""
-    names = list(readings)
+    """[{page, build, kind, press, box, second, ages: {reading: ms}, reason}] for each step the box's first capture made, of each page the last reading walked. Every reading of a row is of one step: of the later
+    Tabs, the press at which the last reading is furthest from the box's."""
+    last = list(readings)[-1]
     found = []
-    for port, build in sorted(readings[names[-1]]):
+    for port, build in sorted(readings[last]):
         if port not in boxes or (ports and port not in ports): continue
-        first, second = boxes[port][0], boxes[port][1]
-        for kind in KINDS:
-            age, press = walk_cell(readings[names[-1]][(port, build)], kind, first)
-            press = press if press is not None else (1 if kind == 'later Tabs' else 0)
+        first, second = boxes[port]
+        for kind in STEPS:
+            press = worst_press(readings[last][(port, build)], first) if kind == 'later Tabs' else 0
             box = box_cell(first, kind, press)
             if box is None: continue
-            ages = {name: walk_cell(readings[name].get((port, build), []), kind, first)[0] for name in names}
-            if kind == 'later Tabs':      # every reading at the one press, so that a row is one step
-                ages = {name: next((a['age'] for a in readings[name].get((port, build), []) if a['step'] == 'tab' and a['press'] == press), None) for name in names}
-            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[names[-1]], box)})
+            ages = {name: age_at(walks.get((port, build), []), kind, press) for name, walks in readings.items()}
+            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[last], box)})
     return found
 
 
