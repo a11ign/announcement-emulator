@@ -343,6 +343,7 @@ def read_input(take, ended, wait):
 def main():
     signal.signal(signal.SIGTERM, leave)
     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
+    import background; background.give_way()      # before any thread and NVDA's boot, which take the priority from this one
     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a result
     inbox = queue.Queue(); read_input(inbox.put, lambda: inbox.put(None), CHILD_END_WAIT)      # before the boot: a runtime that is killed meanwhile is heard
     modules = boot_nvda()
