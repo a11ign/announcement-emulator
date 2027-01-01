@@ -13,14 +13,15 @@ import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
 import type { MemoryProbe } from "./memory.types.ts";
+import { allowanceMs, isPacedRun, Pace } from "./moments.ts";
 import { openPage } from "./open.ts";
 import { readThrough } from "./read-through.ts";
 import { scrollThrough } from "./settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
-import { tabThrough as pressTabs } from "./walk.ts";
+import * as walkFile from "./walk.ts";
 import type { Walk } from "./walk.types.ts";
-import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, walkedAsSwept } from "./walk-start.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, SETTLE_MS, walkedAsSwept } from "./walk-start.ts";
 
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("pages.json", import.meta.url), "utf8")) as Page[] | Listed;
 const pages = Array.isArray(listed) ? listed : listed.sample;
@@ -29,6 +30,22 @@ const viewports = new Map<string, NonNullable<Page["viewport"]>>(pages.flatMap((
 test.beforeEach(async ({ page }, info) => {
   const viewport = viewports.get(info.title);
   if (viewport) await page.setViewportSize(viewport);
+});
+
+/** The walk waits for the page to have the box's age at each step (moments.ts, A11-1230), and the ages it made them at are attached, also where the test threw. */
+const momentsOf = new Map(pages.map((p) => [p.address, p.moments]));
+/** production_exam.sh reads its old-walk side with an earlier walk.ts, which waits for nothing before a press: it has no `MAX_STOPS` either, and that side keeps no ages. */
+const maxStops = "MAX_STOPS" in walkFile ? walkFile.MAX_STOPS : undefined;
+const walking = { pace: new Pace() };
+test.beforeEach(({}, info) => {
+  walking.pace = new Pace(maxStops === undefined ? undefined : momentsOf.get(info.title.replace("keyboard walk of ", "")));
+  const { moments } = walking.pace;
+  if (!isPacedRun || !moments || !maxStops) return;
+  if (info.timeout) test.setTimeout(info.timeout + allowanceMs(moments, maxStops));
+});
+test.afterEach(async ({}, info) => {
+  const { ages } = walking.pace;
+  if (ages.length > 0) await info.attach("test-moments.json", { body: JSON.stringify(ages), contentType: "application/json" });
 });
 
 /** What each page holds in memory is attached to its test, and a tab over the limit fails that test alone (memory.ts, A11-940). CORPUS_TAB_LIMIT_MB is for the check of it on a local page. */
@@ -73,7 +90,13 @@ const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkSta
 // A page the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991, A11-1188). Above the constants too: the structure and large projects load theirs once.
 // Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the page is loaded again, on the page the box swept.
 const LISTS_CAP_MS = 1_800_000;      // two walks under a step plan, each within the runtime's own limit of 900 s
+/** The second load of the page at `address`, where the box loaded it again before its walk, with the wait after it that the walk's pace leaves. */
+const secondLoadOf = (address: string) => {
+  const walkStart = process.platform === "linux" ? walkStarts.get(address) : undefined;
+  return walkStart && { ...walkStart, settleMs: walking.pace.settleMs({ press: 0 }, SETTLE_MS) };
+};
 const loadAgain = async (page: BrowserPage, address: string) => {
+  await walking.pace.reach(page, "lists");
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
@@ -81,24 +104,31 @@ const loadAgain = async (page: BrowserPage, address: string) => {
     const isLeaveScrolled = walkedAsSwept(walkStarts.get(address));
     await during(page, readListsAsNvda(page, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
-  return loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
+  return loadAgainAsTheBoxDid(page, address, secondLoadOf(address));
 };
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
-  const walk = await pressTabs(page);
+  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
   stopWatching();
   return walk;
 };
 /**
  * Where the walk left the page (`hasLeft`), loads `address` again in `page` before the probes, as the box does (A11-1187), and gives the page that holds it. A Linux reading's, as the other second load is.
+ * A paced walk loads it again also where the box did though its walk stayed (moments.ts).
  * Above the constants too: the structure and large projects keep their walk.
  */
 const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
-  if (!hasLeft || process.platform !== "linux") return page;
+  const probed = await loadAgainWhereLeft(page, address, { hasLeft });
+  await walking.pace.reach(probed, "escape");
+  return probed;
+};
+const loadAgainWhereLeft = async (page: BrowserPage, address: string, { hasLeft }: Pick<Walk, "hasLeft">) => {
+  const { pace } = walking;
+  if (!(hasLeft || pace.reloadsBeforeEscape) || process.platform !== "linux") return page;
   const { timeout } = test.info();
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
-  return loadAgainWhereTheWalkLeft(page, address);
+  return loadAgainWhereTheWalkLeft(page, address, { settleMs: pace.settleMs("escape", SETTLE_MS), ...(!hasLeft && { why: "the box loaded the page again" }) });
 };
 
 /**
@@ -108,6 +138,7 @@ const loadAgainIfLeft = async (page: BrowserPage, address: string, { hasLeft }: 
 const inOneStep: InOneStep = (walk) => (isPageClockHeld ? test.step("the walk", walk) : walk());
 /** Types `typed` into `field`. Where the walk holds the page's clock, the page is then given a second of its own: nothing goes on in it unless the walk waits. */
 const typeInto = async (field: Parameters<typeof typeText>[0], typed: string) => {
+  await walking.pace.reach(field.page(), "typing");
   await typeText(field, typed);
   if (isPageClockHeld) await field.page().waitForTimeout(1000);
 };
