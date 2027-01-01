@@ -1,9 +1,9 @@
 """A11-1231: the short comparison, over stand-in runs on a stand-in clock: no side is run, no browser is opened and no real time passes."""
-import contextlib, io, json, os, pathlib, sys, tempfile, threading, unittest
+import contextlib, io, json, lzma, os, pathlib, sys, tempfile, threading, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import browser, compare, judge, propose, report, short, sides      # noqa: E402
+import browser, compare, judge, propose, replay_driver, report, short, sides      # noqa: E402
 
 CASES = ('form-100', 'mixed-1000')
 TABLE = {'form-100': {'quick': True, 'tests': 1, 'workers': 1, 'timeoutMs': 120000}, 'focus-500': {'quick': False, 'tests': 1, 'workers': 1, 'timeoutMs': 120000}, browser.REPORTING: {'quick': False}}
@@ -260,6 +260,26 @@ class OneCodeAgainstItself(Stand):
             self.assertEqual(comparison.one_code(browser_half=True), kept, commits)
 
 
+class TheMemoryReading(unittest.TestCase):
+    def test_what_the_host_swapped_out_is_still_the_process_s_own(self):
+        lines = {'Pss': 300, 'Pss_Anon': 200, 'SwapPss': 50}
+        with mock.patch.object(sides, 'rollup', lambda pid, *names: [lines[name] for name in names]), mock.patch.object(sides, 'processes', lambda: ({}, None)):
+            self.assertEqual(sides.held_by_tree(1), (300, 250))
+
+
+class TheDriversOwnMemory(unittest.TestCase):
+    """What the driver holds for itself is read as the side's memory, so a run of the replay holds no more of its inputs than it must."""
+    def test_the_inputs_are_unpacked_a_piece_at_a_time_and_the_browser_s_answers_only_where_converted(self):
+        pieces = []
+        with tempfile.TemporaryDirectory() as inputs, tempfile.TemporaryDirectory() as work:
+            with lzma.open(os.path.join(inputs, 'a.session.jsonl.xz'), 'wb') as f: f.write(b'x' * 3_000_000)
+            read = lzma.LZMAFile.read
+            with mock.patch.object(lzma.LZMAFile, 'read', lambda self, size=-1: pieces.append(size) or read(self, size)):
+                case = replay_driver.Case(inputs, 'a', work)      # no raw answers there: they are not opened
+            self.assertEqual(os.path.getsize(case.session), 3_000_000)
+        self.assertTrue(pieces and all(0 < size < 3_000_000 for size in pieces), pieces)
+
+
 class TheJobs(unittest.TestCase):
     def test_never_more_than_the_budget_gave_and_one_where_nothing_says(self):
         for asked, given, jobs in ((None, None, 1), (3, None, 3), (None, '4', 4), (8, '2', 2), (1, '4', 1)):
@@ -333,6 +353,17 @@ class TheBrowserHalf(Stand):
             return live_run(5.0, 0.1)
         self.assertEqual(self.live(one_run)['exit'], judge.SOMETHING_SLOWER)
 
+    def test_the_own_limit_counts_though_it_is_under_three_times_what_the_base_took(self):
+        runs = Runs()
+        def one_run(case, table, prepared, form, within):
+            if prepared == 'candidate': raise sides.DidNotFinish(120)      # the base takes 100 s here
+            runs.clock.at += 100
+            return live_run(100.0, 0.1)
+        with mock.patch.object(browser, 'prepare', lambda side, into: side.spec), mock.patch.object(browser, 'one_run', one_run):
+            found = self.compare(runs, '--half', 'browser', cases=(), live=['form-100'])
+        self.assertEqual(found['exit'], judge.SOMETHING_SLOWER)
+        self.assertTrue(any('only the candidate did not finish' in line for line in found['hung']), found['hung'])
+
     def test_reports_without_their_predictions_are_no_pass_though_both_sides_lack_them(self):
         for reported in (900, None):
             found = self.live(lambda case, table, prepared, form, within: {'drain': 1.0, 'peakBytes': 100, 'reported': reported, 'missing': []}, case=browser.REPORTING)
@@ -352,7 +383,7 @@ class TheReport(Stand):
     def test_the_answer_says_in_words_which_form_ran_and_what_it_could_not_tell(self):
         for jobs, options, said in (('1', (), 'the short form, the halves of each pair one after the other. A change of processor time under 8%, or of peak memory under 2%, was not told'),
                                     ('2', (), 'the halves of each pair side by side. A change of processor time under 5%, or of peak memory under 2%, was not told'),
-                                    ('1', ('--only', 'memory'), 'the short form, peak memory alone. A change of peak memory under 5%, was not told')):
+                                    ('1', ('--only', 'memory'), 'the short form, peak memory alone. A change of peak memory under 5% was not told')):
             found = self.compare(Runs(), *options, '--fresh', jobs=jobs, cases=CASES[:1])
             result = {'settings': {'only': 'memory' if options else None}, **found}
             self.assertIn(said, report.told_words(result))

@@ -238,7 +238,7 @@ def compare(args, say=print, save=lambda result: None):
                                                  **({'minutes': args.minutes, 'only': args.only, 'browserForm': args.form, 'leastDifference': judge.LEAST_DIFFERENCE, 'alternatedProcessor': [judge.ALTERNATED_DIFFERENCE, judge.ALTERNATED_PAIRS]} if is_short(args) else {}),
                                                  'pairs': None if args.counts_only else args.pairs, 'hashSeed': 0, 'layouts': layouts, 'nvda': {name: sides.layout_nvda(path) for name, path in layouts.items()},
                                                  'baseLimit': judge.BASE_LIMIT, 'growthLimit': judge.GROWTH_LIMIT}, 'memoryMethod': sides.memory_method(), 'agreementWithNvda': 'not measured'}
-    if is_short(args) and sides.gives_anonymous(): result['memoryMethod'] = 'Pss_Anon of /proc/<pid>/smaps_rollup'
+    if is_short(args) and sides.gives_anonymous(): result['memoryMethod'] = 'Pss_Anon and SwapPss of /proc/<pid>/smaps_rollup'
     result['inputs'] = {'index': index, 'files': hashes_under(args.inputs)}
     node = subprocess.run(['node', '--version'], capture_output=True, text=True).stdout.strip() if shutil.which('node') else None
     result['versions'] = {'python': platform.python_version(), 'node': node, 'chromium': index['chromium']}

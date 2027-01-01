@@ -113,7 +113,7 @@ class Watch:
                 found = ticks_of(pid)
                 kind = self.note(pid, command_of(pid), found)
                 if held is None:
-                    shared, own = sides.rollup(pid, 'Pss', 'Pss_Anon')
+                    shared, own = sides.held_and_own(pid)
                     now[kind] += shared
                     if kind == 'foresay': anonymous += own
                 else: now[kind] += held.get(pid, 0)

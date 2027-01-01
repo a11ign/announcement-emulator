@@ -4,7 +4,7 @@
 
 `count` gives, for each case and stage, the calls made and the nodes and bytes handled; `time` gives the seconds, cold (the first pass of the process) and warm (the passes after it); `once` gives one cold pass of the replay alone, which is what the short comparison runs. `EMU_DOWNLOADS` is the layout with NVDA's
 source. The stages are the runtime's own calls: `conversion` (the browser's raw answers to the node list), `transport` (the node list from the page's reader process to the runtime) and `replay` (a recorded session through `main.Feed`)."""
-import json, lzma, os, sys, tempfile, time, types
+import json, lzma, os, shutil, sys, tempfile, time, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -16,22 +16,22 @@ MEASURES_OF_TIME = ('ms', 'speechMs', 'sweepMs', 'bootMs', 'treeMs', 'waitedMs')
 
 
 def unpacked(path, into):
-    with lzma.open(path) as f: data = f.read()
+    """The file unpacked a piece at a time: held whole, a large case's input was the most the process ever held, and that was read as the side's memory."""
     target = os.path.join(into, os.path.basename(path)[:-3])
-    with open(target, 'wb') as f: f.write(data)
+    with lzma.open(path) as f, open(target, 'wb') as out: shutil.copyfileobj(f, out)
     return target
 
 
 class Case:
     """One case's inputs and the stages over them. A stage that needs a name the side does not have raises, and is told as not comparable."""
     def __init__(self, inputs, name, work):
-        with lzma.open(os.path.join(inputs, f'{name}.raw.json.xz')) as f: self.raw = f.read()
+        self.raw_path = os.path.join(inputs, f'{name}.raw.json.xz')      # read by `conversion` alone: a run of the replay holds none of it
         self.session = unpacked(os.path.join(inputs, f'{name}.session.jsonl.xz'), work)
         self.tree = None
 
     def conversion(self):
         import axtree, page_dom
-        raw = json.loads(self.raw)
+        with lzma.open(self.raw_path) as f: raw = json.loads(f.read())
 
         def run():
             raw['_dom'] = page_dom.Dom.of(raw)

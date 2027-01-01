@@ -111,6 +111,10 @@ class TheShortVerdict(unittest.TestCase):
         self.assertEqual(judge.told(judge.MEMORY, [0.945], floor=0.06), judge.NO_DIFFERENCE)
         self.assertEqual(judge.told(judge.PROCESSOR, [1.225, 1.179, 1.211], floor=0.18), judge.NO_DIFFERENCE)
 
+    def test_a_time_too_short_to_judge_is_told_and_not_judged(self):
+        figure = judge.judged_figure('a', judge.WALL, [([0.001], [0.002])] * 3, max, 's')
+        self.assertEqual((figure['judged'], figure['verdict']), (False, judge.NO_DIFFERENCE))
+
     def test_a_count_is_exact_and_needs_one_pair(self):
         self.assertEqual((self.told(judge.COUNT, 1.02), self.told(judge.COUNT, 1.005)), (judge.WORSE, judge.NO_DIFFERENCE))
 

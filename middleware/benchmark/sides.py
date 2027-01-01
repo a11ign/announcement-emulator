@@ -113,6 +113,12 @@ def rollup(pid, *names):
     return [found[name] for name in names]
 
 
+def held_and_own(pid):
+    """(the bytes a process holds in memory, its own bytes that are no file's). The second counts what the host has swapped out: without that, a busy host reads less than the process holds."""
+    held, anonymous, swapped = rollup(pid, 'Pss', 'Pss_Anon', 'SwapPss')
+    return held, anonymous + swapped
+
+
 def memory_method(): return 'Pss of /proc/<pid>/smaps_rollup' if os.path.exists('/proc/self/smaps_rollup') else 'RSS from ps (shared pages counted once for each process)'
 
 
@@ -135,8 +141,8 @@ def held_by_tree(root):
     children, held = processes()
     pids = tree_of(root, children)
     if held is not None: return sum(held.get(pid, 0) for pid in pids), 0
-    found = [rollup(pid, 'Pss', 'Pss_Anon') for pid in pids]
-    return sum(all_of for all_of, _ in found), sum(anonymous for _, anonymous in found)
+    found = [held_and_own(pid) for pid in pids]
+    return sum(all_of for all_of, _ in found), sum(own for _, own in found)
 
 
 def kill_tree(root):

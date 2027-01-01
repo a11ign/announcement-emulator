@@ -70,7 +70,7 @@ Each figure is judged by its own pairs: **better** where every pair is below 1 b
 | wall times, browser transfer (they move with the load) | 25% | 3 |
 | calls, nodes, bytes (exact) | 1% | 1 |
 
-A time under 5 ms is not judged. Memory is `Pss_Anon`, which a run beside it does not change; where the kernel does not give it, `Pss` and one run at a time.
+A time under 5 ms is not judged. Memory is `Pss_Anon` and `SwapPss`, a process's own bytes whether they are in memory or swapped out, so that neither a run beside it nor a host short of memory changes them; where the kernel does not give it, `Pss` and one run at a time.
 
 Exit status: 0 nothing worse; 1 processor time, memory or a wall time worse, a count over its limit, or only the candidate did not finish; 2 a side failed; 3 something asked for could not be compared or measured in time, or processor time or memory has pairs more than 10% apart on both sides of 1, so that a real change could hide there, as could processor time that is past its least difference on one side in every pair of too few.
 

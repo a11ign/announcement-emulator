@@ -77,7 +77,7 @@ def told_words(result):
         # one pair of memory is told only past the Owner's 5%
         bars = sorted({max(each['least'], judge.ONE_PAIR_OF_MEMORY) if kind == judge.MEMORY and len(each['pairs']) < judge.LEAST_PAIRS else each['least'] for each in found})
         unseen.append(f"of {words} under {' or '.join(f'{bar:.0%}' for bar in bars)}")
-    not_told = f"A change {', or '.join(unseen)}, was not told" if unseen else 'No processor time or memory was measured'
+    not_told = f"A change {', or '.join(unseen)}{',' if len(unseen) > 1 else ''} was not told" if unseen else 'No processor time or memory was measured'
     return f'This was the short form{only}{halves}. {not_told}: "no difference that can be told" does not mean "the same".'
 
 

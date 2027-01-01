@@ -69,9 +69,18 @@ The long form's "same" and "inconclusive" both count as "no difference that can 
 
 The words were the same. On one job, a 7% change of processor time is under the 8% bar and is not told.
 
+## The driver's own memory in the figure (fixed)
+
+`nodes-10000`, the same code in every run, peak `Pss_Anon` at 310 to 474 MB: a widest ratio of 1.52, where one pair is told from 1.05. Recorded over time, each run had one spike of about 0.1 s in its first 2 s, and about 200 MB of the replay afterwards. The spike was the
+test driver unpacking the inputs whole (its high-water mark went to 470 MB before it had loaded the runtime), and the 50 ms sampling caught more or less of it. Counting `SwapPss` as well narrowed it to 405 to 474 MB only.
+
+The driver now unpacks a piece at a time and reads the browser's raw answers only for the conversion stage. Three runs side by side after that: 292, 294 and 299 MB, a widest ratio of 1.027. The long form's memory held the same spike, on the base's side and the candidate's alike.
+
+Every other memory figure on this page was measured before the fix, and without `SwapPss`. Measured again after it: `mixed-1000` of one code 103.3 against 103.3 MB, and A11-1204's peak memory 1.051, **worse** in all 5 pairs, as before.
+
 ## Heavy case
 
-`--only memory --case nodes-10000`, the same code on both sides: 420 s, most of it the recording, and 432.0 against 412.4 MB, a ratio of 0.955. One pair of memory is told from 5% apart, so this case is close to that line by itself. One reading.
+`--only memory --case nodes-10000` ends within the 10 minutes on a quiet host (420 s, most of it the recording). Three of these replays side by side on a host at load 10 to 16 took 620 s, so there it may name the case as not measured.
 
 ## Not measured
 
