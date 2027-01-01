@@ -25,6 +25,9 @@ export type Paused = {
   frameId: string;
 };
 
+/** What is read of the DevTools protocol's `Page.frameNavigated`. */
+export type Navigated = { frame: { id: string; loaderId: string; }; };
+
 /** What is read of the DevTools protocol's `Page.frameDetached`. */
 export type Detached = { frameId: string; reason: string; };
 

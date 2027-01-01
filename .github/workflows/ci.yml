@@ -83,6 +83,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm test
       # The Python suites that run on a plain runner, one step per directory so that a failure names its directory. middleware/runtime-suite holds the check that no runtime test skips in every job (A11-1184).
+      - run: python3 -m unittest discover -s emu -t emu -p 'test_a11_*.py' -v
+        working-directory: .
       - run: python3 -m unittest discover -s emu/gatefixes -t emu/gatefixes -p 'test_*.py' -v
         working-directory: .
       - run: python3 -m unittest discover -s emu/langnames -t emu/langnames -p 'test_*.py' -v

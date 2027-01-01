@@ -19,10 +19,19 @@ exec_in_pass_scope() {
   caller="${PASS_SCOPE_CALLER:-}"; unset PASS_SCOPE_CALLER
   # --slice-inherit: the pass stays in the slice its caller is in, so that what holds or counts the caller still does the pass. A caller outside the user manager (a CI runner's service) has no slice to hand on, and
   # systemd-run refuses the flag there: asked first
-  inherit=""; if systemd-run --user --scope --quiet --collect --slice-inherit true 2>/dev/null; then inherit=--slice-inherit; fi
+  joins=""; if systemd-run --user --scope --quiet --collect --slice-inherit true 2>/dev/null; then joins=--slice-inherit; fi
+  # A11-1239: inside a lease the pass runs in a slice of its own below the caller's, which carries the lease's limit (pass_scope.py). The holder keeps the caller's scope, and so that limit, while the pass runs
+  lease=""
+  if [ -n "$joins" ] && [ -n "${ATOMAUT_BUDGET_MEMORY:-}" ]; then
+    made="$(python3 "$HERE/pass_scope.py" lease-slice $$)" || exit 1
+    if [ -n "$made" ]; then
+      lease="${made%% *}"; joins="${made#* }"
+      python3 "$HERE/pass_scope.py" hold $$ "$lease" < /dev/null > /dev/null &      # its error output is the pass's: it says where the cap was reached
+    fi
+  fi
   monitor_pass
   # shellcheck disable=SC2086
-  exec systemd-run --user --scope --quiet --collect $inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
+  exec systemd-run --user --scope --quiet --collect $joins $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} ${lease:+--lease "$lease"} -- "$@"
 }
 
 # the port the kernel gave the package mirror of this pass (`http.server 0`), read from its log `$1`; `$2` is its PID. A mirror that did not start ends the pass (A11-947: a port chosen here could be another reading's mirror)

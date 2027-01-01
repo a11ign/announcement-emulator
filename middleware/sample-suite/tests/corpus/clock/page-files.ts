@@ -1,6 +1,6 @@
 import type { CDPSession } from "@playwright/test";
 
-import type { Asked, Detached, InStep, LetGo, Paused } from "./page-files.types.ts";
+import type { Asked, Detached, InStep, LetGo, Navigated, Paused } from "./page-files.types.ts";
 import { unlessRefused } from "./unless-refused.ts";
 
 /** What an `EventSource` asks for. The browser calls its request an XHR where it is held, so it is told by this. */
@@ -14,14 +14,19 @@ export const HEARD_MS = 500;
  *
  * A script that asks for the same thing again as soon as it has it (a shop's basket, 18540) would do so without end while the page's time stands: its second answer in one step is given in the next.
  * `rests` is called when that holds the files up, and `nextStep` gives them. Nothing is held up while a script waits for a file where it stands (a synchronous request): the page does nothing until it has it (18705).
+ * Nor while the page's own document is on its way.
  */
 export class PageFiles {
   /** the walk's: called when a file is first held until the next step */
   rests: LetGo = () => {};
   private asked: Asked[] = [];
+  /** the frame of the page itself */
+  private mainFrame: string | undefined;
   /** in this step, of what scripts ask for */
   private readonly answered = new Set<string>();
   private isResting = false;
+  /** by a request's id, the document it was asked by (`loaderId`), once the network has told of it */
+  private readonly askers = new Map<string, string>();
   /** the frames the page has removed: what they asked for ends without a word, and may be heard of after them */
   private readonly gone = new Set<string>();
 
@@ -40,6 +45,8 @@ export class PageFiles {
   async start(): Promise<void> {
     this.listen();
     await this.cdp.send("Page.enable");
+    const tree = await this.cdp.send("Page.getFrameTree");
+    this.mainFrame = tree?.frameTree.frame.id;
     await this.cdp.send("Network.enable");
     await this.cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*", requestStage: "Request" }, { urlPattern: "http*", requestStage: "Response" }] });
   }
@@ -63,6 +70,8 @@ export class PageFiles {
 
   private listen(): void {
     this.cdp.on("Page.frameDetached", (event) => this.detached(event));
+    this.cdp.on("Network.requestWillBeSent", ({ requestId, loaderId }) => this.askers.set(requestId, loaderId));
+    this.cdp.on("Page.frameNavigated", ({ frame }) => this.inStep(() => this.navigated(frame)));
     this.cdp.on("Network.loadingFinished", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Network.loadingFailed", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Fetch.requestPaused", (event) => this.inStep(() => this.paused(event)));
@@ -74,6 +83,15 @@ export class PageFiles {
     this.gone.add(frameId);
     const its = this.asked.filter(({ frame }) => frame === frameId);
     for (const each of its) this.inStep(() => this.over(each.id));
+  }
+
+  /**
+   * The frame `id` shows the document `loaderId`, and what an earlier one asked for is not waited for: of some of it nothing is told ever after, not even that it failed, and its body is never had.
+   * First in the queue, such a file held up every file of the new document (18540's `cart.js`, A11-1233).
+   * What the new document asks for may be held here before the browser tells of the document, and the network has not told who asked for it then: it is kept.
+   */
+  private navigated({ id, loaderId }: Navigated["frame"]): void {
+    this.drop(this.asked.filter((each) => each.frame === id && !each.isDocument && (this.askers.get(each.id) ?? loaderId) !== loaderId));
   }
 
   /** Gives the first file, where it is here. */
@@ -98,16 +116,22 @@ export class PageFiles {
     if (first.again) this.answered.add(first.again);
     Object.assign(first, { given: true });
     clearTimeout(first.guard);
-    Object.assign(first, { guard: setTimeout(() => this.over(first.id), HEARD_MS) });
+    Object.assign(first, { guard: this.guardFor(first.id, HEARD_MS) });
     letGo();
   }
 
   /** Nothing waits for the file `id` any longer. Where it is held, it is let go: the page would never have it. */
   private over(id: string): void {
-    const ended = this.asked.find((each) => each.id === id);
-    this.asked = this.asked.filter((each) => each.id !== id);
-    clearTimeout(ended?.guard);
-    if (!ended?.given) ended?.give?.();
+    this.drop(this.asked.filter((each) => each.id === id));
+  }
+
+  /** Takes all of `ended` out of the queue before the next file is looked at: one that is on its way out must neither be given in its turn nor start a rest. */
+  private drop(ended: Asked[]): void {
+    this.asked = this.asked.filter((each) => !ended.includes(each));
+    for (const each of ended) {
+      clearTimeout(each.guard);
+      if (!each.given) each.give?.();
+    }
     this.next();
   }
 
@@ -131,14 +155,28 @@ export class PageFiles {
     this.goOn(event.requestId);
   }
 
-  /** Puts the file `id` in its place. A synchronous request (`resourceType`, `request`) is asked for above the others; `frameId` is the frame that asked. */
+  /** Puts the file `id` in its place. A synchronous request (`resourceType`, `request`) is asked for above the others; `frameId` is the frame that asked.
+   * The page's own document on its way is waited for like it: while it is held the browser answers nothing of a step, so that the step which would end a rest never does (a second load of 18540, A11-1233).
+   * A frame's holds no step up, and a page may load one with every answer it gets: waiting for it would never rest. */
   private note(id: string, { resourceType, request, frameId }: Paused): void {
     if (resourceType === "Document") this.leave(frameId, id);
-    const isWaitedFor = resourceType === "XHR" && request.initialPriority === "VeryHigh";
+    const isPageItself = resourceType === "Document" && frameId === this.mainFrame;
+    const isWaitedFor = isPageItself || (resourceType === "XHR" && request.initialPriority === "VeryHigh");
     const known = this.asked.find((each) => each.id === id);
-    if (known) Object.assign(known, { give: undefined, given: false });
-    else this.asked.push({ id, again: askedAgainAs(resourceType, request.url), isWaitedFor, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: setTimeout(() => this.over(id), this.answerGuardMs) });
+    if (known) this.askedOnceMore(known);
+    else this.asked.push({ id, again: askedAgainAs(resourceType, request.url), isWaitedFor, url: `${resourceType} ${request.url}`, frame: frameId, isDocument: resourceType === "Document", given: false, guard: this.guardFor(id, this.answerGuardMs) });
     if (isWaitedFor) this.holdNothing();
+  }
+
+  /** After a redirect the file `known` is to come again, and is waited for as long as it was at first: its redirect, once given, was waited for `HEARD_MS` only. */
+  private askedOnceMore(known: Asked): void {
+    clearTimeout(known.guard);
+    Object.assign(known, { give: undefined, given: false, guard: this.guardFor(known.id, this.answerGuardMs) });
+  }
+
+  /** Gives the file `id` up after `ms`. */
+  private guardFor(id: string, ms: number): NodeJS.Timeout {
+    return setTimeout(() => this.over(id), ms);
   }
 
   private holdNothing(): void {
