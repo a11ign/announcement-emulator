@@ -12,6 +12,24 @@ L = driver.L
 ARROWS = {'upArrow': ('ArrowUp', 0), 'downArrow': ('ArrowDown', 0), 'leftArrow': ('ArrowLeft', 0), 'rightArrow': ('ArrowRight', 0),
           'control+leftArrow': ('ArrowLeft', 2), 'control+rightArrow': ('ArrowRight', 2), 'home': ('Home', 0), 'end': ('End', 0), 'control+home': ('Home', 2), 'control+end': ('End', 2)}
 
+# The state bits no state change is raised for: the focus has its own event, and what is on the screen is worked out when it is asked for
+UNRAISED_STATES = ('STATE_SYSTEM_FOCUSED', 'STATE_SYSTEM_FOCUSABLE', 'STATE_SYSTEM_OFFSCREEN')
+
+def _identity(pn):
+    """What a node is known by in the tree read before and the one read now: the page's id for it, or its index in a tree that has none (`_same_node`)."""
+    return pn.uid if pn.uid is not None else pn.ix
+
+def _states(pn):
+    """What NVDA's states of a node are made from, less the bits no state change is raised for: the MSAA and IA2 bits, and the two attributes it makes states of."""
+    unraised = 0
+    for name in UNRAISED_STATES: unraised |= objlayer.CONST[name]
+    return (pn.msaa_state() & ~unraised, pn.ia2_state(), pn.raw.get('hasPopup'), pn.raw.get('sortDirection'))
+
+def _states_changed(was, pn):
+    """Whether `pn` was in the tree before (`was`, its nodes by `_identity`) with other states. A node new to the tree has not changed a state."""
+    before = was.get(_identity(pn))
+    return before is not None and _states(before) != _states(pn)
+
 class LiveDoc:
     def __init__(self, case_html=None, url=None, port=8765, history=None, session=None):
         """A system test's page (`case_html`, wrapped as ChromeLib._writeTestFile wraps it), or a live address (`url`), or a browser this did not launch: `session`
@@ -131,12 +149,13 @@ class LiveDoc:
         the tree has a focus node, and the input was a focus request or the focused node is no longer the same one), then, if the input performed an action, a
         state-change event on each node that may have changed, which NVDAObject.event_stateChange speaks for the focus and its ancestors
         as the difference from what was last spoken. `stayed`: the caller knows by the element itself that the focus is where it was announced. The tree read before may be older than that focus, so that it cannot tell."""
-        old = globalVars.focusObject; before = self._focus_sig()
+        old = globalVars.focusObject; before = self._focus_sig(); tree_before = self.world
         self.refresh()
         after = self._focus_sig()      # None with no focus node: the focus chain is then treated as for a focus that stayed
         moved = after is not None and not stayed and (moves_focus or after != before)
         if moved: self.gain_focus()
         if acted or not moved:
+            was = {_identity(n): n for n in tree_before.by_ix.values()}
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
                 try: ix = o.IAccessibleObject.pn.ix
                 except AttributeError: continue
@@ -144,7 +163,9 @@ class LiveDoc:
                     node = self._same_node(o.IAccessibleObject.pn)
                     if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
                     o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
-                o.invalidateCache(); o.event_stateChange()
+                o.invalidateCache()
+                # Chromium raises a state change on a node whose states changed, and on no other. NVDA keeps the states it has said of an object, so the focus is offered every tree; an ancestor never spoken has none kept, and would say them all (A11-1254)
+                if o is globalVars.focusObject or _states_changed(was, o.IAccessibleObject.pn): o.event_stateChange()
 
     def _same_node(self, pn):
         """The node of the tree just read that is `pn`, a node of the one before: by the id the page's node has (`uid`), since indexes are renumbered at every read (a node added before it moves it: a typed key's read had the focused editor at

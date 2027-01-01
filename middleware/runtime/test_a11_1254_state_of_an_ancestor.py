@@ -1,0 +1,82 @@
+"""A11-1254: an ancestor of the focus says a state only where its states changed.
+
+`LiveDoc.settle` offered a state change to the focus and to every one of its ancestors each time a later tree came. An ancestor that was never spoken has no kept states, and NVDA's `event_stateChange` (`NVDAObjects/__init__.py`) then says all
+of them: "opens dialog", of a button that holds the focus, said in one reading and not in the next, by whether a tree came after the focus was told. Chromium raises a state change on a node whose states changed, and on no other.
+Run through NVDA's source where it is installed, over trees made here."""
+import json, os, pathlib, subprocess, sys, unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+SCRIPT = """import json, sys
+sys.path.insert(0, '.')
+from predictor import nvda as predictor_nvda
+nvda = predictor_nvda.boot_nvda()
+driver = nvda.driver
+
+def node(ix, role, name='', kids=(), state=None, **more):
+    return dict(ix=ix, uid=100 + ix, depth=ix, role=role, name=name, nameFrom='contents', childrenIx=list(kids), state=state or {}, **more)
+
+def tree(outer, focus=None, shift=False):
+    # a document, a button that opens a dialog, and the focus on a button inside it; `shift` puts a node before them, so that every index moves
+    first = 2 if shift else 1
+    nodes = [node(0, 'rootWebArea', 'A page', [1, first] if shift else [1])]
+    if shift: nodes.append(dict(node(1, 'staticText', 'New'), uid=999))
+    nodes.append(dict(node(first, 'button', 'Menu', [first + 1], dict({'focusable': True}, **outer), htmlTag='div', hasPopup='dialog'), uid=101))
+    nodes.append(dict(node(first + 1, 'button', 'Close', [], dict({'focusable': True, 'focused': True}, **(focus or {})), htmlTag='button'), uid=102))
+    return dict(nodes=nodes, focusIx=first + 1, sel=None, t=0, url='http://x/')
+
+def said(act):
+    i = len(driver.SPY.sequences); act(); driver._flush(); return driver.SPY.text_since(i)
+
+def after(before, *later, moves=True):
+    session = predictor_nvda.SnapshotSession(before)
+    doc = nvda.live.LiveDoc(session=session)
+    said(lambda: doc.settle(moves_focus=True))
+    out = []
+    for snap in later:
+        session.snap = snap
+        out.append(said(lambda: doc.settle(acted=True, stayed=True)))
+    return out
+
+collapsed, expanded = {'collapsed': True}, {'expanded': True}
+print(json.dumps({
+    'nothingChanged': after(tree(collapsed), tree(collapsed)),
+    'nothingChangedAndMoved': after(tree(collapsed), tree(collapsed, shift=True)),
+    'onlyScrolled': after(tree(collapsed), tree(dict(collapsed, offscreen=True))),
+    'ancestorExpanded': after(tree(collapsed), tree(expanded), tree(expanded)),
+    'focusPressed': after(tree(collapsed), tree(collapsed, focus={'expanded': True}), tree(collapsed, focus={'expanded': True})),
+}))"""
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class StateOfAnAncestor(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        out = subprocess.run([str(PYTHON), '-I', '-c', SCRIPT], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        assert out.returncode == 0, out.stderr[-2000:]
+        cls.said = json.loads(out.stdout.splitlines()[-1])
+
+    def test_an_ancestor_that_did_not_change_says_nothing(self):
+        self.assertEqual(self.said['nothingChanged'], [''])
+
+    def test_an_ancestor_found_at_another_index_says_nothing(self):
+        self.assertEqual(self.said['nothingChangedAndMoved'], [''])
+
+    def test_an_ancestor_that_only_left_the_screen_says_nothing(self):
+        self.assertEqual(self.said['onlyScrolled'], [''])
+
+    def test_an_ancestor_that_changed_says_its_states_once(self):
+        changed, again = self.said['ancestorExpanded']
+        self.assertIn('expanded', changed)
+        self.assertEqual(again, '')
+
+    def test_the_focus_says_its_own_change_once(self):
+        changed, again = self.said['focusPressed']
+        self.assertEqual(changed, 'expanded')
+        self.assertEqual(again, '')
+
+
+if __name__ == '__main__': unittest.main()
