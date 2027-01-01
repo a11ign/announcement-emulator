@@ -217,11 +217,14 @@ async function expectOneClock({ context, page, url }: Held): Promise<void> {
   const before = now(page);
   await gotoHeld(page, `${url}again`);
   expect(now(page) - before, "its time stood while the slow file was on its way").toBeLessThanOrEqual(200);
-  expect(before, "the page's time has run ahead of the computer's").toBeGreaterThan(Date.now());
+  expect(await page.evaluate(() => performance.now()), "and it starts its own time again, also after a step given up").toBeLessThanOrEqual(200);
   await expectItsFilesToBeWaitedFor(page);
+  await page.waitForTimeout(5000);
+  const left = now(page);
+  expect(left, "the page's time has run ahead of the computer's").toBeGreaterThan(Date.now());
   const other = await drawnPage(context);
   await gotoHeld(other, url);
-  expect(now(other)).toBeGreaterThanOrEqual(before);
+  expect(now(other)).toBeGreaterThanOrEqual(left);
 }
 
 async function expectItsFilesToBeWaitedFor(page: Page): Promise<void> {
