@@ -2,7 +2,7 @@
 
 The runtime reaches its browser through a relay of the test's own, which keeps every DevTools command the runtime and its reader processes send. In a real browser with NVDA's source in `$EMU_DOWNLOADS` (a bundle's full
 layout); `AE_CHROME` names another Chromium to run. Skips where node, such a layout or a Chromium is missing; what needs none of them runs everywhere."""
-import argparse, http.server, json, os, pathlib, shutil, socket, struct, subprocess, tempfile, threading, time, unittest
+import argparse, http.server, json, os, pathlib, shutil, socket, sqlite3, struct, subprocess, tempfile, threading, time, unittest
 
 import main, scoped, wsclient
 from test_replay import DOWNLOADS, HAVE, PYTHON
@@ -249,8 +249,9 @@ class Site(http.server.ThreadingHTTPServer):
 
 class Browser:
     """A browser somebody else started, and the test's own DevTools client of it."""
-    def __init__(self, *switches):
-        self.folder = tempfile.mkdtemp(prefix='a11-1209-')
+    def __init__(self, *switches, folder=None):
+        self.folder = folder or tempfile.mkdtemp(prefix='a11-1209-')
+        pathlib.Path(self.folder, 'DevToolsActivePort').unlink(missing_ok=True)      # a profile that was used before names the last port
         self.process = subprocess.Popen([CHROMIUM, '--headless=new', '--no-sandbox', '--no-first-run', '--remote-debugging-port=0', '--site-per-process', f'--user-data-dir={self.folder}', *switches, 'about:blank'],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         file = pathlib.Path(self.folder) / 'DevToolsActivePort'
@@ -298,6 +299,10 @@ class Browser:
 
     def kill(self):
         self.process.kill(); self.process.wait()
+
+    def quit(self):
+        """Closed as its person closes it: what it keeps is written to its profile, which stays."""
+        self.send('Browser.close'); self.process.wait(30); self.ws.close()
 
     def close(self):
         self.ws.close(); self.kill(); shutil.rmtree(self.folder, ignore_errors=True)
@@ -671,6 +676,93 @@ class AttachedToOnePage(unittest.TestCase):
         self.browser.kill(); engine.say(cmd='quit')
         self.assertEqual(engine.end()[0], 0)
         self.assertNotIn('left-behind', engine.states())
+
+
+def rows(folder, database, query):
+    """What `query` finds in the `database` of a closed browser's profile."""
+    held = sqlite3.connect(pathlib.Path(folder, 'Default', database))
+    try: return sorted(held.execute(query).fetchall())
+    finally: held.close()
+
+
+def kept(folder):
+    """What a person keeps in a profile, read from its files: none of the times and counts a browser rewrites by itself."""
+    return {'cookies': rows(folder, 'Cookies', 'select host_key, name, encrypted_value, path, expires_utc from cookies'),
+            'local storage': rows(folder, 'LocalStorage', 'select key, value from map_entries'),
+            'history': rows(folder, 'History', 'select url, title, visit_count, typed_count from urls'),
+            'search engines': rows(folder, 'Web Data', 'select short_name, keyword, url from keywords'),
+            'bookmarks': pathlib.Path(folder, 'Default', 'Bookmarks').read_bytes()}
+
+
+# Settings a person chooses, none of which the browser signs (it puts a signed one back where another program wrote it) or rewrites by itself
+CHOSEN = {('intl', 'selected_languages'): 'cy,en', ('download', 'default_directory'): '/nowhere/kept', ('webkit', 'webprefs', 'default_font_size'): 23, ('profile', 'name'): 'Kept',
+          ('bookmark_bar', 'show_on_all_tabs'): True, ('profile', 'content_settings', 'exceptions', 'notifications'): {'http://example.invalid:80,*': {'setting': 2}}}
+
+
+def preferences(folder):
+    return json.loads(pathlib.Path(folder, 'Default', 'Preferences').read_text(encoding='utf-8'))
+
+
+def chosen(folder):
+    """{name: value} of `CHOSEN` as a closed browser's settings have them."""
+    settings, found = preferences(folder), {}
+    for names in CHOSEN:
+        value = settings
+        for name in names: value = (value or {}).get(name)
+        found[names] = value
+    return found
+
+
+def choose(folder):
+    settings = preferences(folder)
+    for names, value in CHOSEN.items():
+        at = settings
+        for name in names[:-1]: at = at.setdefault(name, {})
+        at[names[-1]] = value
+    pathlib.Path(folder, 'Default', 'Preferences').write_text(json.dumps(settings), encoding='utf-8')
+
+
+BOOKMARKS = {'roots': {name: {'children': [], 'id': str(number), 'name': name, 'type': 'folder'} for number, name in enumerate(('bookmark_bar', 'other', 'synced'), 1)}, 'version': 1}
+BOOKMARKS['roots']['bookmark_bar']['children'] = [{'id': '4', 'name': 'Kept', 'type': 'url', 'url': 'http://example.invalid/'}]
+
+
+@unittest.skipUnless(HAVE and CHROMIUM, "needs a bundle's full layout with NVDA's source in EMU_DOWNLOADS and a Chromium")
+class TheProfileOfAnAttachedBrowser(unittest.TestCase):
+    """The browser rewrites files of its profile by itself, so two copies of one profile are each run as far: one with the runtime attached and detached, one with nothing attached."""
+    def setUp(self):
+        self.site = Site(); self.addCleanup(self.site.server_close); self.addCleanup(self.site.shutdown)
+
+    def browser(self, folder=None):
+        browser = Browser(folder=folder); self.addCleanup(browser.close)
+        return browser
+
+    def used(self, profile, attach):
+        """The folder of a copy of `profile`, once a browser has run on it, opened the page, pressed Tab and been closed."""
+        folder = tempfile.mkdtemp(prefix='a11-1209-'); self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        shutil.copytree(profile, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns('Singleton*'))
+        browser = self.browser(folder)
+        target, session = browser.open(self.site.url('/chosen.html'))
+        if attach:
+            engine = Engine('--address', browser.address, '--target', target); self.addCleanup(engine.close); engine.watching()
+        browser.click_heading(session); browser.key(session)
+        if attach:
+            engine.wait(lambda: any('First link' in text for text in engine.speech()), 'the Tab to be heard')
+            engine.say(cmd='quit'); self.assertEqual(engine.end()[0], 0)
+        browser.quit()
+        return folder
+
+    def test_what_a_person_keeps_in_it_is_as_in_a_copy_that_nothing_was_attached_to(self):
+        first = self.browser()
+        _, session = first.open(self.site.url('/chosen.html'))
+        first.value(session, 'document.cookie = "kept=1; max-age=999"; localStorage.setItem("kept", "1"); 1')
+        first.quit()
+        pathlib.Path(first.folder, 'Default', 'Bookmarks').write_text(json.dumps(BOOKMARKS), encoding='utf-8')
+        choose(first.folder)
+        alone, attached = self.used(first.folder, attach=False), self.used(first.folder, attach=True)
+        self.assertTrue(all(kept(alone).values()), kept(alone))      # there is something to lose
+        self.assertEqual(kept(attached), kept(alone))
+        self.assertEqual(chosen(alone), CHOSEN)
+        self.assertEqual(chosen(attached), CHOSEN)
 
 
 if __name__ == '__main__': unittest.main()
