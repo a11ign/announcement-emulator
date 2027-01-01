@@ -36,6 +36,31 @@ test("an empty `--config=`, as an unset variable leaves it, runs the config here
   assert.deepEqual(handedOn(["--config=", "--headed"], directory), ["test", "--config", ".foresay.config.ts", "--headed"]);
 });
 
+test("`foresay test` where no Playwright resolves says what to install, with no config, with a config here, with a directory named and with a file that is not there", () => {
+  for (const said of [bare([]), bare([], { config: true }), bare(["--config=e2e"]), bare(["-c", "missing.config.ts"])]) {
+    assert.match(said, /^foresay: .*@playwright\/test is not installed here\. Install it with `npm i -D @playwright\/test` and `npx playwright install chromium`\.$/m);
+    assert.match(said, /npx foresay open <address>/);
+  }
+});
+
+/** What `foresay test` with `commandLine` says in a folder that has no Playwright, with a config of its own where `config` says so. It must fail and leave no wrapper config. */
+function bare(commandLine: string[], { config = false } = {}): string {
+  const directory = bareFolder();
+  if (config) writeFileSync(join(directory, "playwright.config.ts"), "export default {};\n");
+  const done = spawnSync(process.execPath, [CLI, "test", ...commandLine], { cwd: directory, encoding: "utf8" });
+  assert.equal(done.status, 1, done.stdout);
+  assert.equal(existsSync(join(directory, ".foresay.config.ts")), false, "a wrapper config was left");
+  return done.stderr;
+}
+
+/** A folder with an empty `e2e` and no Playwright. */
+function bareFolder(): string {
+  const made = mkdtempSync(join(tmpdir(), "ae-cli-bare-"));
+  const directory = realpathSync(made);
+  mkdirSync(join(directory, "e2e"));
+  return directory;
+}
+
 /** The wrapper config `foresay test <args>` writes, read while `playwright` runs: the fake `playwright` copies it before the CLI removes it. */
 function wrapperFor(commandLine: string[]): WrapperForResult {
   const directory = project();

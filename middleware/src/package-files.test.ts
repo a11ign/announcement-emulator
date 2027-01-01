@@ -60,6 +60,12 @@ test("no packed file is a file of the runtime, by path or by content", () => {
   assert.deepEqual(packedFromDisk.filter((file) => runtimeDigests.has(createHash("sha256").update(readFileSync(join(PACKAGE, file))).digest("hex"))), []);
 });
 
+test("A11-1207: Playwright is a peer that npm installs for nobody, and no dependency brings it in", () => {
+  assert.equal(manifest.peerDependenciesMeta?.["@playwright/test"]?.optional, true);
+  const required = [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {}).filter((name) => !manifest.peerDependenciesMeta?.[name]?.optional)];
+  assert.deepEqual(required, []);
+});
+
 // A11-1062: the sender of figures is a reading tool of this repository, so the package has nothing to switch on: it sends nothing anywhere.
 test("no packed file is a file of the monitoring, by path or by content", () => {
   const monitor = trackedFilesUnder(["middleware/agreement/monitor"]);

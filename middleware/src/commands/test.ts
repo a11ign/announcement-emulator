@@ -10,9 +10,14 @@ import type { Command, ConfigFromResult, Run, ViewportFromResult } from "./comma
 
 const CONFIGS = ["playwright.config.ts", "playwright.config.mts", "playwright.config.js", "playwright.config.mjs", "playwright.config.cjs"];
 
+const NO_PLAYWRIGHT = `foresay: \`foresay test\` runs your Playwright tests, and @playwright/test is not installed here. Install it with \`npm i -D @playwright/test\` and \`npx playwright install chromium\`.
+foresay: to read a page with no tests and no Playwright, run \`npx foresay open <address>\`.`;
+
 async function runTests(commandLine: string[]): Promise<number> {
   const { viewport, rest: withoutViewport } = viewportFrom(commandLine);
-  const { path, rest } = configFrom(withoutViewport);
+  const { named, rest } = configFrom(withoutViewport);
+  refuseWithoutPlaywright(named);
+  const path = configAt(named);
   const wrapper = join(dirname(path), `.foresay.config${path.endsWith(".ts") || path.endsWith(".mts") ? ".ts" : ".mjs"}`);
   writeFileSync(wrapper, wrapperSource(path, viewport));
   return removingAfter(wrapper, () => playwrightTest(path, wrapper, rest));
@@ -20,6 +25,13 @@ async function runTests(commandLine: string[]): Promise<number> {
 
 async function removingAfter(file: string, run: Run): Promise<number> {
   try { return await run(); } finally { rmSync(file, { force: true }); }
+}
+
+/** Stops a run whose config, `named` as `--config` gave it, is where no Playwright can be resolved, and says what to install. It is asked before the config is looked for: a folder without Playwright need have none. */
+function refuseWithoutPlaywright(named: string): void {
+  const at = resolve(named);
+  const folder = statSync(at, { throwIfNoEntry: false })?.isDirectory() ? at : dirname(at);
+  try { createRequire(join(folder, "noop.js")).resolve("@playwright/test/cli"); } catch { throw new Error(NO_PLAYWRIGHT); }
 }
 
 /** Runs the `playwright test` that the config at `path` resolves, with the `wrapper` config and the arguments left over, `rest`. */
@@ -42,12 +54,12 @@ function viewportFrom(commandLine: string[]): ViewportFromResult {
   return { viewport: value === "none" ? null : parseViewport(value), rest };
 }
 
-/** The config the run uses, and `commandLine` without the flag that named it. `--config=<file>` is read as `--config <file>`: left in the arguments it would override the wrapper, and the run would have no predicted speech. */
+/** What named the run's config (empty for the current directory), and `commandLine` without that flag. `--config=<file>` is read as `--config <file>`: left in the arguments it would override the wrapper, and the run would have no predicted speech. */
 function configFrom(commandLine: string[]): ConfigFromResult {
   const rest = commandLine.flatMap((argument) => (argument.startsWith("--config=") ? ["--config", argument.slice("--config=".length)] : argument));
   const at = rest.findIndex((argument) => argument === "-c" || argument === "--config");
   const value = at === -1 ? "" : (rest.splice(at, 2)[1] ?? "");
-  return { path: configAt(value), rest };
+  return { named: value, rest };
 }
 
 /** The config file a `--config` `value` names, read as Playwright reads it: a file, or a directory that holds one. An empty value is the current directory. */
