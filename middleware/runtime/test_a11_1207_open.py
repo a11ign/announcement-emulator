@@ -148,7 +148,11 @@ async function ending(name, end, args = ["--jsonl"]) {
   got[name] = { ...(await leftBy(run, started, client.port)), out: run.out, err: run.err };
   clearTimeout(stuck);
 }
-await ending("twice", async (run) => { run.child.kill("SIGINT"); await pause(20); run.child.kill("SIGTERM"); });
+await ending("twice", async (run) => {
+  const engine = below(run.child.pid).find((pid) => readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("main.py"));
+  process.kill(engine, "SIGSTOP");      // the drain is not answered, so the second Ctrl+C has one to skip
+  run.child.kill("SIGINT"); await pause(700); run.child.kill("SIGINT");
+});
 await ending("terminated", (run) => run.child.kill("SIGTERM"));
 await ending("hungUp", (run) => run.child.kill("SIGHUP"));
 await ending("browserClosed", (run, client) => { client.send("Browser.close"); });
@@ -251,6 +255,7 @@ class ForesayOpen(unittest.TestCase):
     def test_ctrl_c_ends_with_130_and_leaves_nothing(self):
         self.assertGreater(self.got['lines']['started'], 2)
         for name in ('lines', 'events', 'twice'): self.assertCleanExit(name, 130)
+        self.assertIn('the drain was skipped', self.got['twice']['err'])
         self.assertCleanExit('terminated', 143)
         self.assertCleanExit('hungUp', 129)
         self.assertCleanExit('cancelled', 130)
