@@ -131,7 +131,7 @@ A `dev_loop.sh` pass runs in a systemd scope of its own under `pass_scope.py`. H
 A pass started inside a lease of `atomaut budget run` (the caller's control group has a number in `memory.max`, and `$ATOMAUT_BUDGET_MEMORY` is set) is held to that lease, with the copies beside it:
 
 * It runs in a slice of its own below the caller's, `<caller's slice>-foresay<pid>.slice`, which has the caller's `MemoryMax` and `MemorySwapMax` and a CPU weight of 100 for each job of the lease. The pass's own scope still has no `MemoryMax`, and its `MemoryHigh` is as before.
-* **At the cap the pass ends whole**, with status 137 and a line that names the cap, and nothing of it is scored. A copy that reaches only its own limit does not count: its page is reported as over its limit, as before.
+* **At the cap the pass ends whole**, with status 137 and a line that names the cap (said by the process that stays in the caller's scope, so also where the kernel ended the supervisor), and nothing of it is scored. A copy that reaches only its own limit does not count: its page is reported as over its limit, as before.
 * A lease that the board raises (`budget share`, an elastic lease) raises the slice within 5 seconds. It is never lowered. One small process stays in the caller's scope while the pass runs, since an empty scope is removed, and there is then nothing to raise.
 * The pass's scope ends with what the caller's scope ends with (`PartOf`), so stopping herdr stops the pass.
 * Where the limit cannot be set, the pass does not start. An empty slice stays after a pass; the next start in the same slice removes it.

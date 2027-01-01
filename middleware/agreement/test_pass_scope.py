@@ -357,8 +357,20 @@ class Leased(Scoped):
         words = takes(120)
         done = self.lease(f'{self.leave}{self.copy("one", words, 200)} &\n{self.copy("two", words, 200)} &\nwait\nsleep 300\n', mib=200)
         self.assertEqual(done.wait(60), 137, self.output())
-        self.assertIn('the pass reached the memory cap of its lease, 0.2 GB', self.output())
+        self.assert_the_cap_is_said_once()
         self.assert_nothing_is_left(at_least=3)
+
+    def assert_the_cap_is_said_once(self):
+        said = 'the pass reached the memory cap of its lease, 0.2 GB'
+        self.wait_for('line that names the cap', lambda: said in self.output(), 10)
+        self.assertEqual(self.output().count(said), 1, self.output())
+
+    def test_the_cap_is_named_where_the_kernel_ends_the_supervisor_itself(self):
+        # the supervisor asks to be the first the kernel ends, so that it says nothing. No other process is large enough to outweigh that
+        done = self.lease(f'{self.leave}echo 1000 > "/proc/$PASS_SCOPE_MAIN/oom_score_adj"\n{"".join([takes(40) + " &\n"] * 8)}sleep 300\n', mib=200)
+        self.assertEqual(done.wait(60), -signal.SIGKILL, self.output())
+        self.assert_the_cap_is_said_once()
+        self.assert_nothing_is_left()
 
     def test_a_copy_over_only_its_own_limit_leaves_the_pass_going(self):
         done = self.lease(f'{self.copy("one", takes(100, "pass"), 50)}\necho $? > "{self.home}/copy"\nsleep 1; exit 7\n')
@@ -529,6 +541,22 @@ class LeaseSlice(unittest.TestCase):
         self.group(self.SCOPE, **{'memory.max': '2000'})
         with mock.patch.object(pass_scope, 'systemctl', side_effect=OSError('refused')), mock.patch('sys.stderr') as said: self.lease().follow()
         self.assertIn('was not raised: refused', ''.join(call.args[0] for call in said.write.call_args_list))
+
+    def held_until_the_end(self, ooms_at_the_end):
+        """What `hold` says of a pass that has ended, whose slice had counted 2 as it started."""
+        inside = self.SLICE + '/app-runs-foresay7.slice'
+        counts = iter([2, ooms_at_the_end])
+        self.group(inside, **{'memory.max': str(3 * 1024 ** 3)})
+        with mock.patch.object(pass_scope, 'ooms', lambda folder: next(counts)), mock.patch.object(pass_scope.os, 'pidfd_open', side_effect=ProcessLookupError), mock.patch('sys.stderr') as said:
+            self.assertEqual(pass_scope.hold(7, self.cgroups + self.SCOPE), 0)
+        return ''.join(call.args[0] for call in said.write.call_args_list)
+
+    def test_what_stays_outside_the_slice_names_the_cap_only_where_it_was_reached(self):
+        self.assertIn('the memory cap of its lease, 3.0 GB (app-runs-foresay7.slice)', self.held_until_the_end(3))
+        self.assertEqual(self.held_until_the_end(2), '')
+
+    def test_a_slice_that_is_not_there_has_reached_no_limit(self):
+        self.assertEqual(pass_scope.ooms(self.cgroups + self.SLICE + '/app-runs-foresay8.slice'), 0)
 
     def test_systemctl_is_asked_without_a_disabled_session_bus(self):
         mock.patch.stopall()

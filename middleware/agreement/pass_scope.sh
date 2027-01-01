@@ -26,7 +26,7 @@ exec_in_pass_scope() {
     made="$(python3 "$HERE/pass_scope.py" lease-slice $$)" || exit 1
     if [ -n "$made" ]; then
       lease="${made%% *}"; joins="${made#* }"
-      python3 "$HERE/pass_scope.py" hold $$ < /dev/null > /dev/null 2>&1 &
+      python3 "$HERE/pass_scope.py" hold $$ "$lease" < /dev/null > /dev/null &      # its error output is the pass's: it says where the cap was reached
     fi
   fi
   monitor_pass
