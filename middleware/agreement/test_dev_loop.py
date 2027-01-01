@@ -283,7 +283,7 @@ class OneReadingHeldBack(unittest.TestCase):
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
         real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|*/host_rounds.py\\ *|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
-        stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) echo "$EMU_DOWNLOADS" >> {d}/scored-by; shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
+        stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) echo "$EMU_DOWNLOADS" >> {d}/scored-by; shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;; */emu/paths.py\\ ) echo "$DEFAULT_DOWNLOADS"; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         # the grouping of the misses is test_miss_groups.py's: here only what it is asked is kept
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} */miss_groups.py\\ build) shift 2; printf "%s\\n" "$@" > {d}/grouped-with; exit ${{GROUPING_EXIT:-0}} ;; esac\n'
@@ -713,6 +713,13 @@ class OneReadingHeldBack(unittest.TestCase):
             os.makedirs(os.path.join(d, 'home', 'cache', A, '0.0.0-linux-x64', 'nvda-src', 'source'))
             self.assertEqual(self.whole_pass(d, EMU_DOWNLOADS=own).returncode, 0)
             self.assertEqual(self.said(d, 'scored-by').strip(), own)
+
+    def test_a_computer_whose_default_folder_holds_nvda_source_scores_by_that(self):
+        with tempfile.TemporaryDirectory() as d:
+            default = os.path.join(d, 'default'); os.makedirs(os.path.join(default, 'nvda-src', 'source'))
+            os.makedirs(os.path.join(d, 'home', 'cache', A, '0.0.0-linux-x64', 'nvda-src', 'source'))
+            self.assertEqual(self.whole_pass(d, EMU_DOWNLOADS='', DEFAULT_DOWNLOADS=default).returncode, 0)
+            self.assertEqual(self.said(d, 'scored-by').strip(), '')      # none is said: the scorer finds the default folder itself
 
     def test_only_takes_the_worst_pages_of_the_last_full_pass(self):
         figure = {'readings': [{'reading': 'devtools-linux', 'classes': [{'group': 'unexplained, stops', 'pages': {'http://capture-host:18527/': 9, 'http://capture-host:18521/': 5, 'http://capture-host:18112/': 1}}]}]}

@@ -13,9 +13,9 @@
 #
 # MEASURED: a Dependabot-triggered `workflow_run` mints under a policy of this shape (`red`'s mint step, a11ign/agent-org run 47400743809, 2026-12-04).
 issuer: https://token.actions.githubusercontent.com
-subject_pattern: repo:a11ign@320310787/announcement-emulator@1423581964:ref:refs/heads/main
+subject_pattern: repo:a11ign@320310787/foresay@1423581964:ref:refs/heads/main
 claim_pattern:
-  job_workflow_ref: a11ign/announcement-emulator/\.github/workflows/dependabot-auto\.yml@refs/heads/main
+  job_workflow_ref: a11ign/foresay/\.github/workflows/dependabot-auto\.yml@refs/heads/main
   event_name: workflow_run
 permissions:
   pull_requests: write

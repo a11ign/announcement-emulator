@@ -31,7 +31,7 @@ The write-up is `docs/announcement-emulator-spike.md`, with Dates, Q1, Q2, Q3, G
 
 ## What is not in this repository
 
-These are downloaded or built locally by `setup.sh` into `$EMU_DOWNLOADS` (default `~/spikes/announcement-emulator-5661`):
+These are downloaded or built locally by `setup.sh` into `$EMU_DOWNLOADS` (default `~/spikes/announcement-emulator-nvda-<first 8 of the pinned NVDA_REV>`, which `python3 emu/paths.py` prints):
 - the NVDA, Chromium and CLDR sources (`nvda-src`, `chromium-src`, `cldr-src`) and the `nvda-appdir` overlay;
 - the Chrome 155 build, and the libraries it needs, unpacked without root;
 - the Python toolchain and the virtualenv.
