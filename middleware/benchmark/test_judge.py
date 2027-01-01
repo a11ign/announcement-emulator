@@ -3,7 +3,7 @@ import json, os, pathlib, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compare, judge, sides      # noqa: E402
+import compare, judge, probe, sides      # noqa: E402
 
 CASE = 'form-100'
 
@@ -118,6 +118,22 @@ class TheWords(unittest.TestCase):
     def test_a_record_of_another_page_is_a_difference(self):
         other = self.answer('a'); other['records'][0]['page'] = 1
         self.assertTrue(judge.words(CASE, self.answer('a'), other))
+
+
+class TheLatency(unittest.TestCase):
+    def test_only_a_prediction_made_during_a_call_is_a_sample(self):
+        class Predictor:
+            def __init__(self, emit): self.emit = emit
+        class Feed:
+            def __init__(self, predictor): self.predictor = predictor
+            def arrive(self, kind): self.predictor.emit({'kind': kind})
+            take = tick = drained = arrive
+        latency, made = probe.Latency(), []
+        latency.attach(Feed, Predictor)
+        feed = Feed(Predictor(made.append))
+        for kind in ('speech', 'sweep'): feed.arrive(kind)
+        feed.predictor.emit({'kind': 'speech'})
+        self.assertEqual((len(latency.samples), len(made)), (1, 3))
 
 
 class TheSide(unittest.TestCase):

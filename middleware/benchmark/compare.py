@@ -26,7 +26,7 @@ def machine():
     try:
         with open('/proc/cpuinfo', encoding='utf-8') as f: processor = next((line.split(':', 1)[1].strip() for line in f if line.startswith('model name')), processor)
     except OSError: pass
-    return {'processor': processor, 'cores': os.cpu_count(), 'memoryBytes': os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES'), 'system': platform.platform(), 'load': [round(each, 2) for each in os.getloadavg()]}
+    return {'processor': processor, 'cores': os.sysconf('SC_NPROCESSORS_ONLN'), 'memoryBytes': os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES'), 'system': platform.platform(), 'load': [round(each, 2) for each in os.getloadavg()]}
 
 
 def counts(both, cases, inputs):

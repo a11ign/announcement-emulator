@@ -25,7 +25,7 @@ def counted(work, side):
 
 
 class Latency:
-    """The seconds from each call into the runtime to each record made during it: put round the calls (`main.Feed`) and the record's way out (`Predictor`'s `emit`)."""
+    """The seconds from each call into the runtime to each prediction (a `speech` record) made during it; a sweep's records come at a drain, long after anything asked for them. Put round the calls (`main.Feed`) and the record's way out (`Predictor`'s `emit`)."""
     def __init__(self): self.began = None; self.samples = []
 
     def attach(self, feed_class, predictor_class):
@@ -34,7 +34,7 @@ class Latency:
 
         def init(predictor, emit, *args, **kwargs):
             def told(record):
-                if self.began is not None: self.samples.append(time.perf_counter() - self.began)
+                if self.began is not None and record.get('kind') == 'speech': self.samples.append(time.perf_counter() - self.began)
                 emit(record)
             made(predictor, told, *args, **kwargs)
         predictor_class.__init__ = init
