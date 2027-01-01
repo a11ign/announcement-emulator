@@ -68,9 +68,9 @@ export const config: PlaywrightTestConfig = {
     // a frame of another site that is a process of its own (A11-742, step 3): the headless shell puts it in the page's process unless site isolation is asked for
     { name: "site-isolation", testDir: "./tests/site-isolation", use: { launchOptions: { args: ["--site-per-process"] } } },
     // A walk of 160 Tabs at TAB_PACE_MS is 48 s of waiting, and a page drawn again is waited for up to 30 s and scrolled twice (A11-875): corpus, banner and structure have 90 s more than the 180 s they had.
-    // the window the fleet's Edge reports (innerWidth x innerHeight), so that what is on the screen when a stop is read is what was on its screen (A11-644): a page is set to the size its fleet records say (corpus.spec.ts),
-    // and a page whose records say none is read at the size every record of the fleet at 1920x1080 holds, innerWidth 1904 x innerHeight 1041 (A11-764; the project took the middleware default, 1920 x 1009, before), and not 1008 x 729, which 22 of the first set's records were not.
-    { name: "corpus", testDir: "./tests/corpus", timeout: 270_000, use: { ...BOXES_EDGE, viewport: { width: 1904, height: 1041 } } },
+    // the window a box's Edge opens a page in (innerWidth x innerHeight), which the walk then resizes to the one the box reads it in (as-captured.ts, A11-1235), so that what is on the screen when a stop is read is what was on its screen (A11-644):
+    // a page is set to the size its fleet records say (corpus.spec.ts), and a page whose records say none is read at the size today's records hold, innerWidth 1896 x innerHeight 988 (A11-1235; 1904 x 1041 from an earlier launch, A11-764), and not 1008 x 729, which 22 of the first set's records were not.
+    { name: "corpus", testDir: "./tests/corpus", timeout: 270_000, use: { ...BOXES_EDGE, viewport: { width: 1896, height: 988 } } },
     // the corpus walk with each page's consent banner dismissed first, as a team's own suite would (A11-583): the setup dismisses and keeps the browser's memory of it, the walk loads the page with it
     { name: "banner-setup", testDir: "./tests/banner", testMatch: "dismiss.setup.ts", timeout: 180_000 },
     { name: "banner", testDir: "./tests/banner", testMatch: "banner-held.spec.ts", dependencies: ["banner-setup"], timeout: 270_000, use: { viewport: { width: 1008, height: 729 }, storageState: STATE } },

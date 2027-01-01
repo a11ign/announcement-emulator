@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { ATTACH_JSON } from "./label.ts";
+import { ATTACH_JSON } from "./integration.ts";
 import AnnouncementsReporter from "./reporter.ts";
 import type { MadeAttachment, MadeReport, MadeWorker } from "./reporter-memory.types.ts";
 

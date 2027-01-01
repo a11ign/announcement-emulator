@@ -7,7 +7,7 @@ import { test } from "node:test";
 import type { MadeCase, Make, Pick, Random, Search } from "./assign.types.ts";
 import { assign, LAG_MS } from "./format.ts";
 import type { AssignResult, Window } from "./format.types.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
+import type { RuntimeRecord } from "./integration.ts";
 
 /** `assign` as it was at 7a8ace91, over the same `records` and `windows`: the search for an owner is made for every record. */
 function assignBefore(records: RuntimeRecord[], windows: Window[]): AssignResult {

@@ -106,6 +106,34 @@ test("the defaults, the attachments and the fields of a report are the ones held
   }, held("report.json"));
 });
 
+test("the values of a report are the ones held, apart from its times and the measured figures", async () => {
+  const runs = [];
+  for (const scenario of SCENARIOS) runs.push(await runOf(scenario));
+  assert.deepEqual(runs.map(valuesOf), held("report-values.json"));
+});
+
+/** The fields of a report that say when something was, which no two runs share. */
+const TIME_FIELDS = new Set(["t", "stopAt", "originT", "atMs", "treeAtMs", "wallMs", "drainMs", "treeSourceUpAfterFirstTestStartedMs", "devtoolsAttachedAfterFirstTestStartedMs"]);
+/** The fields of a shape's rate that come from `supported-versions.json`, which a new measurement changes. */
+const FIGURE_FIELDS = new Set(["agreement", "units"]);
+
+/**
+ * One run's report, value by value, with its times and measured figures named and not spelled: the `attached` files, the `annotations`, `run.json` (`run`) and `records-0.json` (`records`).
+ * `public-surface/report-values.json` holds it as the code from before Playwright's files moved out gave it (A11-1208), so a change of it is a change of what a team reads.
+ */
+function valuesOf({ attached, annotations, run, records }: Awaited<ReturnType<typeof runOf>>): unknown {
+  const attachments = attached.map(({ name, contentType, body }) => ({ name, contentType, body: contentType === "application/json" ? JSON.parse(body.toString()) as unknown : body.toString().split("\n", EVERY) }));
+  return JSON.parse(JSON.stringify({ attachments, annotations, run, records }, named));
+}
+
+/** `value` as it is held, under the field `key`. */
+function named(key: string, value: unknown): unknown {
+  if (typeof value === "number" && TIME_FIELDS.has(key)) return "<time>";
+  if (typeof value === "number" && FIGURE_FIELDS.has(key)) return "<figure>";
+  if (typeof value !== "string") return value;
+  return value.replaceAll(/\+\d+\.\d\ds/g, "+<time>s").replaceAll(/\d+(?:\.\d+)?% of \d+/g, "<figure>");
+}
+
 /** One test run through the reporter, with no option set, over a stand-in runtime that does what `scenario` says. */
 async function runOf(scenario: Scenario) {
   const bundle = standInBundle(scenario);
@@ -119,8 +147,8 @@ async function runOf(scenario: Scenario) {
     await reporter.onEnd();
   });
   const json: unknown = JSON.parse(attached.find((a) => a.contentType === "application/json")?.body.toString() ?? "null");
-  const run = readJson(join(project, "test-results", "announcement-emulator", "run.json"));
-  return { attached, annotations, json, run, runtimeArguments: runtimeArguments(bundle) };
+  const kept = (name: string) => readJson(join(project, "test-results", "announcement-emulator", name));
+  return { attached, annotations, json, run: kept("run.json"), records: kept("records-0.json"), runtimeArguments: runtimeArguments(bundle) };
 }
 
 /** Runs `work` as on Linux x64, where the stand-in's browser has a measured rate for each shape, with nothing of it in the terminal, and leaves the run it publishes in the environment as it was. */

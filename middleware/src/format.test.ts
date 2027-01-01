@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { annotationsFor, assign, attachments, browserBuild, describe, evidenceFieldsIn, LAG_MS } from "./format.ts";
+import { annotationsFor, assign, attachments, browserBuild, describe, LAG_MS } from "./format.ts";
 import type { Window } from "./format.types.ts";
 import type { ManifestWithRepository, PassedOptions, WithByKey, WithByResolution, WithByResolutionElements, WithCauseCount, WithCutShort, WithDialogOnly, WithLate, WithLine, WithNearlyEmpty, WithNoticeAfterMs, WithReasons, WithSeq, WithTree, WithTreeAtMs } from "./format.types.ts";
-import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL } from "./label.ts";
-import type { RuntimeRecord } from "./runtime.types.ts";
-import { agreementFor, type Figure } from "./supported.ts";
-import type { SupportedVersions } from "./supported.types.ts";
+import type { Figure, RuntimeRecord, SupportedVersions } from "./integration.ts";
+import { agreementFor, ANNOTATION, ATTACH_JSON, ATTACH_TEXT, evidenceFieldsIn, LABEL } from "./integration.ts";
 
 const speech = (t: number, page: number, text: string): RuntimeRecord => ({ kind: "speech", t, page, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });
 const w = (title: string, start: number, end: number): Window => ({ title, start, end });

@@ -6,44 +6,31 @@
 # here: the transcripts of every recorded session are byte for byte the full layout's (`transcripts`), a run of the sample suite that wants a file the bundle lacks fails (`demo`), and `trace` makes the lists
 # again and fails on a file they lack. That the archive is the same bytes when it is built twice is checked where a release is made: release-bundles.yml, which release-dry-run.yml calls nightly.
 #
-# WHAT RUNS WHEN (A11-260). Every build is paid for in minutes, and a macOS minute costs ten times a Linux one, so the workflow runs only what a change needs:
-#   * a pull request that touches a path below runs PR MODE: the Linux bundle (built once, and shared as an artifact with every job that needs it), its `transcripts`, the Linux `trace`, the primary Playwright's Linux `demo` row, and ONE
-#     macOS job, the darwin-arm64 row of the primary Playwright, which builds its own bundle. A pull request that touches none of the paths (docs, results) runs nothing here. A draft runs nothing: `ready_for_review` runs it.
-#     The linux-arm64 bundle (A11-232) is built, its `transcripts` and its `trace` run in both modes, on GitHub's free arm runners (the repository is public), so that a module the arm list lacks fails in the pull request that needs it, as on the other two. It has no `demo` row: the supported
-#     Playwright versions are measured on x64 Linux and on macOS (supported-versions.json), and no agreement has been measured on arm.
-#   * a pull request that changes what decides the keep lists (middleware/bundle/keep_inputs.py: the pins, the lists, the trace tool) also runs the darwin-arm64 `bundle`, `transcripts` and `trace` (A11-836),
-#     and its macOS `demo` row takes that bundle. ci.yml's `keep-lists` job, which `gate` needs, waits for the three `trace` jobs.
+# WHAT RUNS WHEN (A11-260, A11-1263). Every build is paid for in minutes, and the organisation has 20 jobs at once, so the heavy checks run by night and not on every pull request:
+#   * a pull request runs nothing here, unless it changes what decides the keep lists (middleware/bundle/keep_inputs.py: the pins, the lists, the trace tool). Then it runs PR MODE: the three `bundle` jobs and the
+#     three `trace` jobs that ci.yml's `keep-lists`, which `gate` needs, waits for (A11-836). No `transcripts`, `bundle-format` or `demo`. A draft runs nothing: `ready_for_review` runs it.
 #   * the nightly run on `main`, `workflow_dispatch` and `workflow_call` (a release) run FULL MODE: every platform, every row. Dispatching this file on a branch is full mode on that branch.
-#   * a push, a merge-queue entry or a merge to `main` runs nothing here: this workflow is not part of ci.yml's `gate` (only its traces are waited for, above, and on a pull request only), so the queue does not wait on it. (release.yml calls it on a push to `main`, once the package is not private.)
-# The matrices come from the `mode` job, so that the one macOS job of a pull request is a row of the same `bundle`, `trace` and `demo` definitions and not a copy of them (middleware/src/ci-shape.test.ts runs it).
+#     The linux-arm64 bundle (A11-232) is built, replayed and traced on GitHub's free arm runners (the repository is public). It has no `demo` row: the supported Playwright versions are measured on x64 Linux
+#     and on macOS (supported-versions.json), and no agreement has been measured on arm.
+#   * a push, a merge-queue entry or a merge to `main` runs nothing here. (release.yml calls it on a push to `main`, once the package is not private.)
+# A NIGHT THAT FAILS: each job's last step prints the job and what merged since the last green night (middleware/src/nightly-report.ts). The board files one ticket for a scheduled workflow red on main and quotes those lines.
+# The matrices come from the `mode` job, so that the rows of a pull request are rows of the same `bundle` and `trace` definitions and not a copy of them (middleware/src/ci-shape.test.ts runs it).
 #
 # Nothing is published. The bundle travels as a workflow artifact and the `demo` jobs serve it from a static server on the runner, so that `install` does its real http download, its
 # checksum and its unpack. A release serves it from its GitHub Release (release-bundles.yml builds it, release-dry-run.yml rehearses it); here it is a mirror, as ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST names one: <host>/v<version>/<file>.
 name: middleware-spike
 
 on:
-  # `paths` is what makes a docs-only or results-only pull request run nothing here: the bundle's inputs (build.sh copies emu/, q2/ and q3/ and reads pins.env), the runtime, the package the demo installs, and this file.
+  # `paths` is keep_inputs.py's list, so that the run `keep-lists` waits for starts, and no other pull request starts one (middleware/src/ci-shape.test.ts holds the two together).
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - ".github/workflows/middleware-spike.yml"
-      - "middleware/bundle/**"
-      - "middleware/runtime/**"
-      - "middleware/src/**"
-      - "middleware/sample-suite/**"
-      - "middleware/package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".npmrc"
-      - ".pnpmfile.cjs"
-      - "middleware/supported-versions.json"
-      - "middleware/rslib.config.ts"
-      - "middleware/tsconfig.build.json"
       - "pins.env"
-      - "emu/**"
-      - "q1/**"
-      - "q2/**"
-      - "q3/**"
+      - "middleware/bundle/keep/**"
+      - "middleware/bundle/trace.sh"
+      - "middleware/bundle/keep.py"
+      - "middleware/bundle/compare_bundles.py"
+      - "middleware/runtime/import_trace.py"
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -69,20 +56,9 @@ jobs:
       trace: ${{ steps.mode.outputs.trace }}
       demo: ${{ steps.mode.outputs.demo }}
     steps:
-      # The merge commit of a pull request and its first parent, the base: what differs between them is what the pull request changes. Git and not the API, which needs a permission that release.yml's call does not give.
-      - if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 2 }
-      - id: keep
-        if: github.event_name == 'pull_request'
-        run: |
-          set -euo pipefail
-          inputs="$(git diff --no-renames --name-only HEAD^1 HEAD | python3 middleware/bundle/keep_inputs.py)"
-          echo "inputs=$inputs" >> "$GITHUB_OUTPUT"
       - id: mode
         env:
           EVENT_NAME: ${{ github.event_name }}
-          KEEP_INPUTS: ${{ steps.keep.outputs.inputs }}
         run: |
           set -eu
           linux_bundle='{ "platform": "linux-x64", "runner": "ubuntu-latest" }'
@@ -95,26 +71,21 @@ jobs:
           # `chromium` is the build the row's Playwright ships (its playwright-core/browsers.json): the report of every worker is held to having run in it, and to the sentence of its row's `agreement` (below). 1.63.0 and 1.64.1 are the two versions the list starts with, 1.65.2 and 1.66.0 the two round two of the agreement measured (A11-584); 1.62.1 is the newest 1.62 and is not meant to be listed: it holds the wording of an unlisted version.
           # `agreement` is what the reports say: `measured` for a build that middleware/supported-versions.json lists with a figure for the platform's DevTools reading, `unmeasured` for any other (supported.test.ts holds
           # every row to the list).
-          # A pull request runs the `primary` row of each platform and the nightly run the others (they are the same suite in the older Playwrights: the longest jobs of the run). `primary` rows also take the cost. `build` is a row that builds the bundle it runs on, in its own job, because no `bundle` job built that platform's (the one macOS job of a pull request).
-          linux_primary='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "--with-deps", "primary": true, "build": false }'
-          linux_others='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "--with-deps", "primary": false, "build": false },
-          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "--with-deps", "primary": false, "build": false },
-          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "--with-deps", "primary": false, "build": false },
-          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.62.1", "agreement": "unmeasured", "chromium": "151.0.7922.34", "deps": "--with-deps", "primary": false, "build": false }'
-          darwin_primary='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "", "primary": true, "build": BUILD }'
-          darwin_others='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "", "primary": false, "build": false },
-          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "", "primary": false, "build": false },
-          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "", "primary": false, "build": false }'
+          # `primary` rows take the cost and compare the lean bundle with the full layout live.
+          linux_primary='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "--with-deps", "primary": true }'
+          linux_others='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "--with-deps", "primary": false },
+          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "--with-deps", "primary": false },
+          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "--with-deps", "primary": false },
+          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.62.1", "agreement": "unmeasured", "chromium": "151.0.7922.34", "deps": "--with-deps", "primary": false }'
+          darwin_primary='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "", "primary": true }'
+          darwin_others='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "", "primary": false },
+          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "", "primary": false },
+          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "", "primary": false }'
+          bundle="$linux_bundle, $arm_bundle, $darwin_bundle"; trace="$linux_trace, $arm_trace, $darwin_trace"
           if [ "$EVENT_NAME" = pull_request ]; then
-            mode="pull request"
-            bundle="$linux_bundle, $arm_bundle"; trace="$linux_trace, $arm_trace"; demo="$linux_primary, ${darwin_primary/BUILD/true}"
-            if [ "$KEEP_INPUTS" = true ]; then
-              mode="pull request that changes the keep lists' inputs"
-              bundle="$bundle, $darwin_bundle"; trace="$trace, $darwin_trace"; demo="$linux_primary, ${darwin_primary/BUILD/false}"
-            fi
+            mode="pull request that changes the keep lists' inputs"; demo=""
           else
-            mode=full
-            bundle="$linux_bundle, $arm_bundle, $darwin_bundle"; trace="$linux_trace, $arm_trace, $darwin_trace"; demo="$linux_primary, $linux_others, ${darwin_primary/BUILD/false}, $darwin_others"
+            mode=full; demo="$linux_primary, $linux_others, $darwin_primary, $darwin_others"
           fi
           {
             echo "bundle={\"include\": [$bundle]}"
@@ -122,6 +93,13 @@ jobs:
             echo "demo={\"include\": [$(echo "$demo" | tr -d '\n')]}"
           } >> "$GITHUB_OUTPUT"
           echo "mode: $mode" >> "$GITHUB_STEP_SUMMARY"
+      - if: failure() && github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }}
 
   # One lean bundle for each platform, built here: a stripped Python with the packages in it, and the files of NVDA's source and of the standard library that a trace of the runtime read (keep/<platform>.txt), in one copy.
   # The full layout is built beside it (--full-dir): what a run could read, nothing pruned. It is the one build of the platform in this run: `transcripts`, `trace` and `demo` take it as
@@ -189,12 +167,17 @@ jobs:
           name: formats-${{ matrix.platform }}
           path: ${{ runner.temp }}/formats-out
           retention-days: 14
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The transcripts: every recorded session, replayed with sweeps, without and with --report-focus, under the full layout and under the lean bundle as it was archived. The outputs must be the same bytes (the clock left out).
   # Both come from the `bundle` job as artifacts. A job of its own, as it was (`bundle-identical`), so that a difference reddens this job and leaves `trace`, which makes the list that fixes it, and `demo` to run.
   transcripts:
     needs: [mode, bundle]
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.bundle) }}
@@ -211,12 +194,17 @@ jobs:
           mkdir "$RUNNER_TEMP/lean" && tar -xf "$(ls "$RUNNER_TEMP"/bundle/announcement-emulator-bundle-*.tar.* | grep -v '\.sha256$')" -C "$RUNNER_TEMP/lean"
           { echo "### Transcripts ${{ matrix.platform }}"; echo; echo '```'; python3 middleware/bundle/compare_bundles.py replay "$RUNNER_TEMP/full" "$RUNNER_TEMP/lean" 2>&1; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
-  # The format the bundle is built in is the one that was measured: the smaller of xz and zstd among those that unpack in 5 s or less on the x64 Linux and macOS runners (both in full mode and in a pull request that changes the keep lists' inputs, Linux alone in any other pull request) with the host's tar. The arm bundle's formats are uploaded and not part of the choice: it ships in the format the other two were measured to. The job fails when build.sh's default is
+  # The format the bundle is built in is the one that was measured: the smaller of xz and zstd among those that unpack in 5 s or less on the x64 Linux and macOS runners  with the host's tar. The arm bundle's formats are uploaded and not part of the choice: it ships in the format the other two were measured to. The job fails when build.sh's default is
   # any other.
   bundle-format:
     needs: bundle
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -231,6 +219,11 @@ jobs:
           built="$(sed -n 's/^FORMAT=\([a-z]*\);.*/\1/p' "$GITHUB_WORKSPACE/middleware/bundle/build.sh")"
           echo "measured: $chosen; build.sh builds: $built"
           [ -n "$chosen" ] && [ "$chosen" = "$built" ]
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The lists again: trace.sh runs everything the lists are made from (every recording, the sample suite's offline project live) in the full layout, and the job fails when a run read a file that
   # keep/<platform>.txt lacks, or the list names one that the layout lacks. The lists made here are uploaded, and middleware/bundle/refresh-keep.sh commits the three from one run. The full layout is
@@ -304,13 +297,18 @@ jobs:
             ${{ runner.temp }}/traces
           if-no-files-found: warn
           retention-days: 14
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The acceptance: the sample suite, with the middleware attached by the one line, after `npx playwright install chromium` and `npx foresay install`, on a plain runner with no container.
   # The browser is Playwright's: each row installs one Playwright version and the Chromium that version ships, and nothing else (`--with-deps` on Ubuntu is Playwright's own route to its browser's system libraries).
-  # The rows are the `mode` job's. In a pull request the macOS row (`build`) builds its own bundle, because no macOS `bundle` job runs; the full layout of every other primary row is the `bundle` job's.
+  # The rows are the `mode` job's. Each takes the `bundle` job's bundle, and a primary row its full layout too.
   demo:
     needs: [mode, bundle]
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.demo) }}
@@ -322,17 +320,12 @@ jobs:
         with: { package_json_file: middleware/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - if: ${{ !matrix.build }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "bundle-${{ matrix.platform }}", path: "${{ runner.temp }}/bundle" }
-      - if: ${{ matrix.build }}
-        run: |
-          middleware/bundle/build.sh ${{ matrix.platform }} "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full"
-          python3 middleware/bundle/check_no_browser.py "$(ls "$RUNNER_TEMP"/bundle/announcement-emulator-bundle-*.tar.* | grep -v '\.sha256$')"
-      - if: ${{ !matrix.build && matrix.primary }}
+      - if: matrix.primary
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
-      - if: ${{ !matrix.build && matrix.primary }}
+      - if: matrix.primary
         run: tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
       # The package is built here and packed as `npm pack` packs it; the pin it carries is the sha256 of the bundle just built.
       - run: |
@@ -415,3 +408,8 @@ jobs:
             ${{ runner.temp }}/doctor.log
             ${{ runner.temp }}/traces
           if-no-files-found: warn
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})

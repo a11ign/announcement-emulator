@@ -1,0 +1,1118 @@
+[
+ {
+  "attachments": [
+   {
+    "name": "predicted NVDA speech",
+    "contentType": "text/plain",
+    "body": [
+     "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE",
+     "test: held",
+     "emulator: NVDA r (c), Chromium t mapping tables, bundle stand-in",
+     "agreement not measured for Chromium Chrome/160.0.8195.19",
+     "",
+     "+<time>s  focus   Buy, button",
+     "+<time>s  dialog opened at step 1: Join",
+     "+<time>s  note    NVDA's Tab lands on link \"a\", the browser's own Tab moved no focus. The test's focus was not moved.",
+     "+<time>s  note    followNvdaFocus: the test's focus was moved to link \"a\", where NVDA's Tab goes.",
+     "",
+     "1 event of this test was not told (1 focus move): the browser leaves the element that took the focus out of the accessibility tree (presentational) (elements: `a#more \"Read more\"`). The predicted speech above is missing what came after it.",
+     "",
+     "+<time>s  the runtime failed while reading an accessibility tree (failed): speech for what this test did around then may be missing, and may not be counted among the events not told.",
+     "",
+     "+<time>s  sweep (load) http://held/: 1 headings",
+     "    almost nothing found on a page whose tree had 2 nodes: this page's lists are not a prediction of it",
+     "    the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed (it opened 0.0 s after the page)",
+     "    the page changed after its load went quiet (it had 1 nodes then): this is its load swept again, and the one before it is of the page as it was",
+     "    headings: Shop",
+     "    cut short, so these may be incomplete: headingss (the sweep's time ran out)",
+     "",
+     "+<time>s  sweep (asked) http://held/: not made: bound",
+     "",
+     "Flags:",
+     "  +<time>s  focus-without-name: a button",
+     ""
+    ]
+   },
+   {
+    "name": "predicted-nvda-speech.json",
+    "contentType": "application/json",
+    "body": {
+     "label": "predicted NVDA speech: advisory, not a reading of NVDA, never evidence",
+     "test": "held",
+     "emulator": {
+      "name": "stand-in",
+      "nvda": {
+       "release": "r",
+       "commit": "c"
+      },
+      "chromiumTables": "t"
+     },
+     "treeSource": "devtools",
+     "agreement": {
+      "line": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "measured": false,
+      "chromium": "Chrome/160.0.8195.19",
+      "source": "devtools-linux"
+     },
+     "notes": [
+      "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says."
+     ],
+     "predictedSpeech": [
+      {
+       "atMs": "<time>",
+       "cause": "focus",
+       "text": "Buy, button",
+       "utterances": [
+        "Buy, button"
+       ],
+       "shape": [
+        "NAME",
+        "ROLE",
+        "STATE"
+       ],
+       "node": 7,
+       "runtimeMs": 1,
+       "treeAtMs": "<time>",
+       "repeatFocus": "document",
+       "repeatFocusShape": "ROLE",
+       "repeatFocusAtMove": "Buy, button",
+       "focusGeometry": {
+        "before": {
+         "treeAtMs": "<time>"
+        },
+        "after": null,
+        "staysOffScreen": false,
+        "reading": null,
+        "answeredBy": "tree"
+       }
+      }
+     ],
+     "sweeps": [
+      {
+       "atMs": "<time>",
+       "trigger": "load",
+       "url": "http://held/",
+       "lists": {
+        "headings": [
+         "Shop"
+        ]
+       },
+       "counts": {
+        "headings": 1
+       },
+       "census": {},
+       "keysSent": 1,
+       "notDelivered": 0,
+       "runtimeMs": 40,
+       "tree": {
+        "dialogOnly": true,
+        "atMs": "<time>"
+       },
+       "fullest": {
+        "atMs": "<time>"
+       },
+       "last": {
+        "atMs": "<time>"
+       },
+       "trees": 1,
+       "endedBy": "quiet",
+       "retried": false,
+       "nearlyEmpty": {
+        "treeNodes": 2
+       },
+       "late": {
+        "quietNodes": 1
+       },
+       "noticeAfterMs": 1,
+       "cutShort": [
+        {
+         "reason": "the sweep's time ran out",
+         "kinds": [
+          "headingss"
+         ]
+        }
+       ],
+       "readThrough": {},
+       "planned": {}
+      }
+     ],
+     "sweepsNotMade": [
+      {
+       "atMs": "<time>",
+       "trigger": "asked",
+       "url": "http://held/",
+       "reason": "bound"
+      }
+     ],
+     "flags": [
+      {
+       "flag": "focus-without-name",
+       "atMs": "<time>",
+       "detail": "a button",
+       "node": 7
+      }
+     ],
+     "lostEvents": [
+      {
+       "cause": "ignored",
+       "count": 1,
+       "byKind": {
+        "focusin": 1
+       },
+       "atMs": "<time>",
+       "url": "http://held/",
+       "byKey": {
+        "Tab": 1
+       },
+       "reasons": [
+        "presentational"
+       ],
+       "byResolution": {
+        "none": 1
+       },
+       "elements": [
+        "`a#more \"Read more\"`"
+       ]
+      }
+     ],
+     "dialogs": [
+      {
+       "atMs": "<time>",
+       "scope": "page",
+       "event": "opened",
+       "step": 1,
+       "name": "Join",
+       "modal": true,
+       "role": "dialog",
+       "focusMovedIn": true,
+       "trigger": "Tab"
+      }
+     ],
+     "tabDifferences": [
+      {
+       "atMs": "<time>",
+       "nvda": {
+        "role": "link",
+        "name": "a"
+       },
+       "browser": null
+      }
+     ],
+     "focusFollowed": [
+      {
+       "atMs": "<time>",
+       "node": {
+        "role": "link",
+        "name": "a"
+       }
+      }
+     ],
+     "pageFacts": [
+      {
+       "atMs": "<time>",
+       "language": "en"
+      }
+     ],
+     "runtimeErrors": [
+      {
+       "atMs": "<time>",
+       "where": "snapshot",
+       "message": "failed",
+       "url": "http://held/"
+      }
+     ]
+    }
+   }
+  ],
+  "annotations": [
+   {
+    "type": "predicted NVDA speech flag",
+    "description": "focus-without-name: a button"
+   }
+  ],
+  "run": {
+   "label": "predicted NVDA speech: run summary",
+   "supportedVersionsError": null,
+   "wallMs": "<time>",
+   "drainMs": "<time>",
+   "workers": [
+    {
+     "bootMs": 5,
+     "startup": {
+      "treeSource": "devtools",
+      "chromium": "Chrome/160.0.8195.19",
+      "agreement": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "treeSourceUpAfterFirstTestStartedMs": null,
+      "devtoolsAttachedAfterFirstTestStartedMs": "<time>"
+     },
+     "snapshots": 1,
+     "speechMs": 1,
+     "sweepMs": [
+      1
+     ],
+     "keys": 1,
+     "skippedSweeps": 0,
+     "failedSweeps": 0,
+     "lostSnapshots": 0,
+     "lostEvents": 1,
+     "heard": [
+      {
+       "page": 1,
+       "t": "<time>",
+       "url": "http://held/",
+       "keys": 0,
+       "focusMoves": 0
+      }
+     ]
+    }
+   ],
+   "tests": 1,
+   "flags": 1,
+   "lostEvents": 1,
+   "unheardKeys": 0,
+   "nearlySilentTests": 0,
+   "browserNotReachedTests": 0,
+   "recordsOutsideAnyTest": 0
+  },
+  "records": [
+   {
+    "kind": "start",
+    "what": "devtools",
+    "browser": "Chrome/160.0.8195.19",
+    "page": 1,
+    "t": "<time>"
+   },
+   {
+    "kind": "speech",
+    "page": 1,
+    "cause": "focus",
+    "text": "Buy, button",
+    "utterances": [
+     "Buy, button"
+    ],
+    "shape": [
+     "NAME",
+     "ROLE",
+     "STATE"
+    ],
+    "node": 7,
+    "ms": 1,
+    "treeAt": 0,
+    "repeatFocus": "Buy, button",
+    "repeatFocusShape": "NAME + ROLE",
+    "focusGeometry": {
+     "before": {
+      "treeAt": 0
+     },
+     "after": null,
+     "staysOffScreen": false,
+     "reading": null,
+     "answeredBy": "tree"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "focus-left",
+    "page": 1,
+    "repeatFocus": "document",
+    "repeatFocusShape": "ROLE",
+    "t": "<time>",
+    "stopAt": "<time>"
+   },
+   {
+    "kind": "sweep",
+    "page": 1,
+    "trigger": "load",
+    "url": "http://held/",
+    "lists": {
+     "headings": [
+      "Shop"
+     ]
+    },
+    "counts": {
+     "headings": 1
+    },
+    "census": {},
+    "keys": 1,
+    "notDelivered": 0,
+    "ms": 40,
+    "tree": {
+     "t": "<time>",
+     "dialogOnly": true
+    },
+    "fullest": {
+     "t": "<time>"
+    },
+    "last": {
+     "t": "<time>"
+    },
+    "trees": 1,
+    "endedBy": "quiet",
+    "retried": false,
+    "nearlyEmpty": {
+     "treeNodes": 2
+    },
+    "late": {
+     "quietNodes": 1
+    },
+    "noticeAfterMs": 1,
+    "stops": {
+     "headings": [
+      "deadline"
+     ]
+    },
+    "readThrough": {},
+    "planned": {},
+    "t": "<time>"
+   },
+   {
+    "kind": "sweep-skipped",
+    "page": 1,
+    "trigger": "asked",
+    "url": "http://held/",
+    "reason": "bound",
+    "t": "<time>"
+   },
+   {
+    "kind": "flag",
+    "page": 1,
+    "flag": "focus-without-name",
+    "detail": "a button",
+    "node": 7,
+    "t": "<time>"
+   },
+   {
+    "kind": "lost",
+    "page": 1,
+    "url": "http://held/",
+    "cause": "ignored",
+    "event": "focusin",
+    "key": "Tab",
+    "reasons": [
+     "presentational"
+    ],
+    "resolution": "none",
+    "element": {
+     "tag": "a",
+     "id": "more",
+     "name": "Read more"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "error",
+    "page": 1,
+    "where": "snapshot",
+    "message": "failed",
+    "url": "http://held/",
+    "t": "<time>"
+   },
+   {
+    "kind": "dialogs",
+    "page": 1,
+    "events": [
+     {
+      "atMs": "<time>",
+      "event": "dialogOpened",
+      "step": 1,
+      "name": "Join",
+      "modal": true,
+      "role": "dialog",
+      "focusMovedIn": true,
+      "trigger": "Tab"
+     }
+    ],
+    "t": "<time>"
+   },
+   {
+    "kind": "tab-differs",
+    "page": 1,
+    "nvda": {
+     "role": "link",
+     "name": "a"
+    },
+    "browser": null,
+    "t": "<time>"
+   },
+   {
+    "kind": "focus-followed",
+    "page": 1,
+    "node": {
+     "role": "link",
+     "name": "a"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "page-facts",
+    "page": 1,
+    "language": "en",
+    "t": "<time>"
+   }
+  ]
+ },
+ {
+  "attachments": [
+   {
+    "name": "predicted NVDA speech",
+    "contentType": "text/plain",
+    "body": [
+     "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE",
+     "test: held",
+     "WARNING: Foresay did not reach this test's browser, so no speech is predicted here. Do not read this as a page with nothing to announce.",
+     "emulator: NVDA r (c), Chromium t mapping tables, bundle stand-in",
+     "agreement not measured for Chromium (build unknown)",
+     "",
+     "(no speech was predicted while this test ran)",
+     "",
+     "Flags: none",
+     ""
+    ]
+   },
+   {
+    "name": "predicted-nvda-speech.json",
+    "contentType": "application/json",
+    "body": {
+     "label": "predicted NVDA speech: advisory, not a reading of NVDA, never evidence",
+     "test": "held",
+     "emulator": {
+      "name": "stand-in",
+      "nvda": {
+       "release": "r",
+       "commit": "c"
+      },
+      "chromiumTables": "t"
+     },
+     "treeSource": "devtools",
+     "agreement": {
+      "line": "agreement not measured for Chromium (build unknown)",
+      "measured": false,
+      "chromium": null,
+      "source": "devtools-linux"
+     },
+     "notes": [
+      "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says."
+     ],
+     "predictedSpeech": [],
+     "sweeps": [],
+     "sweepsNotMade": [],
+     "flags": [],
+     "lostEvents": [],
+     "browserNotReached": true
+    }
+   }
+  ],
+  "annotations": [
+   {
+    "type": "predicted NVDA speech flag",
+    "description": "browser-not-reached: Foresay did not reach this test's browser, so no speech is predicted here. Do not read this as a page with nothing to announce."
+   }
+  ],
+  "run": {
+   "label": "predicted NVDA speech: run summary",
+   "supportedVersionsError": null,
+   "wallMs": "<time>",
+   "drainMs": "<time>",
+   "workers": [
+    {
+     "bootMs": 5,
+     "startup": {
+      "treeSource": "devtools",
+      "chromium": null,
+      "agreement": "agreement not measured for Chromium (build unknown)",
+      "treeSourceUpAfterFirstTestStartedMs": null,
+      "devtoolsAttachedAfterFirstTestStartedMs": null
+     },
+     "snapshots": 1,
+     "speechMs": 1,
+     "sweepMs": [
+      1
+     ],
+     "keys": 1,
+     "skippedSweeps": 0,
+     "failedSweeps": 0,
+     "lostSnapshots": 0,
+     "lostEvents": 1,
+     "heard": [
+      {
+       "page": 1,
+       "t": "<time>",
+       "url": "http://held/",
+       "keys": 0,
+       "focusMoves": 0
+      }
+     ]
+    }
+   ],
+   "tests": 1,
+   "flags": 0,
+   "lostEvents": 1,
+   "unheardKeys": 0,
+   "nearlySilentTests": 0,
+   "browserNotReachedTests": 1,
+   "recordsOutsideAnyTest": 0
+  },
+  "records": []
+ },
+ {
+  "attachments": [
+   {
+    "name": "predicted NVDA speech",
+    "contentType": "text/plain",
+    "body": [
+     "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE",
+     "test: held",
+     "WARNING: this prediction is nearly silent. The test pressed 60 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.",
+     "emulator: NVDA r (c), Chromium t mapping tables, bundle stand-in",
+     "agreement not measured for Chromium Chrome/160.0.8195.19",
+     "",
+     "(no speech was predicted while this test ran)",
+     "",
+     "Flags: none",
+     ""
+    ]
+   },
+   {
+    "name": "predicted-nvda-speech.json",
+    "contentType": "application/json",
+    "body": {
+     "label": "predicted NVDA speech: advisory, not a reading of NVDA, never evidence",
+     "test": "held",
+     "emulator": {
+      "name": "stand-in",
+      "nvda": {
+       "release": "r",
+       "commit": "c"
+      },
+      "chromiumTables": "t"
+     },
+     "treeSource": "devtools",
+     "agreement": {
+      "line": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "measured": false,
+      "chromium": "Chrome/160.0.8195.19",
+      "source": "devtools-linux"
+     },
+     "notes": [
+      "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says."
+     ],
+     "predictedSpeech": [],
+     "sweeps": [],
+     "sweepsNotMade": [],
+     "flags": [],
+     "lostEvents": [],
+     "nearlySilent": {
+      "cause": "unheard",
+      "keysPressed": 60,
+      "keysHeard": 0,
+      "focusMovesHeard": 0,
+      "focusMovesPredicted": 0
+     }
+    }
+   }
+  ],
+  "annotations": [
+   {
+    "type": "predicted NVDA speech flag",
+    "description": "nearly-silent: this prediction is nearly silent. The test pressed 60 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again."
+   }
+  ],
+  "run": {
+   "label": "predicted NVDA speech: run summary",
+   "supportedVersionsError": null,
+   "wallMs": "<time>",
+   "drainMs": "<time>",
+   "workers": [
+    {
+     "bootMs": 5,
+     "startup": {
+      "treeSource": "devtools",
+      "chromium": "Chrome/160.0.8195.19",
+      "agreement": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "treeSourceUpAfterFirstTestStartedMs": null,
+      "devtoolsAttachedAfterFirstTestStartedMs": "<time>"
+     },
+     "snapshots": 1,
+     "speechMs": 1,
+     "sweepMs": [
+      1
+     ],
+     "keys": 1,
+     "skippedSweeps": 0,
+     "failedSweeps": 0,
+     "lostSnapshots": 0,
+     "lostEvents": 1,
+     "heard": [
+      {
+       "page": 1,
+       "t": "<time>",
+       "url": "http://held/",
+       "keys": 0,
+       "focusMoves": 0
+      }
+     ]
+    }
+   ],
+   "tests": 1,
+   "flags": 0,
+   "lostEvents": 1,
+   "unheardKeys": 0,
+   "nearlySilentTests": 1,
+   "browserNotReachedTests": 0,
+   "recordsOutsideAnyTest": 0
+  },
+  "records": [
+   {
+    "kind": "start",
+    "what": "devtools",
+    "browser": "Chrome/160.0.8195.19",
+    "page": 1,
+    "t": "<time>"
+   }
+  ]
+ },
+ {
+  "attachments": [
+   {
+    "name": "predicted NVDA speech",
+    "contentType": "text/plain",
+    "body": [
+     "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE",
+     "test: held",
+     "emulator: NVDA r (c), Chromium t mapping tables, bundle stand-in",
+     "agreement not measured for Chromium Chrome/160.0.8195.19",
+     "",
+     "+<time>s  focus   Buy, button",
+     "+<time>s  dialog opened at step 1: Join",
+     "+<time>s  note    NVDA's Tab lands on link \"a\", the browser's own Tab moved no focus. The test's focus was not moved.",
+     "+<time>s  note    followNvdaFocus: the test's focus was moved to link \"a\", where NVDA's Tab goes.",
+     "",
+     "1 event of this test was not told (1 focus move): the browser leaves the element that took the focus out of the accessibility tree (presentational) (elements: `a#more \"Read more\"`). The predicted speech above is missing what came after it.",
+     "",
+     "+<time>s  the runtime failed while reading an accessibility tree (failed): speech for what this test did around then may be missing, and may not be counted among the events not told.",
+     "",
+     "The runtime did not reach the end of the run (the runtime exited 1): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.",
+     "",
+     "+<time>s  sweep (load) http://held/: 1 headings",
+     "    almost nothing found on a page whose tree had 2 nodes: this page's lists are not a prediction of it",
+     "    the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed (it opened 0.0 s after the page)",
+     "    the page changed after its load went quiet (it had 1 nodes then): this is its load swept again, and the one before it is of the page as it was",
+     "    headings: Shop",
+     "    cut short, so these may be incomplete: headingss (the sweep's time ran out)",
+     "",
+     "+<time>s  sweep (asked) http://held/: not made: bound",
+     "",
+     "Flags:",
+     "  +<time>s  focus-without-name: a button",
+     ""
+    ]
+   },
+   {
+    "name": "predicted-nvda-speech.json",
+    "contentType": "application/json",
+    "body": {
+     "label": "predicted NVDA speech: advisory, not a reading of NVDA, never evidence",
+     "test": "held",
+     "emulator": {
+      "name": "stand-in",
+      "nvda": {
+       "release": "r",
+       "commit": "c"
+      },
+      "chromiumTables": "t"
+     },
+     "treeSource": "devtools",
+     "agreement": {
+      "line": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "measured": false,
+      "chromium": "Chrome/160.0.8195.19",
+      "source": "devtools-linux"
+     },
+     "notes": [
+      "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says."
+     ],
+     "predictedSpeech": [
+      {
+       "atMs": "<time>",
+       "cause": "focus",
+       "text": "Buy, button",
+       "utterances": [
+        "Buy, button"
+       ],
+       "shape": [
+        "NAME",
+        "ROLE",
+        "STATE"
+       ],
+       "node": 7,
+       "runtimeMs": 1,
+       "treeAtMs": "<time>",
+       "repeatFocus": "document",
+       "repeatFocusShape": "ROLE",
+       "repeatFocusAtMove": "Buy, button",
+       "focusGeometry": {
+        "before": {
+         "treeAtMs": "<time>"
+        },
+        "after": null,
+        "staysOffScreen": false,
+        "reading": null,
+        "answeredBy": "tree"
+       }
+      }
+     ],
+     "sweeps": [
+      {
+       "atMs": "<time>",
+       "trigger": "load",
+       "url": "http://held/",
+       "lists": {
+        "headings": [
+         "Shop"
+        ]
+       },
+       "counts": {
+        "headings": 1
+       },
+       "census": {},
+       "keysSent": 1,
+       "notDelivered": 0,
+       "runtimeMs": 40,
+       "tree": {
+        "dialogOnly": true,
+        "atMs": "<time>"
+       },
+       "fullest": {
+        "atMs": "<time>"
+       },
+       "last": {
+        "atMs": "<time>"
+       },
+       "trees": 1,
+       "endedBy": "quiet",
+       "retried": false,
+       "nearlyEmpty": {
+        "treeNodes": 2
+       },
+       "late": {
+        "quietNodes": 1
+       },
+       "noticeAfterMs": 1,
+       "cutShort": [
+        {
+         "reason": "the sweep's time ran out",
+         "kinds": [
+          "headingss"
+         ]
+        }
+       ],
+       "readThrough": {},
+       "planned": {}
+      }
+     ],
+     "sweepsNotMade": [
+      {
+       "atMs": "<time>",
+       "trigger": "asked",
+       "url": "http://held/",
+       "reason": "bound"
+      }
+     ],
+     "flags": [
+      {
+       "flag": "focus-without-name",
+       "atMs": "<time>",
+       "detail": "a button",
+       "node": 7
+      }
+     ],
+     "lostEvents": [
+      {
+       "cause": "ignored",
+       "count": 1,
+       "byKind": {
+        "focusin": 1
+       },
+       "atMs": "<time>",
+       "url": "http://held/",
+       "byKey": {
+        "Tab": 1
+       },
+       "reasons": [
+        "presentational"
+       ],
+       "byResolution": {
+        "none": 1
+       },
+       "elements": [
+        "`a#more \"Read more\"`"
+       ]
+      }
+     ],
+     "dialogs": [
+      {
+       "atMs": "<time>",
+       "scope": "page",
+       "event": "opened",
+       "step": 1,
+       "name": "Join",
+       "modal": true,
+       "role": "dialog",
+       "focusMovedIn": true,
+       "trigger": "Tab"
+      }
+     ],
+     "tabDifferences": [
+      {
+       "atMs": "<time>",
+       "nvda": {
+        "role": "link",
+        "name": "a"
+       },
+       "browser": null
+      }
+     ],
+     "focusFollowed": [
+      {
+       "atMs": "<time>",
+       "node": {
+        "role": "link",
+        "name": "a"
+       }
+      }
+     ],
+     "pageFacts": [
+      {
+       "atMs": "<time>",
+       "language": "en"
+      }
+     ],
+     "runtimeErrors": [
+      {
+       "atMs": "<time>",
+       "where": "snapshot",
+       "message": "failed",
+       "url": "http://held/"
+      }
+     ],
+     "runtimeFailure": "the runtime exited 1"
+    }
+   }
+  ],
+  "annotations": [
+   {
+    "type": "predicted NVDA speech flag",
+    "description": "focus-without-name: a button"
+   }
+  ],
+  "run": {
+   "label": "predicted NVDA speech: run summary",
+   "supportedVersionsError": null,
+   "wallMs": "<time>",
+   "drainMs": "<time>",
+   "workers": [
+    {
+     "bootMs": 5,
+     "startup": {
+      "treeSource": "devtools",
+      "chromium": "Chrome/160.0.8195.19",
+      "agreement": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "treeSourceUpAfterFirstTestStartedMs": null,
+      "devtoolsAttachedAfterFirstTestStartedMs": "<time>"
+     },
+     "snapshots": 0,
+     "speechMs": 0,
+     "sweepMs": [],
+     "keys": 0,
+     "skippedSweeps": 0,
+     "lostSnapshots": 0,
+     "lostEvents": 0,
+     "failure": "the runtime exited 1"
+    }
+   ],
+   "tests": 1,
+   "flags": 1,
+   "lostEvents": 0,
+   "unheardKeys": 0,
+   "nearlySilentTests": 0,
+   "browserNotReachedTests": 0,
+   "recordsOutsideAnyTest": 0
+  },
+  "records": [
+   {
+    "kind": "start",
+    "what": "devtools",
+    "browser": "Chrome/160.0.8195.19",
+    "page": 1,
+    "t": "<time>"
+   },
+   {
+    "kind": "speech",
+    "page": 1,
+    "cause": "focus",
+    "text": "Buy, button",
+    "utterances": [
+     "Buy, button"
+    ],
+    "shape": [
+     "NAME",
+     "ROLE",
+     "STATE"
+    ],
+    "node": 7,
+    "ms": 1,
+    "treeAt": 0,
+    "repeatFocus": "Buy, button",
+    "repeatFocusShape": "NAME + ROLE",
+    "focusGeometry": {
+     "before": {
+      "treeAt": 0
+     },
+     "after": null,
+     "staysOffScreen": false,
+     "reading": null,
+     "answeredBy": "tree"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "focus-left",
+    "page": 1,
+    "repeatFocus": "document",
+    "repeatFocusShape": "ROLE",
+    "t": "<time>",
+    "stopAt": "<time>"
+   },
+   {
+    "kind": "sweep",
+    "page": 1,
+    "trigger": "load",
+    "url": "http://held/",
+    "lists": {
+     "headings": [
+      "Shop"
+     ]
+    },
+    "counts": {
+     "headings": 1
+    },
+    "census": {},
+    "keys": 1,
+    "notDelivered": 0,
+    "ms": 40,
+    "tree": {
+     "t": "<time>",
+     "dialogOnly": true
+    },
+    "fullest": {
+     "t": "<time>"
+    },
+    "last": {
+     "t": "<time>"
+    },
+    "trees": 1,
+    "endedBy": "quiet",
+    "retried": false,
+    "nearlyEmpty": {
+     "treeNodes": 2
+    },
+    "late": {
+     "quietNodes": 1
+    },
+    "noticeAfterMs": 1,
+    "stops": {
+     "headings": [
+      "deadline"
+     ]
+    },
+    "readThrough": {},
+    "planned": {},
+    "t": "<time>"
+   },
+   {
+    "kind": "sweep-skipped",
+    "page": 1,
+    "trigger": "asked",
+    "url": "http://held/",
+    "reason": "bound",
+    "t": "<time>"
+   },
+   {
+    "kind": "flag",
+    "page": 1,
+    "flag": "focus-without-name",
+    "detail": "a button",
+    "node": 7,
+    "t": "<time>"
+   },
+   {
+    "kind": "lost",
+    "page": 1,
+    "url": "http://held/",
+    "cause": "ignored",
+    "event": "focusin",
+    "key": "Tab",
+    "reasons": [
+     "presentational"
+    ],
+    "resolution": "none",
+    "element": {
+     "tag": "a",
+     "id": "more",
+     "name": "Read more"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "error",
+    "page": 1,
+    "where": "snapshot",
+    "message": "failed",
+    "url": "http://held/",
+    "t": "<time>"
+   },
+   {
+    "kind": "dialogs",
+    "page": 1,
+    "events": [
+     {
+      "atMs": "<time>",
+      "event": "dialogOpened",
+      "step": 1,
+      "name": "Join",
+      "modal": true,
+      "role": "dialog",
+      "focusMovedIn": true,
+      "trigger": "Tab"
+     }
+    ],
+    "t": "<time>"
+   },
+   {
+    "kind": "tab-differs",
+    "page": 1,
+    "nvda": {
+     "role": "link",
+     "name": "a"
+    },
+    "browser": null,
+    "t": "<time>"
+   },
+   {
+    "kind": "focus-followed",
+    "page": 1,
+    "node": {
+     "role": "link",
+     "name": "a"
+    },
+    "t": "<time>"
+   },
+   {
+    "kind": "page-facts",
+    "page": 1,
+    "language": "en",
+    "t": "<time>"
+   }
+  ]
+ }
+]
