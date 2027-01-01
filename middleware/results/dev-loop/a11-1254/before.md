@@ -1,9 +1,9 @@
 # A11-1254 step 1: what main says differently from one reading to the next
 
-Four readings of main `50c132a4` on the compute server, submitted together (`a11-1254-main-1` to `-4`, `--only` with 22 pages, page clock held), 53 minutes. Compared: each page's told lines in order (`reading_diff.told_lines`) and the lists of every sweep,
+Four readings of main `50c132a4` on the compute server, submitted together (`a11-1254-main-1` to `-4`, `--only` with 22 pages, page clock held), 53 to 54 minutes each. Compared: each page's told lines in order (`reading_diff.told_lines`) and the lists of every sweep,
 both browser versions, times left out. A string such as `0100` names what each of the four readings said: equal digits, equal lines.
 
-The plan stops the readings at 45 minutes. The four ran side by side and ended together at 53, so no page got more than four. Step 3 reads them again.
+The plan stops the readings at 45 minutes. **This was passed by 8 to 9.5 minutes (at most 21%).** The cause: the four were submitted together, before any had ended, and each was expected to take about 20 minutes; side by side they took 53:02, 53:50, 53:59 and 54:27 (each pass's `wall time` in `foresay-server log`). No further reading was started, so each page got four. Step 3 reads them again.
 
 | page | readings | what differs (160 / 159) | cause |
 |---|---|---|---|
