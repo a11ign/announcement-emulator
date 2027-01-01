@@ -1,3 +1,4 @@
+import { ageOf } from "./moments.ts";
 import { readFileSync } from "node:fs";
 import process from "node:process";
 
@@ -80,6 +81,7 @@ test.beforeEach(({ context }) => noteFocusTimers(context));
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 const readSideways = async (page: BrowserPage) => {
   await readThrough(page);
+  console.log("trace-age readThrough", page.url(), ageOf(page));
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
   await waitForTurning(page);
@@ -154,10 +156,15 @@ for (const { address } of pages) {
   test(`keyboard walk of ${address}`, ({ page: first }) => inOneStep(async () => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
+    console.log("trace-age load", address, ageOf(opened));
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
+    console.log("trace-age asCaptured", address, ageOf(opened));
     await scrollThrough(opened);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
+    console.log("trace-age scrollThrough", address, ageOf(opened));
     await readSideways(opened);
+    console.log("trace-age readSideways", address, ageOf(opened));
     await opened.waitForTimeout(2500);
+    console.log("trace-age settle2500", address, ageOf(opened));
     const page = await loadAgain(opened, address);      // where the box did (walk-start.ts, A11-991)
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
