@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A11-1230: a reading that outlasts the gap between two presses</title>
+
+<p><a href="#one" id="one">One</a> <a href="#two" id="two">Two</a> <a href="#three" id="three">Three</a> <a href="#four" id="four">Four</a></p>
+<p><input id="field" aria-label="field"></p>
+<script>
+  // What the page showed, and its age in ms since its load, at each arrival of the focus on a link, at each Escape and at the first character typed: told to the server that gave the page.
+  let born;
+  const age = () => Math.round(performance.now() - born);
+  const note = (step, shown) => fetch(`/note?${new URLSearchParams({ page: location.pathname, step, age: age(), shown })}`, { keepalive: true });
+  // Foresay's reading of the focused element is under way while `__aeReading` says so (runtime/page_script.py): here for 1.5 s after the second link takes the focus.
+  let isReading = false;
+  const shown = () => "";
+  const begin = () => {
+    window.__aeReading = () => isReading;
+    document.querySelector("#two").addEventListener("focus", () => { isReading = true; setTimeout(() => { isReading = false; }, 1500); }, { once: true });
+    addEventListener("keydown", (event) => { if (event.key === "Tab" && isReading) note("early", ""); }, true);
+  };
+  addEventListener("load", () => {
+    born = performance.now();
+    begin();
+  });
+  for (const link of document.querySelectorAll("a")) link.addEventListener("focus", () => note(link.id, shown()), { once: true });
+  addEventListener("keydown", (event) => { if (event.key === "Escape") note("escape", shown()); }, true);
+  // The walk stays in the page, as in one whose dialog keeps the focus: a page the walk leaves is loaded again before Escape whatever the box did.
+  addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey || document.activeElement.id !== "field") return;
+    event.preventDefault();
+    document.querySelector("#one").focus();
+  });
+  // a Tab pressed in the field is a `keydown` of it too, and no typing
+  let isTyped = false;
+  document.querySelector("#field").addEventListener("keydown", (event) => {
+    if (event.key.length !== 1 || isTyped) return;
+    isTyped = true;
+    note("typing", shown());
+  });
+</script>
