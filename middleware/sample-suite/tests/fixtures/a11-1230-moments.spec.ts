@@ -73,9 +73,11 @@ test("the corpus test still loads with the earlier walk of the old-walk side, wh
   const old = info.outputPath("old-walk-suite");
   for (const entry of readdirSync(suite)) if (entry !== "test-results") cpSync(join(suite, entry), join(old, entry), { recursive: true });
   writeFileSync(join(old, "tests", "corpus", "walk.ts"), OLD_WALK);
-  const walked = await walk(info, { clock: "", pages: [COUNTER], holdsMoments: true, from: old });
+  const clock = process.platform === "linux" ? "1" : "";
+  const walked = await walk(info, { clock, pages: [COUNTER], holdsMoments: true, from: old });
   rmSync(old, { recursive: true, force: true });
-  expect(toldBy(walked.notes, COUNTER).map((note) => note.step)).toContain("typing");
+  const typing = toldBy(walked.notes, COUNTER).find((note) => note.step === "typing");
+  expect(typing?.age, "typed, and waited for no age of the box's").toBeLessThan(COUNTER.moments.typing - NEAR_MS);
 });
 
 /** The page of `made` showed, at each step of the `paced` walk, what it shows at the box's age, and other things in the `unpaced` one. */
