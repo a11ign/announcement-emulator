@@ -59,10 +59,12 @@ class Comparison:
         self.args, self.both, self.clock, self.say, self.save = args, both, clock, say, save
         self.jobs, self.anonymous = jobs_of(args.jobs), sides.gives_anonymous()
         self.store = kept_base.Store(fresh=args.fresh)
+        self.self_runs = kept_base.SelfRuns(processor)
+        self.history = self.self_runs.read()
         self.processor, self.layouts, self.tool = processor, {}, None
         self.figures, self.counted, self.compared = {}, ({}, {}), set()
         self.pending, self.skipped, self.seconds = [], [], {}      # `seconds`: the base's last run of each case
-        self.found = {'accepted': accepted, 'limits': [], 'differences': [], 'incomparable': [], 'varied': [], 'nodes': {}, 'hung': [], 'pairsRun': {}, 'kept': []}
+        self.found = {'accepted': accepted, 'limits': [], 'differences': [], 'incomparable': [], 'varied': [], 'nodes': {}, 'hung': [], 'pairsRun': {}, 'kept': [], 'raised': {}}
 
     # what is found
 
@@ -82,6 +84,27 @@ class Comparison:
     def words(self, case, was, now, mark=''):
         self.compared.add(case)
         self.found['differences'] += [line for line in judge.words(f'{case}{mark}', was, now) if line not in self.found['differences']]
+
+    # one code against itself
+
+    def judged(self, name, kind, pairs, statistic, unit, alternated=False):
+        """A figure judged, with the least difference that the runs of one code against itself have raised it to."""
+        floor = 0.0
+        for each in self.history:
+            if (each['figure'], each['alternated']) != (name, alternated): continue
+            raised = judge.raised_by(kind, each['pairs'], alternated)
+            if raised > floor: floor, when = raised, each['when']
+        if floor > judge.bar_of(kind, alternated)[0]: self.found['raised'][name] = f'{floor:.0%}, as one code against itself was told better or worse on {when}'
+        return judge.judged_figure(name, kind, pairs, statistic, unit, alternated, floor)
+
+    def one_code(self, browser_half):
+        """Whether the two sides are the same code. The browser half also builds the package, which the hash of a side does not hold: only one clean commit is the same there."""
+        base, candidate = (self.both[name] for name in NAMES)
+        if browser_half: return bool(base.commit) and base.commit == candidate.commit and not base.commit.endswith('+changes')
+        return (base.hashes, base.layout) == (candidate.hashes, candidate.layout)
+
+    def keep_if_one_code(self, key, browser_half=False):
+        if self.one_code(browser_half) and key in self.figures: self.self_runs.add(self.figures[key])
 
     # the runs
 
@@ -196,13 +219,13 @@ class Comparison:
         replays = [[run['cases'][case]['replay'] for run in pair] for pair in done]
         self.words(case, replays[-1][BASE]['answer'], replays[-1][CANDIDATE]['answer'], ' (with sweeps)')
         def cold(name): return [tuple(side['cold'][name] for side in pair) for pair in replays]
-        figures = [judge.judged_figure(f'{case} processor time', judge.PROCESSOR, cold('cpu'), statistics.median, 's', alternated=not together),
-                   judge.judged_figure(f'{case} peak memory', judge.MEMORY, [tuple([self.memory_of(run)] for run in pair) for pair in done], statistics.median, 'bytes'),
-                   judge.judged_figure(f'{case} replay wall time', judge.WALL, cold('wall'), statistics.median, 's')]
+        figures = [self.judged(f'{case} processor time', judge.PROCESSOR, cold('cpu'), statistics.median, 's', alternated=not together),
+                   self.judged(f'{case} peak memory', judge.MEMORY, [tuple([self.memory_of(run)] for run in pair) for pair in done], statistics.median, 'bytes'),
+                   self.judged(f'{case} replay wall time', judge.WALL, cold('wall'), statistics.median, 's')]
         latency = cold('latency')
         fewest = min(len(samples) for pair in latency for samples in pair)
-        if fewest: figures.append(judge.judged_figure(f'{case} event to prediction, median', judge.WALL, latency, statistics.median, 's'))
-        if fewest >= judge.P95_SAMPLES: figures.append(judge.judged_figure(f'{case} event to prediction, p95', judge.WALL, latency, p95, 's'))
+        if fewest: figures.append(self.judged(f'{case} event to prediction, median', judge.WALL, latency, statistics.median, 's'))
+        if fewest >= judge.P95_SAMPLES: figures.append(self.judged(f'{case} event to prediction, p95', judge.WALL, latency, p95, 's'))
         return figures
 
     def replayed(self, case, inputs):
@@ -213,6 +236,7 @@ class Comparison:
         what = f'{case} replay'
         done = self.pairs(what, case, lambda order: self.both_runs('once', case, inputs, order, together), lambda done: self.replay_figures(case, done, together), together)
         self.pending.remove(what)
+        self.keep_if_one_code((case, what))
         if done and (case, what) in self.figures:
             self.store.write(self.key(kept_base.RUN, case, inputs), {'bytes': statistics.median(self.memory_of(pair[BASE]) for pair in done), 'answer': done[-1][BASE]['cases'][case]['replay']['answer'], 'seconds': self.seconds[case]})
         self.publish()
@@ -248,8 +272,9 @@ class Comparison:
             self.store.write(self.key(kept_base.RUN, case, inputs), was)
         now = self.memory_of(found[CANDIDATE][0])
         self.words(case, was['answer'], replays[CANDIDATE]['answer'], ' (with sweeps)')
-        figure = judge.judged_figure(f'{case} peak memory', judge.MEMORY, [([was['bytes']], [now])], statistics.median, 'bytes')
+        figure = self.judged(f'{case} peak memory', judge.MEMORY, [([was['bytes']], [now])], statistics.median, 'bytes')
         self.figures[case, what] = [figure]
+        self.keep_if_one_code((case, what))
         self.say(f'  {what}: {told_of([figure])}')
         self.publish()
 
@@ -264,6 +289,7 @@ class Comparison:
                 done = self.pairs(what, case, lambda order: self.live_pair(case, table[case], ready, order), lambda done: self.live_figures(case, done), False)
                 self.pending.remove(what)
                 if done: self.live_words(case, done)
+                self.keep_if_one_code((case, what), browser_half=True)
                 self.publish()
 
     def live_pair(self, case, made, ready, order):
@@ -290,7 +316,7 @@ class Comparison:
                 continue
             samples = [tuple(browser.listed(value) for value in pair) for pair in samples]
             if statistic is p95 and min(len(each) for pair in samples for each in pair) < judge.P95_SAMPLES: continue
-            figures.append(judge.judged_figure(name, kind, samples, statistic, unit, alternated=True))      # one run at a time in this half
+            figures.append(self.judged(name, kind, samples, statistic, unit, alternated=True))      # one run at a time in this half
         return figures
 
     def live_words(self, case, done):

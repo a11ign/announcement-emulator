@@ -1,4 +1,5 @@
 """`result.json` as Markdown: what differs first, then the limits, then the figures."""
+import judge
 
 NAMES = {0: 'nothing slower', 1: 'something slower', 2: 'a side failed', 3: 'inconclusive'}
 SHORT_NAMES = {0: 'nothing worse', 1: 'something worse', 2: 'a side failed', 3: 'inconclusive'}
@@ -63,11 +64,28 @@ def counts_section(result):
     return accepted + listed('Counts', [*limit_table(result['limits']), '', 'Calls do not show the cost of one large C call (a `json.dumps`, a comparison of dictionaries): the nodes and bytes handled are counted beside them.'])
 
 
+def told_words(result):
+    """In words: which form ran, and what size of change it could not tell, so that "no difference" is never read as "the same"."""
+    figures = result.get('figures', [])
+    only = ', peak memory alone' if result['settings'].get('only') else ''
+    ways = sorted({'one after the other' if each['alternated'] else 'side by side' for each in figures if each['kind'] == judge.PROCESSOR})
+    halves = f", the halves of each pair {' and '.join(ways)}" if ways else ''
+    unseen = []
+    for kind, words in ((judge.PROCESSOR, 'processor time'), (judge.MEMORY, 'peak memory')):
+        found = [each for each in figures if each['kind'] == kind]
+        if not found: continue
+        # one pair of memory is told only past the Owner's 5%
+        bars = sorted({max(each['least'], judge.ONE_PAIR_OF_MEMORY) if kind == judge.MEMORY and len(each['pairs']) < judge.LEAST_PAIRS else each['least'] for each in found})
+        unseen.append(f"of {words} under {' or '.join(f'{bar:.0%}' for bar in bars)}")
+    not_told = f"A change {', or '.join(unseen)}, was not told" if unseen else 'No processor time or memory was measured'
+    return f'This was the short form{only}{halves}. {not_told}: "no difference that can be told" does not mean "the same".'
+
+
 def short_markdown(result):
     settings = result['settings']
     lines = [f"# Foresay comparison, short form: {name_of(result)}", '', *head_of(result)]
     if result.get('failure'): lines += ['## Failed', '', '```', result['failure'], '```', '']
-    lines += [f"The short form: {result.get('seconds', 0)} s of {settings['minutes'] * 60:.0f}. Each figure is judged by its own pairs: better or worse where every pair is past the figure's least difference, else no difference that can be told. "
+    lines += [told_words(result), '', f"It took {result.get('seconds', 0)} s of {settings['minutes'] * 60:.0f}. Each figure is judged by its own pairs: better or worse where every pair is past the figure's least difference, else no difference that can be told. "
               f"A wall time moves with the load of the host. The base is not run against itself. For that, and for the heavy cases, use `--long` or `--full`. Memory: {result['memoryMethod']}, every 50 ms.", '']
     if 'figures' not in result: return '\n'.join(lines)
     lines += listed('Not measured', [f'- {line}' for line in result['notMeasured']])
@@ -75,6 +93,7 @@ def short_markdown(result):
     if result['hung']: lines += listed('Did not finish', [f'- {line}' for line in result['hung']])
     lines += listed('Figures', short_table(result['figures']))
     lines += words_and_nodes(result)
+    if result['raised']: lines += listed('Least differences raised by runs of one code against itself', [f'- {name}: {why}' for name, why in result['raised'].items()])
     if result['kept']: lines += listed('Kept from an earlier call (`--fresh` measures it again)', [f'- {line}' for line in result['kept']])
     return '\n'.join(lines + counts_section(result))
 

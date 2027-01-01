@@ -33,6 +33,9 @@ Ratios of the candidate's runs over the base's, pair by pair. The least differen
 A least difference of 10% at 3 pairs would not have held the first row. So where the halves alternate, processor time needs 5 pairs and 8%; side by side it keeps 3 pairs and 5%. 3 comparisons of `mixed-1000` at one job, under the 5-pair, 5% rule, were
 clean too. Peak memory stayed within 0.992 to 1.011 throughout.
 
+The rule is the ticket's Decision of 1 January 2027 ("Where the halves of a pair alternate..."). Ten runs are few, so the tool keeps every figure of a run of one code against itself, in `~/.local/share/a11ign/benchmark-self-runs.jsonl`, and a "better" or "worse"
+there raises that figure for the calls that follow. The runs above were made before that record existed and are not in it.
+
 **On one job, expect "inconclusive" on `form-100` now and then** (4 in 10 above): its replay takes 2 s, and its processor time moves by up to 30% with the load.
 
 The browser half was run once, the same code on both sides: processor time per announcement 0.991 to 1.024, memory 0.985 to 1.008. Its least differences are not calibrated beyond that. Browser transfer differed by up to 6%, so it is judged as a wall time.

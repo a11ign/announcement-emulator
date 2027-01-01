@@ -1,5 +1,5 @@
 """What the benchmark concludes from what was measured: the limits on the counts, the verdict on the times and the memory, and what differs in the words. Nothing here runs a side or reads a clock."""
-import collections, difflib, json, random, statistics
+import collections, difflib, json, math, random, statistics
 
 BASE_LIMIT = 1.25      # a count of the candidate over the base's (calibrated: results/performance/a11-1202/calibration.md)
 GROWTH_LIMIT = 2.5      # a count at twice the nodes over the count at once: a stage that grows with the square of its page goes to about 4
@@ -175,24 +175,31 @@ def side_of(ratio, least): return WORSE if ratio > 1 + least else BETTER if rati
 def sides_of(ratios, least): return {side_of(ratio, least) for ratio in ratios}
 
 
-def told(kind, ratios, alternated=False):
-    """`better` or `worse` where every pair is past the figure's least difference on that side; else no difference that can be told. A count is exact, so one pair is enough."""
+def told(kind, ratios, alternated=False, floor=0.0):
+    """`better` or `worse` where every pair is past the figure's least difference on that side; else no difference that can be told. A count is exact, so one pair is enough. `floor`: what a base-against-base run raised the difference to."""
     least, needed = bar_of(kind, alternated)
+    least = max(least, floor)
     found = sides_of(ratios, least)
     if len(found) != 1: return NO_DIFFERENCE
     if kind == COUNT or len(ratios) >= needed: return found.pop()
-    if kind == MEMORY and all(abs(ratio - 1) > ONE_PAIR_OF_MEMORY for ratio in ratios): return found.pop()
+    if kind == MEMORY and all(abs(ratio - 1) > max(ONE_PAIR_OF_MEMORY, floor) for ratio in ratios): return found.pop()
     return NO_DIFFERENCE
 
 
-def judged_figure(name, kind, pairs, statistic, unit, alternated=False):
+def raised_by(kind, ratios, alternated=False):
+    """What one code against itself raises a figure's least difference to: where it was told better or worse, which is false, the whole percent that the nearest of its pairs does not pass; else 0."""
+    if kind == COUNT or told(kind, ratios, alternated) == NO_DIFFERENCE: return 0.0
+    return math.ceil(min(abs(ratio - 1) for ratio in ratios) * 100) / 100
+
+
+def judged_figure(name, kind, pairs, statistic, unit, alternated=False, floor=0.0):
     """One figure of the short comparison: `pairs` is [(the base run's samples, the candidate run's)]."""
     ratios = ratios_of(pairs, statistic)
     base = described(pairs, 0)
     judged = not (unit == 's' and base['median'] < NOT_WORTH_JUDGING)
     return {'figure': name, 'kind': kind, 'unit': unit, 'pairs': ratios, 'ratio': statistics.median(ratios), 'spread': [min(ratios), max(ratios)], 'base': base, 'candidate': described(pairs, 1),
             'values': [statistics.median(statistic(pair[side]) for pair in pairs) for side in (0, 1)],      # what each side's runs come to by the figure's own statistic
-            'judged': judged, 'least': bar_of(kind, alternated)[0], 'verdict': told(kind, ratios, alternated) if judged else NO_DIFFERENCE}
+            'judged': judged, 'alternated': alternated, 'least': max(bar_of(kind, alternated)[0], floor), 'verdict': told(kind, ratios, alternated, floor) if judged else NO_DIFFERENCE}
 
 
 def clear(figures):

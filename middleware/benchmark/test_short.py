@@ -52,7 +52,8 @@ class Stand(unittest.TestCase):
         self.put(os.path.join(layout, 'bundle.json'), '{}')
         os.symlink('/nowhere', os.path.join(layout, 'dangling'))      # a full layout holds some
         self.both = {name: sides.Side(name, f'/{name}', {'middleware/runtime/replay.py': name}, None, layout) for name in ('base', 'candidate')}
-        patch = mock.patch.object(short.kept_base, 'STORE', os.path.join(self.folder, 'kept')); patch.start(); self.addCleanup(patch.stop)
+        for name, kept in (('STORE', 'kept'), ('SELF_RUNS', 'self-runs.jsonl')):
+            patch = mock.patch.object(short.kept_base, name, os.path.join(self.folder, kept)); patch.start(); self.addCleanup(patch.stop)
 
     def put(self, path, text): pathlib.Path(path).write_text(text)
 
@@ -222,6 +223,43 @@ class TheKeptBase(Stand):
         self.assertTrue(any(line.startswith('form-100 memory: the time ran out') for line in found['notMeasured']), found['notMeasured'])
 
 
+class OneCodeAgainstItself(Stand):
+    SLOWER = staticmethod(lambda side, n: 1.2 if side == 'candidate' else 1.0)
+
+    def one_code(self): self.both = {name: side._replace(hashes=self.both['base'].hashes) for name, side in self.both.items()}
+
+    def processor(self, found): return next(each for each in found['figures'] if each['figure'] == 'form-100 processor time')
+
+    def test_a_false_worse_of_one_code_raises_that_figure_for_the_calls_that_follow(self):
+        self.one_code()
+        first = self.compare(Runs(cpu=self.SLOWER), cases=CASES[:1])
+        self.assertEqual((self.processor(first)['verdict'], first['raised']), (judge.WORSE, {}))
+        second = self.compare(Runs(cpu=self.SLOWER), cases=CASES[:1])
+        self.assertEqual((self.processor(second)['verdict'], self.processor(second)['least'], second['exit']), (judge.NO_DIFFERENCE, 0.2, judge.NOTHING_SLOWER))
+        self.assertIn('form-100 processor time', second['raised'])
+        beside = self.compare(Runs(cpu=self.SLOWER), jobs='2', cases=CASES[:1])      # what alternated pairs showed says nothing of pairs side by side
+        self.assertEqual(self.processor(beside)['verdict'], judge.WORSE)
+
+    def test_two_codes_raise_nothing(self):
+        self.compare(Runs(cpu=self.SLOWER), cases=CASES[:1])
+        again = self.compare(Runs(cpu=self.SLOWER), cases=CASES[:1])
+        self.assertEqual((self.processor(again)['verdict'], again['raised']), (judge.WORSE, {}))
+        self.assertFalse(os.path.exists(short.kept_base.SELF_RUNS))
+
+    def test_every_figure_of_one_code_is_kept_also_where_nothing_was_told(self):
+        self.one_code()
+        self.compare(Runs(), cases=CASES[:1])
+        self.compare(Runs(), '--only', 'memory', cases=CASES[:1])
+        kept = [each['figure'] for each in short.kept_base.SelfRuns('a processor').read()]
+        self.assertEqual((kept.count('form-100 processor time'), kept.count('form-100 peak memory')), (1, 2))
+        self.assertEqual(short.kept_base.SelfRuns('another processor').read(), [])
+
+    def test_the_browser_half_is_one_code_only_at_one_clean_commit(self):
+        for commits, kept in ((('a', 'a'), True), (('a+changes', 'a+changes'), False), (('a', 'b'), False), ((None, None), False)):
+            comparison = short.Comparison(compare.parser().parse_args(['base']), {name: side._replace(commit=commit) for (name, side), commit in zip(self.both.items(), commits)}, None, print, print, [], 'p')
+            self.assertEqual(comparison.one_code(browser_half=True), kept, commits)
+
+
 class TheJobs(unittest.TestCase):
     def test_never_more_than_the_budget_gave_and_one_where_nothing_says(self):
         for asked, given, jobs in ((None, None, 1), (3, None, 3), (None, '4', 4), (8, '2', 2), (1, '4', 1)):
@@ -310,6 +348,16 @@ class TheReport(Stand):
         found = self.compare(Runs(**made), *options, cases=CASES[:1])
         return {'sides': {name: {'commit': name, 'hash': name} for name in ('base', 'candidate')}, 'machine': {'processor': 'p', 'cores': 1, 'memoryBytes': 1, 'load': [0]}, 'versions': {'python': '3', 'chromium': '1'},
                 'agreementWithNvda': 'not measured', 'memoryMethod': 'm', 'settings': {'suite': 'quick', 'short': True, 'minutes': 10, 'only': None, 'half': None, 'pairs': 5, 'cases': ['form-100'], 'browserCases': {}, 'browserForm': 'sweeps'}, **found}
+
+    def test_the_answer_says_in_words_which_form_ran_and_what_it_could_not_tell(self):
+        for jobs, options, said in (('1', (), 'the short form, the halves of each pair one after the other. A change of processor time under 8%, or of peak memory under 2%, was not told'),
+                                    ('2', (), 'the halves of each pair side by side. A change of processor time under 5%, or of peak memory under 2%, was not told'),
+                                    ('1', ('--only', 'memory'), 'the short form, peak memory alone. A change of peak memory under 5%, was not told')):
+            found = self.compare(Runs(), *options, '--fresh', jobs=jobs, cases=CASES[:1])
+            result = {'settings': {'only': 'memory' if options else None}, **found}
+            self.assertIn(said, report.told_words(result))
+            self.assertIn('does not mean "the same"', report.told_words(result))
+        self.assertIn('This was the short form, the halves', report.markdown(self.result()))
 
     def test_it_says_each_verdict_with_its_spread_and_the_pairs(self):
         text = report.markdown(self.result(cpu=lambda side, n: 1.2 if side == 'candidate' else 1.0))

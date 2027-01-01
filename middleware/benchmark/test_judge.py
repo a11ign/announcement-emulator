@@ -104,6 +104,13 @@ class TheShortVerdict(unittest.TestCase):
         self.assertEqual((told(*[1.2] * 4), told(*[1.06] * 5), told(*[1.09] * 5), told(*[0.91] * 5)), (judge.NO_DIFFERENCE, judge.NO_DIFFERENCE, judge.WORSE, judge.BETTER))
         self.assertEqual(judge.judged_figure('a', judge.MEMORY, [([1.0], [1.03])] * 3, max, 'bytes', alternated=True)['verdict'], judge.WORSE)
 
+    def test_one_code_told_worse_raises_to_the_percent_its_nearest_pair_does_not_pass(self):
+        self.assertEqual(judge.raised_by(judge.PROCESSOR, [1.225, 1.179, 1.211]), 0.18)
+        self.assertEqual(judge.raised_by(judge.PROCESSOR, [1.225, 1.179, 1.211], alternated=True), 0.0)      # three alternated pairs tell nothing
+        self.assertEqual((judge.raised_by(judge.MEMORY, [0.945]), judge.raised_by(judge.MEMORY, [0.96]), judge.raised_by(judge.COUNT, [1.5])), (0.06, 0.0, 0.0))
+        self.assertEqual(judge.told(judge.MEMORY, [0.945], floor=0.06), judge.NO_DIFFERENCE)
+        self.assertEqual(judge.told(judge.PROCESSOR, [1.225, 1.179, 1.211], floor=0.18), judge.NO_DIFFERENCE)
+
     def test_a_count_is_exact_and_needs_one_pair(self):
         self.assertEqual((self.told(judge.COUNT, 1.02), self.told(judge.COUNT, 1.005)), (judge.WORSE, judge.NO_DIFFERENCE))
 

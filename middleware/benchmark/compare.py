@@ -295,6 +295,7 @@ def main(argv):
         print(f'compare: {e}', file=sys.stderr)
         return judge.FAILED
     write(result, out)
+    if report.is_short(result): print(report.told_words(result))
     print(f"{report.name_of(result)}: {os.path.join(out, 'result.md')}")
     return result['exit']
 

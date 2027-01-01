@@ -20,6 +20,7 @@ How the loop works: [middleware/results/dev-loop/README.md](middleware/results/d
 
 ## Comparing speed and memory (A11-1231)
 
+* "No difference that can be told" is not "the same": quote the answer's sentence on what size of change it could not tell.
 * An ordinary change: the short form, once: `atomaut budget run --name=<ticket>-compare -- python3 middleware/benchmark/compare.py origin/main --layout <full layout>`. It ends within 10 minutes.
 * Choosing between candidates by memory: add `--only memory`.
 * `--long` or `--full` only when the ticket asks for a wall time or a heavy case, or the short form says "no difference that can be told" and the ticket's decision hangs on it. Name one case, and say the expected time first.

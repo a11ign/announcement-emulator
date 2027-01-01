@@ -74,6 +74,12 @@ A time under 5 ms is not judged. Memory is `Pss_Anon`, which a run beside it doe
 
 Exit status: 0 nothing worse; 1 processor time, memory or a wall time worse, a count over its limit, or only the candidate did not finish; 2 a side failed; 3 something asked for could not be compared or measured in time, or processor time or memory has pairs more than 10% apart on both sides of 1, so that a real change could hide there, as could processor time that is past its least difference on one side in every pair of too few.
 
+Every answer says in words which form ran and what size of change it could not tell: "no difference that can be told" does not mean "the same".
+
+### One code against itself
+
+The least differences above rest on few runs. So every run whose two sides are one code keeps its figures in `~/.local/share/a11ign/benchmark-self-runs.jsonl`. A "better" or "worse" there is false: from then on that figure (the same case, halves the same way, on the same processor) needs a difference past it, and the report names the raised figure and the date. The browser half counts only at one clean commit. Deleting a line lowers a figure again: do that only with a reason.
+
 ### The kept base
 
 `~/.local/share/a11ign/benchmark-bases/` (folder mode 0700, at most 50 entries) keeps a base's **counts, predicted words and peak memory**, by case. The key holds the side's tree, the bundle, the case's inputs, the benchmark's own Python files, the processor and the memory method. **Processor time and wall time are never kept**: they move with the load. The report says which figures came from a kept base, and from when. A heavy case's inputs are recorded anew by each call, so its base is measured each time.
