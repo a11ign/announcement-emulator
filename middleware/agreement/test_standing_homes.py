@@ -229,18 +229,18 @@ class EveryHome(Homes):
 class SharedRules(unittest.TestCase):
     def test_the_committed_rounds_file_names_the_homes_dev_loop_reads_from_it(self):
         named = snapshot_homes.rounds(COMMITTED_ROUNDS)
-        self.assertEqual(named, [(folder, dev_loop.snapshot_home(COMMITTED_ROUNDS, folder)) for folder, _ in named])
-        self.assertGreaterEqual(len([folder for _, folder in named if folder]), 2)
+        self.assertEqual([found.snapshots for found in named], [dev_loop.snapshot_home(COMMITTED_ROUNDS, found.dir) for found in named])
+        self.assertGreaterEqual(len([found for found in named if found.snapshots]), 2)
 
     def test_a_comment_names_no_home_and_a_line_without_snapshots_has_none(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt') as f:
             f.write('# a comment snapshots=no\n\nresults/x secondary\nresults/y snapshots=z\n'); f.flush()
-            self.assertEqual(snapshot_homes.rounds(f.name), [('results/x', None), ('results/y', 'z')])
+            self.assertEqual(snapshot_homes.rounds(f.name), [('results/x', True, False, None, None), ('results/y', False, False, 'z', None)])
 
     def test_a_folder_that_is_a_path_is_refused(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt') as f:
             f.write('results/x snapshots=../y\n'); f.flush()
-            with self.assertRaisesRegex(ValueError, 'one name'): snapshot_homes.rounds(f.name)
+            with self.assertRaisesRegex(ValueError, 'at most 2 names'): snapshot_homes.rounds(f.name)
 
     def test_a_file_read_beside_the_modules_is_among_the_files_the_server_says_it_loaded(self):
         facts = served_by.server_facts(also=(COMMITTED_ROUNDS,))

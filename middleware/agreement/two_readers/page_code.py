@@ -449,5 +449,5 @@ def find_snapshot(port, path, homes):
 
 def known_homes():
     """Every home of saved pages that rounds.txt names, after the first one."""
-    named = dict.fromkeys(folder for _, folder in snapshot_homes.rounds(check_pages.ROUNDS) if folder)
+    named = dict.fromkeys(found.snapshots for found in snapshot_homes.rounds(check_pages.ROUNDS) if found.snapshots and not found.kept)
     return [os.path.join(snapshot_homes.shared_folder(), folder) for folder in ('frozen-pages', *named)]

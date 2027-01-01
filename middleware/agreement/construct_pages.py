@@ -211,7 +211,7 @@ def run(name):
     build = only_pages.builds_read(before['readings'])[0]
     stops = boxes_first_stops(before['out'], build)
     pages = pages_read(before['readings'], build)
-    asked = sorted({only_pages.port_of(page['address']) for page in only_pages.set_pages()['sample']} - {None})
+    asked = sorted({only_pages.port_of(page['address']) for page in only_pages.primary_pages()['sample']} - {None})
     answers = {port: judged(name, pages.get(port, []), stops.get(port, [])) for port in asked}
     return told(name, [port for port, (holds, _) in answers.items() if holds], {port: why for port, (holds, why) in answers.items() if holds is None}, before, build)
 

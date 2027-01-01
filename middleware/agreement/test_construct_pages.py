@@ -125,7 +125,7 @@ class Guards(unittest.TestCase):
         self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d)
         out, self.readings = os.path.join(self.d, 'out'), os.path.join(self.d, 'readings')
         patches = (mock.patch.dict(os.environ, {'HOME': self.d, 'ATOMAUT_BUDGET_JOBS': '', 'ATOMAUT_BUDGET_RUN': ''}),
-                   mock.patch.object(cp.only_pages, 'set_pages', lambda: {'sample': [{'address': f'http://capture-host:{port}/'} for port in (18001, 18002, 18003)]}))
+                   mock.patch.object(cp.only_pages, 'primary_pages', lambda: {'sample': [{'address': f'http://capture-host:{port}/'} for port in (18001, 18002, 18003)]}))
         for patch in patches: patch.start(); self.addCleanup(patch.stop)
         image = tree(link(node('image'), name='a link', state={'focusable': True}))
         plain = tree(focusable('button', 'Close'))

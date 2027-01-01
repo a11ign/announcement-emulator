@@ -6,6 +6,7 @@ import json, os, subprocess, sys, unittest
 from unittest import mock
 
 import quiet_monitoring  # noqa: F401
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them; a reading here has a made-up HOME)
 from test_dev_loop import GIB, kernel_says, write_fake
 from test_reading_turn import EXAM, SCRIPT, Holders
 
@@ -75,7 +76,7 @@ class SideBySide(Holders):
         write_fake(self.bin, 'node', 'exit 0')
         write_fake(self.bin, 'npx', NPX)
         write_fake(self.bin, 'systemd-run', 'case " $* " in *" -- "*) ;; *) [ "$*" = "${*%python3*}" ] && exit 0 ;; esac\nwhile [ "$1" != -- ]; do shift; done; shift\nexec "$@"')
-        real = '*/reading_turn.py\\ *|*/copy_limit.py\\ run|*/copy_limit.py\\ kills|*/copy_pod.py\\ *|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/replay_pass.py\\ note|*/kubectl.py\\ *|-c\\ *'
+        real = '*/reading_turn.py\\ *|*/copy_limit.py\\ run|*/copy_limit.py\\ kills|*/copy_pod.py\\ *|*/page_queue.py\\ *|*/page_times.py\\ *|*/host_rounds.py\\ *|*/pass_scope.py\\ promote|*/replay_pass.py\\ note|*/kubectl.py\\ *|-c\\ *'
         batches = 'n=0; while [ $n -lt "$READ_PAGES" ]; do printf \'[{"address": "p%s"}]\' $n > "$5/pages-$n.json"; echo "$5/pages-$n.json"; n=$((n + 1)); done'
         write_fake(self.bin, 'python3', f'''case "$1 $2" in {real}) exec "{sys.executable}" "$@" ;;
   */copy_limit.py\\ inside) status="$6"; shift 7; "$@"; code=$?; echo '{{"kills": 0, "peakMb": 1}}' > "$status"; exit $code ;;
