@@ -35,6 +35,13 @@ class ATreeOfTheKeysMillisecond(Telling):
         let_go = {'e': 'let-go', 't': 20, 'url': 'http://x/', 'pageUrl': 'http://x/'}
         self.assertEqual(self.stops_of_the_tab(tab(10), of('one', 12, focused=3), let_go, of('one', 22, focused=3), next_key(30), of('one', 40), at=20), [DOCUMENT])
 
+    def test_a_body_element_that_keeps_the_focus_is_still_said(self):
+        seen = of('one', 10, focused=3); seen['nodes'][-1]['htmlTag'] = 'body'      # a key names it BODY too
+        self.assertEqual(self.stops_of_the_tab(tab(10), seen, next_key(30), of('one', 40)), [FIELD])
+
+    def test_the_key_answers_in_its_own_millisecond_where_the_tabs_tree_has_the_focus_nowhere(self):
+        self.assertEqual(self.stops_of_the_tab(tab(10), of('one', 10, focused=-1), of('one', 30, focused=1), next_key(30), of('one', 40)), [DOCUMENT])
+
     def test_with_no_next_key_the_tree_decides(self):
         self.assertEqual(self.stops_of_the_tab(tab(10), of('one', 10, focused=3)), [FIELD])
 
