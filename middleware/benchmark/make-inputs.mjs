@@ -36,7 +36,22 @@ async function makeAll() {
   const versions = [];
   for (const made of CASES) versions.push(await record(made, `http://127.0.0.1:${server.address().port}`));
   server.close();
-  writeFileSync(join(out, "index.json"), `${JSON.stringify({ chromium: versions[0], cases: CASES.map((made) => made.name) }, null, 2)}\n`);
+  const cases = CASES.map((made) => made.name);
+  writeFileSync(join(out, "index.json"), `${JSON.stringify({ chromium: versions[0], cases, nodes: nodesOf(cases) }, null, 2)}\n`);
+}
+
+/** How many nodes this checkout's runtime makes of each of `cases`, as the benchmark's driver converts it. */
+function nodesOf(cases) {
+  const work = mkdtempSync(join(tmpdir(), "benchmark-nodes-"));
+  const found = join(work, "counted.json");
+  const ran = spawnSync(python, ["-s", "-P", "-B", join(import.meta.dirname, "replay_driver.py"), "count", join(import.meta.dirname, "..", ".."), out, found, ...cases], {
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, EMU_DOWNLOADS: layout, PYTHONHASHSEED: "0", PYTHONUTF8: "1" },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  if (ran.status !== 0) throw new Error("could not count the nodes of the inputs");
+  const counted = JSON.parse(readFileSync(found, "utf8")).cases;
+  rmSync(work, { recursive: true, force: true });
+  return Object.fromEntries(cases.map((name) => [name, counted[name].conversion.nodes]));
 }
 
 /** The made pages, by their names. */

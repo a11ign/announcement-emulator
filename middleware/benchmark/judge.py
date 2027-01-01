@@ -32,31 +32,43 @@ def limit_for(accepted, kind, case, stage, metric):
     return max([usual, *named])
 
 
-def limits(base, candidate, accepted=()):
-    """(each comparison of counts with its limit, what cannot be compared). A case or stage one side lacks is never a pass."""
+def compared(accepted, kind, case, stage, metric, over, under, at_least=0.0):
+    """One row: a count over another, held to its limit."""
+    ratio = ratio_of(over, under)
+    limit = max(limit_for(accepted, kind, case, stage, metric), at_least)
+    return {'kind': kind, 'case': case, 'stage': stage, 'metric': metric, 'from': under, 'to': over, 'ratio': round(ratio, 3), 'limit': limit, 'passed': ratio <= limit}
+
+
+def against_base(base, candidate, accepted):
+    """(each count of the candidate over the base's, what cannot be compared). A stage that a side lacks is never a pass."""
     rows, missing = [], []
-
-    def hold(kind, case, stage, metric, over, under, at_least=0.0):
-        ratio = ratio_of(over, under)
-        limit = max(limit_for(accepted, kind, case, stage, metric), at_least)
-        rows.append({'kind': kind, 'case': case, 'stage': stage, 'metric': metric, 'from': under, 'to': over, 'ratio': round(ratio, 3), 'limit': limit, 'passed': ratio <= limit})
-
     for case, stages in candidate.items():
         for stage, found in stages.items():
             was = base[case][stage]      # a side that lacks a name the driver calls is never a pass: the driver comes from the candidate, and must call what each side has
             lacking = [f'{name}: {each["missing"]}' for name, each in (('base', was), ('candidate', found)) if 'missing' in each]
             if lacking: missing.append(f'{case} {stage} is not comparable ({"; ".join(lacking)})'); continue
-            for metric in METRICS:
-                if metric in found: hold('base', case, stage, metric, found[metric], was[metric])
-    small, large = GROWTH_PAIR
-    if small in candidate and large in candidate:
-        for stage, found in candidate[large].items():
-            for metric in METRICS:
-                if metric not in found or metric not in candidate[small][stage]: continue
-                before = [base[case][stage].get(metric) for case in (small, large)]
-                grown = round(ratio_of(before[1], before[0]) * SAME_GROWTH, 3) if None not in before else 0.0      # a growth the base already has, accepted by an earlier change, is not this change's
-                hold('growth', large, stage, metric, found[metric], candidate[small][stage][metric], grown)
+            rows += [compared(accepted, 'base', case, stage, metric, found[metric], was[metric]) for metric in METRICS if metric in found]
     return rows, missing
+
+
+def growth(base, candidate, accepted):
+    """Each count of the larger page of `GROWTH_PAIR` over the smaller's."""
+    small, large = GROWTH_PAIR
+    if small not in candidate or large not in candidate: return []
+    rows = []
+    for stage, found in candidate[large].items():
+        for metric in METRICS:
+            if metric not in found or metric not in candidate[small][stage]: continue
+            before = [base[case][stage].get(metric) for case in (small, large)]
+            grown = round(ratio_of(before[1], before[0]) * SAME_GROWTH, 3) if None not in before else 0.0      # a growth the base already has, accepted by an earlier change, is not this change's
+            rows.append(compared(accepted, 'growth', large, stage, metric, found[metric], candidate[small][stage][metric], grown))
+    return rows
+
+
+def limits(base, candidate, accepted=()):
+    """(each comparison of counts with its limit, what cannot be compared)."""
+    rows, missing = against_base(base, candidate, accepted)
+    return rows + growth(base, candidate, accepted), missing
 
 
 # ---- the words

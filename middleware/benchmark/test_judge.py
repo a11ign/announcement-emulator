@@ -1,5 +1,5 @@
 """A11-1202: the verdicts, the limits and the words, over made figures: no side is run and no clock read."""
-import json, os, pathlib, sys, tempfile, unittest
+import itertools, json, os, pathlib, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -19,10 +19,10 @@ def counted_case(calls=100, answer=None):
     return {CASE: {'conversion': {'calls': calls, 'nodes': 10}, 'transport': {'calls': calls, 'nodes': 10, 'bytes': 50}, 'replay': {'calls': calls, 'parts': {}, 'answer': answer or {'records': [], 'stats': {}}}}}
 
 
-def measured(times, pairs=7):
-    """`compare.measure` over made runs: `times` gives the seconds of each timed run in turn."""
+def measured(times, pairs=7, counted=lambda side: counted_case()):
+    """`compare.measure` over made runs: `times` gives the seconds of each timed run in turn, `counted` what a count of a side finds."""
     def drive(mode, side, cases, inputs):
-        return {'cases': counted_case()} if mode == 'count' else timed_run(next(times))
+        return {'cases': counted(side)} if mode == 'count' else timed_run(next(times))
     args = compare.parser().parse_args(['base', 'candidate', '--pairs', str(pairs)])
     with mock.patch.object(sides, 'drive', drive), mock.patch.object(sides, 'accepted', lambda *_: []):
         return compare.measure(args, {'base': 'base', 'candidate': 'candidate'}, [CASE], say=lambda line: None)
@@ -44,6 +44,22 @@ class TheVerdict(unittest.TestCase):
         result = measured(cycle(0.1))
         self.assertEqual({each['verdict'] for each in result['figures']}, {judge.SAME})
         self.assertEqual(result['exit'], judge.NOTHING_SLOWER)
+
+    def test_a_figure_within_the_floor_of_one_is_not_slower_though_its_interval_is_above_one(self):
+        each = judge.figure('a', [([1.0], [1.1])] * 5, max, 's')
+        self.assertEqual(judge.verdict(each, 0.2), judge.INCONCLUSIVE)
+
+    def test_a_word_the_candidate_predicts_differently_is_told_and_the_sides_are_not_the_same(self):
+        def counted(side): return counted_case(answer={'records': [{'kind': 'speech', 'text': side}], 'stats': {}})
+        result = measured(cycle(0.1), counted=counted)
+        self.assertEqual(result['sameAsBase'], 'no')
+        self.assertTrue(any('records missing' in line for line in result['differences']), result['differences'])
+
+    def test_two_counts_of_one_side_that_differ_make_the_comparison_inconclusive(self):
+        counts = itertools.count(100)
+        result = measured(cycle(0.1), counted=lambda side: counted_case(next(counts)))
+        self.assertTrue(any('two counts of one side differ' in line for line in result['undecided']), result['undecided'])
+        self.assertNotEqual(result['exit'], judge.NOTHING_SLOWER)
 
     def test_the_whole_interval_above_the_floor_is_slower_and_below_it_faster(self):
         for factor, expected in ((2.0, judge.SLOWER), (0.5, judge.FASTER)):
