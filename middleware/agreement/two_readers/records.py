@@ -11,7 +11,7 @@ from two_readers.design import READERS
 
 THREE_FIRST = ((18506, 'stops', 6), (18514, 'stops', 4), (18662, 'stops', 1))
 LEVEL_PAGES = (18160, 18101)
-NINE = ((18164, 'links', 53), (18166, 'formFields', 0), (18519, 'formFields', 19), (18521, 'landmarks', 6), (18602, 'graphics', 3), (18627, 'links', 52),
+NINE = ((18164, 'links', 69), (18166, 'formFields', 0), (18519, 'formFields', 19), (18521, 'landmarks', 6), (18602, 'graphics', 3), (18627, 'links', 52),
         (18679, 'stops', 38), (18712, 'frames', 1), (18712, 'landmarks', 1))
 TREE_LEVEL, NOT_KNOWN = 'tree level', 'not known'
 LEVEL_1 = re.compile(r'(?:\A|, )level 1(?:,|\Z)')

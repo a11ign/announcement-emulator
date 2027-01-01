@@ -94,15 +94,26 @@ class HostRecords(Base):
         self.assertEqual(held[0], self.new)
 
 
+def committed_host_records(results):
+    """The hashes that a round of the results folder keeps on the host and that some round's archive holds all the same."""
+    rounds = [os.path.join(results, name) for name in sorted(os.listdir(results))]
+    held = {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.HOST_RECORDS)) for digest in r2.load(os.path.join(folder, r2.HOST_RECORDS))['records'].values()}
+    return held & {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.MANIFEST)) for digest in r2.manifest_of(folder).values()}
+
+
 class NoHostRecordIsCommitted(unittest.TestCase):
     """A record kept on the host may not be committed (A11-961): no round's archive holds one, under any name."""
     def test_no_archive_holds_a_record_that_a_round_keeps_on_the_host(self):
-        results = os.path.join(HERE, '..', 'results')
-        rounds = [os.path.join(results, name) for name in sorted(os.listdir(results))]
-        held = {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.HOST_RECORDS)) for digest in r2.load(os.path.join(folder, r2.HOST_RECORDS))['records'].values()}
-        committed = {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.MANIFEST)) for digest in r2.manifest_of(folder).values()}
-        self.assertTrue(held)
-        self.assertEqual(held & committed, set())
+        self.assertEqual(committed_host_records(os.path.join(HERE, '..', 'results')), set())
+
+    def test_a_held_record_that_is_committed_is_found(self):
+        """No round need keep a record on the host (none does since A11-1198), so the check above is tried on a results folder where one is committed."""
+        with tempfile.TemporaryDirectory() as results:
+            folder = os.path.join(results, 'round')
+            os.makedirs(folder)
+            r2.write_json(os.path.join(folder, r2.HOST_RECORDS), {'folder': 'f', 'records': {'a.json': 'aaaa', 'b.json': 'bbbb'}})
+            with open(os.path.join(folder, r2.MANIFEST), 'w') as f: f.write(f'aaaa  a.json\nffff  {r2.ARCHIVE}\n')
+            self.assertEqual(committed_host_records(results), {'aaaa'})
 
 
 class Pack(Base):
