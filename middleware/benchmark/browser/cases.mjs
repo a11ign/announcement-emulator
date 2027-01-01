@@ -55,7 +55,7 @@ function shared(workers) {
 /** How long a page is left quiet after its load, so that the input that follows meets the load's sweep and not its first read (A11-1205). Four workers on 4 cores: after 2 s of quiet no input arrived while a sweep ran (every sweep began once the tests had ended), after 6 s one did. */
 const QUIET = 6000;
 
-/** Eight tests on the page of a thousand nodes by four workers, each `input` given to it while the other workers' sweeps compete for the cores (A11-1205). */
+/** Eight tests on the page of a thousand nodes by four workers, served as the case `name`, each `input` given to it while the other workers' sweeps compete for the cores (A11-1205). */
 function contended(name, input) {
   const { page } = made["mixed-1000"];
   return {
@@ -64,18 +64,18 @@ function contended(name, input) {
   };
 }
 
-/** 60 Tabs, 100 ms apart. */
+/** 60 Tabs on `tab`, 100 ms apart. */
 async function tabsUnderLoad(tab) {
   for (let n = 0; n < 60; n += 1) { await tab.keyboard.press("Tab"); await tab.waitForTimeout(100); }
 }
 
-/** 200 characters typed in a field, 20 ms apart. */
+/** 200 characters typed in a field of `tab`, 20 ms apart. */
 async function typingUnderLoad(tab) {
   await tab.locator("#Sender-name").focus();
   await tab.keyboard.type("made words ".repeat(19).slice(0, 200), { delay: 20 });
 }
 
-/** 100 updates of the page's live region, 50 ms apart. */
+/** 100 updates of the live region of `tab`, 50 ms apart. */
 async function updatesUnderLoad(tab) {
   await tab.evaluate(() => new Promise((done) => {
     let said = 0;
