@@ -17,12 +17,17 @@ const TITLES = 3;
 const MERGE = /^Merge pull request #(\d+) [^\n]*\n+([^\n]*)/;
 
 async function main(environment: NodeJS.ProcessEnv) {
-  const { GITHUB_REPOSITORY: repository = "", GITHUB_TOKEN: token = "", GITHUB_WORKFLOW_REF: reference = "", GITHUB_SHA: sha = "", GITHUB_RUN_ID: id, NIGHTLY_JOB: job = "" } = environment;
+  const night = nightOf(environment);
+  const lines = await report(githubApi(night.repository, environment.GITHUB_TOKEN ?? ""), night);
+  console.log(lines.join("\n"));
+}
+
+/** The failed job that the run's variables in `environment` name, and the file of its workflow. */
+export function nightOf(environment: NodeJS.ProcessEnv): Night {
+  const { GITHUB_REPOSITORY: repository = "", GITHUB_WORKFLOW_REF: reference = "", GITHUB_SHA: sha = "", GITHUB_RUN_ID: id, NIGHTLY_JOB: job = "" } = environment;
   const [path = ""] = reference.split("@", 1);
   const workflow = path.slice(path.lastIndexOf("/") + 1);
-  const night = { repository, workflow, sha, runUrl: `https://github.com/${repository}/actions/runs/${id}`, job };
-  const lines = await report(githubApi(repository, token), night);
-  console.log(lines.join("\n"));
+  return { repository, workflow, sha, runUrl: `https://github.com/${repository}/actions/runs/${id}`, job };
 }
 
 /** The lines for the failed job of `night`, with what `api` says has merged. The job is named even when the rest cannot be read. */

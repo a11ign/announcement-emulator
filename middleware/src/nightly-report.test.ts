@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { report } from "./nightly-report.ts";
+import { nightOf, report } from "./nightly-report.ts";
 import type { Night } from "./nightly-report.types.ts";
 import { type Api, githubApi } from "./rerun-no-runner.ts";
 
@@ -53,4 +53,9 @@ test("a pull request merged after more commits than one answer holds is still li
   const commits = Array.from({ length: 260 }, (_, index) => merge(index + 1));
   const lines = await report(github(["0123456789abcdef"], commits), NIGHT);
   assert.match(lines[1] ?? "", /merged: #260 #259 .* #1$/);
+});
+
+test("the job, the workflow's file and the run are read from the variables of a run", () => {
+  const environment = { GITHUB_REPOSITORY: "o/r", GITHUB_WORKFLOW_REF: "o/r/.github/workflows/spike.yml@refs/heads/main", GITHUB_SHA: "abc", GITHUB_RUN_ID: "7", NIGHTLY_JOB: "demo (linux)" };
+  assert.deepEqual(nightOf(environment), { repository: "o/r", workflow: "spike.yml", sha: "abc", runUrl: "https://github.com/o/r/actions/runs/7", job: "demo (linux)" });
 });
