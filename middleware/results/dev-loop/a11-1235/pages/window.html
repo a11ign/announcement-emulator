@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A11-1235 window</title>
+<style>body { margin: 0; } a { display: block; }</style></head>
+<body><main>
+<h1>Window of a box</h1>
+<p><a href="#first">First stop, as wide as the window</a></p>
+<div id="told"></div>
+<p><a href="#last">Last stop, as wide as the window</a></p>
+</main><script>
+// A11-1235: every size the window has had, with the time in ms since the page began, as a heading of its own. A size that changed with no resize event is told too.
+var last = '';
+function tell(how) {
+  last = innerWidth + ' by ' + innerHeight;
+  var line = document.createElement('h2');
+  line.textContent = how + ' window ' + last + ' at ' + Math.round(performance.now()) + ' ms';
+  document.getElementById('told').appendChild(line);
+}
+tell('start');
+addEventListener('load', function () { tell('load'); });
+addEventListener('resize', function () { tell('resize'); });
+setInterval(function () { if (innerWidth + ' by ' + innerHeight !== last) tell('unannounced'); }, 100);
+</script></body></html>
