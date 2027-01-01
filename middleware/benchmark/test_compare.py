@@ -58,7 +58,8 @@ class OneCommand(unittest.TestCase):
         self.assertIn(status, (judge.NOTHING_SLOWER, judge.UNDECIDED), markdown)
         self.assertEqual((result['sameAsBase'], result['differences']), ('yes', []))
         figures = {each['figure']: each for each in result['figures']}
-        for name in ('form-100 replay event to prediction, median, warm', 'form-100 replay event to prediction, p95, warm', 'form-100 peak memory of the process tree'):
+        self.assertNotIn('form-100 replay event to prediction, p95, warm', figures)      # the form has 19 predictions, and a run's p95 is given from 20
+        for name in ('form-100 replay event to prediction, median, warm', 'form-100 peak memory of the process tree'):
             self.assertEqual({'median', 'p95', 'count', 'samples'} - set(figures[name]['base']), set())
             self.assertEqual(len(figures[name]['interval']), 2)
         self.assertGreater(figures['form-100 peak memory of the process tree']['base']['median'], 10 * 1024 ** 2)
