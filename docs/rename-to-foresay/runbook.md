@@ -26,6 +26,13 @@ The owner's runbook. Nothing in it has been run: the repository still has its ol
 | B4 | `gh api graphql -f query='{repository(owner:"a11ign",name:"announcement-emulator"){mergeQueue(branch:"main"){entries{totalCount}}}}' --jq .data.repository.mergeQueue.entries.totalCount` | `0` |
 | B5 | the command under this table | `0`: a run queued before the rename may still hold the old name |
 | B6 | `gh api repos/a11ign/foresay` | `404` |
+| B7 | the second command under this table | the old address twice. `claude` is the login the inventory's example names (`control`, `ansible/compute/inventory.example.yml`); use yours if it differs. `sudo` may ask for its password. **Not run on that server.** If it does not pass, do not pause |
+
+B7's command, under the table too, shows before anything is paused that step 4 can be run:
+
+```sh
+ssh -t claude@"$(cat ~/.config/a11ign/compute-server)" 'sudo -u foresay sh -c "set -e; for c in /home/foresay/repo /home/foresay/.local/share/a11ign/frozen-pages-service/announcement-emulator; do git -C \$c remote get-url origin; done"'
+```
 
 B5's command:
 
@@ -72,24 +79,22 @@ c=~/.local/share/a11ign/frozen-pages-service/announcement-emulator; git -C $c re
 * **Passes:** it prints `active`.
 * **Back:** the same `set-url` with `https://github.com/a11ign/announcement-emulator.git`.
 
-### 4. Check that the compute server still fetches, and repoint its clones
+### 4. Repoint the compute server's two clones, and check it still fetches
 
-The check needs no login there, only `foresay-server`. `submit` first fetches in the server's clone, and then refuses a commit that is on no branch, so no pass is started.
-
-```sh
-foresay-server submit rename-check 0000000000000000000000000000000000000000 --only 00000 --before own1-oldclock
-```
-
-* **Passes:** it prints `foresay-gate: 0000000000000000000000000000000000000000 is in no branch of the repository`. Anything else, a Python traceback above all, means the fetch was not shown to work: do not unpause, [go back](#going-back). On 1 January 2027, before the rename, it printed that line and left no pass.
-* **Back:** nothing was changed.
-
-Then give the server's two clones the new address. `claude` is the login the inventory's example names (`control`, `ansible/compute/inventory.example.yml`); use yours if it differs. `sudo` may ask for its password. **This command has not been run on that server;** only its quoting was tried, on two scratch clones. If it cannot be run, carry on, since the check above has passed, and run it afterwards.
+The login is the one B7 tried. **This command has not been run on that server;** only its quoting was tried, on two scratch clones.
 
 ```sh
 ssh -t claude@"$(cat ~/.config/a11ign/compute-server)" 'sudo -u foresay sh -c "set -e; for c in /home/foresay/repo /home/foresay/.local/share/a11ign/frozen-pages-service/announcement-emulator; do git -C \$c remote set-url origin https://github.com/a11ign/foresay.git; git -C \$c fetch -q origin; git -C \$c remote get-url origin; done"'
 ```
 
-It prints the new address twice. To undo it, run it with the old address.
+Then check it the way a pass is handed in, with `foresay-server`. `submit` first fetches in the server's clone, and then refuses a commit that is on no branch, so no pass is started.
+
+```sh
+foresay-server submit rename-check 0000000000000000000000000000000000000000 --only 00000 --before own1-oldclock
+```
+
+* **Passes:** the first command prints the new address twice, and the second prints `foresay-gate: 0000000000000000000000000000000000000000 is in no branch of the repository`. Anything else, or a command that cannot be run: do not unpause, [go back](#going-back). On 1 January 2027, before the rename, the second printed that line and left no pass.
+* **Back:** the first command with `https://github.com/a11ign/announcement-emulator.git`.
 
 ### 5. Write the new name in `host.json`
 
