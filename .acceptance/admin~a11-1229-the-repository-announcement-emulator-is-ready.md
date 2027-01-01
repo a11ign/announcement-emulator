@@ -7,5 +7,6 @@ Acceptance:
 ```bash
 f=docs/rename-to-foresay/runbook.md
 test "$(grep -c '^### [1-9]\. ' $f)" = 9 && test "$(grep -cF '* **Passes:**' $f)" = 9 && test "$(grep -cF '* **Back:**' $f)" = 9
-test "$(grep -cF 'Never create the old name again' $f)" = 2node --test middleware/src/ci-shape.test.ts
+test "$(grep -cF 'Never create the old name again' $f)" = 2
+node --test middleware/src/ci-shape.test.ts
 ```
