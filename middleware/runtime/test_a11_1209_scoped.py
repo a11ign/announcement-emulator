@@ -449,7 +449,7 @@ def same_site(browser, session):
     return browser.value(session, FRAME), found
 
 
-STATE = 'JSON.stringify([Object.getOwnPropertyNames(window).sort(), location.href, scrollX, scrollY, document.activeElement.id, document.getElementById("name").value])'
+STATE = 'JSON.stringify([Object.getOwnPropertyNames(window).sort(), location.href, scrollX, scrollY, document.activeElement.id, document.getElementById("name").value, document.cookie, Object.entries(localStorage)])'
 
 
 @unittest.skipUnless(HAVE and CHROMIUM, "needs a bundle's full layout with NVDA's source in EMU_DOWNLOADS and a Chromium")
@@ -529,7 +529,7 @@ class AttachedToOnePage(unittest.TestCase):
         self.assertEqual(said(attached.speech()), said(launched.speech()[before:]))
 
     def test_a_detach_leaves_the_page_the_tabs_and_the_browser_as_they_were_and_the_page_can_be_attached_again(self):
-        self.browser.value(self.session, 'document.getElementById("name").value = "kept"; scrollTo(0, 40); 1')
+        self.browser.value(self.session, 'document.getElementById("name").value = "kept"; document.cookie = "kept=1"; localStorage.setItem("kept", "1"); scrollTo(0, 40); 1')
         own, pages, heard = self.browser.value(self.session, STATE), self.browser.pages(), listeners(self.browser, self.session)
         near, far = same_site(self.browser, self.session), other_site(self.browser)
         for round_ in range(2):
@@ -549,6 +549,7 @@ class AttachedToOnePage(unittest.TestCase):
             self.assertEqual((same_site(self.browser, self.session), other_site(self.browser)), (near, far), round_)
             self.assertEqual(self.browser.value(self.session, 'typeof window.__ae'), 'undefined')
             self.assertEqual(self.browser.pages(), pages)
+            self.assertTrue(os.path.isdir(self.browser.folder))
             self.assertNotIn({'page': 0, 'closed': True, 'type': 'page'}, engine.messages)
         self.assertIsNone(self.browser.process.poll())
         self.assertScoped()
