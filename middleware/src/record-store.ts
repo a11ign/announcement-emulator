@@ -15,8 +15,8 @@ export function writeRecords(path: string, records: readonly RuntimeRecord[]): v
   } finally { closeSync(file); }
 }
 
-/** The text of `records` as one list, in pieces of about `WRITTEN_AT` characters. */
-function* piecesOf(records: readonly RuntimeRecord[]): Generator<string> {
+/** The text of `records` as one list, in pieces of about `WRITTEN_AT` characters, so that a large run is not a write for each record. */
+export function* piecesOf(records: readonly RuntimeRecord[]): Generator<string> {
   let piece = "[";
   for (const [at, record] of records.entries()) {
     piece += itemText(record, at);

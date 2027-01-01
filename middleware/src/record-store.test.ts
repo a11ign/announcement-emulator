@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { writeRecords } from "./record-store.ts";
+import { piecesOf, writeRecords } from "./record-store.ts";
 import type { RuntimeRecord } from "./runtime.types.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "ae-records-"));
@@ -54,4 +54,12 @@ function restoringStringify(act: VoidFunction): void {
 
 test("no text of all the records is made: each is made into text by itself", () => {
   assert.deepEqual(listsMadeInto([record(1), record(2), record(3)]), [1, 1, 1]);
+});
+
+test("short records are gathered into one write, and many into a few", () => {
+  const few = [...piecesOf([record(1), record(2), record(3)])];
+  const many = [...piecesOf(Array.from({ length: 2000 }, (_, i) => record(i)))];
+  assert.equal(few.length, 1);
+  assert.ok(many.length > 1 && many.length < 20);
+  assert.ok(many.slice(0, -1).every((piece) => piece.length >= 1 << 16));
 });
