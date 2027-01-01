@@ -21,11 +21,11 @@ def counted_case(calls=100, answer=None):
 
 def measured(times, pairs=7, counted=lambda side: counted_case()):
     """`compare.measure` over made runs: `times` gives the seconds of each timed run in turn, `counted` what a count of a side finds."""
-    def drive(mode, side, cases, inputs):
+    def drive(mode, side, cases, inputs, limit=None):
         return {'cases': counted(side)} if mode == 'count' else timed_run(next(times))
-    args = compare.parser().parse_args(['base', 'candidate', '--pairs', str(pairs)])
+    args = compare.parser().parse_args(['base', 'candidate', '--pairs', str(pairs), '--half', 'replay'])
     with mock.patch.object(sides, 'drive', drive), mock.patch.object(sides, 'accepted', lambda *_: []):
-        return compare.measure(args, {'base': 'base', 'candidate': 'candidate'}, [CASE], say=lambda line: None)
+        return compare.measure(args, {'base': 'base', 'candidate': 'candidate'}, {'replay': [CASE], 'heavy': [], 'browser': [], 'table': {}}, say=lambda line: None)
 
 
 def cycle(*values):

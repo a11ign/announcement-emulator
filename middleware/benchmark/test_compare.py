@@ -50,7 +50,7 @@ def run(*argv):
 
 @unittest.skipUnless(os.path.exists(os.path.join(LAYOUT, 'python', 'bin', 'python3')), 'EMU_DOWNLOADS names no layout with the bundle\'s Python')
 class OneCommand(unittest.TestCase):
-    TIMED = ('--case', 'form-100', '--pairs', '3')
+    TIMED = ('--case', 'form-100', '--pairs', '3', '--half', 'replay')
 
     def test_a_revision_against_itself_is_not_slower_and_both_files_hold_the_figures(self):
         status, result, markdown = run(sides.REPO, *self.TIMED)

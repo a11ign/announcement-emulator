@@ -200,6 +200,10 @@ are the same bytes (the clock, `ms`, is left out, because two runs of one layout
 in 5 s or less on both runners; `bundle-format` fails if `build.sh`'s default is any other. **`install` needs a `tar` that reads xz**: macOS's does, and a GNU tar needs the `xz` program (`xz-utils`), which a minimal container
 such as `ubuntu:24.04` lacks (it has no zstd either; `bundle-format` reports what that image's tar does). The same inputs make the same archive (`mktar.py`): the release's `release-bundles.yml` builds each linux bundle twice and compares the bytes.
 
+## Speed and memory
+
+[benchmark/README.md](../benchmark/README.md): the command that compares two revisions, what it measures, and the check a pull request is held to.
+
 ## Environment
 
 The user's variables are explained in [`usage.md`](usage.md#environment-variables).

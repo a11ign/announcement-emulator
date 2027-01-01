@@ -1,0 +1,133 @@
+"""A11-1202: what the browser half makes of its runs, over made summaries, a made layout and made probe files: no browser is started and no side is run."""
+import contextlib, io, json, os, pathlib, sys, tempfile, unittest
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import browser, compare, judge, propose, report, sides      # noqa: E402
+
+LOSSES = {name: 0 for name in browser.LOSSES}
+
+
+def run(seconds=1.0, words=(('a test', ['Field 1']),), losses=None, **more):
+    """A run with Foresay as `summary_of` gives it, every time of it `seconds`."""
+    return {'wall': seconds, 'drain': seconds, 'shutdown': seconds, 'peakBytes': 100, 'browserPeakBytes': 100, 'words': [[title, list(said)] for title, said in words], 'failedTests': [],
+            'latency': {'cold': [seconds] * 25, 'warm': [seconds] * 25}, 'cpuPerAnnouncement': seconds, 'transferBytes': 100, 'nodes': 7, 'nodesSent': 3, 'fallbacks': 0, 'queueDepth': 1, 'handlingDelay': [seconds],
+            'parts': {part: seconds for part in browser.PARTS}, 'losses': {**LOSSES, **(losses or {})}, 'missing': [], **more}
+
+
+def pairs(base, candidate, count=5):
+    return {'form-100': [{browser.CONTROL: {'wall': 1.0}, **{form: [dict(base), dict(candidate)] for form in browser.FORMS}} for _ in range(count)]}
+
+
+def by_name(figures): return {each['figure']: each for each in figures}
+
+
+class Figures(unittest.TestCase):
+    def test_a_slower_candidate_is_slower_in_every_judged_time_and_the_parts_are_not_judged(self):
+        figures = by_name(browser.figures_of(pairs(run(1.0), run(2.0)))[0])
+        for name in ('form-100 sweeps event to prediction, p95, warm', 'form-100 sweeps last test to finished reports', 'form-100 nosweeps CPU per announcement'):
+            self.assertEqual(judge.verdict(figures[name], 0.05), judge.SLOWER, name)
+        self.assertEqual(judge.verdict(figures['form-100 sweeps part: conversion'], 0.05), judge.NOT_JUDGED)
+        self.assertEqual(figures['form-100 sweeps Playwright overhead of the candidate (against the control)']['ratio'], 2.0)
+
+    def test_a_measure_one_side_does_not_give_is_not_comparable_and_no_figure(self):
+        figures, missing = browser.figures_of(pairs(run(), run(cpuPerAnnouncement=None)))
+        self.assertIn('form-100 sweeps CPU per announcement is not comparable', missing)
+        self.assertNotIn('form-100 sweeps CPU per announcement', by_name(figures))
+
+    def test_a_case_stops_early_only_where_every_judged_figure_is_past_the_floor(self):
+        stop = browser.decided(0.05)
+        self.assertTrue(stop('form-100', pairs(run(1.0), run(2.0, transferBytes=200, peakBytes=200), 3)['form-100']))
+        self.assertFalse(stop('form-100', pairs(run(1.0), run(2.0), 3)['form-100']))      # the memory has not moved
+        self.assertFalse(stop('form-100', pairs(run(1.0), run(2.0, transferBytes=200, peakBytes=200), 2)['form-100']))
+
+
+class Words(unittest.TestCase):
+    def test_a_changed_word_and_a_lost_event_are_differences(self):
+        differences, undecided, _ = browser.words_between(pairs(run(), run()), pairs(run(), run(words=(('a test', ['Field 2']),), losses={'lostEvents': 3})))
+        self.assertIn("form-100 sweeps: the predicted words, or the test they belong to, differ from the base's in ['a test']", differences)
+        self.assertIn('form-100 sweeps: lostEvents 0 -> 3', differences)
+        self.assertEqual(undecided, [])
+
+    def test_words_that_moved_to_another_test_are_a_difference(self):
+        was = run(words=(('test 1', ['a']), ('test 2', [])))
+        now = run(words=(('test 1', []), ('test 2', ['a'])))
+        differences = browser.words_between(pairs(was, was), pairs(was, now))[0]
+        self.assertTrue(differences and 'test 1' in differences[0], differences)
+
+    def test_where_the_base_varies_by_itself_the_candidate_is_not_called_different(self):
+        other = run(words=(('a test', ['Field 2']),))
+        differences, undecided, varied = browser.words_between(pairs(run(), other), pairs(run(), run(words=(('a test', ['Field 3']),))))
+        self.assertEqual(differences, [])
+        self.assertIn('form-100 sweeps: the predictions vary from run to run', undecided[0])
+        self.assertTrue(varied)
+
+
+class Sides(unittest.TestCase):
+    def side(self, folder):
+        layout, tree = os.path.join(folder, 'layout'), os.path.join(folder, 'tree')
+        for each in ('python', 'emu'): os.makedirs(os.path.join(layout, each))
+        for each in sides.compare_replays.COUNTED: os.makedirs(os.path.join(tree, each))
+        for role in browser.ENTRIES: pathlib.Path(tree, 'middleware', 'runtime', f'{role}.py').write_text(f'# {role}\n', encoding='utf-8')
+        return sides.Side('made', tree, sides.hashes_under(tree), None, layout)
+
+    def test_a_side_s_bundle_holds_its_own_code_behind_wrappers_and_links_to_the_layout_s_python(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bundle = browser.bundle_of(self.side(folder), os.path.join(folder, 'bundle'))
+            runtime = pathlib.Path(bundle, 'middleware', 'runtime')
+            self.assertTrue(os.path.islink(os.path.join(bundle, 'python')))
+            self.assertFalse(os.path.islink(os.path.join(bundle, 'emu')))
+            self.assertEqual(runtime.joinpath('_bench_sweeper.py').read_text(encoding='utf-8'), '# sweeper\n')
+            self.assertIn("bench_probe.install('sweeper', real)", runtime.joinpath('sweeper.py').read_text(encoding='utf-8'))
+
+    def test_a_process_that_loaded_another_side_s_code_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            side = self.side(folder)
+            def probe_file(digest):
+                pathlib.Path(folder, 'main-1.jsonl').write_text(json.dumps({'totals': {'bytes': 9}, 'loaded': {'middleware/runtime/main.py': digest}}) + '\n{"half', encoding='utf-8')
+            probe_file(side.hashes['middleware/runtime/main.py'])
+            self.assertEqual(browser.probed(folder, side)['bytes'], 9)
+            probe_file('another')
+            with self.assertRaises(sides.Failed): browser.probed(folder, side)
+
+
+class Proposal(unittest.TestCase):
+    def result(self):
+        figures = [each for each in browser.figures_of(pairs(run(1.0), run(1.0, parts={part: 1.0 for part in browser.PARTS})))[0]]
+        for each in figures: each['verdict'] = judge.verdict(each, 0.05)
+        return {'sides': {name: {'commit': name * 2} for name in ('base', 'candidate')}, 'settings': {'cases': [], 'browserCases': {'form-100': {}}, 'suite': 'quick', 'pairs': 5}, 'machine': {'processor': 'made', 'cores': 2},
+                'figures': figures, 'noiseFloor': 0.05, 'sameAsBase': 'yes', 'agreementWithNvda': 'not measured', 'differences': [], 'limits': [], 'undecided': [], 'varied': []}
+
+    def test_a_proposal_names_the_costliest_part_how_to_repeat_it_and_how_to_undo_it(self):
+        text = propose.proposal(self.result())
+        for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --quick --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
+            self.assertIn(expected, text)
+
+    def test_a_comparison_with_no_times_gives_no_proposal(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
+            path = os.path.join(folder, 'result.json')
+            pathlib.Path(path).write_text(json.dumps({'figures': []}), encoding='utf-8')
+            self.assertEqual(propose.main([path]), 2)
+
+
+class Targets(unittest.TestCase):
+    def test_a_target_is_met_missed_or_not_affected(self):
+        def line(candidate):
+            figures = browser.figures_of(pairs(run(1.0), run(candidate)))[0]
+            for each in figures: each['verdict'] = judge.verdict(each, 0.05)
+            return report.target(*report.TARGETS[2], figures)
+        self.assertIn(': met', line(0.4))
+        self.assertIn(': missed', line(0.8))
+        self.assertIn(': not affected', line(1.0))
+
+
+class Cases(unittest.TestCase):
+    def test_the_quick_cases_are_the_committed_pages_and_full_takes_every_case(self):
+        with mock.patch.object(browser, 'cases', lambda: {'form-100': {'quick': True}, 'focus-500': {'quick': False}}):
+            quick = compare.chosen_cases(compare.parser().parse_args(['base']))
+            full = compare.chosen_cases(compare.parser().parse_args(['base', '--full']))
+        self.assertEqual((quick['browser'], quick['heavy']), (['form-100'], []))
+        self.assertEqual((full['browser'], full['heavy']), (['form-100', 'focus-500'], list(compare.HEAVY_REPLAY)))
+
+
+if __name__ == '__main__': unittest.main()
