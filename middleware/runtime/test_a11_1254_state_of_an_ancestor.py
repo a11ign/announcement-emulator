@@ -77,14 +77,14 @@ print(json.dumps({
     'nothingChanged': after(tree(collapsed), tree(collapsed)),
     'nothingChangedAndMoved': after(tree(collapsed), tree(collapsed, shift=True)),
     'onlyScrolled': after(tree(collapsed), tree(dict(collapsed, offscreen=True))),
-    'ancestorExpanded': after(tree(collapsed), tree(expanded), tree(expanded)),
+    'ancestorExpanded': after(tree(collapsed), tree(expanded), tree(expanded), tree(collapsed)),
     'changedInAReadThatRaisedNothing': after_a_read_that_raises_nothing(tree(collapsed), tree(expanded)),
     'changedAsTheFocusMoved': after_an_action_that_moves_the_focus(tree(collapsed), tree(expanded, moved=True)),
     'movedWithNoChange': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True)),
     'popupKindChanged': after(tree(collapsed), tree(collapsed, popup='menu')),
     'sortChanged': after(tree({}, popup=None, role='columnHeader', sort='ascending'), tree({}, popup=None, role='columnHeader', sort='descending')),
     'noIds': after(tree(collapsed, uids=False), tree(collapsed, uids=False), tree(expanded, uids=False)),
-    'newAncestor': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True, outer_uid=201)),
+    'newAncestor': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True, shift=True, outer_uid=201)),
     'focusBackAsItWas': focus_announced_in_another_state(),
     'focusPressed': after(tree(collapsed), tree(collapsed, focus={'expanded': True}), tree(collapsed, focus={'expanded': True})),
 }))"""
@@ -108,9 +108,10 @@ class StateOfAnAncestor(unittest.TestCase):
         self.assertEqual(self.said['onlyScrolled'], [''])
 
     def test_an_ancestor_that_changed_says_its_states_once(self):
-        changed, again = self.said['ancestorExpanded']
+        changed, again, back = self.said['ancestorExpanded']
         self.assertIn('expanded', changed)
         self.assertEqual(again, '')
+        self.assertIn('collapsed', back)
 
     def test_a_change_first_seen_by_a_read_that_raises_no_event_is_still_said(self):
         self.assertIn('expanded', self.said['changedInAReadThatRaisedNothing'][0])
