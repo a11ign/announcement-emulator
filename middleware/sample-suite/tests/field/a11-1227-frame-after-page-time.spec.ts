@@ -12,7 +12,10 @@ import type { Ended, Noted, NotingPage, Send, Told } from "./a11-1227-frame-afte
  */
 
 const POLICY = "Emulation.setVirtualTimePolicy";
-/** a script that asks for one file again as soon as it has it, which has the clock hold the second answer of a step and call `goOn`; and frames that note how far they are dated before what was read */
+/**
+ * The page at the root: a script that asks for one file again as soon as it has it, which has the clock hold the second answer of a step and call `goOn`; and frames that note how far they are dated before what was read.
+ * `slow`: a script that runs for longer than the clock waits before it looks at a step again, so that `goOn` is called again while the first call is on its way.
+ */
 const PAGES = from({
   "": html(`<script>
 window.noted = { read: 0, early: 0, frames: 0, files: 0 };
@@ -32,6 +35,10 @@ const ask = () => {
 addEventListener("load", () => setTimeout(ask, 100));
 </script>`),
   file: ["text/plain", "x"],
+  slow: html(`<script>
+window.noted = { sum: 0 };
+addEventListener("load", () => setTimeout(() => { for (let i = 0; i < 3e9; i++) noted.sum += i & 1; }, 100));
+</script>`),
 });
 
 /**
@@ -88,5 +95,34 @@ test("a step that ends while goOn's advance is on its way leaves the page's time
     expect(frames).toBeGreaterThan(10);
     expect(early, "ms a frame was dated before a time already read").toBeLessThan(1);
     expect(Math.abs(went.page - went.walk), "ms between the page's time and the walk's count").toBeLessThanOrEqual(1);
+  });
+});
+
+/** What the clock of the pages of `context` sends of its policy: "budget" for a step's, else the policy's name, and "look" for each look at a step by `goOn`. */
+function policiesSet(context: BrowserContext): string[] {
+  const open = context.newCDPSession.bind(context);
+  const set: string[] = [];
+  Object.assign(context, { newCDPSession: async (page: Page) => noting(await open(page), set) });
+  return set;
+}
+
+/** `session`, which notes in `set` each policy it is sent. */
+function noting(session: CDPSession, set: string[]): CDPSession {
+  const send = session.send.bind(session) as Send;
+  const note: Send = (method, parameters) => {
+    if (method === POLICY) set.push(parameters?.budget ? "budget" : String(parameters?.policy));
+    if (method === "Runtime.evaluate" && parameters?.expression === "0") set.push("look");
+    return send(method, parameters);
+  };
+  return Object.assign(session, { send: note });
+}
+
+test("two calls of goOn in one step do not stop its time over each other", async ({ playwright }) => {
+  await onDrawnPage({ playwright, route: PAGES }, async ({ context, page, url }) => {
+    const set = policiesSet(context);
+    await gotoHeld(page, `${url}slow`);
+    await page.waitForTimeout(300);
+    expect(set.filter((each) => each === "look").length, "goOn was called again").toBeGreaterThan(1);
+    expect(set.join(" "), "one call's stop behind another's").not.toContain("pause pause");
   });
 });
