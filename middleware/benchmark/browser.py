@@ -270,13 +270,14 @@ def runs(both, names, table, pairs, say, stop=None):
         found[case] = []
         for n in range(pairs):
             order = (0, 1) if n % 2 == 0 else (1, 0)
+            began = time.monotonic()
             try: pair = pair_of(case, table[case], both, order)
             except sides.DidNotFinish as e:
                 unfinished[case] = f'{case} did not finish in {e.args[0]} s'
                 break
             if n % 2: pair = {form: value if form == CONTROL else value[::-1] for form, value in pair.items()}
             found[case].append(pair)
-            say(f'  {case}: pair {n + 1} of {pairs}')
+            say(f'  {case}: pair {n + 1} of {pairs}, {time.monotonic() - began:.0f} s')
             if stop and n + 1 < pairs and stop(case, found[case]):
                 say(f'  {case}: stopped, every judged figure is on one side of the noise floor in all {n + 1} pairs')
                 break
