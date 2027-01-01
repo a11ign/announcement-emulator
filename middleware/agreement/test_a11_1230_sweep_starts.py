@@ -5,6 +5,7 @@ import json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))
+import quiet_monitoring  # noqa: E402,F401
 import replay_pass
 import sweep_plans
 
