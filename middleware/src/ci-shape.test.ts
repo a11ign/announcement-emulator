@@ -563,8 +563,10 @@ test("A11-909: every agreement module with a test that needs NVDA's source is on
 
 const POLICY_FILE = join(REPOSITORY, ".github", "chainguard", "auto-arm.sts.yaml");
 const policy = parse(readFileSync(POLICY_FILE, "utf8")) as Policy;
-const REPOSITORY_SUB = "repo:a11ign@320310787/announcement-emulator@1423581964";
-const ARM_WORKFLOW = "a11ign/announcement-emulator/.github/workflows/auto-arm.yml";
+/** The names the repository has on either side of its rename (A11-1229). GitHub puts the current one in both claims, and the ids stay. */
+const REPOSITORY_NAMES = ["announcement-emulator", "foresay"];
+const subOf = (name: string): string => `repo:a11ign@320310787/${name}@1423581964`;
+const armWorkflowOf = (name: string): string => `a11ign/${name}/.github/workflows/auto-arm.yml`;
 /** Octo STS matches every pattern against the WHOLE claim (v0.11.2): a policy mints only when the subject and every claim it names match. */
 const fullMatch = (pattern: string, value: string): boolean => new RegExp(`^(?:${pattern})$`).test(value);
 const mintsFor = (candidate: Policy, claims: Claims): boolean =>
@@ -705,31 +707,54 @@ test("A11-536: each minting job mints for the auto-arm identity with a pinned ac
   }
 });
 
+function assertMintsMainsCopyOnly(name: string): void {
+  for (const event_name of ["push", "workflow_dispatch"]) assert.ok(mints({ ...mainsCopyOf(name), event_name }), `${name}: ${event_name} on main must mint`);
+  for (const [label, claims] of refusedClaimsOf(name)) assert.ok(!mints(claims), `${name}: ${label} must NOT mint`);
+}
+
+/**
+ * The claims that are near `main`'s copy, and that the policy must refuse.
+ * @param name the repository's name in those claims
+ */
+function refusedClaimsOf(name: string): [string, Claims][] {
+  const sub = (tail: string) => `${subOf(name)}:${tail}`;
+  const workflowRef = armWorkflowOf(name);
+  const mainsCopy = mainsCopyOf(name);
+  return [
+    ["pull_request_target, main's copy (no longer admitted)", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/heads/main`, event_name: "pull_request_target" }],
+    ["pull_request_target presenting main's ref", { ...mainsCopy, event_name: "pull_request_target" }],
+    ["pull_request, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/pull/12/merge`, event_name: "pull_request" }],
+    ["pull_request_review, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${workflowRef}@refs/pull/12/merge`, event_name: "pull_request_review" }],
+    ["a dispatch on another branch", { sub: sub("ref:refs/heads/agent/x"), job_workflow_ref: `${workflowRef}@refs/heads/agent/x`, event_name: "workflow_dispatch" }],
+    ["another workflow of this repository", { sub: mainsCopy.sub, job_workflow_ref: `a11ign/${name}/.github/workflows/ci.yml@refs/heads/main`, event_name: "push" }],
+    ["main's copy on a schedule", { ...mainsCopy, event_name: "schedule" }],
+    ["main's copy on a workflow_run", { ...mainsCopy, event_name: "workflow_run" }],
+    ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
+    ["this name with another repository's id", { ...mainsCopy, sub: `repo:a11ign@320310787/${name}@1:ref:refs/heads/main`, event_name: "push" }],
+    ["a third name with this repository's id", { ...mainsCopy, sub: `${subOf(`${name}-two`)}:ref:refs/heads/main`, event_name: "push" }],
+    ["a third name's copy of the workflow", { ...mainsCopy, job_workflow_ref: `${armWorkflowOf(`${name}-two`)}@refs/heads/main`, event_name: "push" }],
+    ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: `a11ign/${name}/xgithub/workflows/auto-arm.yml@refs/heads/main`, event_name: "push" }],
+  ];
+}
+
+/**
+ * What `main`'s copy of `auto-arm.yml` presents on a push.
+ * @param name the name the repository has then
+ */
+function mainsCopyOf(name: string): Claims {
+  return { sub: `${subOf(name)}:ref:refs/heads/main`, job_workflow_ref: `${armWorkflowOf(name)}@refs/heads/main`, event_name: "push" };
+}
+
 test("A11-536: the policy admits main's copy on push and workflow_dispatch and refuses pull_request_target, the branch's copy and every other workflow", () => {
   assert.deepEqual(policy.permissions, { pull_requests: "write", contents: "write", workflows: "write" });
   assert.deepEqual(Object.keys(policy.claim_pattern).sort(), ["event_name", "job_workflow_ref"], "a deleted claim is a widened policy");
   assert.equal(policy.claim_pattern.event_name, "push|workflow_dispatch");
-  assert.equal(policy.subject_pattern, `${REPOSITORY_SUB}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
-  const sub = (tail: string) => `${REPOSITORY_SUB}:${tail}`;
-  const mainsCopy = { sub: sub("ref:refs/heads/main"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main` };
-  for (const event_name of ["push", "workflow_dispatch"]) assert.ok(mints({ ...mainsCopy, event_name }), `${event_name} on main must mint`);
-  const refusedClaims: [string, Claims][] = [
-    ["pull_request_target, main's copy (no longer admitted)", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "pull_request_target" }],
-    ["pull_request_target presenting main's ref", { ...mainsCopy, event_name: "pull_request_target" }],
-    ["pull_request, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request" }],
-    ["pull_request_review, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request_review" }],
-    ["a dispatch on another branch", { sub: sub("ref:refs/heads/agent/x"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/agent/x`, event_name: "workflow_dispatch" }],
-    ["another workflow of this repository", { sub: mainsCopy.sub, job_workflow_ref: "a11ign/announcement-emulator/.github/workflows/ci.yml@refs/heads/main", event_name: "push" }],
-    ["main's copy on a schedule", { ...mainsCopy, event_name: "schedule" }],
-    ["main's copy on a workflow_run", { ...mainsCopy, event_name: "workflow_run" }],
-    ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
-    ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: "a11ign/announcement-emulator/xgithub/workflows/auto-arm.yml@refs/heads/main", event_name: "push" }],
-  ];
-  for (const [label, claims] of refusedClaims) assert.ok(!mints(claims), `${label} must NOT mint`);
+  assert.equal(policy.subject_pattern, `${subOf("(announcement-emulator|foresay)")}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
+  for (const name of REPOSITORY_NAMES) assertMintsMainsCopyOnly(name);
 });
 
 test("A11-536 POSITIVE CONTROL for the policy matcher: a policy widened to any subject mints for what the real one refuses", () => {
-  const claims = { sub: "repo:evil@1/evil@2:pull_request", job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "push" };
+  const claims = { sub: "repo:evil@1/evil@2:pull_request", job_workflow_ref: `${armWorkflowOf("foresay")}@refs/heads/main`, event_name: "push" };
   assert.ok(mintsFor({ ...policy, subject_pattern: ".*" }, claims), "the matcher must be able to say yes");
   assert.ok(!mints(claims), "and the real policy says no");
 });
