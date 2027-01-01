@@ -28,6 +28,8 @@ const STEP_GUARD_MS = 60_000;
 const ANSWER_GUARD_MS = 90_000;
 /** Playwright's own limit of a `goto`, here of the page's time: a busy computer is no reason to give a page up */
 const LOAD_LIMIT_MS = 30_000;
+/** a wait for the computer's clock at least this long is named in the run's output: it counts against the test's time */
+const WAIT_TOLD_MS = 1000;
 const DEFAULT_BOUNDS: Required<HeldBounds> = { stepGuardMs: STEP_GUARD_MS, answerGuardMs: ANSWER_GUARD_MS, loadLimitMs: LOAD_LIMIT_MS };
 
 /** one a context: earlier_probes.mjs reads many pages at once */
@@ -135,7 +137,7 @@ class PageClock {
   /** Opens `address`, waiting for its files, with the page's time going on until it has loaded. The page's own time starts at 0. */
   async load(address: string): Promise<Response | null> {
     await this.leaveWhatNeverCame();
-    await this.letTheComputerPass();
+    await this.letTheComputerPass(address);
     this.policy = "pauseIfNetworkFetchesPending";
     return this.during(this.page.goto(address, { waitUntil: "load", timeout: 0 }), this.bounds.loadLimitMs);
   }
@@ -146,12 +148,13 @@ class PageClock {
   }
 
   /**
-   * Waits, by the computer's own timer and not by `page.waitForTimeout`, which moves the held time, until the computer's time has passed the held time (A11-1225). Chromium dates a navigation Playwright asks for by the computer's clock, and the page counts its own time from that date:
+   * Waits, by the computer's own timer and not by `page.waitForTimeout`, which moves the held time, until the computer's time has passed the held time (A11-1225), before the load of `address`. Chromium dates a navigation Playwright asks for by the computer's clock, and the page counts its own time from that date:
    * where the held time is ahead, `performance.now()` starts that far on, which is another number in every reading. The held time is on the scale of Node's `hrtime`: both are the computer's monotonic clock.
    */
-  private async letTheComputerPass(): Promise<void> {
+  private async letTheComputerPass(address: string): Promise<void> {
     const held = this.ticks + (this.now - this.began);
     const ahead = () => held - Number(process.hrtime.bigint()) / 1e6;
+    if (ahead() >= WAIT_TOLD_MS) console.log(`page-clock: the load of ${address} waits ${Math.round(ahead())} ms for the computer's clock`);
     while (ahead() >= 0) await sleep(Math.ceil(ahead()) + 1);
   }
 
