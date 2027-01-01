@@ -52,7 +52,7 @@ async function walk(page: Page): Promise<void> {
       after = word.n;
       if (word.fresh) await putBack(page);
       const { moved, still } = await scrollTo(page, word.n);
-      await say(page, { e: "asked-scrolled", id, n: word.n, uid: word.uid, moved, still, fresh: word.fresh });
+      await say(page, { e: "asked-scrolled", id, n: word.n, uid: word.uid, moved: moved || !!word.movedBefore, more: word.more, still, fresh: word.fresh });
     }
   } finally {
     if (!isDone) await say(page, { e: "asked-left", id }).catch(() => {});      // a page that has gone cannot be spoken from, and the runtime hears of its closing

@@ -24,7 +24,8 @@ class Asked:
         self.root = page.root_uid      # the document the call was made in
         self.requests = []; self.snap = self.tree = self.start = None      # `tree` is the walk's last, `start` the one it began from
         self.number = None      # the number the sweeper was sent it under
-        self.question = None      # what the walk has asked and not been answered
+        self.question = None      # the scroll the page has been asked for and not answered
+        self.ahead, self.moved = [], False      # the nodes of the walk's question still to be scrolled to, and whether a scroll of it has moved the page or put it back
         self.after = None      # a tree read from this time on answers the question
         self.waiting = None      # when the wait for that tree began (`READ_LIMIT`)
         self.began = None      # when the walk, or the second of two, began (`WALK_LIMIT`)
@@ -100,11 +101,19 @@ class AskedLists:
         if not self.sweeper.send(walk.number, snap, asked=True): self.lose_sweeper()
 
     def walk_asks(self, walk, question):
-        """The walk asks for the page to be scrolled to a node of its tree."""
+        """The walk asks for the page to be scrolled to nodes of its tree, one after another."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
         if question['fresh']: walk.began, walk.tree = clock.time.time(), walk.start      # the second walk holds the tree the first began from, and what changed is told against it
-        walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': question['uid'], 'fresh': bool(question['fresh'])}; walk.after = None
-        self.ask_page(walk.page_uid, {'id': walk.ident, **walk.question}, dom_node_of(walk.tree, question['uid']))
+        walk.ahead, walk.moved = list(question['uids']), False
+        self.scroll_next(walk, fresh=bool(question['fresh']))
+
+    def scroll_next(self, walk, fresh=False):
+        """Asks the page for the next scroll of the walk's question. The helper is told whether more follow, after which no tree is read (cdp.py), and at the last whether an earlier one moved."""
+        uid = walk.ahead.pop(0)
+        walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': uid, 'fresh': fresh}; walk.after = None
+        if walk.ahead: walk.question['more'] = True
+        elif walk.moved: walk.question['movedBefore'] = True
+        self.ask_page(walk.page_uid, {'id': walk.ident, **walk.question}, dom_node_of(walk.tree, uid))
 
     def walk_scrolled(self, page, event, arrived=None):
         walk = page.asked if page else None
@@ -115,7 +124,9 @@ class AskedLists:
         if event.get('uid') != walk.question['uid']:      # a replay of a recording whose walk asked for another node (replay.py)
             self.stats['askedElsewhere'] += 1
             return self.answer_walk(walk, None)
-        if not (event.get('moved') or walk.question['fresh']): return self.answer_walk(walk, None)
+        walk.moved = walk.moved or bool(event.get('moved') or walk.question['fresh'])
+        if walk.ahead: return self.scroll_next(walk)
+        if not walk.moved: return self.answer_walk(walk, None)
         # no later than the runtime heard of it: a page whose clock is a little ahead (`stamp_time`) would date the scroll after the one read it asks for
         walk.after = event['t'] if arrived is None else min(event['t'], int(arrived * 1000)); walk.waiting = clock.time.time(); walk.reads += 1
 

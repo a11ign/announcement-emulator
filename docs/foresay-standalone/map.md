@@ -1,0 +1,59 @@
+# Where Foresay depends on what
+
+Read at `eb21c221`, before any code of A11-1206 moved.
+
+## Dependency direction
+
+Today:
+
+```
+Playwright run -> config.ts (withAnnouncements) -> reporter.ts -> runtime.ts --JSON lines--> runtime/main.py (engine)
+                       |                               |
+                 launch flags on the worker's browser  format.ts, silence.ts, supported.ts (the report)
+```
+
+The target ([decision.md](decision.md)):
+
+```
+@a11ign/foresay-playwright, commands, reports, MCP  ->  @a11ign/foresay (core)  ->  the engine's protocol  ->  engine
+```
+
+## Ownership today
+
+| What | Made by | Ended by |
+|---|---|---|
+| Browser, its profile | Playwright | Playwright |
+| Engine process, one for each worker slot | `reporter.ts` `onBegin` | `reporter.ts` `onEnd` (`Runtime.stop`) |
+| Mark of each worker's browser | `reporter.ts`, published in `ANNOUNCEMENT_EMULATOR_RUN` | ends with the run |
+| `test-results/announcement-emulator/` | `reporter.ts` | the team |
+
+## One page, from launch to report
+
+1. `withAnnouncements` (`config.ts`) adds the reporter, and in a worker gives a chromium project the flags of `browserArgs` (`launch.ts`) and the window size (`viewport.ts`).
+2. `reporter.ts` `onBegin` makes one mark for each worker and starts one `Runtime` (`runtime.ts`) for each: `python -I main.py --browser-mark <mark> --profiles <tmp>`.
+3. Playwright starts the browser with its own pipe, and with `--remote-debugging-port=0` beside it.
+4. The engine lists Playwright's profile folders, reads `DevToolsActivePort`, and keeps the browser that says the mark back (`own_browser.py`, `cdp.py`).
+5. The page's script tells the engine of keys, focus moves and changes; the engine reads the accessibility tree and sends `record` lines. Sweeps are made in a process of its own (`sweeper.py`).
+6. `reporter.ts` `onTestEnd` notes each test's window. `onEnd` sends `drain` once, waits for `drained`, gives each record to a test by time (`assign`, `format.ts`), attaches the text and the JSON, and writes `run.json` and `records-<worker>.json`.
+7. `onEnd` sends `quit`.
+
+## What needs Playwright
+
+| Where | At run time | In exported declarations |
+|---|---|---|
+| `config.ts`, `config.types.ts` | no import of it, but it only means something in a Playwright run | yes: the root exports `Options` and `withAnnouncements` |
+| `reporter.ts`, `reporter.types.ts` | loaded by Playwright | yes: `./reporter` |
+| `lists-as-nvda.ts`, `scroll-as-nvda.ts` | drives the test's `Page` | yes: the root exports `readListsAsNvda(page)` |
+| `cli.ts` `test` | resolves and runs `@playwright/test/cli` | no |
+| `playwright-chromium.ts`, `doctor.ts` | reads the team's `browsers.json` | no |
+| `runtime/own_browser.py` | looks only in folders with Playwright's profile name | not applicable |
+
+- **Packaging:** `@playwright/test` is a required peer (`>=1.40`), so installing the package installs it. `bundle/trace.sh` runs the sample suite to list the files the bundle keeps.
+- **Tests:** the sample suite, and the unit tests of the reporter, the config, the wrapper, the commands and the lists.
+
+A project without Playwright cannot type-check against the root: `config.types.ts` and `lists-as-nvda.ts` name its types.
+
+## What is held against change
+
+- `middleware/src/public-surface.test.ts`, with its files in `middleware/src/public-surface/`: the subpaths, the exported names, the names of `Options`' fields, bins, dependencies, commands, defaults, attachment names and the fields a report of made-up records has. It holds no signature, no field's type or value, and no wording.
+- `middleware/agreement/suite-reports.mjs`: for comparing two trees, what each test of a sample-suite run attached (a test's own attachments by name and type only), was annotated with and counted. It does not compare `run.json`, the terminal's output, times, or how many trees a sweep took.

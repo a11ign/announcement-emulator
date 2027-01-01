@@ -15,8 +15,8 @@ import replay_pass as replay       # noqa: E402
 PREDICTION = 'predicted-nvda-speech.json'
 # the parts of a walk, in the order of the report's table
 PARTS = (('span', 'span (call to last scroll)'), ('firstQuestion', 'call to first question'), ('movedScroll', 'question to scrolled, moved'), ('readWait', 'scrolled to the start of its read'),
-         ('read', 'the read that answers it'), ('takenUp', 'tree taken up by the predictor'), ('sweeperAfterTree', 'sweeper, tree to next question'), ('stillScroll', 'question to scrolled, nothing moved'),
-         ('sweeperAfterStill', 'sweeper, after a scroll that moved nothing'))
+         ('read', 'the read that answers it'), ('takenUp', 'tree taken up by the predictor'), ('sweeperAfterTree', 'sweeper, tree to next question'), ('stillScroll', 'question to scrolled, no read'),
+         ('sweeperAfterStill', 'after a scroll that no tree was read for'))
 COUNTS = (('scrolls', 'scrolls asked'), ('moved', 'scrolls read for'), ('met', 'met a read under way'), ('unanswered', 'no tree came'), ('neverStill', 'page not still at the limit'), ('reads', 'reads from the first question'))
 
 
@@ -48,7 +48,9 @@ def walk_times(rows):
             reads[body['page']].append((start, end, max([end, row.get('arrived', end), *row.get('clock', ())]), body.get('why', ())))
         elif row['k'] == 'page' and body.get('e') == 'asked-lists': calls[body['page'], body['id']] = {'called': row['arrived'], 'scrolls': []}
         elif row['k'] == 'page' and body.get('e') == 'asked-scrolled' and (body['page'], body['id']) in calls:
-            calls[body['page'], body['id']]['scrolls'].append({'question': asked_at, 'scrolled': row['arrived'], 'read': bool(body.get('moved') or body.get('fresh')), 'neverStill': body.get('still') is False})
+            scrolls = calls[body['page'], body['id']]['scrolls']
+            question = scrolls[-1]['scrolled'] if scrolls and scrolls[-1]['more'] else asked_at      # the next of a list is asked by the runtime, with no result of the sweeper's between
+            scrolls.append({'question': question, 'scrolled': row['arrived'], 'more': bool(body.get('more')), 'read': bool(body.get('moved') or body.get('fresh')) and not body.get('more'), 'neverStill': body.get('still') is False})
     found = {}
     for (page, _), call in calls.items():
         of = found.setdefault(ports.get(page), collections.Counter())

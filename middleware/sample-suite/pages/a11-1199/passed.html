@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A button enabled once the middle of the page has been in view</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } .room { height: 1400px; }</style></head>
+<body>
+<h1>Terms</h1>
+<button id="accept" disabled>Accept terms</button>
+<div class="room"></div>
+<p id="clause">The last clause of the terms.</p>
+<div class="room"></div>
+<button>Decline</button>
+<script>
+new IntersectionObserver((entries, seen) => {
+  if (!entries.some((entry) => entry.isIntersecting)) return;
+  document.getElementById("accept").disabled = false;
+  seen.disconnect();
+}).observe(document.getElementById("clause"));
+</script>
+</body></html>
