@@ -897,22 +897,22 @@ class Converting(unittest.TestCase):
 
     def test_a_page_closed_while_it_is_read_is_converted_by_the_converter_it_had_so_that_its_nodes_keep_their_numbers(self):
         """The converter is forgotten when the page goes (`Target.detachedFromTarget`); a read in flight that took a new one would number the document's nodes again, and the predictor would speak the page's load again."""
-        import axtree, page_raw
+        import converted_again, page_raw
         made = []
-        class Counting(axtree.Converter):
+        class Counting(converted_again.ConvertedAgain):
             def __init__(self): super().__init__(); made.append(self)
         c = reader(); c.target_of = {'s': 't'}; asked_nothing_of(c)
-        real_fetch, real_converter = page_raw.fetch, axtree.Converter
+        real_fetch, real_converter = page_raw.fetch, converted_again.ConvertedAgain
         raw = {'ax': [{'nodeId': '1', 'chromeRole': {'value': 5}, 'childIds': []}], 'dom': {'documents': [], 'strings': []}, 'viewport': {}, 'page': {'url': 'http://x/', 'title': 't', 'readyState': 'complete', 'lang': 'en', 'caret': None}, 'frames': {}}
         reads = []
         def fetch(call):
             reads.append(1)
             if len(reads) == 2: c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})      # the page goes while its second tree is being read
             return raw
-        page_raw.fetch, axtree.Converter = fetch, Counting
+        page_raw.fetch, converted_again.ConvertedAgain = fetch, Counting
         try:
             first = c._read('s', 't', 0); second = c._read('s', 't', 0)
-        finally: page_raw.fetch, axtree.Converter = real_fetch, real_converter
+        finally: page_raw.fetch, converted_again.ConvertedAgain = real_fetch, real_converter
         self.assertEqual(len(made), 1)
         self.assertEqual(first['nodes'][0]['uid'], second['nodes'][0]['uid'])
 
