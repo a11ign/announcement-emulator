@@ -1,0 +1,40 @@
+diff --git a/middleware/runtime/sweeper.py b/middleware/runtime/sweeper.py
+index 4fb3a1a0..801e5a1b 100644
+--- a/middleware/runtime/sweeper.py
++++ b/middleware/runtime/sweeper.py
+@@ -336,6 +336,9 @@ def read_input(take, ended, wait):
+     threading.Thread(target=read, daemon=True, name='stdin').start()
+ 
+ 
++SLOTS = 2
++
++
+ def main():
+     signal.signal(signal.SIGTERM, leave)
+     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
+@@ -346,7 +349,24 @@ def main():
+     def scrolled(snap, ask):
+         from lists_as_scrolled import walk_as_scrolled      # it takes from this module, which is `__main__` here; loaded for the first walk of a live page, which most runs never make
+         return walk_as_scrolled(snap, modules, ask)
+-    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules), scrolled)
++    left = [30.0]
++    def in_a_slot(snap):
++        import fcntl, tempfile
++        folder = os.path.join(tempfile.gettempdir(), f'ae-sweep-slots-{os.getuid()}'); os.makedirs(folder, mode=0o700, exist_ok=True)
++        began, held = time.monotonic(), None
++        while True:
++            for n in range(SLOTS):
++                f = open(os.path.join(folder, str(n)), 'a')
++                try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); held = f; break
++                except OSError: f.close()
++            if held or time.monotonic() - began >= left[0]: break
++            time.sleep(0.05)
++        left[0] = max(left[0] - (time.monotonic() - began), 0)
++        print(f'sweep slot: waited {time.monotonic() - began:.1f} s, held {held is not None}', file=sys.stderr, flush=True)
++        try: return sweep_snapshot(snap, modules)
++        finally:
++            if held: held.close()
++    try: serve(iter(inbox.get, None), answer, in_a_slot, scrolled)
+     except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell
+ 
+ 
