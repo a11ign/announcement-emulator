@@ -6,7 +6,7 @@ from unittest import mock
 import axtree, frame_tree, node_facts, sweeper
 from page_raw import STYLES
 from predictor.predictor import Predictor
-from predictor.scrolling import last_that_says_something, leaves_a_blank_line, shown_after_the_end, shown_only_by_a_scroll, with_what_scrolling_shows
+from predictor.scrolling import last_that_says_something, holder_of_a_blank_line, shown_after_the_end, shown_only_by_a_scroll, with_what_scrolling_shows
 from predictor.trees import with_a_blank_last_line
 from test_replay import ROOT
 from test_a11_1004_from_the_top import BAR_LINK, DEPTH, FAR, MENU, TITLE, element, page
@@ -64,7 +64,7 @@ class TheTreeThatIsWalked(StandInNvda):
 
     def test_says_the_last_line_is_blank_where_a_child_of_the_body_was_shown_and_hidden(self):
         """The made page `aria.html` of fleet job fj-20270101T035156Z-28be0c: NVDA says "blank"."""
-        self.assertIs(self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True)['blankLastLine'], True)
+        self.assertIs(self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True)['blankLastLine'], 0)
 
     def test_says_no_such_thing_of_a_control_in_a_wrapper(self):
         """`wrapped.html` and `ignored.html`: the walk starts in the footer."""
@@ -74,18 +74,20 @@ class TheTreeThatIsWalked(StandInNvda):
         """`never.html`, and one that is there at the top: nothing is left out of the walk, so nothing was hidden again."""
         self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR)))
         self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR, TO_THE_TOP), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True))
-        self.assertFalse(leaves_a_blank_line([]))
+        self.assertIsNone(holder_of_a_blank_line(page(0, TITLE), []))
 
     def test_says_it_of_one_the_walk_meets_in_its_place(self):
         """`before.html`: the control is before the footer, and NVDA's last line is blank all the same. The walk back meets it where it is, so nothing is left out."""
         top, low = (TITLE, MENU, FAR), (TITLE, TO_THE_TOP, MENU, FAR)
         held = marked(page(0, *low), 20, heldByBody=True)
         button = next(node for node in held['nodes'] if node['uid'] == 20)
-        self.assertTrue(leaves_a_blank_line([button]))
+        self.assertEqual(holder_of_a_blank_line(held, [button]), 0)
         self.assertEqual(shown_after_the_end(page(0, *top), held, [button]), [])
 
     def test_says_nothing_of_a_control_of_a_frame(self):
-        self.assertFalse(leaves_a_blank_line([{'uid': frame_tree.FRAME_BASE + 20, 'heldByBody': True}]))
+        held = marked(page(0, TO_THE_TOP), 20, heldByBody=True)
+        of_a_frame = [dict(next(node for node in held['nodes'] if node['uid'] == 20), uid=frame_tree.FRAME_BASE + 20)]
+        self.assertIsNone(holder_of_a_blank_line(held, of_a_frame))
 
 
 class WhichControlsTheBodyHolds(unittest.TestCase):
@@ -124,8 +126,16 @@ class WhichControlsTheBodyHolds(unittest.TestCase):
 
 
 class TheBlankLine(unittest.TestCase):
+    def test_is_in_the_body_that_held_the_control(self):
+        """18153: the body takes a click, and a line outside it would have the walk enter it and say "clickable"."""
+        tree = page(0, TITLE, FAR)
+        held_by = next(node for node in tree['nodes'] if node['uid'] == 1)
+        nodes = with_a_blank_last_line(tree, 1)['nodes']
+        parent = next(node for node in nodes if any(nodes[child]['uid'] == -1 for child in node.get('childrenIx', ())))
+        self.assertEqual(parent['uid'], held_by['uid'])
+
     def test_is_the_last_line_of_nvdas_buffer_and_is_in_no_container(self):
-        nodes = with_a_blank_last_line(page(0, TITLE, FAR))['nodes']
+        nodes = with_a_blank_last_line(page(0, TITLE, FAR), 0)['nodes']
         buffer = standin.Builder(standin.build_platform_tree(nodes)).build()
         self.assertEqual(buffer.text(buffer.root.length - 1, buffer.root.length, False), ' ')
         self.assertIs(buffer.control_at(buffer.root.length - 1), buffer.root)
@@ -150,10 +160,10 @@ class TheGraphicsWalk(unittest.TestCase):
 
     def test_starts_from_a_blank_line_where_the_button_left_one(self):
         """The stand-in walk says the footer's words where the walk starts outside it, as it does from the blank line."""
-        self.assertEqual(self.graphics('tail', shownAfterTheEnd=[20], blankLastLine=True), ['content info landmark, Seal', 'Crest'])
+        self.assertEqual(self.graphics('tail', shownAfterTheEnd=[20], blankLastLine=0), ['content info landmark, Seal', 'Crest'])
 
     def test_starts_from_a_blank_line_where_nothing_is_left_out(self):
-        self.assertEqual(self.graphics('tail', blankLastLine=True), ['content info landmark, Seal', 'Crest'])
+        self.assertEqual(self.graphics('tail', blankLastLine=0), ['content info landmark, Seal', 'Crest'])
 
     def test_starts_at_the_button_where_it_is(self):
         self.assertEqual(self.graphics('tail'), ['content info landmark, Seal', 'Crest'])

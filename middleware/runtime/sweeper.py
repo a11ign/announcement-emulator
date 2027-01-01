@@ -118,15 +118,15 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         redrawn = meets_redrawn_banner(banner, kind, forward)
         not_drawn = set(snap.get('notDrawnTopLinks', ())) if (kind, forward) in NOT_DRAWN_BY else set()
         if kind == 'graphic' and forward == 'tail': not_drawn |= set(snap.get('shownAfterTheEnd', ()))      # shown once Control+End has scrolled the page (predictor/scrolling.py `shown_after_the_end`)
-        blank = bool(snap.get('blankLastLine')) and (kind, forward) == ('graphic', 'tail')      # where Control+End lands, by a measurement (predictor/scrolling.py `leaves_a_blank_line`)
-        if not (unmet or redrawn or not_drawn or blank): continue
+        blank = snap.get('blankLastLine') if (kind, forward) == ('graphic', 'tail') else None      # where Control+End lands, by a measurement (predictor/scrolling.py `holder_of_a_blank_line`)
+        if not (unmet or redrawn or not_drawn or blank is not None): continue
         if forward == 'fromTop': unmet |= not_drawn
         met = without_elements(snap, unmet) if unmet else snap
         if redrawn: met = with_banner_redrawn(met, banner)
-        found, again_marks[kind] = walk(with_a_blank_last_line(met) if blank and not not_drawn else met, kind)
+        found, again_marks[kind] = walk(with_a_blank_last_line(met, blank) if blank is not None and not not_drawn else met, kind)
         if not_drawn and forward == 'tail':
             from_the_end = without_elements(met, not_drawn)
-            back, _ = walk(with_a_blank_last_line(from_the_end) if blank else from_the_end, kind)
+            back, _ = walk(from_the_end if blank is None else with_a_blank_last_line(from_the_end, blank), kind)
             found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
         lists[WALK_LISTS[kind]] = found
     if snap.get('hiddenLineBreaks'):

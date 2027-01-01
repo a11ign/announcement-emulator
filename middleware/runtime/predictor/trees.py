@@ -46,10 +46,10 @@ def without_elements(snap, uids):
 BLANK_LINE_UID = -1      # no node of a browser's tree has it
 
 
-def with_a_blank_last_line(snap):
-    """`snap` with a text of one blank as the last thing in its document, which NVDA's buffer gives a line of its own, outside every container."""
+def with_a_blank_last_line(snap, holder):
+    """`snap` with a text of one blank as the last thing in the node of the uid `holder`, which NVDA's buffer gives a line of its own."""
     blank = {'ix': 0, 'depth': 1, 'uid': BLANK_LINE_UID, 'role': 'staticText', 'name': ' ', 'indexInParent': 0}
-    return with_parts(snap, {snap['nodes'][0]['ix']: [(None, {0: blank}, 0)]})
+    return with_parts(snap, {by_uid(snap)[holder]['ix']: [(None, {0: blank}, 0)]})
 
 
 def renumbered_tree(snap, parts):
