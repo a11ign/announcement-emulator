@@ -22,6 +22,13 @@ def is_press(event):
     return event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS
 
 
+def came_after(event, earlier):
+    """Whether the page's `event` came after its key or focus move `earlier` (A11-1224). The time decides where it differs. In one millisecond the order they were heard in decides (`nth`, `on_page_event`), which is the order
+    the page made them in (cdp.py `_deliver`). A frame's events (no `doc`) are stamped by another clock reading than the top's, and `event` is then taken for the later one, as it is where neither was numbered."""
+    if event['t'] != earlier['t'] or event.get('doc') is None or earlier.get('doc') is None: return event['t'] >= earlier['t']
+    return event.get('nth', 0) >= earlier.get('nth', 0)
+
+
 def keys_pressed(heard, page_uid, since, t):
     """The keys the test pressed on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
     return [e for e in heard if is_press(e) and e.get('page') == page_uid and since <= e['t'] < t]
@@ -141,13 +148,13 @@ def passed_focus_moves(heard, event):
     so a focus passed on before the fleet can have asked (`ASKED_AFTER_MS`) is no stop.
     `heard`: the page's keys and focus moves, `event` among them, in any order. Only the moves of one press in the top document count: a frame's say no document, and its keys and focus moves are stamped by
     another clock reading than the top's, so that the next press's move can be dated before its key."""
-    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=lambda e: e['t'])
-    before = [key for key in keys if key['t'] <= event['t']]
+    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=lambda e: (e['t'], e.get('nth', 0)))
+    before = [key for key in keys if came_after(event, key)]
     if not before or not is_tab(before[-1]): return []
-    start, following = before[-1]['t'], keys[len(before):]
-    until = min(following[0]['t'] if following else float('inf'), start + ASKED_AFTER_MS + 1)
-    doc = before[-1].get('doc')
-    pressed = sorted((e for e in heard if e['e'] == 'focusin' and start <= e['t'] < until and doc is not None and e.get('doc') == doc), key=lambda e: e['t'])      # in one millisecond, in the order they were heard: the page's own
+    press, following = before[-1], keys[len(before):]
+    doc = press.get('doc')
+    of_the_press = lambda move: came_after(move, press) and move['t'] <= press['t'] + ASKED_AFTER_MS and not (following and came_after(move, following[0]))
+    pressed = sorted((e for e in heard if e['e'] == 'focusin' and doc is not None and e.get('doc') == doc and of_the_press(e)), key=lambda e: (e['t'], e.get('nth', 0)))
     at = next((n for n, move in enumerate(pressed) if move is event), None)
     if at is None or len(pressed) < 2: return []
     passed = at if at + 1 < len(pressed) else at - 1      # `event` was passed on, or else it shows that the one before it was

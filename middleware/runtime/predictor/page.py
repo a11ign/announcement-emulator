@@ -41,7 +41,7 @@ class Page:
         self.left_by_escape = None      # the node whose focus mode an `Escape` left (`note_escape`), until the next focus move
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
         self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
-        self.caret_top = None      # the time of the Control+Home that put NVDA's caret at the top (`note_caret_to_top`), until the focus moves or an override goes from there
+        self.caret_top = None      # the Control+Home (the `keydown` event) that put NVDA's caret at the top (`note_caret_to_top`), until the focus moves or an override goes from there
         self.tab_at = None      # the time of the last key, where it was a plain Tab: a `focusin` soon after it is that Tab's move (`move_focus`)
         self.tab_stop = None      # the last stop, where the Tab before the next key moved the focus to it and the page may yet take it away (`tell_focus_left`), `{'t', 'doc'}`
         self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'doc', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
