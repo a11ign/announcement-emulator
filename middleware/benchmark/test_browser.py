@@ -35,6 +35,12 @@ class Figures(unittest.TestCase):
         self.assertIn('form-100 sweeps CPU per announcement is not comparable', missing)
         self.assertNotIn('form-100 sweeps CPU per announcement', by_name(figures))
 
+    def test_a_p95_is_given_only_from_twenty_samples(self):
+        few = {'cold': [1.0] * 19, 'warm': [1.0] * 20}
+        figures = by_name(browser.figures_of(pairs(run(latency=few), run(latency=few)))[0])
+        self.assertNotIn('form-100 sweeps event to prediction, p95, cold', figures)
+        self.assertIn('form-100 sweeps event to prediction, p95, warm', figures)
+
     def test_a_case_stops_early_only_where_every_judged_figure_is_past_the_floor(self):
         stop = browser.decided(0.05)
         self.assertTrue(stop('form-100', pairs(run(1.0), run(2.0, transferBytes=200, peakBytes=200), 3)['form-100']))
@@ -156,6 +162,15 @@ class Proposal(unittest.TestCase):
         text = propose.proposal(self.result())
         for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --quick --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
             self.assertIn(expected, text)
+
+    def test_the_costliest_part_comes_first_and_the_command_keeps_the_half_that_was_measured(self):
+        result = self.result()
+        dear = browser.figures_of(pairs(run(parts={**dict.fromkeys(browser.PARTS, 1.0), 'matching': 9.0}), run(parts=dict.fromkeys(browser.PARTS, 1.0))))[0]
+        result['figures'] = [{**each, 'verdict': judge.NOT_JUDGED} for each in dear]
+        result['settings']['half'] = 'browser'
+        text = propose.proposal(result)
+        self.assertIn('**matching** in', text)
+        self.assertIn('--quick --half browser --pairs 5', text)
 
     def test_a_comparison_with_no_times_gives_no_proposal(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
