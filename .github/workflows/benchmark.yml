@@ -1,0 +1,75 @@
+# Foresay's benchmark, whole, on a runner (A11-1202): two revisions over the same made inputs and pages, times and memory too. It is started by hand only and has no schedule: a shared runner's times move by
+# more than most changes do, so what it says is read beside its noise floor, and a quiet machine says more (middleware/benchmark/README.md). The pull request's own check is ci.yml's `benchmark-quick`, which counts and times nothing.
+name: benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "The commit to compare against (a full sha, or a ref of this repository)"
+        required: true
+        default: origin/main
+      candidate:
+        description: "The commit under measure; empty for the ref the workflow is started on"
+        required: false
+        default: ""
+      cases:
+        description: "Cases to run, separated by spaces (middleware/benchmark/README.md); empty for all of them"
+        required: false
+        default: ""
+      pairs:
+        description: "Pairs of runs"
+        required: true
+        default: "7"
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 } # the base may be any commit
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: middleware/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+        working-directory: middleware
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: middleware
+      - name: Build the full layout
+        run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
+      # as ci.yml's benchmark-quick: where the base pins another NVDA, its code runs on its own
+      - name: The base's own layout, where its pins differ
+        env:
+          BASE: ${{ inputs.base }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          git diff --quiet "$BASE" "${CANDIDATE:-HEAD}" -- pins.env && exit 0
+          git worktree add "$RUNNER_TEMP/base" "$BASE"
+          "$RUNNER_TEMP/base/middleware/bundle/build.sh" linux-x64 "$RUNNER_TEMP/base-bundle" --full-dir "$RUNNER_TEMP/base-full" --layout-only
+          echo "BASE_LAYOUT=--base-layout $RUNNER_TEMP/base-full" >> "$GITHUB_ENV"
+      # what a person typed reaches the shell as a variable, never as text of the script
+      - name: Compare
+        env:
+          BASE: ${{ inputs.base }}
+          CANDIDATE: ${{ inputs.candidate }}
+          CASES: ${{ inputs.cases }}
+          PAIRS: ${{ inputs.pairs }}
+        run: |
+          set -euo pipefail
+          chosen=()
+          for each in $CASES; do chosen+=(--case "$each"); done
+          python3 middleware/benchmark/compare.py "$BASE" "${CANDIDATE:-$GITHUB_WORKSPACE}" --full --pairs "$PAIRS" "${chosen[@]}" --layout "$RUNNER_TEMP/full" ${BASE_LAYOUT:-} --out "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: benchmark-result
+          path: |
+            ${{ runner.temp }}/result/result.json
+            ${{ runner.temp }}/result/result.md
+          if-no-files-found: ignore

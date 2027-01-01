@@ -18,11 +18,13 @@ CONTROL_ROLES = {'button', 'link', 'textField', 'searchBox', 'checkBox', 'radioB
 def words(text): return re.findall(r"\w+", str(text).lower())
 
 
-def derive_flags(records):
-    """The flags for a run's records, in time order. `records` are the runtime's speech and observation records (see predictor/predictor.py)."""
-    speech = [r for r in records if r['kind'] == 'speech']
+def derive_flags(records, judged=()):
+    """The flags for a run's records, in time order. `records` are the runtime's speech and observation records (see predictor/predictor.py). `judged` is speech that an earlier drain of the same session has
+    judged (`still_heard`): it gets no flag of its own, and still answers a dialog or an error that `records` tell of."""
+    told = [r for r in records if r['kind'] == 'speech']
+    speech = [*judged, *told]
     flags = []
-    for r in speech:
+    for r in told:
         if r['cause'] == 'focus' and unnamed_control(r): flags.append(flag('focus-without-name', r, f"focus landed on a {r['node']['role']} with no accessible name; predicted: {r['text']!r}"))
     for o in (r for r in records if r['kind'] == 'observe'):
         window = [s for s in speech if o['t'] - LAG_MS <= s['t'] <= o['t'] + WINDOW_MS and s.get('page') == o.get('page')]
@@ -32,6 +34,13 @@ def derive_flags(records):
         elif o['what'] == 'error' and not said(o['text'], window):
             flags.append(flag('unheard-error', o, f"the error message {o['text']!r} for {o['node'].get('name') or 'a field'!r} is in none of the speech predicted from {LAG_MS} ms before it to {WINDOW_MS} ms after"))
     return sorted(flags, key=lambda f: f['t'])
+
+
+def still_heard(speech):
+    """Of `speech`, what may still answer a dialog or an error that is told later: each page's last WINDOW_MS + LAG_MS. A later drain needs no more, so a long session keeps no more."""
+    newest = {}
+    for s in speech: newest[s.get('page')] = max(s['t'], newest.get(s.get('page'), s['t']))
+    return [s for s in speech if s['t'] >= newest[s.get('page')] - (WINDOW_MS + LAG_MS)]
 
 
 def unnamed_control(r):

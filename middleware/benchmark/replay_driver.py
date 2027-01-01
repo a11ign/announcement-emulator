@@ -109,7 +109,9 @@ def timed(case, latency):
     for stage in ('conversion', 'transport'):
         try:
             run = getattr(case, stage)()
-            found[stage] = {'cold': [seconds_of(run)], 'warm': warm(run)}
+            answer = {}
+            cold = seconds_of(lambda: answer.update(run()))
+            found[stage] = {'cold': [cold], 'warm': warm(run), **answer}
         except (ImportError, AttributeError, TypeError) as e: found[stage] = {'missing': f'{type(e).__name__}: {e}'}
     try:
         run = case.replay(sweeps=True)

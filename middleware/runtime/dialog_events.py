@@ -52,7 +52,7 @@ def is_dialog_event(value):
 
 class DialogLog:
     """What one page's dialogs did, from its listener's reports (`report`), its Tab keys (`tab`), the frames' dialogs (`frame`) and the browser's native boxes (`native`). `flush` gives the events and forgets the dialogs, and keeps
-    the Tab count and the page's time origin: a walk goes on across the page's documents."""
+    the Tab count and the page's time origin: a walk goes on across the page's documents. With `going_on` (a drain, after which the document is still there) what was given is forgotten, and which dialogs are open is not."""
 
     def __init__(self):
         self.origin = None      # the time of the first thing the page told, which is the nearest this has to the worker's capture start
@@ -111,7 +111,7 @@ class DialogLog:
                    'role': e['role'], 'name': e['name'], 'modal': e['modal'], 'focusMovedIn': self.entered.get(e['id'], False), 'trigger': e['trigger']} for e in kept]
         return events, max(0, len(self.entries) - DIALOG_EVENT_LIMIT)
 
-    def flush(self, page, url):
+    def flush(self, page, url, going_on=False):
         """The records of what the page's dialogs did: a `dialogs` record with the events, and an `observe` record for each dialog in a frame and each native box (each with its step). Forgets them."""
         if self.empty(): return []
         events, dropped = self.events()
@@ -119,7 +119,8 @@ class DialogLog:
         if events or dropped: records.append({'kind': 'dialogs', 't': self.entries[0]['t'], 'page': page, 'url': url, 'originT': self.origin, 'events': events, **({'dropped': dropped} if dropped else {})})
         for f in self.frames: records.append({'kind': 'observe', 'what': 'frame-dialog', 't': f['t'], 'page': page, 'url': url, 'step': self.step_at(f['t']), 'role': f['role'], 'name': f['name'], 'modal': f['modal'], 'node': None, 'text': f['name'] or ''})
         for n in self.natives: records.append({'kind': 'observe', 'what': 'native-dialog', 't': n['t'], 'page': page, 'url': url, 'type': n['type'], 'step': self.step_at(n['t']), 'node': None, 'text': n['type']})
-        self.entries = []; self.present = {}; self.entered = {}; self.frames = []; self.framed = set(); self.natives = []
+        self.entries = []; self.frames = []; self.natives = []
+        if not going_on: self.present = {}; self.entered = {}; self.framed = set()
         return records
 
 
