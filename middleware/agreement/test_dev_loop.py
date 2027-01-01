@@ -196,18 +196,34 @@ class TwoSnapshotHomes(unittest.TestCase):
         self.assertIn(f'{self.HOME}/serve.json: the pages of {self.HOME} cannot be served', done.stderr)
         self.assertNotIn('reading in', done.stdout)
 
+    def assert_started(self, done, home, log):
+        """The server's log of the pass `done` says it was ready. Where it does not, the server's start failed or was refused (`serve-start` returns only once `ready` is in the log): what the pass and the server said
+        of it is in the failure, as the temporary folder that holds it is gone after the test."""
+        def words(path):
+            if not os.path.exists(path): return '(no such file)'
+            with open(path) as f: return f.read()
+        started = words(log)
+        said = '\n'.join(f'--- {name}\n{words(os.path.join(home, name))}' for name in ('serve.log', 'serve.requests'))
+        self.assertIn('ready 1 pages', started, f'the pass ended with {done.returncode}:\n{done.stderr}\n{said}')
+
+    def test_a_server_that_did_not_start_is_told_with_what_the_pass_and_the_server_said(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'serve.requests'), 'w') as f: f.write('OSError: address in use')
+            with self.assertRaises(AssertionError) as failed:
+                self.assert_started(subprocess.CompletedProcess([], 1, stderr='the server did not come up'), d, os.path.join(d, 'none.log'))
+        for words in ('the server did not come up', 'OSError: address in use', '(no such file)'): self.assertIn(words, str(failed.exception))
+
     def test_the_run_starts_a_server_on_the_first_port_of_the_homes_serve_json_and_stops_it_when_it_ends(self):
         import socket, time
         port = held_ports.block(self, 1)
         with tempfile.TemporaryDirectory() as d:
             done, home = self.run_pass(d, {'bind': '127.0.0.1', 'pages': [{'address': 'https://exam.test/', 'port': port, 'path': '/', 'url': f'http://127.0.0.1:{port}/'}]})
-            with open(os.path.join(d, 'out.unfinished', f'serve-{self.HOME}.log')) as f: started = f.read()      # no page is read, so the pass is not finished
+            self.assert_started(done, home, os.path.join(d, 'out.unfinished', f'serve-{self.HOME}.log'))      # no page is read, so the pass is not finished
             # the server ends itself once no reading holds the home (A11-947): waited for while the home is still there
             deadline = time.monotonic() + 30
             while os.path.exists(os.path.join(home, 'serve.pid')) and time.monotonic() < deadline: time.sleep(0.2)
             self.assertFalse(os.path.exists(os.path.join(home, 'serve.pid')), 'the run\'s own server is still running')
             with socket.socket() as s: self.assertNotEqual(s.connect_ex(('127.0.0.1', port)), 0)
-        self.assertIn('ready 1 pages', started)
 
 
 class OneReadingHeldBack(unittest.TestCase):

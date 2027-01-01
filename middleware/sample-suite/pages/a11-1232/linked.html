@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>What is linked</title></head>
+<body>
+<!-- A11-1232: Chromium marks an image or a text linked where the nearest node of a link role above it goes somewhere (AXNodeObject::IsLinked, AnchorElement). Each case is one block, named by its id. -->
+<h1>What is linked</h1>
+<p id="plain"><a href="#a"><img alt="Plain image"> Plain words</a></p>
+<p id="noteref"><a href="#a" role="doc-noteref"><img alt="Note image"> Note words</a></p>
+<p id="backlink"><a href="#a" role="doc-backlink"><img alt="Back image"> Back words</a></p>
+<p id="biblioref"><a href="#a" role="doc-biblioref"><img alt="Reference image"> Reference words</a></p>
+<p id="glossref"><a href="#a" role="doc-glossref"><img alt="Glossary image"> Glossary words</a></p>
+<p id="nearer"><a href="#a">Outer words <span role="link"><img alt="Nearer image"> Nearer words</span></a></p>
+<p id="aria"><span role="link"><img alt="Aria image"> Aria words</span></p>
+<p id="noaddress"><a><img alt="Anchor image"> Anchor words</a></p>
+<p id="button"><a href="#a" role="button"><img alt="Button image"> Button words</a></p>
+<p id="vector"><svg width="300" height="30"><a href="#a" aria-label="Vector link"><text x="0" y="20">Vector words</text></a><foreignObject x="150" width="140" height="30"><a href="#a" xmlns="http://www.w3.org/1999/xhtml">Embedded words</a></foreignObject></svg></p>
+<p id="alone"><img alt="Lone image"> Lone words</p>
+</body>
+</html>

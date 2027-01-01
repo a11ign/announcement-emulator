@@ -26,11 +26,19 @@ class FrameListening:
         self._send('Accessibility.enable', {}, session)      # the browser then says when a node it was asked about has changed (nodesUpdated) and when a document has loaded (loadComplete), and answers getChildAXNodes
         self._send('Page.enable', {}, session)      # the script below is run on each new document only while the Page domain is enabled
         self._enable_holds(session)
-        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': self.listener}, session)
+        self._for_new_documents(session)
         self._run_listener(session)      # the document already there
         self._check_frames(session)      # and the documents of its frames that are
-        self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True}, session)      # a frame of another site is a target, and the browser says so to the page that holds it
+        self._attach_frames(session)
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
+
+    def _for_new_documents(self, session):
+        """The listener in each document the target has from now on."""
+        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': self.listener}, session)
+
+    def _attach_frames(self, session):
+        """A frame of another site is a target, and the browser says so to the page that holds it."""
+        self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True}, session)
 
     def _install_frame(self, session, page_session, frame_id):
         """A frame of another site is a target of its own, and its listener is the page's (LISTENER): the keys and focus moves in it are told as the page's own, with `inFrame`, and its tree is read where it holds the focus (`_read_frame`). The frame is
@@ -42,7 +50,7 @@ class FrameListening:
         self._send('Accessibility.enable', {}, session)
         self._send('Page.enable', {}, session)
         self._enable_holds(session)
-        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': self.listener}, session)
+        self._for_new_documents(session)
         self._run_listener(session)
         self._check_frames(session)      # a frame of another site that was there before this connection has frames of its own already
         self._send('Runtime.runIfWaitingForDebugger', {}, session)

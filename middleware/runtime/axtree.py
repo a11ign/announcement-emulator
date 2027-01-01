@@ -187,7 +187,7 @@ class Converter(TreeSets):
             mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predictor/trees.py `without_aria_hidden`)
             if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
-        restored = media_notice.restore(nodes, kids, parent_of, [n.get('name', {}).get('sources') for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
+        restored = media_notice.restore(nodes, kids, parent_of, [n for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
         self.offer_image_description(nodes)
         if not dom.partial: self.tabs_selected_by_focus(nodes, roles, parent_of)      # a part of a tree does not hold every tab of a list; before `counts`, which takes `_dom` away
         self.counts(nodes, kids, roles)
@@ -442,6 +442,7 @@ class Converter(TreeSets):
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
         if role == 'iframe' and dom.is_pinned(backend): out['pinned'] = True      # no scroll of the page moves it (predictor/off_screen.py `frame_document_off`)
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `out_of_view`)
+        if d.get('tag') == 'a' and d.get('name') == 'a': out['svgAnchor'] = True      # an HTML element's name is given in capitals: an SVG `<a>` marks nothing in it linked (emu/standin.py `is_linked`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True

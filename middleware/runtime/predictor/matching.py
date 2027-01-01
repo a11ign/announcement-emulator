@@ -29,6 +29,13 @@ def says_the_document(key, doc):
     return (key.get('at') or {}).get('tag') == 'BODY' and key.get('doc') is not None and key['doc'] == doc
 
 
+def may_show_the_focus_before(tree, tab, left_uid):
+    """Whether `tree`, read for the Tab `tab`, may show the focus as it was before the key: it is of the key's millisecond or earlier, which does not say it was read after the key, and it has the focus on the element
+    the Tab left (`left_uid`), not on the document, and not on the `body` element, which a key names as BODY while it keeps the focus. With the page's clock held, time stands while a tree is read, so a tree from before the focus moved carries the key's own millisecond (A11-1227, 18107)."""
+    focused = focus_node(tree)
+    return tree['t'] <= tab['t'] and focused is not None and focused is not tree['nodes'][0] and focused.get('htmlTag') != 'body' and focused['uid'] == left_uid
+
+
 def with_live_title(snap, title):
     """`snap` with its document named `title`, the page's as the key was pressed: NVDA+Tab reads the name of what has the focus live, and the tree can be from before a script gave the page another title. A document its title does
     not name keeps its name, and so does one with no title now."""

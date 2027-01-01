@@ -1,6 +1,8 @@
 import type { Frame, Page } from "@playwright/test";
 
-export type Reading = { e: string; ended: string; waitedMs: number; waitedFor?: string[]; elements: { box: number[] | null; }[]; };
+export type Reading = { e: string; ended: string; waitedMs: number; waitedFor?: string[]; elements: { box: number[] | null; }[]; heard: number; ranAt: number; runs: number[]; };
+
+export type WithRuns = { runs: number[]; };
 
 export type WithSent = { sent: Reading[]; };
 

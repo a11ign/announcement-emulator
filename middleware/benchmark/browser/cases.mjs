@@ -1,6 +1,6 @@
 /**
  * The browser half's cases (A11-1202): a made page each, the tests run on it, and how many workers run them. A case has two tests or more, so that a worker's first test (cold) is told from its later ones (warm).
- * `quick` cases are run by `compare.py --quick`; the others only by `--full`.
+ * `quick` cases are run by `compare.py --long`, and all of them by `--full`. The short form, the default, runs the browser half only on request: one case, or those named with `--case`.
  * `large-then-small` takes the steps of sample-suite/tests/heavy/after-a-large-page.spec.ts: one test on a large page, then short tests on small ones while its tree is still being read.
  */
 import { CASES, documentOf, mixedPage } from "../made-pages.mjs";

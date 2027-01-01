@@ -15,8 +15,9 @@ class WebSocket:
         self.sock = socket.create_connection((u.hostname, u.port), timeout=timeout)
         key = base64.b64encode(os.urandom(16)).decode()
         path = u.path + ('?' + u.query if u.query else '')
+        host = f'[{u.hostname}]' if ':' in u.hostname else u.hostname      # an IPv6 address keeps its brackets in `Host`
         # no Origin header: Chrome refuses a connection that names an origin it was not told to allow
-        self.sock.sendall(f'GET {path} HTTP/1.1\r\nHost: {u.hostname}:{u.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n'.encode())
+        self.sock.sendall(f'GET {path} HTTP/1.1\r\nHost: {host}:{u.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n'.encode())
         head = b''
         while b'\r\n\r\n' not in head:
             chunk = self.sock.recv(4096)

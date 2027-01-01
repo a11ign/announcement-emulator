@@ -1,6 +1,6 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py (--browser-mark <mark> (--profiles <folder> | --profile <dir>) | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda] [--tell-pages]
+    python -I main.py (--browser-mark <mark> (--profiles <folder> | --profile <dir>) | --cdp <the browser's DevTools port> | --address <ws address> --target <id>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda] [--tell-pages]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "protocol": 1, "bootMs": n}               once NVDA is up (and the collector is listening, where there is one)
@@ -8,10 +8,12 @@ stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "page", "page": n, "closed": true}                 with --tell-pages: that page has closed
     {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep, sweep-skipped or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
+    {"type": "scope", "state": s, ...}                          with --address: what became of the one page (scoped.py): watching, navigated, window-opened, reconnected, page-closed, browser-gone, left-behind
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags; it can be asked for again, and tells nothing twice), {"cmd": "quit"}. A command that comes while a drain waits is done after
 its answer. A line that holds no command the engine knows gets an `error` record (`where: command`).
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
+With `--address` and `--target` one page of a browser that was open already is read and nothing else of it (scoped.py), and it is left as it was when the runtime is told to end.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
 A recording is one runtime's: a name that exists is left as it is, and a numbered one is taken (`claim`, A11-1099). So a run with more than one worker leaves one recording for each runtime, and the one with the test's pages may not be the first.
@@ -23,7 +25,7 @@ import contextlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import argparse, http.server, itertools, json, queue, threading, time
+import argparse, http.server, itertools, json, queue, re, threading, time
 import packed_file
 from sweeper import read_input
 from predictor.clock import is_time
@@ -62,6 +64,20 @@ def start_collector(port, inbox):
     if port is None: return None
     server = Collector(('127.0.0.1', port), make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
+
+
+# An address the runtime will read on its own say-so: a literal loopback one, of a browser, whoever started the runtime
+LOOPBACK_BROWSER = re.compile(r'ws://(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|\[::1\]):\d{1,5}/devtools/browser/[A-Za-z0-9-]+')
+
+
+def scope_refusal(args):
+    """Why `--address` and `--target` are not taken, or None."""
+    if not (args.address or args.target): return None
+    if not (args.address and args.target): return '--address and --target are given together'
+    acting = [name for name, given in (('--cdp', args.cdp), ('--browser-mark', args.browser_mark), ('--follow-nvda-focus', args.follow_nvda_focus), ('--scroll-as-nvda', args.scroll_as_nvda)) if given]
+    if acting: return f'--address is not given with {", ".join(acting)}'
+    if not LOOPBACK_BROWSER.fullmatch(args.address): return '--address is a ws://127.0.0.1:<port>/devtools/browser/<id> or ws://[::1]:<port>/devtools/browser/<id> address'
+    return None
 
 
 def browser_finder(args):
@@ -207,6 +223,7 @@ class Feed:
             elif kind == 'swept': self.collect_sweeps()
             elif kind == 'followed': self.predictor.emit(body)      # the focus was moved (tab_hold.py); not recorded, as a replay tells it from the predictor
             elif kind in ('error', 'verify'): self.send({'type': 'record', 'rec': {'kind': kind, **body}})
+            elif kind == 'scope': self.send({'type': 'scope', **body})      # no record: what became of an attached page (scoped.py)
             elif kind == 'listening': self.send({'type': 'page', **body})      # no record: a session's map of the browser's pages to the numbers records carry (--tell-pages)
             elif kind == 'facts': self.send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
             elif kind in ('ready', 'attached'): self.send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
@@ -324,17 +341,27 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--profile', help='the one profile folder of the browser, where its launcher made it'); ap.add_argument('--tell-pages', action='store_true', help='say, in a `page` message, which number each page of the browser has once its listener is in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--address', help='the WebSocket address of a browser that is open, one page of which is read: with --target'); ap.add_argument('--target', help='the DevTools target of that page'); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--profile', help='the one profile folder of the browser, where its launcher made it'); ap.add_argument('--tell-pages', action='store_true', help='say, in a `page` message, which number each page of the browser has once its listener is in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
     args = ap.parse_args()
+    refusal = scope_refusal(args)
+    if refusal: ap.error(refusal)
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
-    def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
+    writing = threading.Lock()      # the thread that leaves an attached page writes too
+    def send(message):
+        with writing: protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
+    leaving = threading.Event()      # the runtime is to end: an attached page is left from then on (scoped.py)
     inbox = queue.Queue()
     server = start_collector(args.port, inbox)
     def command(line):
         if not line.strip(): return
         now = time.time()
-        inbox.put((*read_command(line, now), now))
-    read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
+        kind, body = read_command(line, now)
+        if kind == 'cmd' and body['cmd'] == 'quit': leaving.set()
+        inbox.put((kind, body, now))
+    def input_ended():
+        leaving.set()
+        inbox.put(('cmd', {'cmd': 'quit'}, time.time()))
+    read_input(command, input_ended, END_WAIT)
     t0 = time.time()
     held_clock = []      # the answers that a walk with the page's clock in its hand waits for (page_clock.py)
     def clock_moved(answer):
@@ -352,15 +379,22 @@ def main():
     predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper, scroll_as_nvda=args.scroll_as_nvda)
     cdp = None
     finder = browser_finder(args)
-    if finder:
+    if finder or args.address:
         import cdp as cdp_module
-        cdp = cdp_module.Cdp(finder, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
+        connect, browser, scope = cdp_module.Cdp, (finder,), {}
+        if args.address:
+            import scoped
+            def left_behind():
+                with contextlib.suppress(OSError, ValueError): send({'type': 'scope', 'state': 'left-behind'})      # at once: the main loop may be past reading
+            connect, browser = scoped.ScopedCdp, (args.address, args.target)
+            scope = {'leaving': leaving, 'on_scope': lambda body: inbox.put(('scope', body, time.time())), 'on_left_behind': left_behind}
+        cdp = connect(*browser, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())),
                              on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None,
-                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None)
+                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **scope)
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()
