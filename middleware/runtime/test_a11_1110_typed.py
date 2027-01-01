@@ -184,7 +184,7 @@ class ThroughThePredictor(unittest.TestCase):
         event = {'e': 'focusin', 'page': 3, 't': NOTED_AT, 'backendNodeId': FIELD, 'control': {'value': 'at the focus'}}
         if reading: event['reading'] = {'t': 1030, 'control': {'value': 'at NVDA+Tab'}}
         p = Predictor.__new__(Predictor)
-        p.typed = {3: [(TYPED_AT, 'key', None)]} if typed else {}; p.moves_heard = []; p.report_focus = report_focus; p.stats = {'drawnUnread': 0}
+        p.typed = {3: [(TYPED_AT, 'key', None, 0)]} if typed else {}; p.moves_heard = []; p.report_focus = report_focus; p.stats = {'drawnUnread': 0}
         read, heard, asked = [], [], []
         value = lambda: node_of(read[-1], 2)['value']
         def speak(cause, t, page, node, action, report=False, before_repeat=None, **more):
@@ -221,7 +221,7 @@ class ToldOnItsReading(unittest.TestCase):
     def heard(self, **reading):
         p = Predictor.__new__(Predictor)
         p.report_focus = True
-        p.typed = {1: [(NOTED_AT, 'focus', 'd')]}
+        p.typed = {1: [(NOTED_AT, 'focus', 'd', 0)]}
         waiting = {'e': 'focusin', 'page': 1, 'stop': 's', 't': NOTED_AT, 'doc': 'd'}
         p.events = [waiting]
         seen = []
