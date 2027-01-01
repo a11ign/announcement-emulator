@@ -13,7 +13,7 @@ ARROWS = {'upArrow': ('ArrowUp', 0), 'downArrow': ('ArrowDown', 0), 'leftArrow':
           'control+leftArrow': ('ArrowLeft', 2), 'control+rightArrow': ('ArrowRight', 2), 'home': ('Home', 0), 'end': ('End', 0), 'control+home': ('Home', 2), 'control+end': ('End', 2)}
 
 # The state bits no state change is raised for: the focus has its own event, and what is on the screen is worked out when it is asked for
-UNRAISED_STATES = ('STATE_SYSTEM_FOCUSED', 'STATE_SYSTEM_FOCUSABLE', 'STATE_SYSTEM_OFFSCREEN')
+UNRAISED_STATES = standin.CONST['STATE_SYSTEM_FOCUSED'] | standin.CONST['STATE_SYSTEM_FOCUSABLE'] | standin.CONST['STATE_SYSTEM_OFFSCREEN']
 
 def _identity(pn):
     """What a node is known by in the tree read before and the one read now: the page's id for it, or its index in a tree that has none (`_same_node`)."""
@@ -21,9 +21,7 @@ def _identity(pn):
 
 def _states(pn):
     """What NVDA's states of a node are made from, less the bits no state change is raised for: the MSAA and IA2 bits, and the two attributes it makes states of."""
-    unraised = 0
-    for name in UNRAISED_STATES: unraised |= objlayer.CONST[name]
-    return (pn.msaa_state() & ~unraised, pn.ia2_state(), pn.raw.get('hasPopup'), pn.raw.get('sortDirection'))
+    return (pn.msaa_state() & ~UNRAISED_STATES, pn.ia2_state(), pn.raw.get('hasPopup'), pn.raw.get('sortDirection'))
 
 def _states_changed(was, pn):
     """Whether `pn` was in the tree before (`was`, its nodes by `_identity`) with other states. A node new to the tree has not changed a state."""
