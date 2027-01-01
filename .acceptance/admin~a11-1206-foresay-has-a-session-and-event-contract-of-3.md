@@ -7,6 +7,6 @@ The first command uses a stand-in engine and browser. The second runs a real bro
 Acceptance:
 
 ```bash
-node --test middleware/src/session/session.test.ts middleware/src/session/events.test.ts middleware/src/session/core.test.ts
+node --test middleware/src/session/session.test.ts middleware/src/session/events.test.ts middleware/src/session/core.test.ts middleware/src/session/process.test.ts
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1206_session.py
 ```
