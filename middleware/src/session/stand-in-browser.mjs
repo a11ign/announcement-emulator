@@ -71,6 +71,17 @@ function answer({ id, method, params, sessionId }) {
   if (method === "Page.navigate" && params.url.includes("browser-goes")) setTimeout(() => process.exit(0), 20);
 }
 
+if (process.argv.includes("--version")) {
+  console.log("Chromium 161.0.1.2");
+  process.exit(0);
+}
+/** As a process of Chromium's own that is slower to end than the browser: in the browser's group, it makes a folder in the profile a moment after the browser ended. */
+function lateWriter() {
+  const profile = process.argv.find((given) => given.startsWith("--user-data-dir=")).split("=")[1];
+  const write = `const { mkdirSync } = require("node:fs"); const parent = process.ppid; const wait = setInterval(() => { try { process.kill(parent, 0); } catch { clearInterval(wait); setTimeout(() => mkdirSync(${JSON.stringify(profile + "/Default")}, { recursive: true }), 200); } }, 10);`;
+  spawn(process.execPath, ["-e", write], { stdio: "ignore" }).unref();
+}
+
 writeFileSync(join(folder, "browser.json"), JSON.stringify({ pid: process.pid, args: process.argv.slice(2) }));
 if (behaviour.dies) {
   process.stderr.write(behaviour.dies);
@@ -79,4 +90,5 @@ if (behaviour.dies) {
 if (behaviour.garbles) writeSync(4, "oops\0null\0");
 if (behaviour.leavesHelper) spawn("sleep", ["5"], { detached: true, stdio: ["ignore", "ignore", "inherit"] }).unref();
 if (behaviour.diesSilently) process.exit(1);
+if (behaviour.leavesWriter) lateWriter();
 serve();

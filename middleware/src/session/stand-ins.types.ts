@@ -13,6 +13,8 @@ export type Restore = () => void;
 /** What a stand-in engine or browser is told to do. */
 export interface Behaviour {
   protocol?: number;
+  /** Lines the engine writes once it has greeted. */
+  afterReady?: unknown[];
   dies?: string;
   isSilent?: boolean;
   neverReaches?: boolean;
@@ -31,6 +33,8 @@ export interface Behaviour {
   garbles?: boolean;
   /** The browser starts a helper that stays on and holds its stderr. */
   leavesHelper?: boolean;
+  /** The browser starts a process in its group that writes into the profile after the browser has ended. */
+  leavesWriter?: boolean;
 }
 
 /** How a stand-in was started. */

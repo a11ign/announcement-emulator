@@ -8,11 +8,14 @@ import { Drains, unanswered } from "./drains.ts";
 import { ForesayError } from "./errors.ts";
 import { draftOf } from "./events.ts";
 import { navigate } from "./navigation.ts";
-import type { DrainOptions, DrainResult, EndReason, EventKind, EventListener, EventsOptions, NavigateOptions, Ownership, Readiness, Session, SessionEvent, SessionPage, StopListening } from "./session.types.ts";
+import type { DrainOptions, DrainResult, EndReason, EventKind, EventListener, EventsOptions, IncompleteReason, NavigateOptions, Ownership, Readiness, Session, SessionEvent, SessionPage, StopListening } from "./session.types.ts";
 import type { SessionParts } from "./session-parts.types.ts";
 import type { Listener } from "./stream.types.ts";
 
 const REACHED = Promise.resolve();
+
+/** How long the engine has for what it still holds when its browser has closed. */
+const LAST_DRAIN_MS = 5000;
 
 /**
  * One engine and one browser it observes. It ends at `close`, and of itself when the engine dies (its state is lost with it, so none is started in its place) or
@@ -55,9 +58,12 @@ export class LiveSession implements Session {
     await this.end("engine-exited");
   }
 
+  /** A browser the person closes takes no command any more, but the engine is there: one drain, so that the flags of what it heard are told. */
   private async watchBrowser(): Promise<void> {
     await this.parts.chromium.exited;
-    await this.end("browser-closed");
+    if (this.closing) return;
+    const { incomplete } = await this.drain({ timeoutMs: LAST_DRAIN_MS });
+    await this.end("browser-closed", incomplete);
   }
 
   async navigate(url: string, options: NavigateOptions = {}): Promise<void> {
@@ -154,18 +160,18 @@ export class LiveSession implements Session {
 
   close(): Promise<void> { return this.end("closed"); }
 
-  private end(reason: EndReason): Promise<void> {
-    this.closing ??= this.shutDown(reason);
+  private end(reason: EndReason, incomplete?: IncompleteReason[]): Promise<void> {
+    this.closing ??= this.shutDown(reason, incomplete);
     return this.closing;
   }
 
-  /** Ends the iterators, then the engine, then the browser and its profile, as `reason` says why. It begins after the caller holds `closing`, so a listener of the end may close too. */
-  private async shutDown(reason: EndReason): Promise<void> {
+  /** Ends the iterators, then the engine, then the browser and its profile, as `reason` says why, with what a last drain found `incomplete`. It begins after the caller holds `closing`, so a listener of the end may close too. */
+  private async shutDown(reason: EndReason, incomplete: IncompleteReason[] = []): Promise<void> {
     const { engine, chromium, stream, timeouts } = this.parts;
     this.reason = reason;
     await setImmediate();
     this.ending.abort();
-    stream.emit({ kind: "status", status: "closed", reason });
+    stream.emit({ kind: "status", status: "closed", reason, ...(incomplete.length > 0 && { incomplete }) });
     stream.endIterators();
     await engine.stop(timeouts.close);
     await chromium.close(timeouts.close);

@@ -1,0 +1,46 @@
+/** The two streams of the command: what is predicted on stdout, and everything for a person on stderr where stdout is events. */
+import { setTimeout as sleep } from "node:timers/promises";
+
+import type { Notify, Output, Streams } from "./open.types.ts";
+
+/** How long the end waits for a reader that takes nothing. */
+const FLUSH_MS = 2000;
+
+/** The command's two streams. A write after the reader of stdout has gone (`foresay open ... | head`) is dropped. */
+class TwoStreams implements Output {
+  private isGone = false;
+  private readonly streams: Streams;
+
+  constructor(streams: Streams, closed: Notify) {
+    this.streams = streams;
+    streams.stdout.on("error", () => {
+      this.isGone = true;
+      closed();
+    });
+    streams.stderr.on("error", () => {});
+  }
+
+  write(line: string): Promise<void> {
+    return this.isGone ? Promise.resolve() : written(this.streams.stdout, `${line}\n`);
+  }
+
+  say(line: string): void {
+    this.streams.stderr.write(`${line}\n`);
+  }
+
+  async flush(): Promise<void> {
+    const out = this.isGone ? Promise.resolve() : written(this.streams.stdout, "");
+    const both = Promise.all([out, written(this.streams.stderr, "")]);
+    await Promise.race([both, sleep(FLUSH_MS, undefined, { ref: false })]);
+  }
+}
+
+/** Resolves once `text`, and what was written to `stream` before it, has been handed on or refused. */
+function written(stream: NodeJS.WritableStream, text: string): Promise<void> {
+  return new Promise((resolve) => { stream.write(text, () => resolve()); });
+}
+
+/** The output to `streams`; `closed` is called when the reader of stdout has gone. */
+export function outputTo(streams: Streams, closed: Notify): Output {
+  return new TwoStreams(streams, closed);
+}

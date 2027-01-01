@@ -1,5 +1,6 @@
 import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const hasEnded = (child: ChildProcess): boolean => child.exitCode !== null || child.signalCode !== null;
 
@@ -24,6 +25,21 @@ function signalGroup(child: ChildProcess, leader: number): void {
   } catch {
     child.kill("SIGKILL");
   }
+}
+
+/**
+ * Kills what is left of the group that `child` led, once it has ended, and waits `ms` at most for it to be gone. A browser's own processes can outlive it for a
+ * moment, and one that still writes makes the folders of a removed profile again.
+ */
+export async function endGroup(child: ChildProcess, ms = 1000): Promise<void> {
+  const until = Date.now() + ms;
+  while (signalled(child.pid) && Date.now() < until) await sleep(10);
+}
+
+/** Whether there was still a process in the group of `leader` to send the kill to. */
+function signalled(leader: number | undefined): boolean {
+  if (leader === undefined) return false;
+  try { return process.kill(-leader, "SIGKILL"); } catch { return false; }
 }
 
 /**

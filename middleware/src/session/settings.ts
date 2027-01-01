@@ -1,3 +1,4 @@
+import { findBrowser } from "../browsers/browsers.ts";
 import { BundleMissing, findBundle } from "../bundle.ts";
 import { readPins } from "../pins.ts";
 import { checkViewport, FLEET_VIEWPORT } from "../viewport.ts";
@@ -24,10 +25,12 @@ function mustBeChromium(browser = "chromium"): void {
   if (browser !== "chromium") throw new ForesayError("browser-missing", `${browser} is not supported: Foresay runs in Chromium`);
 }
 
+/** The browser `executablePath` names; else the one `foresay doctor` would say: `FORESAY_BROWSER`, or the first compatible one installed. */
 function executableOf({ executablePath }: LaunchOptions): string {
-  const executable = executablePath ?? process.env.FORESAY_BROWSER;
-  if (executable) return executable;
-  throw new ForesayError("browser-missing", "no browser: give the path of Chrome, Chromium or Edge as `executablePath` or in FORESAY_BROWSER");
+  if (executablePath) return executablePath;
+  const { browser, problem } = findBrowser();
+  if (browser) return browser.path;
+  throw new ForesayError("browser-missing", problem);
 }
 
 function bundleOf({ bundle }: LaunchOptions): string {
