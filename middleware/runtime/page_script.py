@@ -274,16 +274,16 @@ LISTENER = r"""(() => {
   const holdsFixed = n => {
     const style = getComputedStyle(n), tag = n.localName.toLowerCase(), display = style.display;
     if (display === 'contents') return false;
-    if (tag === 'foreignobject' || tag === 'input' || tag === 'textarea') return true;
-    const hinted = (style.willChange || '').split(', ').map(name => name.replace(/^-webkit-/, ''));
-    const set = names => names.some(name => (style.getPropertyValue(name) || 'none') !== 'none'), will = names => names.some(name => hinted.includes(name));
+    if (tag === 'foreignobject' || tag === 'input' || tag === 'textarea' || tag === 'marquee') return true;
+    const hinted = (style.willChange || '').split(', ').map(name => name.replace(/^-webkit-(?=(filter|transform|transform-style|perspective)$)/, ''));
+    const isSet = names => names.some(name => (style.getPropertyValue(name) || 'none') !== 'none'), willChange = names => names.some(name => hinted.includes(name));
     const filters = ['filter', 'backdrop-filter'], transforms = ['transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path'];
-    if (tag !== 'html' && (set(filters) || will(filters))) return true;
-    if (/^(inline|inline list-item|ruby|ruby-text)$/.test(display) && !/^(fieldset|audio|canvas|embed|iframe|img|meter|object|progress|select|svg|video)$/.test(tag)) return false;
-    if (set(transforms) || will([...transforms, 'transform-style', 'offset-position']) || style.getPropertyValue('transform-style') === 'preserve-3d'
+    if (tag !== 'html' && (isSet(filters) || willChange(filters))) return true;
+    if (/^(inline|inline list-item|ruby|ruby-text)$/.test(display) && tag !== 'fieldset') return false;
+    if (isSet(transforms) || willChange([...transforms, 'transform-style', 'offset-position']) || style.getPropertyValue('transform-style') === 'preserve-3d'
         || !/^(normal|auto)?$/.test(style.getPropertyValue('offset-position'))) return true;
     return !/^table-(row|row-group|header-group|footer-group)$/.test(display)
-      && (/paint|layout|strict|content/.test(style.contain) || (style.getPropertyValue('content-visibility') || 'visible') !== 'visible' || will(['contain']));
+      && (/paint|layout|strict|content/.test(style.contain) || (style.getPropertyValue('content-visibility') || 'visible') !== 'visible' || willChange(['contain']));
   };
   // Where in `boxes` (an element and those round it) the outermost box that scrolls the element is, else 0, the element. An absolute box gets past every static one above it, and a fixed one past every one that does
   // not hold fixed boxes: such a box holds none of it.

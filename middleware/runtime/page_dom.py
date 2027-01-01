@@ -10,6 +10,9 @@ UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 
 
 
 # What makes an element hold the fixed boxes in it (`holds_fixed`)
+# a `foreignObject` and a text control hold whatever their style says, and so does a `marquee`, whose shadow tree holds what is in it in a box with `will-change: transform`
+HOLDING_TAGS = ('foreignobject', 'input', 'textarea', 'marquee')
+PREFIXED_STYLES = ('filter', 'transform', 'transform-style', 'perspective')      # `will-change` takes these with `-webkit-` too
 FILTER_STYLES = ('filter', 'backdrop-filter')
 TRANSFORM_STYLES = ('transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path')      # any value but `none`
 TRANSFORM_HINTS = {*TRANSFORM_STYLES, 'transform-style', 'offset-position'}      # and `will-change` of one of these
@@ -50,13 +53,17 @@ def holds_fixed(element):
     (layout_object.cc:2025, 160.0.8195.19), as page_script.py `holdsFixed` and src/scroll-as-nvda.ts say it too. A style an older recording does not have counts as not set."""
     style = element.get('style', {}); tag = element.get('tag'); display = style.get('display')
     if display == 'contents': return False      # it has no box
-    if tag in ('foreignobject', 'input', 'textarea'): return True
-    hinted = {name.removeprefix('-webkit-') for name in re.split(r'[,\s]+', style.get('will-change') or '')}
+    if tag in HOLDING_TAGS: return True
+    hinted = {_unprefixed(name) for name in re.split(r'[,\s]+', style.get('will-change') or '')}
     if tag != 'html' and (_is_set(style, FILTER_STYLES) or hinted.intersection(FILTER_STYLES)): return True
-    # a fieldset, and what Blink draws as a box of its own, is no inline box whatever its `display` says
-    if display in INLINE_DISPLAYS and tag != 'fieldset' and tag not in REPLACED_TAGS: return False
+    if display in INLINE_DISPLAYS and tag != 'fieldset': return False      # a fieldset is never an inline box
     if _is_transformed(style) or hinted & TRANSFORM_HINTS: return True
     return display not in UNCONTAINED_DISPLAYS and (_is_contained(style) or 'contain' in hinted)
+
+
+def _unprefixed(name):
+    bare = name.removeprefix('-webkit-')
+    return bare if bare in PREFIXED_STYLES else name
 
 
 def _is_set(style, names): return any((style.get(name) or 'none') != 'none' for name in names)

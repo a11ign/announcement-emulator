@@ -107,7 +107,7 @@ A fixed element inside a box that holds fixed ones is measured from that box, no
 Which boxes hold them is Chromium's `LayoutObject::ComputeIsFixedContainer` (`layout_object.cc:2025`, 160.0.8195.19), said the same by `holds_fixed`, `page_script.py` `holdsFixed` and `scroll-as-nvda.ts` (A11-1232; `test_a11_1232_holds_fixed.py` holds all three beside a real Chromium):
 
 * a filter or backdrop filter, or `will-change` of one, on any box but the root's;
-* a `foreignObject`, and a text control (an `input` or a `textarea`), always;
+* a `foreignObject`, a text control (an `input` or a `textarea`) and a `marquee` (its shadow tree has `will-change: transform`), always;
 * a transform, `perspective`, `offset-path`, `offset-position`, `transform-style: preserve-3d`, or `will-change` of one, on any box but an inline one;
 * layout or paint containment, `content-visibility` other than `visible`, or `will-change: contain`, on a box that is not inline and not a table row or row group;
 * nothing on `display: contents`.

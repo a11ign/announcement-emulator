@@ -21,8 +21,16 @@ MORE = {
     'contain-paint': {'css': 'contain: paint'}, 'contain-size': {'css': 'contain: size'},
     'will-change-transform-on-an-inline-box': {'css': 'will-change: transform', 'as': 'span'}, 'preserve-3d-on-an-inline-box': {'css': 'transform-style: preserve-3d', 'as': 'span'},
     'containment-on-a-row-group': {'css': 'contain: paint', 'as': 'group'},
+    'will-change-prefixed-filter': {'css': 'will-change: -webkit-filter'}, 'will-change-prefixed-perspective': {'css': 'will-change: -webkit-perspective'},
+    # prefixes the browser does not know
+    'will-change-prefixed-backdrop-filter': {'css': 'will-change: -webkit-backdrop-filter'}, 'will-change-prefixed-translate': {'css': 'will-change: -webkit-translate'},
 }
-CASES = {**HELD, **FIXED_TO_THE_WINDOW, **MORE}
+# of this ticket's own page: elements that A11-1200's has no case for
+OWN = {
+    'a-marquee': {'as': 'marquee'}, 'an-inline-marquee': {'as': 'marquee', 'css': 'display: inline'},
+    'transform-on-an-inline-object': {'as': 'object', 'css': 'transform: scale(1)'}, 'transform-on-a-block-object': {'as': 'object', 'css': 'display: block; transform: scale(1)'},
+}
+CASES = {**HELD, **FIXED_TO_THE_WINDOW, **MORE, **{name: {**of, 'page': 'a11-1232'} for name, of in OWN.items()}}
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
@@ -36,7 +44,10 @@ const [middleware, cases, styles, readStyles, inPage] = process.argv.slice(1);
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const page = await (await browser.newContext({viewport: {width: 1008, height: 729}})).newPage();
-  await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(middleware + '/sample-suite/pages/a11-1200/held.html', 'utf8')}));
+  await page.route('https://pages.test/**', (route) => {
+    const folder = new URL(route.request().url()).searchParams.get('page') ?? 'a11-1200';
+    return route.fulfill({contentType: 'text/html', body: readFileSync(middleware + '/sample-suite/pages/' + folder + '/held.html', 'utf8')});
+  });
   const cdp = await page.context().newCDPSession(page);
   const got = {};
   for (const [name, of] of Object.entries(JSON.parse(cases))) {
@@ -103,9 +114,6 @@ class WhatNoPageCanShow(unittest.TestCase):
     """No element of a page is inside these, so no scroll shows what they hold."""
     def test_a_text_control_and_a_foreign_object_always_hold(self):
         for tag in ('input', 'textarea', 'foreignobject'): self.assertTrue(page_dom.holds_fixed(element(tag, 'inline')), tag)
-
-    def test_what_is_drawn_as_a_box_of_its_own_is_no_inline_box(self):
-        for tag in ('video', 'img', 'select', 'fieldset'): self.assertTrue(page_dom.holds_fixed(element(tag, 'inline', transform='matrix(1, 0, 0, 1, 0, 0)')), tag)
 
     def test_a_style_an_older_recording_does_not_have_is_not_set(self):
         real = {'display': 'block', 'contain': 'none', 'will-change': 'auto', 'content-visibility': 'visible'}

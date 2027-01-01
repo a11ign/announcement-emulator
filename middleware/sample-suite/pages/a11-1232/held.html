@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A button inside an element that A11-1200's page has no case for</title>
+<!-- made up for A11-1232: as a11-1200/held.html, with `?as=` the tag of the box round the fixed button and `?css=` its style -->
+<style>
+  body { margin: 0; font: 16px sans-serif }
+  .gap { height: 3000px }
+  .after { height: 900px }
+  #target { position: fixed; left: 0; top: 900px }
+</style>
+<div class="gap"></div>
+<div id="around"></div>
+<div class="after"></div>
+<script>
+  const asked = new URLSearchParams(location.search);
+  const holder = document.createElement(asked.get('as'));
+  holder.style.cssText = asked.get('css') || '';
+  holder.innerHTML = '<button id="target">Back to top</button>';
+  document.getElementById('around').append(holder);
+</script>
