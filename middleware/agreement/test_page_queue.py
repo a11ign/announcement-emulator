@@ -53,6 +53,16 @@ class Queue(unittest.TestCase):
     def said(self):
         with open(self.log, encoding='utf-8') as f: return f.read()
 
+    def test_a_run_whose_browser_did_not_start_is_dead_though_it_left_a_report(self):
+        self.init()
+        for n, message in enumerate(("Error: browserType.launch: Executable doesn't exist at /no/browser", 'Error: page.goto: net::ERR_ABORTED')):
+            folder = pq.folder_of(self.files[n])
+            write(os.path.join(folder, 'run.json'), {'workers': []})
+            # Playwright nests a file's suite over its describes'
+            write(os.path.join(folder, 'report.json'), {'suites': [{'suites': [{'specs': [{'title': 'keyboard walk of http://capture-host:18100/', 'tests': [{'results': [{'errors': [{'message': message}]}]}]}]}]}]})
+        self.assertEqual(pq.why_dead(self.files[0], 0), ('its browser did not start', False))
+        self.assertEqual(pq.why_dead(self.files[1], 0), (None, True), 'a test that fails is a reading too')
+
     def test_a_page_with_no_time_goes_first_and_then_the_slowest(self):
         self.init(times={18100: 10, 18101: 300, 18103: 40})
         self.assertEqual([self.take(1), self.take(2), self.take(1), self.take(2), self.take(1)], [2, 1, 3, 0, None])

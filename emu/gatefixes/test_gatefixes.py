@@ -154,8 +154,10 @@ class AnchorWithNoHref(unittest.TestCase):
     def test_an_anchor_with_no_href_is_linked(self):
         self.assertTrue(self.evidence_node().msaa_state() & standin.CONST['STATE_SYSTEM_LINKED'])
 
-    def test_the_ax_state_linked_still_sets_it(self):
-        node = standin.PN({'depth': 1, 'ix': 1, 'role': 'genericContainer', 'state': {'linked': True}}, None)
+    def test_the_text_of_a_link_with_an_address_is_linked(self):
+        """The AX state `linked`, which a link's address gives it (A11-1232: asked of the nearest link, and not read from the tree's own mark)."""
+        link = standin.PN({'depth': 1, 'ix': 1, 'role': 'link', 'url': 'http://a.test/', 'state': {}}, None)
+        node = standin.PN({'depth': 2, 'ix': 2, 'role': 'staticText', 'state': {}}, link)
         self.assertTrue(node.msaa_state() & standin.CONST['STATE_SYSTEM_LINKED'])
 
     def test_a_node_that_is_not_a_link_is_not_linked(self):

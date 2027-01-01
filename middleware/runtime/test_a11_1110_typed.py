@@ -307,7 +307,7 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, file, loads, cases] = process.argv.slice(1);
+const [python, main, file, loads, cases, noting] = process.argv.slice(1);      // `noting`: the cases whose timers are noted, as an agreement run does
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 const CASES = JSON.parse(cases);      // what each case's test types after its Tab
 
@@ -329,6 +329,7 @@ const CASES = JSON.parse(cases);      // what each case's test types after its T
       await until((m) => m.type === 'ready');
       const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
       const context = await browser.newContext();
+      if (JSON.parse(noting || '[]').includes(name)) await require('./sample-suite/tests/corpus/focus-timers.ts').noteFocusTimers(context);
       const page = await context.newPage();
       await attached;
       await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
