@@ -179,6 +179,8 @@ test("a runtime that has gone fails the walk rather than holding it", async ({ p
 
 test("a new page of a walk that is not asked to hold the clock is Playwright's own", async ({ context }) => {
   const page = await newPage(context);
+  await page.setContent("<p>own</p>");
+  await page.goto("data:text/html,own");
   expect(await page.evaluate(() => String(performance.now))).toContain("[native code]");
 });
 
