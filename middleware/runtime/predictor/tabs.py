@@ -1,7 +1,6 @@
 """The predictor (predictor.py): the Tab key."""
 from .trees import by_uid, focus_node, node_of_element, tree_in_force
 from .as_at_focus import with_node_told
-from .nvda import placeholder_to_keep
 from .names import named_while_focused, normal
 from .matching import says_the_focus, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
@@ -139,7 +138,7 @@ class Tabs:
             return
         self.document_for(page, tree)
         if node is tree['nodes'][0]: self.give_the_document_the_focus_unheard()
-        self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True, **placeholder_to_keep(node))
+        self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True)
         self.read_from(page.last)
         if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
 
@@ -155,7 +154,7 @@ class Tabs:
         self.document_for(page, kept)
         self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA's object of the focus is made of the tree it was read from: of this one it has no state focused
         node = focus_node(kept)
-        self.speak('focus', t, page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, stop_if_silent=True, **placeholder_to_keep(node))
+        self.speak('focus', t, page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, stop_if_silent=True)
         self.read_from(page.last)
 
     def note_tab_that_moved_nothing(self, page, before):

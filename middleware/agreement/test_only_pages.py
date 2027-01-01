@@ -313,6 +313,44 @@ class WhatCannotBeCompared(Made):
         self.assertIn('warning: BEFORE was read with uncommitted changes', text)
 
 
+class TheReaderIsNamed(Made):
+    OWN = {'screenReaderBackend': 'own', 'guidepupVersion': 'none', 'screenReaderVersion': '2026.3.2', 'workerCode': 'f7b06d4e'}
+    OLD = {'guidepupVersion': '0.24.0', 'screenReaderVersion': '2025.1', 'workerCode': '5936b675'}
+
+    def read_with(self, by_port):
+        """Packs each round's records again, those of a port of `by_port` with that environment."""
+        for name, ports in self.rounds.items():
+            records = os.path.join(self.root, f'records-{name}')
+            for port in ports:
+                made = record(HEADINGS); made['capture']['environment'] = by_port.get(port, {})
+                for n in r2.names_of(address(port)): write(os.path.join(records, n), made)
+            r2.pack(records, os.path.join(self.root, name))
+
+    def named(self, by_port, only=str(ONE)):
+        self.read_with(by_port)
+        _, text, result = self.score(only, self.a_pass(), self.readings('after'))
+        return [line for line in text.splitlines() if line.startswith('FLEET RECORDS:')], result['fleetRecords']
+
+    def test_our_own_reader_by_the_backend_the_record_says(self):
+        lines, field = self.named({ONE: self.OWN, GUARD: self.OWN})
+        self.assertEqual(lines, ['FLEET RECORDS: own reader, NVDA 2026.3.2, worker code f7b06d4e (4 records)'])
+        self.assertEqual(field, [{'reader': 'own', 'nvda': '2026.3.2', 'workerCode': 'f7b06d4e', 'records': 4}])
+
+    def test_an_old_record_that_names_only_its_guidepup(self):
+        self.assertEqual(self.named({ONE: self.OLD, GUARD: self.OLD})[0], ['FLEET RECORDS: guidepup reader, NVDA 2025.1, worker code 5936b675 (4 records)'])
+
+    def test_a_record_that_says_neither(self):
+        self.assertEqual(self.named({ONE: {'guidepupVersion': 'none'}, GUARD: {'guidepupVersion': 'none'}})[0], ['FLEET RECORDS: reader not said, NVDA not said, worker code not said (4 records)'])
+
+    def test_a_mix_is_one_line_that_lists_each_the_kind_with_the_most_records_first(self):
+        lines = self.named({ONE: self.OWN, TWO: self.OWN, GUARD: self.OLD}, f'{ONE},{TWO}')[0]
+        self.assertEqual(lines, ['FLEET RECORDS: own reader, NVDA 2026.3.2, worker code f7b06d4e (4 records); guidepup reader, NVDA 2025.1, worker code 5936b675 (2 records)'])
+
+    def test_no_page_that_was_not_scored_is_counted(self):
+        field = self.named({ONE: self.OWN, TWO: {}, GUARD: self.OWN})[1]      # TWO is neither asked for nor the guard
+        self.assertEqual([kind['records'] for kind in field], [4])
+
+
 class Remember(Made):
     def test_a_remembered_full_pass_is_the_default_before(self):
         full = self.a_pass('full', figure=figure_with([]), told={'commit': 'abc', 'full': 'after a batch'})

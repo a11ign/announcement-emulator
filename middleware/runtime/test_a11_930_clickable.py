@@ -1,5 +1,5 @@
 """A11-930: the misses on 18653 and 18538 were of the records, not of Foresay. Worker 0.26.0's NVDA said no `clickable` of listeners these pages add while loading (18653) and just after (18538); captured again, it says it.
-So the rule stays (A11-909), and the two pages' records are the new ones. Counts and ports only (ADR 0047): the trees are the tests' own."""
+So the rule stays (A11-909), and the two pages' records say it: our own reader's captures do too (A11-1198). Counts and ports only (ADR 0047): the trees are the tests' own."""
 import json, pathlib, sys, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -34,12 +34,12 @@ def clickable_counts(folder, port):
     return [sum('clickable' in said for said in strings(json.loads(data))) for name, data in sorted(records.items()) if name.startswith(f'capture-host-{port}-')]
 
 
-class TheReplacedRecords(unittest.TestCase):
+class TheTwoPagesRecords(unittest.TestCase):
     def test_18653_says_clickable(self):
-        self.assertEqual(clickable_counts('production-exam-5-nvda-2026-3-2', 18653), [42, 42])      # the old records: 0
+        self.assertEqual(clickable_counts('production-exam-5-nvda-2026-3-2', 18653), [74, 74])
 
     def test_18538_says_clickable_of_its_added_listeners(self):
-        self.assertEqual(clickable_counts('production-exam-4-nvda-2026-3-2', 18538), [38, 38])      # the old records: 23
+        self.assertEqual(clickable_counts('production-exam-4-nvda-2026-3-2', 18538), [79, 79])
 
 
 if __name__ == '__main__':

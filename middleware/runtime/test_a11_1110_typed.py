@@ -242,8 +242,8 @@ class Speak(unittest.TestCase):
         p = Predictor.__new__(Predictor)
         p.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None)
         p.report_focus = True; p.stats = {'speechMs': 0}
-        p.spoken_since = lambda start, placeholder: []
-        p.repeat_focus = lambda page, placeholder: done.append("NVDA+Tab") or ''
+        p.spoken_since = lambda start: []
+        p.repeat_focus = lambda page: done.append("NVDA+Tab") or ''
         with mock.patch.object(speaking, 'going_on_with', lambda page: contextlib.nullcontext()):
             p.speak('focus', 0, None, {}, lambda: done.append('announced'), report=True, before_repeat=lambda: done.append('second tree'))
         self.assertEqual(done, ['announced', 'second tree', 'NVDA+Tab'])

@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Empty pieces (A11-1195)</title>
+<!-- One page for each `?case=`: where NVDA's speech sequence holds an empty string (rules.md `empty-piece`), and beside it where it holds none. -->
+<h1>Pieces</h1>
+<main></main>
+<script>
+const button = '<span contenteditable="false"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Pick a colour: teal">teal</button></span>';
+const editor = (inner) => '<div role="textbox" aria-multiline="true" aria-label="Notes" tabindex="0" contenteditable="plaintext-only">' + inner + '</div>';
+const cases = {
+  break: editor('Name the ' + button + '<br>'),
+  wrapped: editor('Name the ' + button + '<span><br></span>'),
+  group: '<h2><a href="#there"><span role="group" aria-label="Logo"> </span> Shop</a></h2>',
+  placeholder: '<textarea aria-label="Notes" placeholder=" "></textarea>',
+  followed: editor('Name the ' + button + ' of the boat<br>'),
+  words: editor('Name the boat<br>'),
+  only: editor('<br>'),
+  links: '<nav><a href="/home">Home</a> <a href="/basket">Basket</a></nav>',
+};
+const name = new URLSearchParams(location.search).get('case');
+if (name === 'links') document.querySelector('h1').remove();      // the load reads the first line
+document.querySelector('main').innerHTML = cases[name] || '';
+</script>

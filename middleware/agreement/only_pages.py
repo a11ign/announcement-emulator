@@ -308,6 +308,30 @@ def changed_records(before_out, rounds):
     return found
 
 
+# ---- what the pages are scored against
+
+def reader_of(record):
+    """(reader, NVDA version, worker code) of a fleet record, each as the record says it: an old record names no reader, only the guidepup that read it."""
+    environment = (record.get('capture') or {}).get('environment') or {}
+    backend, guidepup = environment.get('screenReaderBackend'), environment.get('guidepupVersion')
+    reader = backend or ('guidepup' if guidepup not in (None, '', 'none') else None)
+    return reader, environment.get('screenReaderVersion'), environment.get('workerCode')
+
+
+def fleet_readers(rounds):
+    """[{reader, nvda, workerCode, records}] of the fleet records of the pages in `rounds`, the kind with the most records first."""
+    found = collections.Counter()
+    for folder, pages in rounds:
+        held = records.records_in(folder)
+        found.update(reader_of(json.loads(held[name])) for page in pages['sample'] for name in records.names_of(page['url']) if name in held)
+    return [{'reader': reader, 'nvda': nvda, 'workerCode': code, 'records': count} for (reader, nvda, code), count in sorted(found.items(), key=lambda kind: (-kind[1], str(kind[0])))]
+
+
+def reader_text(kind):
+    reader = f"{kind['reader']} reader" if kind['reader'] else 'reader not said'
+    return f"{reader}, NVDA {kind['nvda'] or 'not said'}, worker code {kind['workerCode'] or 'not said'} ({kind['records']} records)"
+
+
 # ---- before against after
 
 def counts_of(side):
@@ -383,7 +407,7 @@ def guard_lines(guard, not_read):
 
 def report_text(result):
     before = result['before']
-    lines = [HEADING, '', f"BEFORE: pass {before['pass'] or '(unnamed)'}, ended {before['ended']}, commit {before['commit'][:10]}, {before['out']}", *result['warnings'], f"AFTER: readings {result['after']}", '']
+    lines = [HEADING, '', f"BEFORE: pass {before['pass'] or '(unnamed)'}, ended {before['ended']}, commit {before['commit'][:10]}, {before['out']}", *result['warnings'], f"AFTER: readings {result['after']}", f"FLEET RECORDS: {'; '.join(map(reader_text, result['fleetRecords']))}", '']
     lines.extend(line for page in result['asked'] for line in page_lines(page))
     lines.extend(['', *guard_lines(result['guard'], result['guardNotRead']), *list_lines(result.get('lists'))])
     return '\n'.join(lines).rstrip()
@@ -492,7 +516,7 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
         for build in builds: sides['before'][build, address] = {'not': why}
     earlier = not_main_warnings(before['commit']) if recorded else []
     named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
-    result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
+    result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings], 'fleetRecords': fleet_readers(rounds),
               'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
     on, left_out = scored_scrolled(out_dir, readings, rounds, builds)
     return write_report(out_dir, with_scrolled(result, sides, on, left_out) if on else result)      # readings made without the option are reported as before

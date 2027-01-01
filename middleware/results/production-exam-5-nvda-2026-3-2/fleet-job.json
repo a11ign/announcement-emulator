@@ -1,9 +1,9 @@
 {
  "jobs": [
   {
-   "job": "fj-20261222T130756Z-20bb62",
-   "label": "A11-833",
-   "submittedAt": "2026-12-22T13:07:56.523Z",
+   "job": "fj-20261230T233025Z-17bbf7",
+   "label": "A11-933",
+   "submittedAt": "2026-12-30T23:30:25.379Z",
    "names": {
     "http://capture-host:18600/": {
      "1": "capture-host-18600-fa959119.f1.json",
@@ -36,6 +36,10 @@
     "http://capture-host:18634/": {
      "1": "capture-host-18634-30ca6cf1.f1.json",
      "2": "capture-host-18634-30ca6cf1.f2.json"
+    },
+    "http://capture-host:18663/": {
+     "1": "capture-host-18663-dae357a5.f1.json",
+     "2": "capture-host-18663-dae357a5.f2.json"
     },
     "http://capture-host:18702/": {
      "1": "capture-host-18702-55a60fca.f1.json",
@@ -85,6 +89,10 @@
      "1": "capture-host-18604-dc2dc606.f1.json",
      "2": "capture-host-18604-dc2dc606.f2.json"
     },
+    "http://capture-host:18628/": {
+     "1": "capture-host-18628-9078c39f.f1.json",
+     "2": "capture-host-18628-9078c39f.f2.json"
+    },
     "http://capture-host:18657/": {
      "1": "capture-host-18657-ab1d4e6e.f1.json",
      "2": "capture-host-18657-ab1d4e6e.f2.json"
@@ -121,6 +129,10 @@
      "1": "capture-host-18631-d2ac4900.f1.json",
      "2": "capture-host-18631-d2ac4900.f2.json"
     },
+    "http://capture-host:18660/": {
+     "1": "capture-host-18660-b27f5a6b.f1.json",
+     "2": "capture-host-18660-b27f5a6b.f2.json"
+    },
     "http://capture-host:18686/": {
      "1": "capture-host-18686-cce2d616.f1.json",
      "2": "capture-host-18686-cce2d616.f2.json"
@@ -145,223 +157,20 @@
      "1": "capture-host-18710-91aa7ece.f1.json",
      "2": "capture-host-18710-91aa7ece.f2.json"
     }
-   }
-  },
-  {
-   "job": "fj-20261222T204846Z-17ed24",
-   "label": "A11-872",
-   "submittedAt": "2026-12-22T20:48:46.382Z",
-   "names": {
-    "http://capture-host:18628/": {
-     "1": "capture-host-18628-9078c39f.f1.json",
-     "2": "capture-host-18628-9078c39f.f2.json"
-    },
-    "http://capture-host:18663/": {
-     "1": "capture-host-18663-dae357a5.f1.json",
-     "2": "capture-host-18663-dae357a5.f2.json"
-    }
-   }
-  },
-  {
-   "job": "fj-20261222T211101Z-001efa",
-   "label": "A11-872",
-   "submittedAt": "2026-12-22T21:11:01.001Z",
-   "names": {
-    "http://capture-host:18660/": {
-     "1": "capture-host-18660-b27f5a6b.f1.json",
-     "2": "capture-host-18660-b27f5a6b.f2.json"
-    }
-   }
-  },
-  {
-   "job": "fj-20261224T112452Z-3e75a6",
-   "label": "A11-930",
-   "submittedAt": "2026-12-24T11:24:52.999Z",
-   "names": {
-    "http://capture-host:18653/": {
-     "1": "capture-host-18653-7b45d21f.f1.json",
-     "2": "capture-host-18653-7b45d21f.f2.json"
-    }
-   }
-  },
-  {
-   "job": "fj-20261225T051137Z-0d6530",
-   "label": "A11-961",
-   "submittedAt": "2026-12-25T05:11:37.214Z",
-   "names": {
-    "http://capture-host:18706/": {
-     "1": "capture-host-18706-802b9a7f.f1.json",
-     "2": "capture-host-18706-802b9a7f.f2.json"
-    }
    },
-   "servedBy": {
-    "http://capture-host:18706/": {
-     "1": {
-      "commit": "8f5972bf2785549a96c44775a8dcc2b0edc2b229",
-      "served": "f52be65fe0da719d525170ff5bcfc5df230da74acab2b8d56eb2dfd4c4b9dbca"
-     },
-     "2": {
-      "commit": "8f5972bf2785549a96c44775a8dcc2b0edc2b229",
-      "served": "f52be65fe0da719d525170ff5bcfc5df230da74acab2b8d56eb2dfd4c4b9dbca"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261226T093516Z-06fcb1",
-   "label": "A11-992",
-   "submittedAt": "2026-12-26T09:35:16.111Z",
-   "names": {
-    "http://capture-host:18686/": {
-     "1": "capture-host-18686-cce2d616.f1.json"
-    }
+   "worker": {
+    "package": "@a11ign/screenreader-worker",
+    "version": "0.45.0",
+    "code": "f7b06d4e960aee58",
+    "captureProtocol": 68
    },
-   "servedBy": {
-    "http://capture-host:18686/": {
-     "1": {
-      "commit": "0076343176dd797feed7313aa2cb014f2509a3d0",
-      "served": "994ce4ad912cc200d1276d72b452509a938c14cebb36664c5f16081aeacbd354"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261226T095205Z-39157e",
-   "label": "A11-992",
-   "submittedAt": "2026-12-26T09:52:05.913Z",
-   "names": {
-    "http://capture-host:18686/": {
-     "2": "capture-host-18686-cce2d616.f2.json"
-    }
+   "screenReader": {
+    "backend": "own",
+    "nvdaVersion": "2026.3.2"
    },
-   "servedBy": {
-    "http://capture-host:18686/": {
-     "2": {
-      "commit": "0076343176dd797feed7313aa2cb014f2509a3d0",
-      "served": "994ce4ad912cc200d1276d72b452509a938c14cebb36664c5f16081aeacbd354"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261226T125219Z-2a8c9c",
-   "label": "A11-998",
-   "submittedAt": "2026-12-26T12:52:19.680Z",
-   "names": {
-    "http://capture-host:18663/": {
-     "1": "capture-host-18663-dae357a5.f1.json",
-     "2": "capture-host-18663-dae357a5.f2.json"
-    }
-   },
-   "servedBy": {
-    "http://capture-host:18663/": {
-     "1": {
-      "commit": "38e1c865cdc192119598bf6ecc2d03155f23aa6c",
-      "served": "f025c6983fb5b415ea58d7b5a287b378adf0c2389d37361d6fb39e698167687d"
-     },
-     "2": {
-      "commit": "38e1c865cdc192119598bf6ecc2d03155f23aa6c",
-      "served": "f025c6983fb5b415ea58d7b5a287b378adf0c2389d37361d6fb39e698167687d"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261227T005145Z-2af2fb",
-   "label": "A11-1027",
-   "submittedAt": "2026-12-27T00:51:45.687Z",
-   "names": {
-    "http://capture-host:18710/": {
-     "1": "capture-host-18710-91aa7ece.f1.json",
-     "2": "capture-host-18710-91aa7ece.f2.json"
-    }
-   },
-   "servedBy": {
-    "http://capture-host:18710/": {
-     "1": {
-      "commit": "bfa3ef51546ff40f14a1df282a8719a6a65eb234",
-      "served": "e0f279376d0711c82ea305dc98f4c479e0c44479c79c3d395ffc358e4bf1b98d"
-     },
-     "2": {
-      "commit": "bfa3ef51546ff40f14a1df282a8719a6a65eb234",
-      "served": "e0f279376d0711c82ea305dc98f4c479e0c44479c79c3d395ffc358e4bf1b98d"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261227T061038Z-1814c6",
-   "label": "A11-1028",
-   "submittedAt": "2026-12-27T06:10:38.385Z",
-   "names": {
-    "http://capture-host:18602/": {
-     "1": "capture-host-18602-31ded1be.f1.json",
-     "2": "capture-host-18602-31ded1be.f2.json"
-    },
-    "http://capture-host:18606/": {
-     "1": "capture-host-18606-ce15cff2.f1.json",
-     "2": "capture-host-18606-ce15cff2.f2.json"
-    },
-    "http://capture-host:18657/": {
-     "1": "capture-host-18657-ab1d4e6e.f1.json",
-     "2": "capture-host-18657-ab1d4e6e.f2.json"
-    }
-   },
-   "servedBy": {
-    "http://capture-host:18602/": {
-     "1": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "d05274244dbb4a96a988738119becfa353c38397338d47ce33eaadcef1e76f9f"
-     },
-     "2": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "d05274244dbb4a96a988738119becfa353c38397338d47ce33eaadcef1e76f9f"
-     }
-    },
-    "http://capture-host:18606/": {
-     "1": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "e032e62dbd13bea137a42f14cdcf2ba41b9df83ae2b6f761ccf2d1b638957e2c"
-     },
-     "2": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "e032e62dbd13bea137a42f14cdcf2ba41b9df83ae2b6f761ccf2d1b638957e2c"
-     }
-    },
-    "http://capture-host:18657/": {
-     "1": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
-     },
-     "2": {
-      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
-      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
-     }
-    }
-   }
-  },
-  {
-   "job": "fj-20261227T075724Z-060948",
-   "label": "A11-1042",
-   "submittedAt": "2026-12-27T07:57:24.096Z",
-   "names": {
-    "http://capture-host:18662/": {
-     "1": "capture-host-18662-34a4e2d3.f1.json",
-     "2": "capture-host-18662-34a4e2d3.f2.json"
-    }
-   },
-   "servedBy": {
-    "http://capture-host:18662/": {
-     "1": {
-      "commit": "fa9fdb40615537267bb77888349df4a10ae74d9b",
-      "served": "23e7aa0c003e21714cea34ae351e6d4daaf72bdb3d73b38358a4f32add6a25b4"
-     },
-     "2": {
-      "commit": "fa9fdb40615537267bb77888349df4a10ae74d9b",
-      "served": "23e7aa0c003e21714cea34ae351e6d4daaf72bdb3d73b38358a4f32add6a25b4"
-     }
-    }
-   }
+   "browser": "Microsoft Edge 156.0.4314.42",
+   "windowsBuild": "26300.9711",
+   "windowSize": "1920x1080"
   }
  ]
 }

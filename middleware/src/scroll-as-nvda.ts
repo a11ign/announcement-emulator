@@ -24,7 +24,16 @@ export async function scrollToAsNvda(target: ElementHandle<Node>): Promise<boole
   }
 }
 
-/** How the boxes of a document hold one another, for `scrollAsNvda`. Runs in the page, so it takes nothing from this file. */
+/**
+ * How the boxes of a document hold one another, for `scrollAsNvda`. Runs in the page, so it takes nothing from this file.
+ *
+ * `holdsFixed` says whether a fixed box inside an element is placed in it, and not in the window: Chromium's `ComputeIsFixedContainer` (layout_object.cc:2025). An element with `display: contents` has no box.
+ * A filter or backdrop filter holds on any box but the root's (:2032, :2038), and an SVG `foreignObject` always does (:2057). An inline box (ruby and its text are ones; a `fieldset` is never one) takes neither a transform (`HasTransformRelatedProperty`,
+ * computed_style.h:2315; `preserve-3d`, :2072) nor layout or paint containment (:2078, layout_box.h:1114), which a table's row and row group do not take either (layout_table_row.h:94, layout_table_section.h:88).
+ * `content-visibility` gives both and leaves the computed `contain` as it was (`EffectiveContainment`, computed_style.h:1690).
+ *
+ * `isAbsoluteContainer` is `ComputeIsAbsoluteContainer` (layout_object.cc:2088): what is positioned, what says it will be, and what holds fixed boxes.
+ */
 function boxTree() {
   const root = document.scrollingElement ?? document.documentElement;
   // only a shadow root has a `host`: `document.host` is whatever element a page has named `host`
@@ -32,17 +41,30 @@ function boxTree() {
     const at = of.getRootNode();
     return of.assignedSlot ?? of.parentElement ?? (at instanceof ShadowRoot ? at.host : null);
   };
+  const willChange = (style: CSSStyleDeclaration, names: RegExp) => style.willChange.split(", ").some((name) => names.test(name));
+  const isContainerByFilterOrSvg = (of: Element, style: CSSStyleDeclaration) =>
+    of instanceof SVGForeignObjectElement
+    || (of !== document.documentElement && ([style.filter, style.backdropFilter].some((value) => value !== "none") || willChange(style, /^(-webkit-)?(backdrop-)?filter$/)));
+  const isTransformed = (style: CSSStyleDeclaration) =>
+    [style.transform, style.translate, style.rotate, style.scale, style.perspective, style.offsetPath].some((value) => value !== "none")
+    || style.transformStyle === "preserve-3d" || willChange(style, /^(-webkit-)?(transform|transform-style|translate|rotate|scale|perspective|offset-path|offset-position)$/);
+  const isContained = (style: CSSStyleDeclaration) =>
+    !/^table-(row|row-group|header-group|footer-group)$/.test(style.display)
+    && (/paint|layout|strict|content/.test(style.contain) || style.contentVisibility !== "visible" || willChange(style, /^contain$/));
   const holdsFixed = (of: Element) => {
     const style = getComputedStyle(of);
-    return [style.transform, style.translate, style.rotate, style.scale, style.perspective, style.filter, style.backdropFilter].some((value) => value !== "none")
-      || /paint|layout|strict|content/.test(style.contain) || /transform|translate|rotate|scale|perspective|filter/.test(style.willChange);
+    if (style.display === "contents") return false;
+    if (isContainerByFilterOrSvg(of, style)) return true;
+    const isInline = /^(inline|inline list-item|ruby|ruby-text)$/.test(style.display) && !(of instanceof HTMLFieldSetElement);
+    return !isInline && (isTransformed(style) || isContained(style));
   };
+  const isAbsoluteContainer = (of: Element) => getComputedStyle(of).position !== "static" || willChange(getComputedStyle(of), /^position$/) || holdsFixed(of);
   const containingBlockOf = (of: Element): Element | null => {
     const position = getComputedStyle(of).position;
     // what is in the top layer is held by the window, whatever is around it in the document
     if (of.matches(":modal, :popover-open")) return position === "fixed" ? null : document.documentElement;
     let at = parentOf(of);
-    if (position === "absolute") while (at && at !== document.documentElement && getComputedStyle(at).position === "static" && !holdsFixed(at)) at = parentOf(at);
+    if (position === "absolute") while (at && at !== document.documentElement && !isAbsoluteContainer(at)) at = parentOf(at);
     if (position !== "fixed") return at;
     while (at && !holdsFixed(at)) at = parentOf(at);
     return at;      // null: fixed to the window, which no scroll of the document moves

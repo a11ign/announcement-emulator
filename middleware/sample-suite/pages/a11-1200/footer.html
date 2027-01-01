@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A footer filled in once it is in the window</title>
+<!-- made up for A11-1200: the last button is fixed inside a footer of `content-visibility: auto`, so it stands at the foot of the page and not of the window.
+     What the page fills in and adds once the footer is in the window is heard only if the jump to that button scrolls there. -->
+<style>
+  body { margin: 0; font: 16px sans-serif }
+  .gap { height: 1100px }
+  .foot { content-visibility: auto; contain-intrinsic-size: 300px; height: 300px }
+  .foot button { position: fixed; left: 8px; top: 8px }
+</style>
+<main>
+  <label>Language <select id="language"></select></label>
+  <p>Opening hours</p>
+</main>
+<div class="gap"></div>
+<!-- a `div`, so that no list but the form fields' has a target down here: any other jump there would scroll the footer into the window too -->
+<div id="footer" class="foot"><p id="more">Visit us</p><button>Back to top</button></div>
+<script>
+  addEventListener('scroll', () => {
+    if (document.getElementById('footer').getBoundingClientRect().top >= innerHeight) return;
+    document.getElementById('language').add(new Option('English'));
+    document.getElementById('more').insertAdjacentHTML('afterend', '<button>Newsletter</button>');
+  }, {once: true});
+</script>
