@@ -12,8 +12,9 @@ from test_a11_1110_typed import driven
 from predictor import asked, clock
 
 NODE = shutil.which('node')
-# the page's age in ms at which each kind begins, in the order the kinds are walked; the call is made after 2.5 s, so the first two have passed
-STARTS = {'heading': 1000, 'landmark': 1500, 'link': 5000, 'formField': 6000, 'list': 7000, 'frame': 8000, 'graphic': 9000}
+# the page's age in ms at which each kind begins, in the order the kinds are walked; the call is made after 2.5 s, so the first two have passed.
+# The later ones are halfway through a second: the page redraws its count every 100 ms, so at a whole second it may still show the one before
+STARTS = {'heading': 1000, 'landmark': 1500, 'link': 5500, 'formField': 6500, 'list': 7500, 'frame': 8500, 'graphic': 9500}
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
