@@ -67,15 +67,16 @@ def proven(address, mark):
 
 class OwnBrowser:
     """Where `Cdp` finds its browser: `connect` returns when this worker's browser is up and proven. A browser that is launched again (a restarted worker) has a new profile folder and the same mark."""
-    def __init__(self, mark, profiles):
-        self.mark, self.profiles = mark, profiles
+    def __init__(self, mark, profiles, profile=None):
+        """`profile`: the one folder the browser was launched with, and `profiles` is then not listed. Else its folder is one of those Playwright made under `profiles`."""
+        self.mark, self.profiles, self.profile = mark, profiles, profile
         self.refused = set(); self.later = {}      # `later`: address -> when an address that did not answer is asked again
 
     def connect(self, stopped):
         """(socket, the browser's `product`, its address), or (None, None, None) once `stopped()`."""
         while not stopped():
             began = time.monotonic()
-            paths = port_files(self.profiles)
+            paths = [os.path.join(self.profile, PORT_FILE)] if self.profile else port_files(self.profiles)
             listed = time.monotonic() - began
             for path in paths:
                 address = address_in(path)

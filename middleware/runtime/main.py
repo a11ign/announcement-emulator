@@ -1,13 +1,14 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda]
+    python -I main.py (--browser-mark <mark> (--profiles <folder> | --profile <dir>) | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
-    {"type": "ready", "bootMs": n}                              once NVDA is up (and the collector is listening, where there is one)
+    {"type": "ready", "protocol": 1, "bootMs": n}               once NVDA is up (and the collector is listening, where there is one)
     {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep, sweep-skipped or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
-stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
+stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags; it can be asked for again, and tells nothing twice), {"cmd": "quit"}. A command that comes while a drain waits is done after
+its answer. A line that holds no command the engine knows gets an `error` record (`where: command`).
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
@@ -27,7 +28,17 @@ from predictor.clock import is_time
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
 END_WAIT = 2      # seconds the runtime is given to end after its input has: with the CHILD_END_WAIT of its own processes (sweeper.py), under the 5 s within which a killed run leaves nothing (A11-871)
+PROTOCOL = 1      # the version of what stdin takes and stdout gives, told in `ready`
+COMMANDS = ('drain', 'quit')
 DRAIN_LIMIT = 25      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits at most (`Resolution.LIMIT`, 20 s) and than a first read is given (6 s)
+
+
+def read_command(line, now):
+    """What a line of stdin puts in the inbox, as (kind, body): the command, or for a line that holds none the engine knows, the `error` record that says so."""
+    try: command = json.loads(line)
+    except ValueError: command = None
+    if isinstance(command, dict) and command.get('cmd') in COMMANDS: return 'cmd', command
+    return 'error', {'t': round(now * 1000), 'where': 'command', 'message': f'not a command the engine knows ({", ".join(COMMANDS)}): {line.strip()[:200]}'}
 
 
 def start_record(kind, body, arrived_at):
@@ -55,7 +66,7 @@ def browser_finder(args):
     """Where the runtime's browser is found, or None for a run with none."""
     if args.browser_mark:
         import own_browser
-        return own_browser.OwnBrowser(args.browser_mark, args.profiles)
+        return own_browser.OwnBrowser(args.browser_mark, args.profiles, getattr(args, 'profile', None))
     if not args.cdp: return None
     import devtools
     return devtools.AtPort(args.cdp)
@@ -299,14 +310,16 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--profile', help='the one profile folder of the browser, where its launcher made it'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
     def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
     inbox = queue.Queue()
     server = start_collector(args.port, inbox)
     def command(line):
-        if line.strip(): inbox.put(('cmd', json.loads(line), time.time()))
+        if not line.strip(): return
+        now = time.time()
+        inbox.put((*read_command(line, now), now))
     read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
     t0 = time.time()
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
@@ -327,7 +340,7 @@ def main():
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()
-    send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
+    send({'type': 'ready', 'protocol': PROTOCOL, 'bootMs': round((time.time() - t0) * 1000)})
     feed = Feed(predictor, send, record.clock if record else time.time)
     dump = open(os.environ['AE_DUMP'], 'a', buffering=1) if os.environ.get('AE_DUMP') else None      # a log of what arrived and when, for finding what a run lost
     def note(kind, body, arrived, draining=False):
@@ -338,10 +351,13 @@ def main():
         if kind == 'snap': f = next((n for n in body['nodes'] if n['ix'] == body['focusIx']), None); row.update(nodes=len(body['nodes']), focus=f and f'{f["role"]} {f.get("name")}')
         dump.write(json.dumps(row) + '\n')
 
+    later = []      # the commands that came while a drain waited: each is done after it is answered
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
         note(kind, body, arrived, draining=True)
-        if kind == 'cmd' and body['cmd'] == 'quit': return False
+        if kind == 'cmd':
+            later.append((kind, body, arrived))
+            return body['cmd'] != 'quit'
         feed.take(kind, body, arrived)
         if record and kind == 'swept': record.answered(taken=feed.taken)
 
@@ -369,6 +385,7 @@ def main():
                 if cdp: stats['treeReads'] = cdp.reads
                 if record: record.flush()
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
+                while later: inbox.put(later.pop(0))
         else:
             feed.arrive(kind, body, arrived)
             if record and kind == 'swept': record.answered(taken=feed.taken)
