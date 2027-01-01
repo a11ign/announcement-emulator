@@ -5,8 +5,7 @@ Generated homes and rounds only: no page of a sealed or learning set is read, an
 Acceptance:
 
 ```bash
-cd middleware/agreement
-python3 -m unittest test_host_rounds test_only_pages test_construct_pages
-python3 -m unittest test_page_ports.ARemovedPage test_page_ports.HeldHomes
-python3 -m unittest test_standing_homes test_check_pages test_next_batch
+env -C middleware/agreement python3 -m unittest test_host_rounds test_only_pages test_construct_pages
+env -C middleware/agreement python3 -m unittest test_page_ports.ARemovedPage test_page_ports.HeldHomes
+env -C middleware/agreement python3 -m unittest test_standing_homes test_check_pages test_next_batch
 ```
