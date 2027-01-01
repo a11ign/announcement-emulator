@@ -82,6 +82,49 @@ class TheVerdict(unittest.TestCase):
         self.assertEqual(judge.interval([0.9, 1.0, 1.3, 1.1]), judge.interval([0.9, 1.0, 1.3, 1.1]))
 
 
+class TheShortVerdict(unittest.TestCase):
+    def told(self, kind, *ratios): return judge.judged_figure('a', kind, [([1.0], [ratio]) for ratio in ratios], max, 'bytes')['verdict']
+
+    def test_every_pair_past_the_least_difference_on_one_side_is_better_or_worse(self):
+        self.assertEqual(self.told(judge.MEMORY, 1.072, 1.077, 1.080), judge.WORSE)      # A11-1204's
+        self.assertEqual(self.told(judge.MEMORY, 0.93, 0.95, 0.97), judge.BETTER)
+        self.assertEqual(self.told(judge.MEMORY, 1.010, 1.026, 1.035), judge.NO_DIFFERENCE)
+        self.assertEqual(self.told(judge.PROCESSOR, 1.06, 1.06, 1.04), judge.NO_DIFFERENCE)
+        self.assertEqual((self.told(judge.WALL, 1.2, 1.2, 1.2), self.told(judge.WALL, 1.3, 1.3, 1.3)), (judge.NO_DIFFERENCE, judge.WORSE))
+
+    def test_one_pair_is_enough_for_memory_past_five_percent_and_for_nothing_else(self):
+        self.assertEqual((self.told(judge.MEMORY, 1.06), self.told(judge.MEMORY, 0.94)), (judge.WORSE, judge.BETTER))
+        self.assertEqual(self.told(judge.MEMORY, 1.04, 1.04), judge.NO_DIFFERENCE)
+        self.assertEqual(self.told(judge.PROCESSOR, 1.06), judge.NO_DIFFERENCE)
+        self.assertEqual(self.told(judge.PROCESSOR, 2.0, 2.0), judge.NO_DIFFERENCE)
+
+    def test_processor_time_of_pairs_that_alternated_needs_five_pairs_and_eight_percent(self):
+        def told(*ratios): return judge.judged_figure('a', judge.PROCESSOR, [([1.0], [ratio]) for ratio in ratios], max, 's', alternated=True)['verdict']
+        self.assertEqual(self.told(judge.PROCESSOR, 1.06, 1.06, 1.06), judge.WORSE)
+        self.assertEqual((told(*[1.2] * 4), told(*[1.06] * 5), told(*[1.09] * 5), told(*[0.91] * 5)), (judge.NO_DIFFERENCE, judge.NO_DIFFERENCE, judge.WORSE, judge.BETTER))
+        self.assertEqual(judge.judged_figure('a', judge.MEMORY, [([1.0], [1.03])] * 3, max, 'bytes', alternated=True)['verdict'], judge.WORSE)
+
+    def test_a_count_is_exact_and_needs_one_pair(self):
+        self.assertEqual((self.told(judge.COUNT, 1.02), self.told(judge.COUNT, 1.005)), (judge.WORSE, judge.NO_DIFFERENCE))
+
+    def test_a_case_is_clear_only_with_three_pairs_of_each_deciding_figure_on_one_side(self):
+        def figure(kind, *ratios): return judge.judged_figure('a', kind, [([1.0], [ratio]) for ratio in ratios], max, 'bytes')
+        steady, wall = figure(judge.PROCESSOR, 1.0, 1.01, 0.99), figure(judge.WALL, 0.5, 1.5, 1.0)
+        self.assertTrue(judge.clear([steady, figure(judge.MEMORY, 1.1, 1.1, 1.1), wall]))
+        self.assertFalse(judge.clear([steady, figure(judge.MEMORY, 1.1, 1.0, 1.1)]))
+        self.assertFalse(judge.clear([figure(judge.PROCESSOR, 1.0, 1.0)]))
+        self.assertFalse(judge.clear([wall]))
+
+    def test_the_exit_status(self):
+        def figure(kind, *ratios): return judge.judged_figure('a', kind, [([1.0], [ratio]) for ratio in ratios], max, 'bytes')
+        self.assertEqual(judge.short_status([], [], [figure(judge.WALL, 1.5, 1.5, 1.5)]), judge.SOMETHING_SLOWER)
+        self.assertEqual(judge.short_status([], [], [figure(judge.COUNT, 1.1)]), judge.NOTHING_SLOWER)
+        self.assertEqual(judge.short_status([], ['x'], [figure(judge.MEMORY, 1.0)]), judge.UNDECIDED)
+        self.assertEqual(judge.short_status([], [], [figure(judge.PROCESSOR, 0.85, 1.15, 1.0)]), judge.UNDECIDED)
+        self.assertEqual(judge.short_status([], [], [figure(judge.PROCESSOR, 0.95, 1.15, 1.0), figure(judge.WALL, 0.5, 1.5, 1.0)]), judge.NOTHING_SLOWER)
+        self.assertEqual(judge.short_status([], [], [], ['a: hung']), judge.SOMETHING_SLOWER)
+
+
 class TheLimits(unittest.TestCase):
     def test_a_count_over_the_base_by_more_than_the_limit_fails_and_one_under_it_passes(self):
         for calls, passed in ((125, True), (126, False)):

@@ -102,18 +102,23 @@ class Watch:
     def __init__(self, root, bundle):
         self.root, self.bundle = root, bundle
         self.peak, self.ticks, self.seen, self.ended = collections.Counter(), {}, {}, threading.Event()
+        self.anonymous = 0      # the most Foresay's processes held of memory that is no file's, which no process beside them changes
         self.thread = threading.Thread(target=self._sample, daemon=True); self.thread.start()
 
     def _sample(self):
         while not self.ended.is_set():
             children, held = sides.processes()
-            pids, now = [self.root], collections.Counter()
-            while pids:
-                pid = pids.pop(); pids.extend(children.get(pid, ()))
+            now, anonymous = collections.Counter(), 0
+            for pid in sides.tree_of(self.root, children):
                 found = ticks_of(pid)
                 kind = self.note(pid, command_of(pid), found)
-                now[kind] += sides.pss(pid) if held is None else held.get(pid, 0)
+                if held is None:
+                    shared, own = sides.rollup(pid, 'Pss', 'Pss_Anon')
+                    now[kind] += shared
+                    if kind == 'foresay': anonymous += own
+                else: now[kind] += held.get(pid, 0)
             for kind, value in now.items(): self.peak[kind] = max(self.peak[kind], value)
+            self.anonymous = max(self.anonymous, anonymous)
             self.ended.wait(sides.SAMPLE_SECONDS)
 
     def note(self, pid, command, found):
@@ -158,8 +163,8 @@ def harness_in(folder):
     os.symlink(os.path.join(MIDDLEWARE, 'node_modules'), os.path.join(folder, 'node_modules'))
 
 
-def run_once(case, made, prepared, form):
-    """One run of `case` in `form`; `prepared` is None for the control. What the run left is read by `summary_of`."""
+def run_once(case, made, prepared, form, within=None):
+    """One run of `case` in `form`; `prepared` is None for the control. What the run left is read by `summary_of`. `within`: seconds it is ended after, where that is sooner than the case's own limit."""
     with tempfile.TemporaryDirectory(prefix='benchmark-browser-') as work:
         harness_in(work)
         probe, report, log_path = os.path.join(work, 'probe'), os.path.join(work, 'report.json'), os.path.join(work, 'log')
@@ -170,6 +175,7 @@ def run_once(case, made, prepared, form):
             environ.update({'ANNOUNCEMENT_EMULATOR_BUNDLE': prepared.bundle, 'BENCH_PACKAGE': os.path.join(prepared.package, 'dist', 'index.mjs'), 'AE_PROFILE': os.path.join(probe, 'profile.jsonl')})
         command = ['node', os.path.join(work, 'node_modules', '@playwright', 'test', 'cli.js'), 'test', '--config', os.path.join(work, 'browser', 'playwright.config.mjs')]
         limit = made['tests'] * made['timeoutMs'] / 1000 + 60
+        if within is not None: limit = min(limit, within)
         began = time.time()
         with open(log_path, 'w+', encoding='utf-8') as log:
             child = subprocess.Popen(command, cwd=os.path.join(work, 'browser'), env=environ, stdout=log, stderr=log, start_new_session=True)
@@ -259,7 +265,7 @@ def run_json(work):
 def summary_of(work, prepared, timing, watch, clock):
     tests = timing['tests']
     last = max(test['end'] for test in tests) / 1000
-    summary = {'wall': clock['wall'], 'drain': timing['reportedAt'] / 1000 - last, 'shutdown': clock['gone'] - last, 'leftRunning': clock['left'], 'peakBytes': watch.peak['foresay'], 'browserPeakBytes': watch.peak['browser'],
+    summary = {'wall': clock['wall'], 'drain': timing['reportedAt'] / 1000 - last, 'shutdown': clock['gone'] - last, 'leftRunning': clock['left'], 'peakBytes': watch.peak['foresay'], 'peakAnonBytes': watch.anonymous or None, 'browserPeakBytes': watch.peak['browser'],
                'words': [[test['title'], test['words']] for test in sorted(tests, key=lambda test: test['title'])], 'failedTests': [test['title'] for test in tests if test['status'] != 'passed']}
     if prepared is None: return summary
     found, run = probed(os.path.join(work, 'probe'), prepared.side), run_json(work)
@@ -278,11 +284,11 @@ def summary_of(work, prepared, timing, watch, clock):
     return summary
 
 
-def reporting_once(prepared):
+def reporting_once(prepared, within=None):
     """The end of a run of a thousand tests through the side's reporter, with no browser."""
     with tempfile.TemporaryDirectory(prefix='benchmark-report-') as work:
         done = subprocess.run(['node', os.path.join(sides.HERE, 'report-load.mjs'), os.path.join(prepared.package, 'dist', 'reporter.mjs'), prepared.bundle, work, str(REPORTING_LOAD['tests']), str(REPORTING_LOAD['workers'])],
-                              capture_output=True, text=True, env={**os.environ, 'GITHUB_STEP_SUMMARY': ''})
+                              capture_output=True, text=True, env={**os.environ, 'GITHUB_STEP_SUMMARY': ''}, timeout=within)
         if done.returncode: return {'missing': [f'the side\'s reporter could not be driven: {done.stderr.strip()[-600:]}']}
         found = json.loads(done.stdout.strip().splitlines()[-1])
         return {'drain': found['seconds'], 'peakBytes': found['peakBytes'], 'reported': found['reported'], 'missing': []}
@@ -296,6 +302,13 @@ def pair_of(case, made, both, order):
     found = {CONTROL: run_once(case, made, None, CONTROL)}
     for form in FORMS: found[form] = [of_side(side, run_once, case, made, both[side], form) for side in order]
     return found
+
+
+def one_run(case, made, prepared, form, within):
+    """One run of `case` for the short comparison: one form, no control."""
+    if case != REPORTING: return run_once(case, made, prepared, form, within)
+    try: return reporting_once(prepared, within)
+    except subprocess.TimeoutExpired: raise sides.DidNotFinish(round(within)) from None
 
 
 def of_side(side, run, *args):

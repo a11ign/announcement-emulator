@@ -3,7 +3,7 @@ import contextlib, io, json, os, pathlib, shutil, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compare, judge, sides      # noqa: E402
+import compare, judge, short, sides      # noqa: E402
 
 LAYOUT = os.environ.get('EMU_DOWNLOADS') or ''
 
@@ -50,7 +50,22 @@ def run(*argv):
 
 @unittest.skipUnless(os.path.exists(os.path.join(LAYOUT, 'python', 'bin', 'python3')), 'EMU_DOWNLOADS names no layout with the bundle\'s Python')
 class OneCommand(unittest.TestCase):
-    TIMED = ('--case', 'form-100', '--pairs', '3', '--half', 'replay')
+    TIMED = ('--long', '--case', 'form-100', '--pairs', '3', '--half', 'replay')
+
+    def test_the_short_form_of_a_revision_against_itself_tells_no_change(self):
+        with tempfile.TemporaryDirectory() as bases, mock.patch.object(short.kept_base, 'STORE', bases):
+            status, result, markdown = run(sides.REPO, '--case', 'form-100')
+        self.assertIn(status, (judge.NOTHING_SLOWER, judge.UNDECIDED), markdown)
+        verdicts = {each['figure']: each['verdict'] for each in result['figures']}
+        self.assertEqual((verdicts['form-100 processor time'], verdicts['form-100 peak memory']), (judge.NO_DIFFERENCE, judge.NO_DIFFERENCE), markdown)
+        self.assertEqual((result['sameAsBase'], result['notMeasured']), ('yes', []), markdown)
+
+    def test_the_short_form_of_a_slowed_revision_says_worse(self):
+        with tempfile.TemporaryDirectory() as slowed, tempfile.TemporaryDirectory() as bases, mock.patch.object(short.kept_base, 'STORE', bases):
+            copy_with(slowed, 'middleware/runtime/predictor/trees.py', SLOWED)
+            status, result, markdown = run(sides.REPO, slowed, '--case', 'form-100')
+        self.assertEqual(status, judge.SOMETHING_SLOWER, markdown)
+        self.assertEqual({each['verdict'] for each in result['figures'] if each['figure'] == 'form-100 processor time'}, {judge.WORSE}, markdown)
 
     def test_a_revision_against_itself_is_not_slower_and_both_files_hold_the_figures(self):
         status, result, markdown = run(sides.REPO, *self.TIMED)

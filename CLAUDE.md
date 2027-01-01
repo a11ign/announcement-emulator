@@ -18,6 +18,15 @@
 
 How the loop works: [middleware/results/dev-loop/README.md](middleware/results/dev-loop/README.md) and [replay.md](middleware/results/dev-loop/replay.md).
 
+## Comparing speed and memory (A11-1231)
+
+* An ordinary change: the short form, once: `atomaut budget run --name=<ticket>-compare -- python3 middleware/benchmark/compare.py origin/main --layout <full layout>`. It ends within 10 minutes.
+* Choosing between candidates by memory: add `--only memory`.
+* `--long` or `--full` only when the ticket asks for a wall time or a heavy case, or the short form says "no difference that can be told" and the ticket's decision hangs on it. Name one case, and say the expected time first.
+* Do not run a comparison again until it passes: "no difference that can be told" is a result, and goes in the pull request with its spread.
+
+Which command does what: [middleware/benchmark/README.md](middleware/benchmark/README.md).
+
 ## Two readers that differ (A11-1136)
 
 * Run `python3 -m two_readers.explain <page> [<channel> <unit>]` (from `middleware/agreement`) before asking for box time. It reads the kept captures and the saved page's own scripts: no box, no new capture. With `--keys` it also presses each reader's keys on the saved page, which opens a browser on this host. `two_readers compare` runs it by itself, into `explain/` beside `--detail`, and takes `--keys` too.

@@ -118,7 +118,7 @@ class Honest(unittest.TestCase):
         def crash(*_): raise KeyError('drainMs')
         side = sides.Side('made', 'tree', {}, 'abc', 'layout')
         with mock.patch.object(sides, 'find_layout', lambda given: 'layout'), mock.patch.object(sides, 'export', lambda *_: side), mock.patch.object(compare, 'measure', crash), mock.patch.object(browser, 'cases', lambda: {}):
-            result = compare.compare(compare.parser().parse_args(['base', '--out', os.path.join(tempfile.gettempdir(), 'never-made')]), say=lambda line: None)
+            result = compare.compare(compare.parser().parse_args(['base', '--long', '--out', os.path.join(tempfile.gettempdir(), 'never-made')]), say=lambda line: None)
         self.assertEqual(result['exit'], judge.FAILED)
         self.assertIn('drainMs', result['failure'])
 
@@ -155,12 +155,12 @@ class Proposal(unittest.TestCase):
     def result(self):
         figures = [each for each in browser.figures_of(pairs(run(1.0), run(1.0, parts={part: 1.0 for part in browser.PARTS})))[0]]
         for each in figures: each['verdict'] = judge.verdict(each, 0.05)
-        return {'sides': {name: {'commit': name * 2} for name in ('base', 'candidate')}, 'settings': {'cases': [], 'browserCases': {'form-100': {}}, 'suite': 'quick', 'pairs': 5}, 'machine': {'processor': 'made', 'cores': 2},
+        return {'sides': {name: {'commit': name * 2} for name in ('base', 'candidate')}, 'settings': {'cases': [], 'browserCases': {'form-100': {}}, 'suite': 'long', 'pairs': 5}, 'machine': {'processor': 'made', 'cores': 2},
                 'figures': figures, 'noiseFloor': 0.05, 'sameAsBase': 'yes', 'agreementWithNvda': 'not measured', 'differences': [], 'limits': [], 'undecided': [], 'varied': []}
 
     def test_a_proposal_names_the_costliest_part_how_to_repeat_it_and_how_to_undo_it(self):
         text = propose.proposal(self.result())
-        for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --quick --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
+        for expected in ('## The expensive operation', 'compare.py basebase candidatecandidate --long --pairs 5 --case form-100', '## Proposed change', '## Paired measurements', '## Quality checks', '## Uncertainty', 'git revert'):
             self.assertIn(expected, text)
 
     def test_the_costliest_part_comes_first_and_the_command_keeps_the_half_that_was_measured(self):
@@ -170,7 +170,7 @@ class Proposal(unittest.TestCase):
         result['settings']['half'] = 'browser'
         text = propose.proposal(result)
         self.assertIn('**matching** in', text)
-        self.assertIn('--quick --half browser --pairs 5', text)
+        self.assertIn('--long --half browser --pairs 5', text)
 
     def test_a_comparison_with_no_times_gives_no_proposal(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):

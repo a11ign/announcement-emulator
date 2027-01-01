@@ -1,8 +1,8 @@
 """One run of one side over the made inputs, with no browser, in a process of its own (compare.py starts it):
 
-    python -s -P -B replay_driver.py count|time <side> <inputs> <out.json> <case>...
+    python -s -P -B replay_driver.py count|time|once <side> <inputs> <out.json> <case>...
 
-`count` gives, for each case and stage, the calls made and the nodes and bytes handled; `time` gives the seconds, cold (the first pass of the process) and warm (the passes after it). `EMU_DOWNLOADS` is the layout with NVDA's
+`count` gives, for each case and stage, the calls made and the nodes and bytes handled; `time` gives the seconds, cold (the first pass of the process) and warm (the passes after it); `once` gives one cold pass of the replay alone, which is what the short comparison runs. `EMU_DOWNLOADS` is the layout with NVDA's
 source. The stages are the runtime's own calls: `conversion` (the browser's raw answers to the node list), `transport` (the node list from the page's reader process to the runtime) and `replay` (a recorded session through `main.Feed`)."""
 import json, lzma, os, sys, tempfile, time, types
 
@@ -127,6 +127,17 @@ def timed(case, latency):
     return found
 
 
+def once(case, latency):
+    """{stage: figures} of one case from one pass: the cold replay with its sweeps, its processor time, and what it predicted."""
+    try:
+        run = case.replay(sweeps=True)
+        latency.samples = []; answer = {}; spent = cpu_seconds()
+        wall = seconds_of(lambda: answer.update(run()))
+        processor = cpu_seconds() - spent
+    except (ImportError, AttributeError, TypeError) as e: return {'replay': {'missing': f'{type(e).__name__}: {e}'}}
+    return {'replay': {'cold': {'wall': [wall], 'cpu': [processor], 'latency': latency.samples}, 'answer': predicted(answer)}}
+
+
 def main(argv):
     mode, side, inputs, out, *names = argv
     side = os.path.realpath(side)
@@ -142,7 +153,8 @@ def main(argv):
         else:
             latency = probe.Latency()
             latency.attach(runtime.Feed, Predictor)
-            cases = {name: timed(Case(inputs, name, work), latency) for name in names}
+            run_of = once if mode == 'once' else timed
+            cases = {name: run_of(Case(inputs, name, work), latency) for name in names}
         hashes, elsewhere = probe.loaded_code(side, os.path.realpath(os.environ['EMU_DOWNLOADS']))
     with open(out, 'w', encoding='utf-8') as f: json.dump({'cases': cases, 'loaded': hashes, 'elsewhere': elsewhere, 'python': sys.version.split()[0]}, f)
 
