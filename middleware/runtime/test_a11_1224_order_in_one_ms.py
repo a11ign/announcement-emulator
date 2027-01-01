@@ -8,7 +8,7 @@ from test_a11_909_silent_tab import Telling, tree
 from test_a11_797_tab_from_the_caret import focusin, node, page, run, tab
 from test_aria_hidden import HAVE
 from test_lost_events import focus, key
-from predictor.keys import next_focus_move, note_typed, tabbed_to, turn_ended, typed_after
+from predictor.keys import came_after, next_focus_move, note_typed, passed_focus_moves, tabbed_to, turn_ended, typed_after
 from predictor.tabs import Tabs
 
 APART, TOGETHER = (1, 2, 3, 4), (10, 10, 10, 10)
@@ -68,6 +68,24 @@ def typing(t): return key(t, name='x', doc='one', at={'editable': True})
 class WhatElseOrdersAPagesEvents(unittest.TestCase):
     """The other places that ask which of two of a page's events came first. `APART`: the later is 1 ms on; `TOGETHER`: in one millisecond."""
     TIMES = ((9, 10), (10, 10))
+
+    def test_the_time_decides_where_it_differs_whatever_was_heard_first(self):
+        heard_first, heard_last = numbered(press(11), move(10))
+        self.assertTrue(came_after(heard_first, heard_last))
+        self.assertFalse(came_after(heard_last, heard_first))
+
+    def test_a_frames_event_in_the_same_millisecond_is_taken_for_the_later(self):
+        heard_first, framed = numbered(press(10), focus(10, backendNodeId=3))
+        self.assertTrue(came_after(heard_first, framed))
+        self.assertTrue(came_after(framed, heard_first))
+
+    def test_a_key_heard_after_a_move_of_its_millisecond_leaves_the_move_the_presss(self):
+        heard = numbered(press(10), move(10), move(10, uid=1), key(10, name='Escape', doc='one'))
+        self.assertEqual(passed_focus_moves(heard, heard[2]), [(heard[1], heard[2])])
+
+    def test_a_move_heard_after_the_next_key_of_its_millisecond_is_not_the_presss(self):
+        heard = numbered(press(10), move(10), key(10, name='Escape', doc='one'), move(10, uid=1))
+        self.assertEqual(passed_focus_moves(heard, heard[1]), [])
 
     def test_a_turn_is_ended_by_what_was_heard_after_the_move_and_not_before_it(self):
         for earlier, later in self.TIMES:
