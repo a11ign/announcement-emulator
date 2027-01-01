@@ -67,6 +67,11 @@ class RenderedWithoutText(unittest.TestCase):
         self.assertTrue(marked(holder(words(10)), holder(words(10), bare(20))))
         self.assertTrue(marked(holder(words(10), bare(20)), holder(words(10))))
 
+    def test_not_where_the_document_only_stops_being_busy_which_nvda_is_not_told_of(self):
+        def holding(role, **more): return tree(node(HOLDER, role, words(10), **more))
+        self.assertTrue(marked(holding('genericContainer', liveBusy=True), holding('genericContainer')))
+        self.assertFalse(marked(holding('rootWebArea', liveBusy=True), holding('rootWebArea')))
+
     def test_not_where_a_part_with_text_comes(self):
         self.assertFalse(marked(holder(words(10)), holder(words(10), words(20))))
 

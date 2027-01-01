@@ -359,7 +359,8 @@ def work_out_changed_nodes(before, snap):
 def told_of(node):
     """What of a node itself Chromium tells NVDA of when it changes."""
     states = {state: value for state, value in node.get('state', {}).items() if state not in SILENT_STATES}
-    return [node.get(key) for key in RAISES_AN_EVENT], states
+    raised = [key for key in RAISES_AN_EVENT if not (key == 'liveBusy' and node.get('role') == 'rootWebArea')]      # no busy state on a document with content, which is the one NVDA has a buffer of (`win.cc` `MSAAState`, `emu/standin.py`)
+    return [node.get(key) for key in raised], states
 
 
 def platform_children(snap):

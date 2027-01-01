@@ -11,7 +11,7 @@ NVDA = re.compile(r'`[\w./]+\.(py|cpp):\d+`')
 CHROMIUM = re.compile(r'`[\w./]+\.cc:\d+/\d+`')
 NONE_WITH_A_REASON = re.compile(r'none: \S')
 FORESAY = ('runs', 'copies', 'approximates')
-WITHOUT_CHROMIUM = ('typed', 'empty-piece')      # the characters are the test's own keys; an empty piece is how NVDA's side writes its own sequence down
+WITHOUT_CHROMIUM = ('typed', 'empty-piece', 'entered-containers')      # the characters are the test's own keys; an empty piece is how NVDA's side writes its own sequence down; what is entered is counted against what NVDA itself spoke last
 
 
 def faults(text):
