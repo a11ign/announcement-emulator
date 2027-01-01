@@ -1,6 +1,6 @@
-# Foresay follows Chromium's rules: a field with `contenteditable`, and which boxes hold fixed ones (A11-1232, step 2 of 3)
+# Foresay follows NVDA's and Chromium's rules: linked, a grown set, a failed video by relation (A11-1232, step 1 of 3)
 
-The made pages are in `middleware/sample-suite/pages/a11-1232/`, and A11-1200's `held.html` is read as it is. The browser tests need node, `pnpm --dir middleware install` and a Chromium, and skip without them; those that boot NVDA also need the emulator's virtualenv and NVDA's source.
+The made pages are in `middleware/sample-suite/pages/a11-1232/`, and one DevTools read of each in `middleware/runtime/fixtures/a11-1232/`. The two tests that boot NVDA need the emulator's virtualenv and NVDA's source, and skip without them.
 
 Acceptance:
 
