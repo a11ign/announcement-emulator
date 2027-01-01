@@ -104,9 +104,8 @@ class ScopedCdp(cdp.Cdp):
     def _attach_to_the_page(self, message):
         if 'error' in message and message['error'].get('message') == BROWSER_GONE: return
         self.flags = flags_in(message.get('result', {}).get('commandLine', ''))
-        first = not self.put_in
-        self.put_in = True      # before `detaching` is looked at: a detach that begins now waits for what goes in
-        if self.detaching and first: self.put_in = False; return      # nothing is in the page, and nothing is to go in
+        if self.detaching: return      # nothing more is to go in
+        self.put_in = True
         self._post('Target.attachToTarget', {'targetId': self.target, 'flatten': True}, None, then=self._attach_answered)
 
     def _attach_answered(self, message):
