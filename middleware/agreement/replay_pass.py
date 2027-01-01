@@ -29,7 +29,7 @@ import elastic_pool                # noqa: E402
 import reading_turn                # noqa: E402
 import frozen_pages                # noqa: E402
 
-PREDICTOR_SIDE = ('predictor', 'sweeper.py', 'flags.py', 'replay.py', 'page_rows.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
+PREDICTOR_SIDE = ('predictor', 'sweeper.py', 'background.py', 'flags.py', 'replay.py', 'page_rows.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 CAPTURE_IN_PREDICTOR = os.path.join('runtime', 'predictor', 'off_screen.py')      # page_dom.py, of the capture side, asks it of a page's boxes (A11-1048)
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
