@@ -88,6 +88,12 @@ test("with no Playwright, doctor checks the runtime and the installed browser, a
   assert.doesNotMatch(text, /^(Playwright|Chromium \d|headless shell|supported:|tree source)/m);
 });
 
+test("the browser's agreement line is for the host it was found on, not this machine", () => {
+  const onArm = { ...machine("153.0.8010.12"), arch: "arm64" };
+  const { text } = run({ playwright: "absent", supported: listed, lookup: onArm });
+  assert.match(text, /^ {2}agreement not measured for Chromium 153\.0\.8010\.12$/m);
+});
+
 test("with no Playwright, a missing browser, an unsupported build and a missing runtime each fail doctor and say what to do", () => {
   const missing = run({ playwright: "absent", lookup: machine(null) });
   assert.equal(missing.code, 1);
@@ -129,10 +135,11 @@ function unreadablePlaywright(): string {
 }
 
 test("with no lookup given, doctor searches this machine as `env` says", () => {
-  const browser = join(mkdtempSync(join(tmpdir(), "ae-doctor-browser-")), "chrome");
+  const folder = mkdtempSync(join(tmpdir(), "ae-doctor-browser-"));
+  const browser = join(folder, "chrome");
   writeFileSync(browser, "#!/bin/sh\necho 'Google Chrome 161.0.8219.4'\n", { mode: 0o755 });
-  const env = { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle(), FORESAY_BROWSER: browser };
-  const { text } = run({ lookup: undefined, env, platform: "linux", arch: "x64" });
+  const environment = { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle(), FORESAY_BROWSER: browser };
+  const { text } = run({ lookup: undefined, env: environment, platform: "linux", arch: "x64" });
   assert.ok(text.includes(`browser without Playwright: Google Chrome 161.0.8219.4 at ${browser} (chosen by FORESAY_BROWSER)`), text);
 });
 
