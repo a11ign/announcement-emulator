@@ -8,5 +8,5 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s emu -t emu -p 'test_a11_1233_layout.py'
-cd middleware/sample-suite && ../node_modules/.bin/playwright test -c playwright.plain.config.ts --project=field --no-deps tests/field/a11-1233 tests/field/a11-228-page-files tests/field/a11-1225
+pnpm --dir middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=field --no-deps tests/field/a11-1233 tests/field/a11-228-page-files tests/field/a11-1225
 ```
