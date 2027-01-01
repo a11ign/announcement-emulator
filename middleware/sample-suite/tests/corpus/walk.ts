@@ -25,7 +25,7 @@ const CYCLE = 3;
  * A menu that opens on focus opens after a delay: 200 ms on the saved page 18112 (189 to 202 ms in 16 measurements), where a walk at 100 ms had left the link before its submenu was there, and missed the 108 links the fleet
  * walked (A11-875). The fleet's presses are 686 ms apart at the least and 803 ms at the median. A menu with a delay over this wait is still missed.
  */
-export const TAB_PACE_MS = 530;
+export const TAB_PACE_MS = 480;
 
 // In an agreement run the next Tab also waits for the reading of this stop (./reading.ts): a key pressed while a slider still moves is a key the fleet never pressed (18663's slider ignores it, A11-1058).
 
