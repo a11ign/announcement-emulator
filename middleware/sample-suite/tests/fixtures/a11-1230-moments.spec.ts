@@ -33,12 +33,15 @@ const TYPED: Made = { name: "typed", moments: WALKED };
 const CAROUSEL: Made = { name: "carousel", moments: { ...WALKED, escape: 4500, typing: 6500, reloadedBeforeEscape: true } };
 /** the reading of the second link ends after the third press was due, and before the fourth is */
 const SLOW: Made = { name: "slow", moments: { ...WALKED, tabs: [8000, 8600, 9200, 12_000] } };
+/** never rests, and the box read its lists while it still turned */
+const TURNING: Made = { name: "turning", moments: WALKED };
 /** how near the box's age a step is to be made */
 const NEAR_MS = 100;
 
 const SLIDES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"];
 const SHOWN: Record<string, ShownAt> = {
   counter: (age) => String(Math.floor(age / 1000)),
+  turning: (age) => String(Math.floor(age / 1000)),
   typed: (age) => "abcdefghijklmnopqrstuvwxyz".slice(0, Math.floor(age / 1000)),
   carousel: (age) => SLIDES[Math.floor(age / 2000) % SLIDES.length],
 };
@@ -46,9 +49,10 @@ const SHOWN: Record<string, ShownAt> = {
 test("a walk with the page's clock held makes each step at the box's age of the page, and without the ages it does not", async ({}, info) => {
   test.info().skip(process.platform !== "linux", "Chromium lets nobody else draw its frames on macOS");
   test.setTimeout(900_000);
-  const paced = await walk(info, { clock: "1", pages: [COUNTER, TYPED, CAROUSEL, SLOW], holdsMoments: true });
+  const paced = await walk(info, { clock: "1", pages: [COUNTER, TYPED, CAROUSEL, SLOW, TURNING], holdsMoments: true });
   const unpaced = await walk(info, { clock: "1", pages: [COUNTER, TYPED, CAROUSEL], holdsMoments: false });
   for (const made of [COUNTER, TYPED, CAROUSEL]) assertAtTheBoxsAges(made, { paced, unpaced });
+  expect(toldBy(paced.notes, TURNING).map((note) => Math.abs(note.age - (stepsOf(TURNING).find(([step]) => step === note.step)?.[1] ?? 0))).filter((off) => off > NEAR_MS), "a page that never rests is waited for no longer than the box's lists").toEqual([]);
   expect([loadsOf(paced, CAROUSEL), loadsOf(unpaced, CAROUSEL), loadsOf(paced, COUNTER)], "loaded again before Escape only where the box did").toEqual([2, 1, 1]);
   assertWaitsForTheReading(paced.notes);
 });

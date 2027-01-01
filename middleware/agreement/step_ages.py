@@ -103,7 +103,7 @@ def rows(boxes, readings, ports=None):
             if box is None: continue
             ages = {name: age_at(walks.get((port, build), []), kind, press) for name, walks in readings.items()}
             if kind in KINDS and set(ages.values()) == {None}: continue      # no reading walked the kinds one by one
-            again = kind in KINDS and any(a.get('again') for a in readings[last][(port, build)])
+            again = kind in KINDS and any(a.get('again') for a in readings[last].get((port, build), []))
             found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': AGAIN if again else reason(ages[last], box)})
     return found
 

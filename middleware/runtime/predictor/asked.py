@@ -119,9 +119,10 @@ class AskedLists:
         """The walk waits until the page has the age `atAge`, the box's at this kind (A11-1230). A kind whose age has passed is begun at once, over the tree in hand, and so is every kind of a call that told no age."""
         walk.waiting_for = question
         if walk.loaded_at is None: return self.sweeper.answer(walk.number, {'tree': None})
-        walk.due = (walk.loaded_at + question['atAge']) / 1000
-        if clock.time.time() < walk.due: return
-        walk.due = None
+        due = (walk.loaded_at + question['atAge']) / 1000
+        if clock.time.time() < due:
+            walk.due = due
+            return
         self.note_kind_begun(walk)
         self.sweeper.answer(walk.number, {'tree': None})
 

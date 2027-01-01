@@ -82,7 +82,7 @@ const readSideways = async (page: BrowserPage) => {
   await readThrough(page);
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
-  await waitForTurning(page);
+  await waitForTurning(page, { capMs: walking.pace.turningCapMs(TURNING_CAP_MS) });
 };
 /** Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top. */
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
