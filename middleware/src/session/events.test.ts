@@ -92,6 +92,12 @@ async function isOver(events: AsyncIterableIterator<SessionEvent>): Promise<bool
   return result.done === true;
 }
 
+test("an event made by the session itself is no prediction, and a line that is not JSON says why it is refused", () => {
+  const stream = new EventStream("s", { history: 10, queue: 10 });
+  assert.equal(stream.emit({ kind: "status", status: "engine-ready" }).prediction, "none");
+  assert.throws(() => parseEvent("{"), (error: Error) => error.cause instanceof SyntaxError);
+});
+
 test("an iterator is ended by the stream's end, by its signal and by its consumer, and holds nothing on", async () => {
   const stream = new EventStream("s", { history: 10, queue: 10 });
   const gone = AbortSignal.abort();

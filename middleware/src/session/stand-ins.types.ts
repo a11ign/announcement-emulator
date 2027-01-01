@@ -2,7 +2,7 @@ import type { LaunchOptions, Session } from "./session.types.ts";
 
 export interface Behaviours { engine?: Behaviour; browser?: Behaviour; }
 
-export interface Asked { method: string; params: Record<string, unknown>; }
+export interface Asked { method: string; params: Record<string, unknown>; sessionId?: string; }
 
 export type Work = (session: Session) => Promise<void>;
 
@@ -23,6 +23,10 @@ export interface Behaviour {
   drains?: Partial<Record<string, number>>[];
   /** How many of its pages the engine says it listens in. */
   pages?: number;
+  /** Lines the engine writes to stderr. */
+  diagnostics?: string[];
+  /** The browser ends as it starts and says nothing. */
+  diesSilently?: boolean;
   /** The browser says something that is no message. */
   garbles?: boolean;
   /** The browser starts a helper that stays on and holds its stderr. */

@@ -20,7 +20,8 @@ function navigate({ url }, sessionId) {
   state.loader += 1;
   const loaderId = `L${state.loader}`, targetId = sessionId.slice(2);
   state.pages.set(targetId, url);
-  if (!url.includes("never-loads")) setTimeout(() => load({ targetId, url, loaderId, sessionId }), 10);
+  if (url.includes("half-loads")) setTimeout(() => say({ method: "Page.frameNavigated", params: { frame: { loaderId } }, sessionId }), 10);
+  else if (!url.includes("never-loads")) setTimeout(() => load({ targetId, url, loaderId, sessionId }), 10);
   return { loaderId };
 }
 
@@ -77,4 +78,5 @@ if (behaviour.dies) {
 }
 if (behaviour.garbles) writeSync(4, "oops\0null\0");
 if (behaviour.leavesHelper) spawn("sleep", ["5"], { detached: true, stdio: ["ignore", "ignore", "inherit"] }).unref();
+if (behaviour.diesSilently) process.exit(1);
 serve();

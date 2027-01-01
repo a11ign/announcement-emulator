@@ -434,3 +434,58 @@ test("a program that drains at SIGINT itself, once, is left to do so", async () 
   const [line] = await said;
   assert.deepEqual([code, String(line).trim()], [0, "drained true"]);
 });
+
+test("a navigation whose document never loads is not done, and what is waited for no longer is stopped", async () => {
+  const given = standIns();
+  await withSession(given, async (session) => {
+    await assert.rejects(session.navigate(`${PAGE}half-loads`, { timeoutMs: 200 }), { code: "navigation-timeout" });
+    await session.navigate(PAGE);
+    assert.equal(asksFor(given, "Page.stopLoading"), 1);
+  });
+});
+
+test("a page's size is set in that page, and a page that is not managed is named", async () => {
+  const given = standIns();
+  await withSession(given, async (session) => {
+    const set = given.asked().find(({ method }) => method === "Emulation.setDeviceMetricsOverride");
+    assert.equal(set?.sessionId, "S-T1");
+    await assert.rejects(session.navigate(PAGE, { page: 7 }), { message: /page 7 is not/ });
+  });
+});
+
+test("a bundle that names no NVDA release gives none", async () => {
+  const given = standIns();
+  writeFileSync(join(given.options.bundle ?? "", "bundle.json"), "{}");
+  await withSession(given, async (session) => {
+    const [provenance] = ofKind(session.history(), "session");
+    assert.deepEqual([provenance?.nvda, provenance?.engine], [null, null]);
+  });
+});
+
+/** Everything written to stderr while `work` runs. */
+async function stderrOf(work: Unnamed): Promise<string> {
+  const said: string[] = [], restore = takeStderr(said);
+  try {
+    await work();
+    return said.join("");
+  } finally {
+    restore();
+  }
+}
+
+function takeStderr(said: string[]): Restore {
+  const { write } = process.stderr;
+  process.stderr.write = (chunk: string | Uint8Array) => { said.push(String(chunk)); return true; };
+  return () => { process.stderr.write = write; };
+}
+
+test("the runtime's own notices reach stderr, and the rest of what the engine writes there does not", async () => {
+  const given = standIns({ engine: { diagnostics: ["foresay: a notice", "noise of NVDA's"] } });
+  const said = await stderrOf(() => withSession(given, async (session) => { await session.drain(); }));
+  assert.equal(said, "foresay: a notice\n");
+});
+
+test("a browser that ends and says nothing fails the launch with how it ended", async () => {
+  const { options } = standIns({ browser: { diesSilently: true } });
+  await assert.rejects(foresay.launch(options), { code: "browser-failed", message: /the browser ended \(1\)/ });
+});

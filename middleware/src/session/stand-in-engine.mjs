@@ -13,6 +13,7 @@ const state = { drains: 0 };
 const PAGES = ["T1", "T2", "T3"];
 
 const write = (line) => process.stdout.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
+const writeAllTo = (stream, lines = []) => { for (const line of lines) stream.write(`${line}\n`); };
 const writeAll = (lines = []) => { for (const line of lines) write(line); };
 
 function greet() {
@@ -42,5 +43,6 @@ if (behaviour.dies) {
   process.stderr.write(behaviour.dies);
   process.exit(3);
 }
+writeAllTo(process.stderr, behaviour.diagnostics);
 if (!behaviour.isSilent) greet();
 createInterface({ input: process.stdin }).on("line", obey).on("close", () => process.exit(0));
