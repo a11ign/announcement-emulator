@@ -56,8 +56,10 @@ class TheComputersOwnWaits(unittest.TestCase):
     def test_the_wait_for_a_heavy_page_to_load(self):
         loading = ({'elements': incremental.HEAVY}, {'page': {'readyState': 'loading'}})
         reader = types.SimpleNamespace(look=lambda *given: loading, page=None)
+        began = time.monotonic()
         with mock.patch.object(incremental, 'LOAD_WAIT', 0.2):
             self.assertTrue(self.ends(lambda: incremental.Reader.after_load(reader, None, *loading, None)))
+        self.assertGreaterEqual(time.monotonic() - began, 0.19)      # it was waited for, and no longer than the limit
 
     def test_a_first_read_is_dated_for_the_wait_for_it(self):
         reader = types.SimpleNamespace(urgent_since=None)
@@ -126,6 +128,16 @@ class ChangesAlone(WhatPageTimeAlone):
         cdp = self.cdp([], outbox=(), wanted={'page': {'mutation'}})
         cdp.stand(True)
         self.assertTrue(cdp.busy())
+
+
+class AReadThatIsBegun(WhatPageTimeAlone):
+    def test_is_noted_so_that_the_next_for_changes_alone_waits(self):
+        cdp = self.cdp([], outbox=(), wanted={'page': {'mutation'}})
+        cdp.stopped = False; cdp.tree_threads = {}; cdp.target_of = {}; cdp._serve = lambda session, why: 0
+        cdp.stand(True)
+        cdp._page_trees('page')
+        cdp.wanted['page'] = {'mutation'}
+        self.assertFalse(cdp.busy())
 
 
 class WhenTheWalkMayGoOn(unittest.TestCase):
