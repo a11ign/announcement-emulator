@@ -213,7 +213,7 @@ class ChangedAtTheFocus(unittest.TestCase):
     def setUpClass(cls):
         fixture = json.loads(NVDA.read_text(encoding='utf-8'))
         cls.nvda, cls.counting = fixture['said'], fixture['counting']['said']
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(STATES), os.environ.get('AE_TYPED_LOADS', '3'), json.dumps({case: '' for case in (*cls.nvda, *cls.counting)}), 'noting')      # `expanded-timer` opens by a 50 ms timer, which a busy host runs late
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(STATES), os.environ.get('AE_TYPED_LOADS', '3'), json.dumps({case: '' for case in (*cls.nvda, *cls.counting)}), json.dumps(['expanded-timer']))      # it opens by a 50 ms timer, which a busy host runs late; the others are a user's run, with no timer noted
 
     def test_each_case_is_told_as_the_fleet_heard_it(self):
         for case, said in self.nvda.items():

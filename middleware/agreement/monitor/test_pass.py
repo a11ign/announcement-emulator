@@ -12,6 +12,7 @@ from test_pass_scope import Scoped, read, write             # noqa: E402
 
 # a reading of one copy that is not kept: it writes its result, says a copy started, and ends with 1
 BODY = f'''echo result > "$1"
+echo "$FORESAY_EVENTS" > "$1.events"
 python3 -c 'import os, sys; sys.path.insert(0, "{os.path.dirname(HERE)}"); from monitor import events; events.emit("copy-start", run="a", pid=os.getpid(), born=events.born(os.getpid()), chromium="160.0.8195.19")'
 sleep 1
 exit 1
@@ -72,6 +73,8 @@ class Pass(Scoped):
             with self.subTest(name):
                 dead = self.run_pass({'name': 'box1', 'address': 'http://127.0.0.1', 'metrics': url, 'logs': url}, FORESAY_MONITOR_REQUEST_SECONDS='600')
                 self.assertEqual(dead, without, self.output())
+                # pass_scope.sh ends a start of the sender that takes 10 s, and the pass goes on with no folder: one that waited for the sender in its start has none
+                self.assertTrue(read(os.path.join(self.home, 'result.events')).strip(), 'the sender\'s start did not end by itself')
                 if name == 'silent':
                     self.assertTrue(self.sender_holds_its_lock(), 'the sender is still waiting for its answer')
                     with open(os.path.join(self.home, 'reading.lock'), 'a', encoding='utf-8') as f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)      # it holds none of the pass's descriptors

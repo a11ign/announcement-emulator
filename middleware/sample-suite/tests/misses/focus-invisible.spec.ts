@@ -11,10 +11,12 @@ const heardToFocus = (page: Page) => page.evaluateHandle(() => {
 test("the stops that move through hidden panels say no `invisible`", async ({ page }) => {
   await page.goto("/misses/focus-invisible.html");
   const focused = await heardToFocus(page);
-  for (const id of ["trigger", "panel-1", "panel-2", "panel-3", "panel-4", "brand-trigger", "brand-1", "brand-2", "hidden-container-link", "timed-1"]) {
+  for (const id of ["trigger", "panel-1", "panel-2", "panel-3", "panel-4", "brand-trigger", "brand-1", "brand-2", "hidden-container-link"]) {
     await page.keyboard.press("Tab");
-    await expect.poll(() => focused.evaluate((ids) => ids.at(-1))).toBe(id);
+    await expect(page.locator(`#${id}`)).toBeFocused();
   }
+  await page.keyboard.press("Tab");
+  await expect.poll(() => focused.evaluate((ids) => ids.at(-1))).toBe("timed-1");
   await page.keyboard.press("Tab"); // past the last link: the tree is read once more with the timed panel already hidden
   await page.waitForTimeout(500);
 });
