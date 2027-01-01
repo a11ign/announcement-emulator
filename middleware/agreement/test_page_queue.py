@@ -59,7 +59,7 @@ class Queue(unittest.TestCase):
             folder = pq.folder_of(self.files[n])
             write(os.path.join(folder, 'run.json'), {'workers': []})
             # Playwright nests a file's suite over its describes'
-            write(os.path.join(folder, 'report.json'), {'suites': [{'suites': [{'specs': [{'tests': [{'results': [{'errors': [{'message': message}]}]}]}]}]}]})
+            write(os.path.join(folder, 'report.json'), {'suites': [{'suites': [{'specs': [{'title': 'keyboard walk of http://capture-host:18100/', 'tests': [{'results': [{'errors': [{'message': message}]}]}]}]}]}]})
         self.assertEqual(pq.why_dead(self.files[0], 0), ('its browser did not start', False))
         self.assertEqual(pq.why_dead(self.files[1], 0), (None, True), 'a test that fails is a reading too')
 

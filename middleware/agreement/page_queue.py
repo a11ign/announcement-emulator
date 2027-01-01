@@ -14,7 +14,9 @@ import argparse, contextlib, fcntl, json, os, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import browser_crash                                 # noqa: E402
 import copy_limit                                    # noqa: E402
+import own_page                                      # noqa: E402
 import page_times                                    # noqa: E402
 from dev_loop import broken_runtimes, load           # noqa: E402
 
@@ -84,19 +86,13 @@ def take(queues, copy, now):
 def folder_of(file): return file.removesuffix('.json')
 
 
-def browser_did_not_start(suite):
-    """True where a test of the report's suite failed as its browser was started: it never began, so its page was not read, though the run leaves a report."""
-    errors = (error.get('message', '') for spec in suite.get('specs', []) for test in spec['tests'] for result in test['results'] for error in result.get('errors', []))
-    return any('browserType.launch:' in message for message in errors) or any(map(browser_did_not_start, suite.get('suites', [])))
-
-
 def why_dead(file, status):
     """(why the run of the page file is dead, or None; whether it left a reading)."""
     folder = folder_of(file)
     report, run = (os.path.join(folder, name) for name in ('report.json', 'run.json'))
     if not (os.path.isfile(report) and os.path.isfile(run)): return 'it left no reading', False
     if status: return f'it ended with status {status}', False
-    if browser_did_not_start(load(report)): return 'its browser did not start', False
+    if any(browser_crash.did_not_start(spec) for _, spec in own_page.specs(load(report))): return 'its browser did not start', False
     if broken_runtimes(load(run)): return 'its runtime failed', True
     return None, True
 
