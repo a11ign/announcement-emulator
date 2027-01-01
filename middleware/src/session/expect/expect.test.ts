@@ -85,11 +85,12 @@ test("a closed page is not listed, and a browser in the place of another is repo
 });
 
 test("a page the engine says again keeps its address, and what a caller does to a listed page changes nothing", async () => {
-  const session = await foresay.expectBrowser(standIn({ lines: [connected, listenedOn(0), speech("http://one/"), listenedOn(0)] }).options);
+  const session = await foresay.expectBrowser(standIn({ lines: [connected, listenedOn(0), speech("http://one/"), listenedOn(0), record("observe", { page: 0, what: "scrolled" })] }).options);
   await session.drain();
   const [listed] = session.pages();
   assert.equal(listed?.url, "http://one/");
   Object.assign(listed ?? {}, { url: "mine" });
+  assert.deepEqual(ofKind(session.history(), "observation")[0]?.page, { id: 0, url: "http://one/" }, "a record with no address has its page's");
   assert.equal(session.pages()[0]?.url, "http://one/");
   await session.close();
 });
@@ -124,7 +125,7 @@ test("the launch arguments a caller changes do not change where the predictions 
 test("a bundle that cannot be read is refused before an engine is started", async () => {
   const { options } = standIn();
   writeFileSync(join(options.bundle ?? "", "bundle.json"), "not json");
-  await assert.rejects(foresay.expectBrowser(options), { code: "engine-missing" });
+  await assert.rejects(foresay.expectBrowser(options), (error: ForesayError) => error.code === "engine-missing" && error.cause instanceof Error);
   assert.ok(!existsSync(join(options.bundle ?? "", "engine.json")));
 });
 
