@@ -312,6 +312,7 @@ class Relay:
     """Between the runtime and its browser: every command that goes through is kept, and the connections can be cut while the browser lives."""
     def __init__(self, port):
         self.to = port; self.commands = []; self.sockets = []; self.connections = 0
+        self.flowing = threading.Event(); self.flowing.set()
         self.server = socket.create_server(('127.0.0.1', 0)); self.port = self.server.getsockname()[1]
         threading.Thread(target=self._accept, daemon=True).start()
 
@@ -325,10 +326,9 @@ class Relay:
             threading.Thread(target=self._commands, args=(client, browser, self.connections), daemon=True).start()
             threading.Thread(target=self._pass, args=(browser, client), daemon=True).start()
 
-    @staticmethod
-    def _pass(source, sink):
+    def _pass(self, source, sink):
         try:
-            while chunk := source.recv(65536): sink.sendall(chunk)
+            while chunk := source.recv(65536): self.flowing.wait(); sink.sendall(chunk)
         except OSError: pass
         finally:
             for end in (source, sink):
@@ -343,7 +343,7 @@ class Relay:
             while len(held) < n:
                 chunk = client.recv(65536)
                 if not chunk: raise OSError('closed')
-                browser.sendall(chunk); held += chunk
+                self.flowing.wait(); browser.sendall(chunk); held += chunk
             out, held = held[:n], held[n:]
             return out
         try:
@@ -367,7 +367,11 @@ class Relay:
             except OSError: pass
         self.sockets = []
 
-    def close(self): self.server.close(); self.cut()
+    def stall(self):
+        """Neither side is read any more (after what is in hand), and no connection ends: a browser that has stopped reading its socket."""
+        self.flowing.clear()
+
+    def close(self): self.server.close(); self.cut(); self.flowing.set()
 
 
 # `main.py` with its main loop held for a quarter of a minute once it has been told of a window, as a long read or a full pipe holds it
@@ -607,6 +611,36 @@ class AttachedToOnePage(unittest.TestCase):
         self.assertGreater(self.browser.value(self.session, 'watching.size'), 0)
         engine.say(cmd='quit'); self.assertEqual(engine.end()[0], 0)
         self.assertEqual(self.browser.value(self.session, 'watching.size'), 0)
+
+    def test_the_timers_the_listener_has_still_to_run_are_cleared(self):
+        # The page's own `setTimeout`, which the listener takes: what it queues is kept, and while `holding` none of it runs, so that some of the listener's is still to run at the detach
+        self.browser.value(self.session, '''window.queued = new Set(); const set = window.setTimeout.bind(window), clear = window.clearTimeout.bind(window);
+            window.setTimeout = (then, ms) => { const id = set(() => { if (!window.holding) { window.queued.delete(id); then(); } }, ms); window.queued.add(id); return id; };
+            window.clearTimeout = id => { window.queued.delete(id); clear(id); }; 1''')
+        engine = self.attach(); engine.watching()
+        self.browser.value(self.session, 'window.holding = true')
+        self.browser.key(self.session)
+        self.browser.wait(lambda: self.browser.value(self.session, 'queued.size'), 'a timer of the listener')
+        engine.say(cmd='quit'); self.assertEqual(engine.end()[0], 0)
+        self.assertEqual(self.browser.value(self.session, 'queued.size'), 0)
+
+    def assertEndsInTimeAndSaysTheListenerIsLeft(self, engine):
+        engine.say(cmd='quit')
+        code, took = engine.end()
+        self.assertEqual((code, engine.states().count('left-behind')), (0, 1))
+        self.assertLess(took, 2.5)
+
+    def test_a_browser_that_stops_reading_its_socket_does_not_hold_the_end(self):
+        engine = self.attach(); engine.watching()
+        self.relay.stall()
+        self.assertEndsInTimeAndSaysTheListenerIsLeft(engine)
+        self.assertScoped()
+
+    def test_a_page_kept_busy_by_its_own_script_does_not_hold_the_end(self):
+        engine = self.attach(); engine.watching()
+        self.browser.value(self.session, 'setTimeout(() => { window.busy = true; const end = Date.now() + 8000; while (Date.now() < end); }); 1')
+        time.sleep(0.5)      # the page answers nothing from here on, this test's own question of it included
+        self.assertEndsInTimeAndSaysTheListenerIsLeft(engine)
 
     def test_the_listener_of_an_earlier_build_is_stopped_before_this_one_goes_in(self):
         self.browser.value(self.session, 'window.__aeKeys = true; window.__aeStop = () => { window.stoppedEarlier = true; delete window.__aeKeys; delete window.__aeStop; }; 1')
