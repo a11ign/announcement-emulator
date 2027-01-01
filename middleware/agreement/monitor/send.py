@@ -127,10 +127,12 @@ class Sender:
 
     def on_pass_end(self, held, event): held.update(ended=True, status=event['status'])
 
-    def on_copy_start(self, held, event):
+    def on_copy_wait(self, held, event):
+        """A copy that waits for room in the cluster's queue (A11-1197): its pass is one that reads, and is told of where it dies, and the copy is not yet one that runs."""
         if not any(other['runs'] for other in self.state['passes'].values()): self.state.update(longest=0, memory=0)      # a new reading
-        run = self.run_of(held, event)
-        run.update(pid=event['pid'], born=event['born'])
+        return self.run_of(held, event)
+
+    def on_copy_start(self, held, event): self.on_copy_wait(held, event).update(pid=event['pid'], born=event['born'])
 
     def on_copy_end(self, held, event):
         run = self.run_of(held, event)

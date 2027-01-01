@@ -6,6 +6,8 @@
 
 The two are made from the sessions of `../devtools-tab-order.jsonl.gz` and `../devtools-basket-live.jsonl.gz`, which are of pages of `middleware/sample-suite` (no third party's): `main.py` is told them over its collector, as the browser's side tells it, waits eight seconds (so that the page's state is swept in an idle moment of the run, and the result taken in the loop), is drained and quits.
 
+**Words rewritten by A11-1195** (rules.md `empty-piece`): in `v2-tab-order.sent.json.gz` the `text` and `utterances` of the load record, where NVDA's fleet record keeps an empty piece between two links (`link, Home, , link, Basket`). The strings NVDA makes did not change, only how they are written down, so no other field was touched and the recording was not made again. The same rewrite was made in `../devtools-main-records.json.gz`.
+
 To make them again, with the emulator's virtualenv and NVDA's source in `$EMU_DOWNLOADS`: `python3 middleware/runtime/test_replay_clock.py --make`. A change to `main.py`'s loop that changes what a recording holds is made again with it.
 
 They are not named `devtools-*` because `test_main.py` replays every `devtools-*.jsonl.gz` under `fixtures/` against a golden of its own.

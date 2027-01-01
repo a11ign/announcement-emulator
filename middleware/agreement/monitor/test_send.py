@@ -161,6 +161,14 @@ class Lines(Reading):
         self.assertEqual(self.messages(), ['reading-discarded reason=pass-killed pass=owner-13'])
         self.assertEqual(os.listdir(os.path.join(self.home, 'passes')), [])
 
+    def test_a_pass_whose_copies_all_wait_for_room_reads_runs_no_copy_and_is_told_of_where_it_dies(self):
+        """A11-1197."""
+        self.started(); self.event('copy-wait', 2.0, run='r1', chromium=CHROMIUM)
+        sender = self.sender(); sender.round()
+        self.assertEqual((self.latest('foresay_readings', state='running'), self.latest('foresay_copies_running', chromium=CHROMIUM), self.messages()), (1, 0, []))
+        self.ends(PASS_PID); sender.round()
+        self.assertEqual(self.messages(), ['reading-discarded reason=pass-killed pass=owner-13'])
+
     def test_a_turn_or_lease_given_back_and_a_scored_pass_with_a_lost_page_discard_nothing(self):
         for status in send.GIVEN_BACK:
             with self.subTest(status):
@@ -490,7 +498,8 @@ class Writers(unittest.TestCase):
         made = iter(attempts)
         seen_runs = []
 
-        def attempt(_workers, _each, _over, _command, env):
+        def attempt(_workers, _each, _over, _command, env, began):
+            began(0.0)      # as a copy in a scope
             seen_runs.append(env['FORESAY_RUN'])
             return next(made)
 

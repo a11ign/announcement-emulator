@@ -366,6 +366,15 @@ class WhatAReviewFound(unittest.TestCase):
             self.assertEqual([r['word'] for r in read(folder)['runtime']], ['first', 'second'])
 
 
+class TheWordsSpoken(unittest.TestCase):
+    """A11-1195: `makers.py` `parts` makes no part of an exact empty string, so the words as spoken are not told for one either."""
+    def test_each_part_is_told_its_own_words(self):
+        recorder = Recorder.__new__(Recorder)
+        recorder.pending = {'parts': [{'spoken': None}, {'spoken': None}]}; recorder.finish_pending = lambda said: None
+        recorder.spoke(['Name  ', '', 'button  '])
+        self.assertEqual([part['spoken'] for part in recorder.pending['parts']], ['Name', 'button'])
+
+
 class Outcomes(unittest.TestCase):
     def recorder(self, folder):
         recorder = Recorder.__new__(Recorder)

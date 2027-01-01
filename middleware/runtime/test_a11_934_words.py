@@ -24,29 +24,18 @@ def predictor(said):
     return it, say
 
 
-def told(said, placeholder):
+def told(said):
     it, say = predictor(said)
     with mock.patch.dict(sys.modules, shapes=types.SimpleNamespace(shape_of=lambda text: ())):      # q3/shapes.py reads NVDA's source, which this needs none of
-        return it.speak('focus', 0, types.SimpleNamespace(uid=1, url='http://x/', remembered=None), None, say, report=True, placeholder=placeholder)
+        return it.speak('focus', 0, types.SimpleNamespace(uid=1, url='http://x/', remembered=None), None, say, report=True)
 
 
 class APlaceholderOfWhiteSpace(unittest.TestCase):
     def test_its_empty_string_is_kept_as_the_fleet_records_it(self):
-        self.assertEqual(told(SPOKEN, ' ')['text'], 'edit, multi line, , blank')
+        self.assertEqual(told(SPOKEN)['text'], 'edit, multi line, , blank')
 
     def test_what_nvda_tab_says_keeps_it_too(self):
-        self.assertEqual(told(SPOKEN, ' ')['repeatFocus'], 'edit, multi line, , blank')
-
-    def test_a_blank_string_of_a_control_with_no_such_placeholder_is_dropped(self):
-        for placeholder in (None, 'Name'): self.assertEqual(told(SPOKEN, placeholder)['text'], 'edit, multi line, blank')
-
-
-class WhichControlsHandThePlaceholderOn(unittest.TestCase):
-    def test_one_whose_placeholder_is_white_space(self):
-        self.assertEqual(nvda.placeholder_to_keep({'placeholder': ' '}), {'placeholder': ' '})
-
-    def test_no_other_one(self):
-        for node in ({}, {'placeholder': ''}, {'placeholder': 'Name'}): self.assertEqual(nvda.placeholder_to_keep(node), {})
+        self.assertEqual(told(SPOKEN)['repeatFocus'], 'edit, multi line, , blank')
 
 
 def document(src, url='chrome-error://chromewebdata/', title=''):
