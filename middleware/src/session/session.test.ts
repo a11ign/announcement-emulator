@@ -312,7 +312,8 @@ async function launchedAndClosed(options: LaunchOptions): Promise<void> {
 test("a launch with no browser named, no runtime or another browser than Chromium starts nothing", async () => {
   const { options } = standIns();
   await withNoBrowserNamed(async () => {
-    await assert.rejects(foresay.launch({ bundle: options.bundle }), { code: "browser-missing", message: /FORESAY_BROWSER/ });
+    process.env.FORESAY_BROWSER = "/nowhere/chrome";
+    await assert.rejects(foresay.launch({ bundle: options.bundle }), { code: "browser-missing", message: /\/nowhere\/chrome \(from FORESAY_BROWSER\) is not a file/ });
     await assert.rejects(foresay.launch({ ...options, browser: "firefox" as "chromium" }), { code: "browser-missing" });
     await assert.rejects(foresay.launch({ ...options, signal: AbortSignal.abort() }), { code: "cancelled" });
     process.env.FORESAY_BROWSER = options.executablePath;

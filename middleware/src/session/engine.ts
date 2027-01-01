@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+import { printable } from "../printable/printable.ts";
 import { engineCommand } from "../runtime.ts";
 import type { DrainStats, Message, RuntimeRecord } from "../runtime.types.ts";
 import type { Answer, Engine, EngineOptions, Greeting } from "./engine.types.ts";
@@ -52,7 +53,7 @@ class EngineProcess implements Engine {
 
   /** The runtime's own notices are passed on to stderr; each `line`, NVDA's prints among them, is kept to say why it ended. */
   private diagnostic(line: string): void {
-    if (line.startsWith("foresay:")) process.stderr.write(`${line}\n`);
+    if (line.startsWith("foresay:")) process.stderr.write(`${printable(line)}\n`);
     this.stderr = `${this.stderr}\n${line}`.slice(-KEPT_STDERR);
   }
 

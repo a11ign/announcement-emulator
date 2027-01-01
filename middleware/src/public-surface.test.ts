@@ -11,6 +11,7 @@ import type { FullConfig, TestCase, TestResult } from "@playwright/test/reporter
 
 import { COMMANDS } from "./commands/index.ts";
 import { withAnnouncements } from "./config.ts";
+import { OPEN_OPTIONS } from "./open/arguments.ts";
 import type { Annotated, Attached, Manifest, Said, Scenario, Work } from "./public-surface.types.ts";
 import AnnouncementsReporter from "./reporter.ts";
 import { RUN_ENV } from "./run.ts";
@@ -69,7 +70,7 @@ test("the commands of `foresay`, their synopses and the options it reads are the
   assert.equal(done.status, 0, done.stderr);
   const testCommandSource = source("commands/test.ts");
   const synopses = done.stdout.split("\n", EVERY).filter((line) => /^ {2}\S/.test(line)).map((line) => line.trim().split(/ {2,}/, 1)[0]);
-  assert.deepEqual({ synopses, dispatched: distinct(COMMANDS.map((command) => command.name)), optionsRead: found(testCommandSource, /"(--?[a-z][a-z-]*)=?"/g) }, held("commands.json"));
+  assert.deepEqual({ synopses, dispatched: distinct(COMMANDS.map((command) => command.name)), optionsRead: found(testCommandSource, /"(--?[a-z][a-z-]*)=?"/g), openOptions: Object.keys(OPEN_OPTIONS).map((name) => `--${name}`) }, held("commands.json"));
 });
 
 const URL_OF_PAGE = "http://held/";

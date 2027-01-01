@@ -27,7 +27,7 @@ const VERSION_LINE = /^((?:Google Chrome(?: for Testing| Beta| Dev)?|Chromium|Mi
 /** A script with a line that runs `/snap/bin/`, not one that only names it, as one adding it to its `PATH` does. */
 const RUNS_A_SNAP = /^#![\s\S]*?\n[ \t]*(?:exec[ \t]+)?\/snap\/bin\//;
 
-const NAME_ONE = "give the path of Chrome, Chromium or Edge in FORESAY_BROWSER";
+const NAME_ONE = "give the path of Chrome, Chromium or Edge in FORESAY_BROWSER (or to `foresay open` with --browser)";
 
 export function findBrowser({ browser, lookup = hostLookup(), supported }: FindBrowserOptions = {}): BrowserSearch {
   const host = `${lookup.platform}-${lookup.arch}`;
