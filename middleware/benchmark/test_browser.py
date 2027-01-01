@@ -191,6 +191,11 @@ class Targets(unittest.TestCase):
 
 
 class Cases(unittest.TestCase):
+    def test_the_contention_cases_are_eight_tests_by_four_workers_and_only_full_takes_them(self):
+        table = browser.cases()
+        for name in ('focus-workers-4', 'keys-workers-4', 'live-workers-4'):
+            self.assertEqual((table[name]['workers'], table[name]['tests'], table[name]['quick']), (4, 8, False), name)
+
     def test_the_quick_cases_are_the_committed_pages_and_full_takes_every_case(self):
         with mock.patch.object(browser, 'cases', lambda: {'form-100': {'quick': True}, 'focus-500': {'quick': False}}):
             quick = compare.chosen_cases(compare.parser().parse_args(['base']))
