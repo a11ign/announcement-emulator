@@ -59,6 +59,10 @@ class AskedLists:
             elif not walk.requests and page.last is not None and (not (page.state or reading) or now - walk.since > QUIET_LIMIT): self.queue_walk(walk)
             self.say_at_work(walk, now)
 
+    def walk_is_at_work(self):
+        """Whether a walk of a live page has the runtime's next word to wait for, and nothing of the page: no question is out. A test that holds the page's clock waits for it (page_clock.py)."""
+        return any(page.asked and page.asked.requests and page.asked.question is None and not page.asked.stopped for page in self.pages.values())
+
     def say_at_work(self, walk, now):
         """A call that waits, behind other sweeps or for the walk's next question, is told so: the helper cannot tell that from a runtime that has died. Not while a question is out, which the helper is at."""
         if walk.stopped or walk.question is not None or now - walk.last_word < AT_WORK_EVERY: return

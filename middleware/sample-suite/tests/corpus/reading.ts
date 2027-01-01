@@ -2,6 +2,7 @@ import process from "node:process";
 
 import type { Frame, JSHandle, Page } from "@playwright/test";
 
+import { pageClockHeld, STEP_MS } from "./page-clock.ts";
 import type { PageBeingRead } from "./reading.types.ts";
 
 /**
@@ -13,11 +14,18 @@ import type { PageBeingRead } from "./reading.types.ts";
 export const agreementRun = !!process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS;
 const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a frame that cannot answer gets this far
 
+/** The same wait where the walk holds the page's clock: the page is asked between its steps, as nothing goes on in it while it stands. */
+async function readingEndedAtThisStep(page: Page, frame: Frame): Promise<void> {
+  const isReading = () => frame.evaluate(() => !!(globalThis as PageBeingRead).__aeReading?.());
+  for (let left = READING_GUARD_MS; left > 0 && (await isReading()); left -= STEP_MS) await page.waitForTimeout(STEP_MS);
+}
+
 /** Waits until the reading of the focused element has ended, in the frame that holds the focus: each frame on the way down to it is asked, and one with no listener has nothing to wait for. */
 export async function readingEnded(page: Page): Promise<void> {
   try {
     for (let frame: Frame | null = page.mainFrame(); frame; ) {
-      await frame.waitForFunction(() => !(globalThis as PageBeingRead).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
+      if (pageClockHeld) await readingEndedAtThisStep(page, frame);
+      else await frame.waitForFunction(() => !(globalThis as PageBeingRead).__aeReading?.(), undefined, { polling: 20, timeout: READING_GUARD_MS });
       const active: JSHandle<Element | null> = await frame.evaluateHandle(() => { let at = document.activeElement; while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement; return at; });
       frame = (await active.asElement()?.contentFrame()) ?? null;
     }

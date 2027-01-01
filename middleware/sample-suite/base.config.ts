@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
 
 import { STATE } from "./tests/banner/state.ts";
+import { withOneBlinkSettings } from "./tests/corpus/blink-settings.ts";
+import { DRAWN_BY_THE_WALK, pageClockHeld } from "./tests/corpus/page-clock.ts";
 
 // Each run serves its pages on a port of its own (A11-654): SAMPLE_SUITE_PORT where a person pins one, else a free loopback port that `tests/free-port.mjs` finds. The runner writes it to the environment while it loads this file,
 // and its workers inherit that environment, so every load of the file agrees. The port is found in a child process, because a config cannot await, and not through ../src/ports.ts, because the suite runs from copies with no ../src.
@@ -21,7 +23,7 @@ const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,prim
 /** All three are a Linux reading's: a macOS one, which has Arial, is read as it was. */
 function boxesLaunch(commandLine: string[]) {
   if (process.platform !== "linux") return { args: commandLine };
-  const boxes = { args: [...commandLine, NO_MOUSE], ignoreDefaultArgs: ["--hide-scrollbars"] };
+  const boxes = { args: withOneBlinkSettings([...commandLine, NO_MOUSE]), ignoreDefaultArgs: ["--hide-scrollbars"] };
   if (!process.env.CORPUS_PAGES) return boxes;
   process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
   return { ...boxes, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
@@ -38,7 +40,7 @@ const BOXES_EDGE = {
   /** The boxes run Edge, and a page reads it in the user agent: Edge's reduced form, with the major version of the primary rounds' records (`environment.browserVersion` 156.0.4314.42). 18536: "Add to Edge" there, "Add to Chrome" without it. */
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
   /** No automation drives a box's Edge, so `navigator.webdriver` is false there; Playwright makes it true. 18511: the page's consent script returns at once when it is true. */
-  launchOptions: boxesLaunch(["--disable-blink-features=AutomationControlled"]),
+  launchOptions: boxesLaunch(["--disable-blink-features=AutomationControlled", ...(pageClockHeld ? DRAWN_BY_THE_WALK : [])]),
   ...BOXES_LANGUAGE,
 };
 

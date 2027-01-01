@@ -1,0 +1,126 @@
+"""A walk that holds the page's clock gives the runtime its time, and is answered once there is nothing left to do at that time (page_clock.py, cdp.py `waits_for_page_time`)."""
+import json, os, queue, socket, tempfile, threading, time, types, unittest
+
+import page_clock
+from unittest import mock
+
+import cdp as cdp_module
+from cdp import Cdp
+from predictor.asked import Asked, AskedLists
+
+
+class TheClock(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.asked = []; self.heard = threading.Semaphore(0)
+        path = os.path.join(folder.name, 'clock.sock')
+        self.clock = page_clock.PageClock(path, lambda answer: (self.asked.append(answer), self.heard.release()))
+        self.addCleanup(self.clock.server.close)
+        self.walk = socket.socket(socket.AF_UNIX); self.walk.connect(path); self.walk.settimeout(5); self.addCleanup(self.walk.close)
+
+    def says(self, now):
+        self.walk.sendall(json.dumps({'now': now}).encode() + b'\n')
+        self.assertTrue(self.heard.acquire(timeout=5))
+
+    def test_the_time_is_the_walks_until_it_gives_it_back(self):
+        self.assertAlmostEqual(self.clock.time(), time.time(), delta=1)
+        self.says(1_798_700_000_050)
+        self.assertEqual(self.clock.time(), 1_798_700_000.05)
+        self.says(None)
+        self.assertAlmostEqual(self.clock.time(), time.time(), delta=1)
+
+    def test_the_walk_is_answered_when_the_runtime_says_so_and_not_before(self):
+        self.says(1000)
+        self.walk.settimeout(0.2)
+        with self.assertRaises(socket.timeout): self.walk.recv(10)
+        self.asked[0]()
+        self.assertEqual(self.walk.recv(10), b'{}\n')
+
+
+class WhatPageTimeAlone(unittest.TestCase):
+    """The answers. An event held for a question that needs page time is no reason to keep the walk waiting: it would wait for ever."""
+    def cdp(self, asked, outbox=({'event': {'e': 'focusin'}, 'ready': False},), serving=(), wanted=None):
+        cdp = Cdp.__new__(Cdp)
+        cdp.lock = threading.Lock(); cdp.out = threading.RLock(); cdp.wake = threading.Condition()
+        cdp.replies = {n: {'method': method} for n, method in enumerate(asked)}; cdp.outbox = list(outbox); cdp.serving = set(serving); cdp.wanted = dict(wanted or {}); cdp.held = {}; cdp.begun = {}
+        return cdp
+
+    def test_a_tree_question_that_waits_for_a_clean_tree(self):
+        self.assertTrue(self.cdp(['Accessibility.queryAXTree']).waits_for_page_time())
+
+    def test_anything_else_under_way_is_waited_for(self):
+        query = 'Accessibility.queryAXTree'
+        self.assertFalse(self.cdp([query, 'DOM.describeNode']).waits_for_page_time())
+        self.assertFalse(self.cdp([query], serving=['page']).waits_for_page_time())
+        self.assertFalse(self.cdp([query], wanted={'page': 'focusin'}).waits_for_page_time())
+        self.assertFalse(self.cdp([]).waits_for_page_time())
+        self.assertFalse(self.cdp([query], outbox=()).waits_for_page_time())
+
+    def test_a_page_is_read_only_while_its_time_stands(self):
+        cdp = self.cdp([], outbox=(), wanted={'page': 'focusin'})
+        cdp.stand(False)
+        self.assertFalse(cdp.busy())
+        cdp.stand(True)
+        self.assertTrue(cdp.busy())
+
+
+class ChangesAlone(WhatPageTimeAlone):
+    """What only changes is read once in a while of the page's time, however long the browser takes to answer; a key, a focus move and a scroll are read at once."""
+    def due(self, why, passed_ms, is_held=True):
+        cdp = self.cdp([], outbox=(), wanted={'page': why}); cdp.begun = {'page': 1000.0}
+        cdp.stand(True, is_held=is_held)
+        with mock.patch.object(cdp_module.time, 'time', lambda: 1000 + passed_ms / 1000): return cdp.busy()
+
+    def test_are_read_at_most_four_times_a_second(self):
+        self.assertEqual([self.due({'mutation'}, passed) for passed in (0, 200, 249, 250, 300)], [False, False, False, True, True])
+
+    def test_with_anything_else_are_read_at_once(self):
+        for other in ('keydown', 'focusin', 'scroll', 'asked-lists'): self.assertTrue(self.due({'mutation', other}, 50), other)
+
+    def test_are_read_at_once_by_the_real_clock(self):
+        self.assertTrue(self.due({'mutation'}, 0, is_held=False))
+
+    def test_of_a_page_not_read_yet_are_read(self):
+        cdp = self.cdp([], outbox=(), wanted={'page': {'mutation'}})
+        cdp.stand(True)
+        self.assertTrue(cdp.busy())
+
+
+class WhenTheWalkMayGoOn(unittest.TestCase):
+    def may(self, is_busy=False, at_work=False, needs_page_time=False, waiting=()):
+        inbox = queue.Queue()
+        for each in waiting: inbox.put(each)
+        return page_clock.may_go_on(types.SimpleNamespace(walk_is_at_work=lambda: at_work), types.SimpleNamespace(waits_for_page_time=lambda: needs_page_time), inbox, is_busy)
+
+    def test_once_there_is_nothing_left_to_do(self):
+        self.assertTrue(self.may())
+        self.assertFalse(self.may(is_busy=True))
+
+    def test_while_all_that_is_left_needs_page_time_and_nothing_has_come_that_is_not_taken(self):
+        self.assertTrue(self.may(is_busy=True, needs_page_time=True))
+        self.assertFalse(self.may(is_busy=True, needs_page_time=True, waiting=['an event']))
+
+    def test_not_while_a_walk_of_the_lists_waits_for_the_next_word(self):
+        self.assertFalse(self.may(at_work=True))
+        self.assertFalse(self.may(at_work=True, is_busy=True, needs_page_time=True))
+
+
+class AWalkOfTheLists(unittest.TestCase):
+    def setUp(self):
+        page = types.SimpleNamespace(uid='page', url='http://h/', root_uid='root', asked=None)
+        self.walk = Asked(page, 1, 0, 0); self.page = page
+        self.lists = AskedLists(); self.lists.pages = {'page': page}
+
+    def test_it_is_at_work_from_when_it_begins_but_for_the_questions_it_puts_to_the_page(self):
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.page.asked = self.walk      # the call, that waits for the load to go quiet: for page time
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.walk.requests = ['links']
+        self.assertTrue(self.lists.walk_is_at_work())
+        self.walk.question = {'scroll': 1}
+        self.assertFalse(self.lists.walk_is_at_work())
+        self.walk.question = None; self.walk.stopped = 'the run ended'
+        self.assertFalse(self.lists.walk_is_at_work())
+
+
+if __name__ == '__main__': unittest.main()

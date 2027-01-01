@@ -1,3 +1,4 @@
+import { now } from "./page-clock.ts";
 import type { Page } from "@playwright/test";
 
 import type { AXNode, OnCrash, ScrollThroughOptions, WaitForSettleOptions } from "./settle.types.ts";
@@ -34,8 +35,8 @@ export async function waitForRedraw(page: Page, capMs: number = REDRAW_CAP_MS): 
   if (sent === undefined) return false;
   const isShort = async () => (await page.evaluate(() => document.getElementsByTagName("*").length)) < sent * REDRAW_SHARE;
   if (!(await isShort())) return false;
-  const deadline = Date.now() + capMs;
-  while (Date.now() < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
+  const deadline = now(page) + capMs;
+  while (now(page) < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
   return true;
 }
 
@@ -72,7 +73,7 @@ async function scrollBack(page: Page): Promise<void> {
     await page.waitForTimeout(SCROLL_PAUSE_MS);
     if (wasHalfway) break;
   }
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => { window.scrollTo(0, 0); });      // with no value: a scroll's is a promise that a drawn frame settles
 }
 
 /**
@@ -95,10 +96,10 @@ export async function waitForSettle(page: Page, { capMs = SETTLE_CAP_MS }: WaitF
   crashed.catch(() => {});      // a crash between two reads is the next call's to report
   page.once("crash", onCrash);
   const read = () => Promise.race([session.send("Accessibility.getFullAXTree").then(({ nodes }) => censusShape(nodes), () => null), crashed]);
-  const deadline = Date.now() + capMs;
+  const deadline = now(page) + capMs;
   let previous: string | null = null;
   try {
-    while (Date.now() < deadline) {
+    while (now(page) < deadline) {
       const shape = await read();
       if (shape !== null && shape === previous) return true;
       previous = shape;

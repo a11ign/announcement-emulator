@@ -62,7 +62,7 @@ class TheSecondWalk(unittest.TestCase):
 
 class TheRestBetweenReads(unittest.TestCase):
     def rested(self, wanted):
-        cdp = Cdp.__new__(Cdp); cdp.wake = threading.Condition(); cdp.stopped = False; cdp.wanted = {'s': wanted}
+        cdp = Cdp.__new__(Cdp); cdp.begun = {}; cdp.wake = threading.Condition(); cdp.stopped = False; cdp.wanted = {'s': wanted}
         began = time.monotonic(); cdp._rest('s', 0.3)
         return time.monotonic() - began
 

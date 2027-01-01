@@ -15,7 +15,7 @@ A recording is one runtime's: a name that exists is left as it is, and a numbere
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
 """
-import os, sys
+import contextlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -109,12 +109,12 @@ def finished(predictor, send, t=None):
 
 def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
     """Takes what is still coming: until nothing new has come for `quiet` seconds and the browser's side has no more to give (`busy`), or `limit` seconds have gone, or `take` says to stop."""
-    began = last = time.time()
-    while time.time() - began < limit and (time.time() - last < quiet or busy()):
+    began = last = time.monotonic()
+    while time.monotonic() - began < limit and (time.monotonic() - last < quiet or busy()):
         try: item = inbox.get(timeout=0.05)
         except queue.Empty: continue
         if take(*item) is False: break
-        last = time.time()
+        last = time.monotonic()
 
 
 def take_the_rest(inbox, take, cdp):
@@ -309,6 +309,14 @@ def main():
         if line.strip(): inbox.put(('cmd', json.loads(line), time.time()))
     read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
     t0 = time.time()
+    held_clock = []      # the answers that a walk with the page's clock in its hand waits for (page_clock.py)
+    def clock_moved(answer):
+        with contextlib.suppress(RuntimeError, TimeoutError, OSError, AttributeError): cdp.call_many([('Browser.getVersion', {})], timeout=5)      # what the browser said before this answer has been read once it is here
+        if cdp: cdp.stand(True, is_held=page_time.now is not None)
+        inbox.put(('clock', answer, time.time()))
+    if os.environ.get('AE_PAGE_CLOCK') and args.browser_mark:
+        import page_clock
+        page_time = page_clock.PageClock(page_clock.path_of(args.browser_mark), clock_moved); time.time = page_time.time
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     from predictor import clock
     from predictor.predictor import Predictor
@@ -340,6 +348,7 @@ def main():
 
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
+        if kind == 'clock': body(); return
         note(kind, body, arrived, draining=True)
         if kind == 'cmd' and body['cmd'] == 'quit': return False
         feed.take(kind, body, arrived)
@@ -351,12 +360,18 @@ def main():
         return answer
 
     while True:
-        try: kind, body, arrived = inbox.get(timeout=0.05)
+        try: kind, body, arrived = inbox.get(timeout=0.005 if held_clock else 0.05)
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             if record: record.step('tick', arrived=time.time())
             feed.tick(busy)
+            if held_clock:
+                if page_clock.may_go_on(predictor, cdp, inbox, busy() or bool(feed.ordered.held)):
+                    if cdp: cdp.stand(page_time.now is None, is_held=page_time.now is not None)
+                    for answer in held_clock: answer()
+                    held_clock.clear()
             continue
+        if kind == 'clock': held_clock.append(body); continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)
         if kind == 'cmd':

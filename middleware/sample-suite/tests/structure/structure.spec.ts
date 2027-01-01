@@ -7,12 +7,14 @@ import { scrollThrough } from "../corpus/settle.ts";
 import { holdKeysFromThePage, startAtDocumentStart } from "../corpus/start.ts";
 import { tabThrough } from "../corpus/walk.ts";
 import pages from "./pages.json" with { type: "json" };
-import type { LoadAgain, LoadAgainIfLeft, ReadSideways, StartWhereBoxDid } from "./structure.types.ts";
+import type { InOneStep, LoadAgain, LoadAgainIfLeft, ReadSideways, StartWhereBoxDid } from "./structure.types.ts";
 
 const readSideways: ReadSideways = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
 const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: LoadAgain = async (page) => page;      // nor loads a page again (A11-991)
 const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
+/** This measurement holds no page's clock, so its walk is made in no step (A11-228). */
+const inOneStep: InOneStep = (walk) => walk();
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 /**
@@ -24,7 +26,7 @@ test.beforeEach(({ context }) => holdKeysFromThePage(context));
 const TYPED = "123456";
 
 for (const { address } of pages) {
-  test(`keyboard walk of ${address}`, async ({ page: first }) => {
+  test(`keyboard walk of ${address}`, ({ page: first }) => inOneStep(async () => {
     const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
@@ -50,5 +52,5 @@ for (const { address } of pages) {
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);
-  });
+  }));
 }

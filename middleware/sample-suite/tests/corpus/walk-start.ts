@@ -4,6 +4,7 @@ import { calmPage } from "./as-captured.ts";
 import { stopWatching } from "./left.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
 import type { Bounds } from "./open.types.ts";
+import { during } from "./page-clock.ts";
 import { REDRAW_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP, SETTLE_CAP_MS, waitForRedraw, waitForSettle } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { TAB_PACE_MS } from "./walk.ts";
@@ -38,7 +39,7 @@ export async function loadAgainWhereTheWalkLeft(page: Page, address: string): Pr
 /** Loads `address` in `page` again, with `bounds` for `openPage`, and attaches how many opens it took where that was more than one, so that the report names the page (agreement/own_page.py, A11-1191). */
 async function loadAgain(page: Page, address: string, bounds: Pick<Bounds, "watch"> = {}): Promise<Page> {
   stopWatching();      // the second load is the walk's own, and no page going away; `openPage` watches again (A11-1153)
-  if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
+  if (address.includes("#")) await during(page, page.goto("about:blank"));      // a `goto` of the address it is at, with a fragment, stays in the same document
   const { page: loaded, opens } = await openPage(page, address, { ...bounds, hasBeenRead: true });      // a navigation, as the worker's is, and not a reload, which would put the scroll back
   if (opens > 1) await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)

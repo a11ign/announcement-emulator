@@ -66,8 +66,6 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
   finally { clearTimeout(timer); }
 }
 
-const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
-
 /** The runtime's next word to this call: a question, `done`, or that it is still at work. Runs in the page. */
 function nextWord({ id, after, atWork }: NextWordOptions): Promise<Ask | AtWork> {
   const w = globalThis as Heard;
@@ -101,7 +99,7 @@ async function scrollTo(page: Page, n: number): Promise<ScrollToResult> {
     if (!element) continue;
     try {
       if (!(await scrollToAsNvda(element))) return { moved: false };
-      const stopped = await within(SCROLL_MAX_MS, inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)));
+      const stopped = await Promise.race([inEachFrame(page, (of) => of.evaluate(untilStill, SCROLL_STABLE_MS)), page.waitForTimeout(SCROLL_MAX_MS).then(() => null, () => null)]);
       return { moved: true, still: stopped !== null };
     } catch {
       return { moved: false };      // the element went as it was scrolled to
@@ -142,7 +140,7 @@ async function putWindowBack(page: Page): Promise<void> {
 }
 
 async function putFrameBack(frame: Frame, { windowOnly = false } = {}): Promise<void> {
-  for (let made = 0; made < BACK_MAX_STEPS && !(await frame.evaluate(stepBack, { step: BACK_STEP, last: false, windowOnly })); made += 1) await pause(BACK_PAUSE_MS);
+  for (let made = 0; made < BACK_MAX_STEPS && !(await frame.evaluate(stepBack, { step: BACK_STEP, last: false, windowOnly })); made += 1) await frame.page().waitForTimeout(BACK_PAUSE_MS);
   await frame.evaluate(stepBack, { step: BACK_STEP, last: true, windowOnly });
 }
 
