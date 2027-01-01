@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import type { FullConfig, TestCase, TestResult } from "@playwright/test/reporter";
 
+import { COMMANDS } from "./commands/index.ts";
 import { withAnnouncements } from "./config.ts";
 import type { Annotated, Attached, Manifest, Said, Scenario, Work } from "./public-surface.types.ts";
 import AnnouncementsReporter from "./reporter.ts";
@@ -66,9 +67,9 @@ const found = (text: string, pattern: RegExp) => distinct(Array.from(text.matchA
 test("the commands of `foresay`, their synopses and the options it reads are the ones held", () => {
   const done = spawnSync(process.execPath, [fileURLToPath(new URL("cli.ts", import.meta.url))], { encoding: "utf8" });
   assert.equal(done.status, 0, done.stderr);
-  const cli = source("cli.ts");
+  const testCommandSource = source("commands/test.ts");
   const synopses = done.stdout.split("\n", EVERY).filter((line) => /^ {2}\S/.test(line)).map((line) => line.trim().split(/ {2,}/, 1)[0]);
-  assert.deepEqual({ synopses, dispatched: found(cli, /command === "([^"]+)"/g), optionsRead: found(cli, /"(--?[a-z][a-z-]*)=?"/g) }, held("commands.json"));
+  assert.deepEqual({ synopses, dispatched: distinct(COMMANDS.map((command) => command.name)), optionsRead: found(testCommandSource, /"(--?[a-z][a-z-]*)=?"/g) }, held("commands.json"));
 });
 
 const URL_OF_PAGE = "http://held/";

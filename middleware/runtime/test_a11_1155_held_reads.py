@@ -12,7 +12,7 @@ from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON, RUNTIME, 
 
 
 def a_cdp():
-    cdp = Cdp.__new__(Cdp)
+    cdp = Cdp.__new__(Cdp); cdp.begun = {}
     cdp.wake = threading.Condition(); cdp.out = threading.Lock(); cdp.stopped = False; cdp.outbox = []
     cdp.calling, cdp.retried = {}, {}
     cdp.wanted, cdp.held, cdp.hints, cdp.visited, cdp.contexts, cdp.heard_load, cdp.read_ended = {}, {}, {}, {}, {}, {}, {}
