@@ -5,6 +5,6 @@
 Acceptance:
 
 ```bash
-(cd middleware && pnpm exec dependabot-config --check --root ..)
-test "$(grep -l 'a11ign@320310787/foresay@1423581964' .github/chainguard/dependabot-approve.sts.yaml .github/chainguard/dependabot-guard.sts.yaml | wc -l)" = 2 && ! grep -n announcement-emulator .github/chainguard/dependabot-approve.sts.yaml .github/chainguard/dependabot-guard.sts.yaml
+pnpm --dir middleware exec dependabot-config --check --root ..
+node -e 'const fs=require("fs"),a=require("assert");for(const f of ["approve","guard"]){const s=fs.readFileSync(".github/chainguard/dependabot-"+f+".sts.yaml","utf8");a.match(s,/a11ign@320310787\/foresay@1423581964/);a.match(s,/job_workflow_ref: a11ign\/foresay\//);a.doesNotMatch(s,/announcement-emulator/)}'
 ```
