@@ -4,7 +4,7 @@
 The run through the predictor needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle)."""
 import json, os, subprocess, unittest
 
-from predictor.as_at_focus import set_grown_by_the_question
+from predictor import as_at_focus
 from test_a11_991_set_at_focus import feed
 from test_replay import DOWNLOADS, HAVE, HERE, PYTHON
 
@@ -36,7 +36,7 @@ print(json.dumps(said))"""
 def asked(trees, reading_at):
     """Whether the third card, which `trees[-1]` has in a set of 6, is in that set at the question."""
     event = {'t': 100, **({} if reading_at is None else {'reading': {'t': reading_at}})}
-    return set_grown_by_the_question(trees, trees[-1]['nodes'][4], event)
+    return as_at_focus.set_grown_by_the_question(trees, trees[-1]['nodes'][4], event)
 
 
 class TheSetAtTheQuestion(unittest.TestCase):

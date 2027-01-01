@@ -100,11 +100,11 @@ class PN:
 
     def is_linked(self):
         """Chromium's linked state (`AXNodeObject::IsLinked`, ax_node_object.cc:3228 at 160): a link, an image (no canvas, ax_object.cc:3509) or a text has it where its anchor goes somewhere. The anchor is the nearest node of a link role at or above it
-        (`AnchorElement`, :6890; `ui::IsLink`, ax_role_properties.cc:482), and no link further up is asked: an ARIA link has no address (A11-1083, A11-1232)."""
+        (`AnchorElement`, :6890; `ui::IsLink`, ax_role_properties.cc:482), and no link further up is asked: an ARIA link has no address, and an SVG one is no HTML anchor (A11-1083, A11-1232)."""
         if self.role not in LINK_ROLES + IMAGE_ROLES + LINKABLE_TEXT_ROLES: return False
         anchor = self
         while anchor is not None and anchor.role not in LINK_ROLES: anchor = anchor.parent
-        return anchor is not None and bool(anchor.raw.get('url'))
+        return anchor is not None and bool(anchor.raw.get('url')) and not anchor.raw.get('svgAnchor')      # Chromium asks for an `HTMLAnchorElementBase`, which an SVG `<a>` is not
 
     @property
     def pkids(self):

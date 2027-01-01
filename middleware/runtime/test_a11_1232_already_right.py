@@ -5,7 +5,8 @@
   The second part needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle)."""
 import gzip, json, subprocess, tempfile, unittest
 
-from test_a11_1054_one_stop_a_tab import OneStopATab, move, tab
+from test_a11_1054_one_stop_a_tab import move, tab
+from test_a11_909_silent_tab import Telling, tree
 from test_a11_1169_math import BOXES, RAWS, READ, phrases
 from test_replay import DOWNLOADS, HAVE, HERE, PYTHON, ROOT
 
@@ -13,9 +14,10 @@ PAGE = 'role-data-mathml'
 GROUP, RADIO = 3, 4
 
 
-class ARadioGroupThatPassesItsFocusOn(OneStopATab):
+class ARadioGroupThatPassesItsFocusOn(Telling):
     def test_the_group_is_no_stop_and_the_radio_is(self):
-        self.assertEqual(self.passed(tab(7900), move(7940, uid=GROUP), move(7941, uid=RADIO)), [(7940, False)])
+        self.run_page(dict(tree(1), doc='one'), tab(7900), move(7940, uid=GROUP), move(7941, uid=RADIO), dict(tree(10_000), doc='one'))
+        self.assertEqual([r['stopAt'] for r in self.records if r['kind'] == 'focus-passed'], [7940])
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -30,7 +32,5 @@ class DataMathml(unittest.TestCase):
         self.assertIn('data-mathml', json.dumps(RAWS[PAGE]))
         self.assertEqual(phrases(said), phrases(json.loads(BOXES.read_text())[PAGE]['read-through']))
 
-
-del OneStopATab      # its own tests are run by its own file
 
 if __name__ == '__main__': unittest.main()

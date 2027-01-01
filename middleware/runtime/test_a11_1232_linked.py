@@ -50,6 +50,9 @@ class WhatIsLinked(unittest.TestCase):
         for block, kind in (('aria', 'Aria'), ('noaddress', 'Anchor'), ('button', 'Button'), ('alone', 'Lone')):
             with self.subTest(block=block): self.assertEqual(marks(self.blocks[block]), image_and_words(kind, False))
 
+    def test_the_text_of_an_svg_link_is_not_linked_and_that_of_an_html_link_inside_an_svg_is(self):
+        self.assertEqual(marks(self.blocks['vector']), [('Vector words', False), ('Embedded words', True)])
+
     def test_a_node_of_role_link_is_linked_with_an_address_or_without(self):
         self.assertEqual([linked(n) for n in walk(self.blocks['aria']) if n.role == 'link'], [True])
 
