@@ -99,6 +99,12 @@ class Folders(Made):
     def refused(self, name, why):
         with self.assertRaisesRegex(host_rounds.Refused, why): self.made(name)
 
+    def test_accepted_json_names_the_server_by_its_own_address_and_in_another_order(self):
+        two = {'sample': [*pages(PORTS['wide-a'])['sample'], *pages(PORTS['wide-a'] + 1)['sample']]}
+        write(self.shared('wide/a/frozen-pages.json'), two)
+        write(self.shared('wide/a/accepted.json'), {'sample': [{**page, 'url': page['url'].replace('capture-host', '192.0.2.7')} for page in reversed(two['sample'])]})
+        self.assertIn('frozen-pages.json', self.made('wide-a'))
+
     def test_a_missing_file_is_refused_by_round_and_file(self):
         os.remove(self.shared('wide/a/results', records.JOBS))
         self.refused('wide-a', f'wide-a: there is no .*wide/a/results/{records.JOBS}')

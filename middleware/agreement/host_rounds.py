@@ -75,7 +75,8 @@ def check(middleware, round_):
     with open(found[records.ARCHIVE], 'rb') as f: digest = hashlib.sha256(f.read()).hexdigest()
     if records.manifest_of(os.path.dirname(found[records.MANIFEST])).get(records.ARCHIVE) != digest: raise Refused(f'{name}: {found[records.ARCHIVE]} is not the archive {found[records.MANIFEST]} names')
     if found[PAGES] == committed(middleware, round_, PAGES): return
-    listed, accepted = (sorted((page['url'], page['live']) for page in sample_of(round_, path)) for path in (found[PAGES], os.path.join(home_of(round_), ACCEPTED)))
+    # by port and live page: accepted.json names the server by its real address, and in the order the pages were read
+    listed, accepted = (sorted((urllib.parse.urlsplit(page['url']).port, page['live']) for page in sample_of(round_, path)) for path in (found[PAGES], os.path.join(home_of(round_), ACCEPTED)))
     if listed != accepted: raise Refused(f'{name}: {found[PAGES]} does not list the pages and ports of the {ACCEPTED} beside it')
 
 
