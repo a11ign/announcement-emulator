@@ -1,23 +1,23 @@
 /** The two streams of the command: what is predicted on stdout, and everything for a person on stderr where stdout is events. */
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { Output, StdoutClosed, Streams } from "./open.types.ts";
+import type { Ask, Output, Streams } from "./open.types.ts";
 
 /** How long the end waits for a reader that takes nothing. */
 const FLUSH_MS = 2000;
 
-/** The command's two streams; `closed` is told when stdout takes no more, and whether that is a failure and not only a reader that went. A write after the reader of stdout has gone (`foresay open ... | head`) is dropped. */
+/** The command's two streams; `closed` is told when stdout takes no more, with the exit code: 1 for a failure, 0 for a reader that went. A write after the reader of stdout has gone (`foresay open ... | head`) is dropped. */
 class TwoStreams implements Output {
   private isGone = false;
   private readonly streams: Streams;
 
-  constructor(streams: Streams, closed: StdoutClosed) {
+  constructor(streams: Streams, closed: Ask) {
     this.streams = streams;
     streams.stdout.on("error", (error: NodeJS.ErrnoException) => {
       this.isGone = true;
       const isFailure = error.code !== "EPIPE";
       if (isFailure) this.say(`foresay: stdout could not be written: ${error.message}`);
-      closed(isFailure);
+      closed(isFailure ? 1 : 0);
     });
     streams.stderr.on("error", () => {});
   }
@@ -43,6 +43,6 @@ function written(stream: NodeJS.WritableStream, text: string): Promise<void> {
 }
 
 /** The output to `streams`; `closed` is called when the reader of stdout has gone. */
-export function outputTo(streams: Streams, closed: StdoutClosed): Output {
+export function outputTo(streams: Streams, closed: Ask): Output {
   return new TwoStreams(streams, closed);
 }

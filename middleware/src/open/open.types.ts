@@ -27,7 +27,7 @@ export interface Stop {
   first: AbortSignal;
   /** Aborted by a second one. */
   second: AbortSignal;
-  readerGone: StdoutClosed;
+  readerGone: Ask;
   release: () => void;
 }
 
@@ -73,12 +73,13 @@ export type Release = () => void;
 
 export interface PrintTo { output: Output; watcher: Watcher; }
 
+/** Asks for the end, with the exit code it is to have. */
 export type Ask = (code: number) => void;
 
-export type Notify = () => void;
+/** What the command said of a stdout that failed, and the exit codes it asked for. */
+export interface StdoutFailure { said: string; codes: number[]; }
 
-/** Told that stdout takes no more, and whether that is a failure and not only a reader that went. */
-export type StdoutClosed = (isFailure: boolean) => void;
+export type Notify = () => void;
 
 export type Ending =
   | { how: "stopped"; code: number; }
