@@ -37,6 +37,6 @@ function read(commandLine: string[]): OpenArguments {
 function addressIn(given: string[]): string {
   const [address, ...more] = given;
   if (!address || more.length > 0) throw new Error("open takes one address, such as https://example.com");
-  if (SCHEMES.has(URL.parse(address)?.protocol ?? "")) return address;
+  if (URL.canParse(address) && SCHEMES.has(new URL(address).protocol)) return address;
   throw new Error(`"${address}" is not an http:, https: or file: address. Write it in full, such as https://example.com or http://localhost:3000`);
 }

@@ -48,3 +48,5 @@ export type TraceRunsOver = { mode?: string; bundle?: string; draft?: boolean; c
 export type StepShape = { name?: string; "continue-on-error"?: boolean; };
 
 export type WithPart = { part: string[]; };
+
+export type Gated = { draft: boolean; };

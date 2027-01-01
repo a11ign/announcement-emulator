@@ -1,0 +1,9 @@
+budget: 4 jobs need 1 of the 9 cores that leases hold; 3 can start now; waiting
+budget: 1 jobs, 1.0 GB for a11-1205-cmp-final-focus (4 asked; memory fits 1 at 1.0 GB each: start at most $ATOMAUT_BUDGET_JOBS)
+== the base against itself, for the noise floor
+  focus-workers-4: pair 1 of 3, 763 s
+  focus-workers-4: pair 2 of 3, 453 s
+  focus-workers-4: pair 3 of 3, 385 s
+== the base against the candidate (noise floor 1.045)
+  focus-workers-4: pair 1 of 3, 443 s
+  focus-workers-4: pair 2 of 3, 428 s
