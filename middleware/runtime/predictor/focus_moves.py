@@ -87,7 +87,7 @@ class FocusMoves:
         if name is not None: snap, node = with_node_told(snap, node, dict(node, name=name))
         def focused_in(read, told_node):
             focused = focused_on(read, told_node, offscreen=offscreen, described=described_on_focus(told_node, event), shown=shown_on_focus(event))
-            if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, told_node['uid'])
+            if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event): focused = with_number_selected(focused, told_node['uid'])
             focused = with_tab_selected(focused, told_node['uid'])
             return redrawn(focused, node_of(focused, told_node['uid']), drawn_on_focus(read, told_node, event))
         asked = None
