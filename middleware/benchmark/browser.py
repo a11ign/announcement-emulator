@@ -387,11 +387,9 @@ def figures_of(found):
 
 
 def decided(floor):
-    """`stop` for `runs`: every judged figure of the case is past the floor, on one side of it, in every pair so far."""
+    """`stop` for `runs`."""
     def stop(case, pairs):
-        if len(pairs) < TAKE_WITH_FEWER: return False
-        judged = [each for each in figures_of({case: pairs})[0] if each['judged']]
-        return bool(judged) and all(all(ratio > 1 + floor for ratio in each['pairs']) or all(ratio < 1 - floor for ratio in each['pairs']) for each in judged)
+        return len(pairs) >= TAKE_WITH_FEWER and judge.settled(figures_of({case: pairs})[0], floor)
     return stop
 
 

@@ -14,6 +14,11 @@ def tell(**row):
     with _lock: _out.write(json.dumps(row, separators=(',', ':')) + '\n')
 
 
+def add(total, value):
+    """The runtime reads each page's socket on a thread of its own: the totals are added to under the lock."""
+    with _lock: _totals[total] += value
+
+
 def around(owner, name, make):
     """`owner.name` replaced by `make(the one it had)`, or told as missing."""
     had = getattr(owner, name, None) if owner is not None else None
@@ -32,7 +37,7 @@ def timed(total):
             try: return call(*args, **kwargs)
             finally:
                 held.inside = False
-                _totals[total] += time.perf_counter() - began
+                add(total, time.perf_counter() - began)
         return run
     return make
 
@@ -57,7 +62,7 @@ def flush():
 def _bytes(recv):
     def counting(socket, *args, **kwargs):
         message = recv(socket, *args, **kwargs)
-        if message is not None: _totals['bytes'] += len(message) if isinstance(message, bytes) else len(message.encode())
+        if message is not None: add('bytes', len(message) if isinstance(message, bytes) else len(message.encode()))
         return message
     return counting
 

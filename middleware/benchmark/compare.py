@@ -79,9 +79,7 @@ def recorded_by(side, cases, args, say, unfinished):
 
 def replay_stop(floor):
     def stop(case, pairs):
-        if len(pairs) < browser.TAKE_WITH_FEWER: return False
-        judged = [each for each in figures_of({case: pairs})[0] if each['judged']]
-        return bool(judged) and all(all(ratio > 1 + floor for ratio in each['pairs']) or all(ratio < 1 - floor for ratio in each['pairs']) for each in judged)
+        return len(pairs) >= browser.TAKE_WITH_FEWER and judge.settled(figures_of({case: pairs})[0], floor)
     return stop
 
 

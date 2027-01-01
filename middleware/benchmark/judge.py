@@ -145,6 +145,12 @@ def verdict(each, floor):
     return INCONCLUSIVE
 
 
+def settled(figures, floor):
+    """Whether every judged figure is past the noise floor, on one side of it, in every pair so far: what lets a heavy case stop early."""
+    judged = [each for each in figures if each['judged']]
+    return bool(judged) and all(all(ratio > 1 + floor for ratio in each['pairs']) or all(ratio < 1 - floor for ratio in each['pairs']) for each in judged)
+
+
 def status(rows, undecided, figures, hung=()):
     """The exit status of the whole comparison: a slower figure, a limit passed or a case only the candidate does not finish is told before what could not be decided."""
     if hung or any(not row['passed'] for row in rows) or any(each['verdict'] == SLOWER for each in figures): return SOMETHING_SLOWER
