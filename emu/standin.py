@@ -24,6 +24,8 @@ PRESENTATION_ROLE = re.compile(r'\bpresentation\b')      # REGEX_PRESENTATION_RO
 EMBED = '￼'
 EMPTY_TEXT = ' '
 IMAGE_ROLES = ('docCover', 'graphicsSymbol', 'image', 'svgRoot')      # ui::IsImage (ax_role_properties.cc), of which Blink leaves out the canvas
+LINK_ROLES = ('link', 'docBackLink', 'docBiblioRef', 'docGlossRef', 'docNoteRef')      # ui::IsLink (ax_role_properties.cc:482 at 160)
+LINKABLE_TEXT_ROLES = ('staticText', 'lineBreak', 'inlineTextBox')      # the nodes Blink lays out as text, which `IsLinkable` takes (ax_node_object.cc:354 at 160)
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
 
 
@@ -96,13 +98,13 @@ class PN:
         """AXNodeData::IsNonAtomicTextField: what Blink marked, which the tree carries (axtree.py `is_non_atomic_text_field_root`)."""
         return bool(self.raw.get('nonAtomicTextFieldRoot'))
 
-    def is_linked_image(self):
-        """An image inside a link that goes somewhere, which Chromium marks linked (A11-1083): `AXNodeObject::IsLinked` asks it of links, images and text, with an `href` on the anchor, which is the nearest link above (`AnchorElement`, ax_node_object.cc:6890; a `role="link"` element has none), and
-        `AXObject::IsImage` leaves a canvas out (ax_object.cc:3509). The tree read marks the link and its text alone (axtree.py), so the image's state is made here."""
-        if self.role not in IMAGE_ROLES: return False
-        box = self.parent
-        while box is not None and box.role != 'link': box = box.parent
-        return box is not None and bool(box.raw.get('url'))
+    def is_linked(self):
+        """Chromium's linked state (`AXNodeObject::IsLinked`, ax_node_object.cc:3228 at 160): a link, an image (no canvas, ax_object.cc:3509) or a text has it where its anchor goes somewhere. The anchor is the nearest node of a link role at or above it
+        (`AnchorElement`, :6890; `ui::IsLink`, ax_role_properties.cc:482), and no link further up is asked: an ARIA link has no address (A11-1083, A11-1232)."""
+        if self.role not in LINK_ROLES + IMAGE_ROLES + LINKABLE_TEXT_ROLES: return False
+        anchor = self
+        while anchor is not None and anchor.role not in LINK_ROLES: anchor = anchor.parent
+        return anchor is not None and bool(anchor.raw.get('url'))
 
     @property
     def pkids(self):
@@ -265,7 +267,7 @@ class PN:
         if s.get('focusable'): out |= CONST['STATE_SYSTEM_FOCUSABLE']
         if self.raw.get('hasPopup'): out |= CONST['STATE_SYSTEM_HASPOPUP']
         if s.get('invisible'): out |= CONST['STATE_SYSTEM_INVISIBLE']
-        if s.get('linked') or r == 'link' or self.is_linked_image(): out |= CONST['STATE_SYSTEM_LINKED']      # ax_platform_node_win.cc:8242-8245 (MSAAState): `if (role == ax::mojom::Role::kLink) msaa_state |= STATE_SYSTEM_LINKED`, for every link, with an href or without (the AX state kLinked is only the former)
+        if r == 'link' or self.is_linked(): out |= CONST['STATE_SYSTEM_LINKED']      # ax_platform_node_win.cc:8242-8245 (MSAAState): `if (role == ax::mojom::Role::kLink) msaa_state |= STATE_SYSTEM_LINKED`, for every link, with an href or without (the AX state kLinked is only the former)
         if s.get('multiselectable'): out |= CONST['STATE_SYSTEM_MULTISELECTABLE']
         if s.get('offscreen'): out |= CONST['STATE_SYSTEM_OFFSCREEN']
         if s.get('protected'): out |= CONST['STATE_SYSTEM_PROTECTED']
