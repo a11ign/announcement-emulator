@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import type { BrowserLookup } from "./browsers/browsers.types.ts";
 import { doctor } from "./doctor.ts";
 import type { PlaywrightChromium } from "./playwright-chromium.types.ts";
 import type { SupportedVersions } from "./supported.types.ts";
@@ -15,8 +16,16 @@ const listed: SupportedVersions = { builds: [{ chromium: "153.0.8010.12", playwr
 
 function run(over: Parameters<typeof doctor>[0] = {}) {
   const lines: string[] = [];
-  const code = doctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle() }, playwright: pw(), supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), log: (l) => lines.push(l), ...over });
+  const code = doctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle() }, playwright: pw(), supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), lookup: machine(), log: (l) => lines.push(l), ...over });
   return { code, text: lines.join("\n") };
+}
+
+/** A machine with Chrome of `build` installed, or, with `null`, no browser. */
+function machine(build: string | null = "161.0.8219.4"): BrowserLookup {
+  return {
+    platform: "linux", arch: "x64", env: {}, home: "/home/dev", isFile: (path) => build !== null && path === "/opt/google/chrome/chrome", realPath: (path) => path, head: () => "",
+    version: () => ({ status: 0, out: `Google Chrome ${build}` }),
+  };
 }
 
 /** A bundle that `findBundle` finds and whose Python starts. */
@@ -68,10 +77,45 @@ test("with no Chromium at all doctor fails and says the command that fixes it", 
   assert.match(text, /^FAIL Chromium: neither the browser nor the headless shell is installed\. Run: npx playwright install chromium$/m);
 });
 
-test("with no Playwright doctor fails and says how to install it", () => {
-  const { code, text } = run({ playwright: null });
+const noRuntime = { ANNOUNCEMENT_EMULATOR_BUNDLE: join(tmpdir(), "no-such-bundle") };
+
+test("with no Playwright, doctor checks the runtime and the installed browser, and says nothing of Playwright's", () => {
+  const { code, text } = run({ playwright: "absent", supported: listed, platform: "linux", arch: "x64" });
+  assert.equal(code, 0, text);
+  assert.match(text, /^browser without Playwright: Google Chrome 161\.0\.8219\.4 at \/opt\/google\/chrome\/chrome \(chosen by search\)$/m);
+  assert.match(text, /^ {2}agreement not measured for Chromium 161\.0\.8219\.4$/m);
+  assert.match(text, /^ok {3}python: 3\.13\.16$/m);
+  assert.doesNotMatch(text, /^(Playwright|Chromium \d|headless shell|supported:|tree source)/m);
+});
+
+test("with no Playwright, a missing browser, an unsupported build and a missing runtime each fail doctor and say what to do", () => {
+  const missing = run({ playwright: "absent", lookup: machine(null) });
+  assert.equal(missing.code, 1);
+  assert.match(missing.text, /^FAIL browser without Playwright: no Chrome, Chromium or Edge is installed.*Install Google Chrome, or give the path/m);
+  const old = run({ playwright: "absent", supported: listed, lookup: machine("120.0.1.2") });
+  assert.equal(old.code, 1);
+  assert.match(old.text, /^FAIL browser without Playwright: .*unsupported build.*needs Chromium 153 or later\. Update it/m);
+  const bare = run({ playwright: "absent", env: noRuntime });
+  assert.equal(bare.code, 1);
+  assert.match(bare.text, /^FAIL foresay: no runtime bundle .*Run: npx foresay install$/m);
+});
+
+test("in a Playwright project a missing browser is said and fails nothing, so a team that passes today still does", () => {
+  const { code, text } = run({ lookup: machine(null) });
+  assert.equal(code, 0, text);
+  assert.match(text, /^browser without Playwright: no Chrome, Chromium or Edge is installed/m);
+  assert.doesNotMatch(text, /^FAIL/m);
+});
+
+test("a Playwright that is installed and cannot be read still fails doctor", () => {
+  const { code, text } = run({ playwright: "unreadable" });
   assert.equal(code, 1);
-  assert.match(text, /FAIL Playwright: .*npm i -D @playwright\/test/);
+  assert.match(text, /^FAIL Playwright: @playwright\/test is installed here, but its browsers\.json could not be read\./m);
+});
+
+test("where nothing is given, doctor looks for Playwright itself: the repository has one, so it is reported", () => {
+  const { text } = run({ playwright: undefined });
+  assert.match(text, /^Playwright \d+\.\d+\.\d+$/m);
 });
 
 test("doctor says the tree comes through the DevTools port, and names no other source", () => {

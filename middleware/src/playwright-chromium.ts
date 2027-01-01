@@ -16,12 +16,21 @@ const shipped = (browsers: BrowsersJson["browsers"], name: string): ShippedBrows
  * `@playwright/test` installs. Null when none can be read; nothing here may break a run.
  */
 export function readPlaywright(...from: string[]): PlaywrightChromium | null {
-  for (const directory of from.length > 0 ? from : [process.cwd(), dirname(fileURLToPath(import.meta.url))]) {
+  for (const directory of searched(from)) {
     const found = readPlaywrightFrom(directory);
     if (found) return found;
   }
   return null;
 }
+
+/** Whether `@playwright/test` is installed where `readPlaywright` looks (the directories of `from`, as there), whatever can be read of it. */
+export function playwrightResolves(...from: string[]): boolean {
+  return searched(from).some((directory) => {
+    try { return createRequire(join(directory, "noop.js")).resolve("@playwright/test/package.json") !== ""; } catch { return false; }
+  });
+}
+
+const searched = (from: string[]): string[] => (from.length > 0 ? from : [process.cwd(), dirname(fileURLToPath(import.meta.url))]);
 
 function readPlaywrightFrom(from: string): PlaywrightChromium | null {
   try {

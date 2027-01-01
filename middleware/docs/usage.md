@@ -63,7 +63,7 @@ The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; t
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
 | `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
-| `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether the runtime's Python and Playwright's Chromium start. It does not start a run |
+| `npx foresay doctor` | Prints where the runtime is and whether its Python starts. In a Playwright project it prints your Playwright version, its Chromium build, whether that build has a measured figure and whether that Chromium starts. It also names the installed Chrome, Chromium or Edge a session without Playwright would use (`FORESAY_BROWSER` names one). It does not start a run |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
 

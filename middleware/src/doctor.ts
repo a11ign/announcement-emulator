@@ -1,46 +1,77 @@
 import { spawnSync } from "node:child_process";
 
+import { browserVersion, findBrowser, hostLookup } from "./browsers/browsers.ts";
 import { BundleMissing, findBundle, layout, platformId, readManifest } from "./bundle.ts";
-import type { BrowserVersionResult, CheckStartsVersion, DoctorOptions, Log, Where } from "./doctor.types.ts";
+import type { DoctorOptions, Log, PlaywrightCheck, PlaywrightFound, Where } from "./doctor.types.ts";
 import { readPins } from "./pins.ts";
-import { readPlaywright } from "./playwright-chromium.ts";
+import { playwrightResolves, readPlaywright } from "./playwright-chromium.ts";
 import type { PlaywrightChromium } from "./playwright-chromium.types.ts";
 import { agreementFor, buildFor, loadSupported, percent, SOURCE_KEYS } from "./supported.ts";
-import type { SupportedVersions } from "./supported.types.ts";
+import type { SupportedBuild, SupportedVersions } from "./supported.types.ts";
 
 /**
- * Says what the middleware will run in, and whether that is measured: the team's Playwright, the Chromium its `browsers.json` names and whether it is installed, whether that build is on the
- * supported list (and its figures if it is), and where the tree comes from. It exits 0 for a build that is not listed, because that build runs (its report says "agreement not
- * measured"); it fails for what stops a run: no Playwright, no Chromium installed, no runtime bundle, no Python.
+ * Says what Foresay will run in, and whether that is measured. In a Playwright project: the team's Playwright, the Chromium its `browsers.json` names and whether it is installed, whether that
+ * build is on the supported list (and its figures if it is), and where the tree comes from. In every project: the runtime, and the installed browser a session without Playwright would use.
+ * It exits 0 for a build that is not listed, because that build runs (its report says "agreement not measured"); it fails for what stops a run: no Chromium installed for the project's
+ * Playwright, no runtime bundle, no Python, and, where there is no Playwright, no usable browser. `options` replaces what it reads of the machine.
  */
 export function doctor(options: DoctorOptions = {}): number {
   const log = options.log ?? ((line: string) => console.log(line));
-  const pins = readPins();
   let failed = 0;
   const fail = (line: string) => { failed += 1; log(`FAIL ${line}`); };
-  log(`package ${pins.version}, platform ${platformId()}`);
-  checkPlaywright(options, log, fail);
-  checkBundle(findBundle(pins.version, options.env ?? process.env), pins.version, log, fail);
+  checkAll(options, { log, fail });
   return failed ? 1 : 0;
 }
 
-function checkPlaywright(options: DoctorOptions, log: Log, fail: Log): void {
-  const playwright = options.playwright === undefined ? readPlaywright(...(options.from ? [options.from] : [])) : options.playwright;
-  if (!playwright) { fail("Playwright: @playwright/test is not installed here, or its browsers.json could not be read. Run: npm i -D @playwright/test"); return; }
-  const { list, error } = options.supported ? { list: options.supported, error: null } : loadSupported(options.supportedUrl);
+/** Every check `options` asks for, said in `where`. A missing browser fails nothing in a Playwright project: a team whose tests run today needs none of its own. */
+function checkAll(options: DoctorOptions, where: Where): void {
+  const { version } = readPins();
+  where.log(`package ${version}, platform ${platformId()}`);
+  const playwright = options.playwright ?? projectPlaywright(options.from);
+  const list = supportedList(options, where.fail);
+  if (playwright !== "absent") checkPlaywright(playwright, { list, options, where });
+  checkBundle(findBundle(version, options.env ?? process.env), version, where);
+  checkBrowser(list, options, playwright === "absent" ? where : { log: where.log, fail: where.log });
+}
+
+function projectPlaywright(from?: string): PlaywrightFound {
+  const directories = from ? [from] : [];
+  return readPlaywright(...directories) ?? (playwrightResolves(...directories) ? "unreadable" : "absent");
+}
+
+function supportedList({ supported, supportedUrl }: DoctorOptions, fail: Log): SupportedVersions {
+  if (supported) return supported;
+  const { list, error } = loadSupported(supportedUrl);
   if (error) fail(`the package's supported-versions.json ${error}. Reinstall the package`);
-  reportPlaywright(playwright, list, { log, fail });
-  reportThisHost(list, playwright.chromium.build, options, log);
-  if (playwright.fullInstalled && playwright.executablePath) checkStarts(playwright.executablePath, options.version ?? browserVersion, log, fail);
+  return list;
 }
 
-/** A listed build has figures, and none of them need be this host's: a run on Linux arm64 or Windows says "not measured", so doctor says it too. */
-function reportThisHost(list: SupportedVersions, build: string, { platform = process.platform, arch = process.arch }: DoctorOptions, log: Log): void {
-  const agreement = agreementFor(list, build, platform, arch);
-  if (buildFor(list, build) && !agreement.measured) log(`this host (${platform}-${arch}): agreement not measured, so a report says "${agreement.line}"`);
+function checkPlaywright(playwright: PlaywrightChromium | "unreadable", { list, options, where }: PlaywrightCheck): void {
+  if (playwright === "unreadable") { where.fail("Playwright: @playwright/test is installed here, but its browsers.json could not be read. Run: npm i -D @playwright/test"); return; }
+  reportPlaywright(playwright, list, where);
+  reportThisHost(playwright.chromium.build, { list, options, where });
+  if (playwright.fullInstalled && playwright.executablePath) checkStarts(playwright.executablePath, options.version ?? browserVersion, where);
 }
 
-function checkBundle(bundle: string | null, version: string, log: Log, fail: Log): void {
+/** A listed build has figures, and none of them need be this host's: a run on Linux arm64 or Windows says "not measured", so doctor says it too, of `build` by `list`, for the host `options` name, in `where`. */
+function reportThisHost(build: string, { list, options, where }: PlaywrightCheck): void {
+  const agreement = agreementFor(list, build, options.platform ?? process.platform, options.arch ?? process.arch);
+  if (buildFor(list, build) && !agreement.measured) where.log(`this host (${options.platform ?? process.platform}-${options.arch ?? process.arch}): agreement not measured, so a report says "${agreement.line}"`);
+}
+
+/**
+ * The installed browser, which is not the runtime `foresay install` downloads, held to `list`. It is searched for with `lookup`, or on this machine as `env`, `platform` and `arch` say,
+ * and said with `log`, or with `fail` when there is none to use.
+ */
+function checkBrowser(list: SupportedVersions, { lookup, env, platform, arch }: DoctorOptions, { log, fail }: Where): void {
+  const host = lookup ?? hostLookup(env, platform, arch);
+  const { browser, problem } = findBrowser({ lookup: host, supported: list });
+  if (!browser) { fail(`browser without Playwright: ${problem}`); return; }
+  log(`browser without Playwright: ${browser.name} ${browser.build} at ${browser.path} (chosen by ${browser.chosenBy})`);
+  log(`  ${agreementFor(list, browser.build, host.platform, host.arch).line}`);
+}
+
+function checkBundle(bundle: string | null, version: string, { log, fail }: Where): void {
   if (!bundle) { fail(new BundleMissing(version).message); return; }
   const manifest = readManifest(bundle);
   log(`bundle ${bundle}\nNVDA ${manifest.nvda.release} (${manifest.nvda.commit})  Chromium ${manifest.chromiumTables} mapping tables  Python ${manifest.python}  commit ${manifest.commit}`);
@@ -48,31 +79,35 @@ function checkBundle(bundle: string | null, version: string, log: Log, fail: Log
   if (out.status === 0) log(`ok   python: ${out.stdout.trim()}`); else fail(`python: ${(out.stdout || out.stderr || String(out.error)).trim().split("\n", 1)[0]}`);
 }
 
-function browserVersion(executable: string): BrowserVersionResult {
-  const run = spawnSync(executable, ["--version"], { encoding: "utf8" });
-  return { status: run.status, out: (run.stdout || run.stderr || String(run.error ?? "")).trim().split("\n", 1)[0] ?? "" };
-}
-
-/** The browser Playwright installed starts: a minimal host without the libraries it needs is found here, and not by every test failing at launch (Playwright's `--with-deps` installs them). */
-function checkStarts(executable: string, version: CheckStartsVersion, log: Log, fail: Log): void {
+/**
+ * Starts the browser Playwright installed, `executable`, by asking its `version`: a minimal host without the libraries it needs is found here, and not by every test failing at launch
+ * (Playwright's `--with-deps` installs them). `log` says that it starts and `fail` that it does not.
+ */
+function checkStarts(executable: string, version: NonNullable<DoctorOptions["version"]>, { log, fail }: Where): void {
   const { status, out } = version(executable);
   if (status === 0) log(`ok   chromium starts: ${out}`); else fail(`chromium does not start: ${out}. On Linux, npx playwright install --with-deps chromium installs the libraries it needs`);
 }
 
-function reportPlaywright(pw: PlaywrightChromium, supported: SupportedVersions, { log, fail }: Where): void {
+function reportPlaywright(playwright: PlaywrightChromium, supported: SupportedVersions, where: Where): void {
+  reportInstalled(playwright, where);
+  reportListed(buildFor(supported, playwright.chromium.build), playwright.chromium.build, where.log);
+  where.log("tree source: the DevTools port, on every platform and in whichever browser a launch gives");
+}
+
+function reportInstalled(pw: PlaywrightChromium, { log, fail }: Where): void {
   log(`Playwright ${pw.version}`);
   log(`Chromium ${pw.chromium.build} (revision ${pw.chromium.revision}): ${pw.fullInstalled ? "installed" : "NOT installed"}`);
   log(`headless shell ${pw.headlessShell ? `${pw.headlessShell.build}: ${pw.shellInstalled ? "installed" : "NOT installed"}` : "none (Playwright before 1.49 has none)"}`);
   if (!pw.fullInstalled && !pw.shellInstalled) fail("Chromium: neither the browser nor the headless shell is installed. Run: npx playwright install chromium");
-  const listed = buildFor(supported, pw.chromium.build);
-  if (listed) {
-    log(`supported: yes, Chromium ${listed.chromium} is on the list (Playwright ${listed.playwright.join(", ")})`);
-    for (const key of SOURCE_KEYS) {
-      const f = listed.measured[key];
-      log(f ? `  ${key}: ${percent(f.agreement)} of ${f.units} units, ${f.date} (${f.figure})` : `  ${key}: not measured`);
-    }
-  } else {
-    log(`supported: no. Chromium ${pw.chromium.build} is not on the list, so a report says "agreement not measured for Chromium ${pw.chromium.build}". It runs all the same.`);
-  }
-  log("tree source: the DevTools port, on every platform and in whichever browser a launch gives");
+}
+
+/** What the supported list says of `build`, said with `log`: `listed` is its entry, if it has one. */
+function reportListed(listed: SupportedBuild | undefined, build: string, log: Log): void {
+  if (!listed) { log(`supported: no. Chromium ${build} is not on the list, so a report says "agreement not measured for Chromium ${build}". It runs all the same.`); return; }
+  log(`supported: yes, Chromium ${listed.chromium} is on the list (Playwright ${listed.playwright.join(", ")})`);
+  for (const key of SOURCE_KEYS) log(figureLine(key, listed.measured[key]));
+}
+
+function figureLine(key: string, figure: SupportedBuild["measured"][keyof SupportedBuild["measured"]]): string {
+  return figure ? `  ${key}: ${percent(figure.agreement)} of ${figure.units} units, ${figure.date} (${figure.figure})` : `  ${key}: not measured`;
 }

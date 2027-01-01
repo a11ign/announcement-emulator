@@ -63,6 +63,12 @@ function handedOn(commandLine: string[], directory = project(), ranIn = "."): st
   return argv.map((a) => a.replace(`${directory}/`, ""));
 }
 
+test("a `-c` with nothing after it runs the config here, as an empty `--config=` does", () => {
+  const directory = project();
+  writeFileSync(join(directory, "playwright.config.ts"), "export default {};\n");
+  assert.deepEqual(handedOn(["-c"], directory), ["test", "--config", ".foresay.config.ts"]);
+});
+
 test("`--viewport` is taken out of the arguments, in either spelling, and written into the wrapper", () => {
   for (const commandLine of [["--viewport", "1280x720"], ["--viewport=1280x720"]]) {
     const { argv, wrapper } = wrapperFor([...commandLine, "--headed"]);
