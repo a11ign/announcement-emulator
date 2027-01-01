@@ -1,6 +1,6 @@
 import type { CDPSession } from "@playwright/test";
 
-import type { Asked, Detached, InStep, LetGo, Paused } from "./page-files.types.ts";
+import type { Asked, Detached, InStep, LetGo, Navigated, Paused } from "./page-files.types.ts";
 import { unlessRefused } from "./unless-refused.ts";
 
 /** What an `EventSource` asks for. The browser calls its request an XHR where it is held, so it is told by this. */
@@ -25,6 +25,8 @@ export class PageFiles {
   /** in this step, of what scripts ask for */
   private readonly answered = new Set<string>();
   private isResting = false;
+  /** by a request's id, the document it was asked by (`loaderId`), once the network has told of it */
+  private readonly askers = new Map<string, string>();
   /** the frames the page has removed: what they asked for ends without a word, and may be heard of after them */
   private readonly gone = new Set<string>();
 
@@ -68,7 +70,8 @@ export class PageFiles {
 
   private listen(): void {
     this.cdp.on("Page.frameDetached", (event) => this.detached(event));
-    this.cdp.on("Page.frameNavigated", ({ frame }) => this.inStep(() => this.navigated(frame.id)));
+    this.cdp.on("Network.requestWillBeSent", ({ requestId, loaderId }) => this.askers.set(requestId, loaderId));
+    this.cdp.on("Page.frameNavigated", ({ frame }) => this.inStep(() => this.navigated(frame)));
     this.cdp.on("Network.loadingFinished", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Network.loadingFailed", ({ requestId }) => this.inStep(() => this.over(requestId)));
     this.cdp.on("Fetch.requestPaused", (event) => this.inStep(() => this.paused(event)));
@@ -83,12 +86,12 @@ export class PageFiles {
   }
 
   /**
-   * The frame `frameId` shows another document, and what the one it left asked for is not waited for: of some of it nothing is told ever after, not even that it failed, and its body is never had.
+   * The frame `id` shows the document `loaderId`, and what an earlier one asked for is not waited for: of some of it nothing is told ever after, not even that it failed, and its body is never had.
    * First in the queue, such a file held up every file of the new document (18540's `cart.js`, A11-1233).
+   * What the new document asks for may be held here before the browser tells of the document, and the network has not told who asked for it then: it is kept.
    */
-  private navigated(frameId: string): void {
-    const left = this.asked.filter(({ frame, isDocument }) => frame === frameId && !isDocument);
-    for (const each of left) this.over(each.id);
+  private navigated({ id, loaderId }: Navigated["frame"]): void {
+    this.drop(this.asked.filter((each) => each.frame === id && !each.isDocument && (this.askers.get(each.id) ?? loaderId) !== loaderId));
   }
 
   /** Gives the first file, where it is here. */
@@ -119,10 +122,16 @@ export class PageFiles {
 
   /** Nothing waits for the file `id` any longer. Where it is held, it is let go: the page would never have it. */
   private over(id: string): void {
-    const ended = this.asked.find((each) => each.id === id);
-    this.asked = this.asked.filter((each) => each.id !== id);
-    clearTimeout(ended?.guard);
-    if (!ended?.given) ended?.give?.();
+    this.drop(this.asked.filter((each) => each.id === id));
+  }
+
+  /** Takes all of `ended` out of the queue before the next file is looked at: one that is on its way out must neither be given in its turn nor start a rest. */
+  private drop(ended: Asked[]): void {
+    this.asked = this.asked.filter((each) => !ended.includes(each));
+    for (const each of ended) {
+      clearTimeout(each.guard);
+      if (!each.given) each.give?.();
+    }
     this.next();
   }
 

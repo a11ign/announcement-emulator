@@ -161,12 +161,31 @@ test("a file asked for again after a redirect is waited for as long as it was at
 
 test("what a frame asked for before it showed another document is not waited for, where nothing more is told of it", async () => {
   const page = await files();
-  page.paused({ id: "dead", type: "XHR" });
-  page.paused({ id: "framed", frame: "inner" });
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "old", { id: "framed", frame: "inner" });
   await askAndAnswer(page, { id: "next", type: "Document" });
-  page.tell("Page.frameNavigated", { frame: { id: "main" } });
-  expect(page.held.coming()).toEqual(["not here: Script http://a/framed", "here, waits for those before it: Document http://a/next"]);
+  askedBy(page, "new", { id: "its-own" });
+  page.paused({ id: "preloaded" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect(page.held.coming()).toEqual(["not here: Script http://a/framed", "here, waits for those before it: Document http://a/next", "not here: Script http://a/its-own", "not here: Script http://a/preloaded"]);
 });
+
+test("two files of a left document that are taken out together start no rest", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "old", { id: "two", type: "XHR", url: "http://a/basket?2" });
+  await page.answer({ id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect([page.held.areHeld(), page.held.coming(), page.given("two")]).toEqual([false, [], ["two"]]);
+});
+
+/** Has the document `loaderId` ask for `asking`, of the files of `page`. */
+function askedBy(page: StandInFiles, loaderId: string, asking: Asking): void {
+  page.paused(asking);
+  page.tell("Network.requestWillBeSent", { requestId: asking.id, loaderId });
+}
 
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
   const page = await files();

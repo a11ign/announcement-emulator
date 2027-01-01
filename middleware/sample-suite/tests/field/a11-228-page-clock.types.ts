@@ -41,6 +41,8 @@ export type FilesOptions = { answerGuardMs?: number; };
 export type StandInFiles = {
   paused: (asking: Asking, answer?: Record<string, unknown>) => unknown;
   answer: (asking: Asking) => Promise<void>;
+  /** tells the session's listener of the event `name` */
+  tell: (name: string, event: unknown) => unknown;
 };
 
 export type OnPage = (held: Held) => Promise<void>;
