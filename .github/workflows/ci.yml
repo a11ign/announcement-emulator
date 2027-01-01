@@ -117,8 +117,16 @@ jobs:
         with: { fetch-depth: 2 } # HEAD^1 is the base, of a pull request's merge commit and of a merge-queue entry alike
       - name: Build the full layout
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
+      # the base runs with its own NVDA where this change moves a pin: its code may not run on the new one
+      - name: The base's own layout, where this change moves a pin
+        run: |
+          set -euo pipefail
+          git diff --quiet HEAD^1 HEAD -- pins.env && exit 0
+          git worktree add "$RUNNER_TEMP/base" HEAD^1
+          "$RUNNER_TEMP/base/middleware/bundle/build.sh" linux-x64 "$RUNNER_TEMP/base-bundle" --full-dir "$RUNNER_TEMP/base-full" --layout-only
+          echo "BASE_LAYOUT=--base-layout $RUNNER_TEMP/base-full" >> "$GITHUB_ENV"
       - name: The counts of this change over its base's
-        run: python3 middleware/benchmark/compare.py HEAD^1 --counts-only --layout "$RUNNER_TEMP/full"
+        run: python3 middleware/benchmark/compare.py HEAD^1 --counts-only --layout "$RUNNER_TEMP/full" ${BASE_LAYOUT:-}
       - name: The benchmark's own tests, with NVDA's source
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full

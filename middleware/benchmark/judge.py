@@ -4,6 +4,7 @@ import collections, difflib, json, random, statistics
 BASE_LIMIT = 1.25      # a count of the candidate over the base's (calibrated: results/performance/a11-1202/calibration.md)
 GROWTH_LIMIT = 2.5      # a count at twice the nodes over the count at once: a stage that grows with the square of its page goes to about 4
 GROWTH_PAIR = ('mixed-1000', 'mixed-2000')
+SAME_GROWTH = 1.01      # a growth over the limit that is within this of the base's is the base's own
 METRICS = ('calls', 'nodes', 'bytes')
 NOT_WORTH_JUDGING = 0.005      # seconds: a time under this is reported and not judged, as it moves by more than any limit from one run to the next and would set the noise floor for every other figure
 SAME_FLOOR = 0.05      # a figure is called the same only where the noise floor is this or less
@@ -21,6 +22,9 @@ def unsteady(first, second):
     return [f'{case} {stage}: two counts of one side differ' for case, stages in first.items() for stage, found in stages.items() if found != second[case][stage]]
 
 
+def ratio_of(over, under): return over / under if under else float('inf') if over else 1.0
+
+
 def limit_for(accepted, kind, case, stage, metric):
     """The limit of one comparison: the usual one, or what a pull request accepted for its case (accepted/<ticket>.json)."""
     usual = BASE_LIMIT if kind == 'base' else GROWTH_LIMIT
@@ -32,14 +36,14 @@ def limits(base, candidate, accepted=()):
     """(each comparison of counts with its limit, what cannot be compared). A case or stage one side lacks is never a pass."""
     rows, missing = [], []
 
-    def hold(kind, case, stage, metric, over, under):
-        ratio = over / under if under else float('inf') if over else 1.0
-        limit = limit_for(accepted, kind, case, stage, metric)
+    def hold(kind, case, stage, metric, over, under, at_least=0.0):
+        ratio = ratio_of(over, under)
+        limit = max(limit_for(accepted, kind, case, stage, metric), at_least)
         rows.append({'kind': kind, 'case': case, 'stage': stage, 'metric': metric, 'from': under, 'to': over, 'ratio': round(ratio, 3), 'limit': limit, 'passed': ratio <= limit})
 
     for case, stages in candidate.items():
         for stage, found in stages.items():
-            was = base[case][stage]
+            was = base[case][stage]      # a side that lacks a name the driver calls is never a pass: the driver comes from the candidate, and must call what each side has
             lacking = [f'{name}: {each["missing"]}' for name, each in (('base', was), ('candidate', found)) if 'missing' in each]
             if lacking: missing.append(f'{case} {stage} is not comparable ({"; ".join(lacking)})'); continue
             for metric in METRICS:
@@ -48,7 +52,10 @@ def limits(base, candidate, accepted=()):
     if small in candidate and large in candidate:
         for stage, found in candidate[large].items():
             for metric in METRICS:
-                if metric in found and metric in candidate[small][stage]: hold('growth', large, stage, metric, found[metric], candidate[small][stage][metric])
+                if metric not in found or metric not in candidate[small][stage]: continue
+                before = [base[case][stage].get(metric) for case in (small, large)]
+                grown = round(ratio_of(before[1], before[0]) * SAME_GROWTH, 3) if None not in before else 0.0      # a growth the base already has, accepted by an earlier change, is not this change's
+                hold('growth', large, stage, metric, found[metric], candidate[small][stage][metric], grown)
     return rows, missing
 
 

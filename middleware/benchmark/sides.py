@@ -12,7 +12,7 @@ INPUTS = os.path.join(HERE, 'inputs')
 ACCEPTED = 'middleware/benchmark/accepted'
 SAMPLE_SECONDS = 0.05
 
-Side = collections.namedtuple('Side', 'spec tree hashes commit')
+Side = collections.namedtuple('Side', 'spec tree hashes commit layout')      # `layout`: the Python and NVDA it runs with
 
 
 class Failed(Exception): pass
@@ -23,7 +23,7 @@ def git(folder, *args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def export(spec, into):
+def export(spec, into, layout):
     """The side `spec` (a commit, a checkout's folder, or a plain copy of one) copied into `into`."""
     into = os.path.realpath(into)
     try:
@@ -35,7 +35,7 @@ def export(spec, into):
         head = git(spec, 'rev-parse', 'HEAD')
         commit = f'{head}+changes' if head and git(spec, 'status', '--porcelain') else head
     else: commit = git(REPO, 'rev-parse', f'{spec}^{{commit}}')
-    return Side(spec, into, hashes_under(into), commit)
+    return Side(spec, into, hashes_under(into), commit, layout)
 
 
 def accepted_names(spec):
@@ -132,10 +132,10 @@ class Peak:
         return self.bytes
 
 
-def drive(mode, side, layout, cases, inputs=INPUTS):
+def drive(mode, side, cases, inputs=INPUTS):
     """One run of the replay driver over a side, refused when what it loaded is not the side's code."""
-    python = os.path.join(layout, 'python', 'bin', 'python3')
-    environ = {'PATH': os.environ.get('PATH', ''), 'HOME': os.environ.get('HOME', ''), 'EMU_DOWNLOADS': layout, 'PYTHONHASHSEED': '0', 'PYTHONUTF8': '1'}
+    python = os.path.join(side.layout, 'python', 'bin', 'python3')
+    environ = {'PATH': os.environ.get('PATH', ''), 'HOME': os.environ.get('HOME', ''), 'EMU_DOWNLOADS': side.layout, 'PYTHONHASHSEED': '0', 'PYTHONUTF8': '1'}
     with tempfile.TemporaryDirectory(prefix='benchmark-run-') as work:
         out = os.path.join(work, 'out.json')
         with open(os.path.join(work, 'log'), 'w+', encoding='utf-8') as log:

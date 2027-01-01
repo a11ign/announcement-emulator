@@ -21,11 +21,11 @@ def counted_case(calls=100, answer=None):
 
 def measured(times, pairs=7):
     """`compare.measure` over made runs: `times` gives the seconds of each timed run in turn."""
-    def drive(mode, side, layout, cases):
+    def drive(mode, side, cases, inputs):
         return {'cases': counted_case()} if mode == 'count' else timed_run(next(times))
     args = compare.parser().parse_args(['base', 'candidate', '--pairs', str(pairs)])
     with mock.patch.object(sides, 'drive', drive), mock.patch.object(sides, 'accepted', lambda *_: []):
-        return compare.measure(args, {'base': 'base', 'candidate': 'candidate'}, 'layout', [CASE], say=lambda line: None)
+        return compare.measure(args, {'base': 'base', 'candidate': 'candidate'}, [CASE], say=lambda line: None)
 
 
 def cycle(*values):
@@ -68,6 +68,12 @@ class TheLimits(unittest.TestCase):
             rows, missing = judge.limits(counted_case(), counted_case(calls))
             self.assertEqual(({row['passed'] for row in rows if row['metric'] == 'calls'}, missing), ({passed}, []))
             self.assertEqual(judge.status(rows, missing, []), judge.NOTHING_SLOWER if passed else judge.SOMETHING_SLOWER)
+
+    def test_a_growth_the_base_already_has_is_not_the_changes_own_and_more_of_it_is(self):
+        def pair(large): return {'mixed-1000': counted_case(100)[CASE], 'mixed-2000': counted_case(large)[CASE]}
+        for large, passed in ((280, True), (300, False)):
+            rows, _ = judge.limits(pair(280), pair(large))
+            self.assertEqual({row['passed'] for row in rows if row['kind'] == 'growth' and row['metric'] == 'calls'}, {passed})
 
     def test_a_stage_one_side_lacks_is_not_comparable_and_not_a_pass(self):
         lacking = counted_case()
@@ -115,7 +121,7 @@ class TheWords(unittest.TestCase):
 
 
 class TheSide(unittest.TestCase):
-    SIDE = sides.Side('made', '/nowhere', {'middleware/runtime/replay.py': 'one'}, None)
+    SIDE = sides.Side('made', '/nowhere', {'middleware/runtime/replay.py': 'one'}, None, '/layout')
 
     def test_a_run_that_loaded_other_code_is_refused(self):
         sides.check_loaded(self.SIDE, {'loaded': {'middleware/runtime/replay.py': 'one'}, 'elsewhere': []})
