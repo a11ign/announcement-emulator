@@ -24,28 +24,53 @@ def rss_mib(root):
     return sum(resident.get(pid, 0) for pid in family) / 1024
 
 
+def start_engine(bundle, profiles):
+    return subprocess.Popen([os.path.join(bundle, 'python/bin/python3'), '-I', os.path.join(bundle, 'middleware/runtime/main.py'), '--browser-mark', MARK, '--profiles', profiles],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'EMU_DOWNLOADS': bundle, 'PYTHONDONTWRITEBYTECODE': '1'})
+
+
+def start_browser(chromium, profiles):
+    profile = os.path.join(profiles, 'playwright_chromiumdev_profile-measure')      # the engine looks only in folders named as Playwright names them
+    return subprocess.Popen([chromium, '--headless', '--no-sandbox', '--no-first-run', f'--user-data-dir={profile}', '--remote-debugging-port=0', '--force-renderer-accessibility', f'--foresay-browser={MARK}', PAGE],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def send(engine, **command):
+    engine.stdin.write(json.dumps(command) + '\n'); engine.stdin.flush()
+
+
+def read(engine):
+    return json.loads(engine.stdout.readline())
+
+
+def first_speech(engine, began):
+    """The boot the engine reports, and how long after `began` its first speech came."""
+    found = {}
+    while 'first' not in found:
+        message = read(engine)
+        if message['type'] == 'ready': found['boot'] = message['bootMs']
+        elif message['type'] == 'record' and message['rec']['kind'] == 'speech': found['first'] = round((time.monotonic() - began) * 1000)
+    return found
+
+
+def drain_ms(engine):
+    asked = time.monotonic()
+    send(engine, cmd='drain', id=1)
+    while read(engine)['type'] != 'drained': pass
+    return round((time.monotonic() - asked) * 1000)
+
+
 def once(bundle, chromium):
     with tempfile.TemporaryDirectory() as profiles:
-        profile = os.path.join(profiles, 'playwright_chromiumdev_profile-measure')
         began = time.monotonic()
-        engine = subprocess.Popen([os.path.join(bundle, 'python/bin/python3'), '-I', os.path.join(bundle, 'middleware/runtime/main.py'), '--browser-mark', MARK, '--profiles', profiles],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'EMU_DOWNLOADS': bundle, 'PYTHONDONTWRITEBYTECODE': '1'})
-        browser = subprocess.Popen([chromium, '--headless', '--no-sandbox', '--no-first-run', f'--user-data-dir={profile}', '--remote-debugging-port=0', '--force-renderer-accessibility', f'--foresay-browser={MARK}', PAGE],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        guard = threading.Timer(60, engine.kill); guard.start()
+        engine, browser = start_engine(bundle, profiles), start_browser(chromium, profiles)
+        guard = threading.Timer(60, engine.kill); guard.start()      # an engine that says nothing ends the read
         try:
-            found = {}
-            while 'first' not in found:
-                message = json.loads(engine.stdout.readline())
-                if message['type'] == 'ready': found['boot'] = message['bootMs']
-                elif message['type'] == 'record' and message['rec']['kind'] == 'speech': found['first'] = round((time.monotonic() - began) * 1000)
+            found = first_speech(engine, began)
             time.sleep(REST)
             found['rss'] = round(rss_mib(engine.pid))
-            asked = time.monotonic()
-            engine.stdin.write(json.dumps({'cmd': 'drain', 'id': 1}) + '\n'); engine.stdin.flush()
-            while json.loads(engine.stdout.readline())['type'] != 'drained': pass
-            found['drain'] = round((time.monotonic() - asked) * 1000)
-            engine.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); engine.stdin.flush()
+            found['drain'] = drain_ms(engine)
+            send(engine, cmd='quit')
             engine.wait(10)
             return found
         finally:

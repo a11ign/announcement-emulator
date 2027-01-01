@@ -12,7 +12,8 @@ const stats = () => ({ snapshots: 1, speechMs: 1, sweepMs: [1], keys: 1, skipped
 
 writeFileSync(join(bundle, "argv.json"), JSON.stringify(process.argv.slice(2)));
 say({ type: "ready", bootMs: 5 });
-for (const rec of records) say({ type: "record", rec: { ...rec, t: Date.now() } });
+const now = Date.now();
+for (const rec of records) say({ type: "record", rec: { ...rec, t: now, ...(rec.kind === "focus-left" && { stopAt: now }) } });
 const commands = createInterface({ input: process.stdin }).on("line", (line) => {
   const { cmd, id } = JSON.parse(line);
   if (cmd === "quit") end();

@@ -30,9 +30,11 @@ const entrySource = (target: string) => target.replace(/^\.\/dist\//, "").replac
 const entries = Object.entries(manifest.exports).flatMap(([subpath, target]) => (typeof target === "string" ? [] : [[subpath, entrySource(target.default)] as const]));
 const distinct = (values: string[]) => [...new Set(values)].toSorted((a, b) => a.localeCompare(b, "en"));
 
-test("the package's subpaths, exported names, bins, peers and Node range are the ones held", () => {
+test("the package's subpaths, exported names, options, bins, dependencies and Node range are the ones held", () => {
   const exported = Object.fromEntries(entries.map(([subpath, entry]) => [subpath, exportedNames(entry)]));
-  assert.deepEqual({ subpaths: Object.keys(manifest.exports), exports: exported, bins: manifest.bin, peers: manifest.peerDependencies, engines: manifest.engines }, held("exports.json"));
+  const { exports: targets, bin: bins, peerDependencies: peers, peerDependenciesMeta: peerNotes = {}, dependencies = {}, engines } = manifest;
+  const options = found(source("config.types.ts").split("export interface Options {", 2)[1]?.split("\n}", 1)[0] ?? "", /^ {2}(\w+)\?:/gm);
+  assert.deepEqual({ targets, exports: exported, options, bins, peers, peerNotes, dependencies, engines }, held("exports.json"));
 });
 
 test("what each entry exports when it is run is what was read from its source", async () => {
@@ -70,12 +72,12 @@ test("the commands of `foresay`, their synopses and the options it reads are the
 });
 
 const URL_OF_PAGE = "http://held/";
-const speech = { kind: "speech", page: 1, cause: "focus", text: "Buy, button", utterances: ["Buy, button"], shape: "NAME + ROLE", node: 7, ms: 1, treeAt: 0, repeatFocus: "Buy, button", repeatFocusShape: "NAME + ROLE", focusGeometry: { before: { treeAt: 0 }, after: null, staysOffScreen: false, reading: null, answeredBy: "tree" } };
+const speech = { kind: "speech", page: 1, cause: "focus", text: "Buy, button", utterances: ["Buy, button"], shape: ["NAME", "ROLE", "STATE"], node: 7, ms: 1, treeAt: 0, repeatFocus: "Buy, button", repeatFocusShape: "NAME + ROLE", focusGeometry: { before: { treeAt: 0 }, after: null, staysOffScreen: false, reading: null, answeredBy: "tree" } };
 const sweep = { kind: "sweep", page: 1, trigger: "load", url: URL_OF_PAGE, lists: { headings: ["Shop"] }, counts: { headings: 1 }, census: {}, keys: 1, notDelivered: 0, ms: 40, tree: { t: 0, dialogOnly: true }, fullest: { t: 0 }, last: { t: 0 }, trees: 1, endedBy: "quiet", retried: false, nearlyEmpty: { treeNodes: 2 }, late: { quietNodes: 1 }, noticeAfterMs: 1, stops: { headings: ["deadline"] }, readThrough: {}, planned: {} };
 /** One record of each kind a report reads, with every field it copies. */
 const EVERY_RECORD = [
   { kind: "start", what: "devtools", browser: "Chrome/160.0.8195.19", page: 1 },
-  speech, sweep, { kind: "sweep-skipped", page: 1, trigger: "asked", url: URL_OF_PAGE, reason: "bound" },
+  speech, { kind: "focus-left", page: 1, repeatFocus: "document", repeatFocusShape: "ROLE" }, sweep, { kind: "sweep-skipped", page: 1, trigger: "asked", url: URL_OF_PAGE, reason: "bound" },
   { kind: "flag", page: 1, flag: "focus-without-name", detail: "a button", node: 7 },
   { kind: "lost", page: 1, url: URL_OF_PAGE, cause: "ignored", event: "focusin", key: "Tab", reasons: ["presentational"], resolution: "none", element: { tag: "a", id: "more", name: "Read more" } },
   { kind: "error", page: 1, where: "snapshot", message: "failed", url: URL_OF_PAGE },
@@ -109,7 +111,7 @@ async function runOf(scenario: Scenario) {
   const attached: Attached[] = [], annotations: Annotated[] = [];
   const result = { startTime: new Date(Date.now() - 500), duration: 60_000, parallelIndex: 0, attachments: attached, steps: scenario.steps ?? [] };
   const reporter = new AnnouncementsReporter({ bundle });
-  await unheard(async () => {
+  await onLinux(async () => {
     await reporter.onBegin({ configFile: join(project, "playwright.config.ts"), workers: 1 } as FullConfig);
     reporter.onTestEnd({ titlePath: () => ["held"], annotations } as unknown as TestCase, result as unknown as TestResult);
     await reporter.onEnd();
@@ -119,11 +121,17 @@ async function runOf(scenario: Scenario) {
   return { attached, annotations, json, run, runtimeArguments: runtimeArguments(bundle) };
 }
 
-/** Runs `work` with nothing of it in the terminal, and leaves the run it publishes in the environment as it was. */
-async function unheard(work: Work): Promise<void> {
+/** Runs `work` as on Linux x64, where the stand-in's browser has a measured rate for each shape, with nothing of it in the terminal, and leaves the run it publishes in the environment as it was. */
+async function onLinux(work: Work): Promise<void> {
   const { log, error } = console, before = { ...process.env };
-  const silenced = async () => { Object.assign(console, { log: () => {}, error: () => {} }); await work(); };
-  try { await silenced(); } finally { putBack({ log, error }, before); }
+  const { platform, arch } = process;
+  const silenced = async () => { Object.assign(console, { log: () => {}, error: () => {} }); runningOn("linux", "x64"); await work(); };
+  try { await silenced(); } finally { runningOn(platform, arch); putBack({ log, error }, before); }
+}
+
+/** Makes `process` say it runs on `platform` and `arch`. */
+function runningOn(platform: string, arch: string): void {
+  Object.defineProperties(process, { platform: { value: platform, configurable: true }, arch: { value: arch, configurable: true } });
 }
 
 /** Puts the terminal of `said` and the published run of `before` back. */

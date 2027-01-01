@@ -110,6 +110,7 @@
     "predictedSpeech[].focusGeometry.staysOffScreen",
     "predictedSpeech[].node",
     "predictedSpeech[].repeatFocus",
+    "predictedSpeech[].repeatFocusAtMove",
     "predictedSpeech[].repeatFocusShape",
     "predictedSpeech[].runtimeMs",
     "predictedSpeech[].shape",

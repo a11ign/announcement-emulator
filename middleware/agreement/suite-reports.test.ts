@@ -83,9 +83,9 @@ function summary(reading: Reading = {}): string {
 
 /** The test `title`, read as `reading` says, as Playwright's JSON report has it, with Foresay's two attachments and one of its own. */
 function spec(title: string, reading: Reading) {
-  const { words = ["Buy, button", "Name, edit"], atMs = 12, port = 4000, mark = "0f8fad5b-d9cb-469f-a165-70867728950e", withoutJson = false, annotation = "silent-dialog", status = "passed", project = "fixtures", retry = 0 } = reading;
+  const { words = ["Buy, button", "Name, edit"], atMs = 12, port = 4000, mark = "0f8fad5b-d9cb-469f-a165-70867728950e", withoutJson = false, annotation = "silent-dialog", status = "passed", project = "fixtures", retry = 0, dialogOnly = false, pageText = "", lists = [] } = reading;
   const url = `http://127.0.0.1:${port}/a.html?run=${mark}`;
-  const json = { test: title, predictedSpeech: words.map((text, i) => ({ atMs: atMs + i, runtimeMs: atMs, text, node: { uid: port, name: "Buy" } })), sweeps: [{ atMs, url, trees: port, tree: { seq: port, why: [mark] }, fullest: { seq: port }, last: { seq: port } }], flags: [], lostEvents: [] };
+  const json = { test: title, predictedSpeech: words.map((text, i) => ({ atMs: atMs + i, runtimeMs: atMs, text, node: { uid: port, name: "Buy" } })), sweeps: [{ atMs, url, trees: port, tree: { seq: port, why: [mark], nodes: port, dialogOnly }, fullest: { seq: port }, last: { seq: port } }], flags: [], lostEvents: [], lists, pageText };
   const clock = `+${(atMs / 100).toFixed(2)}s`;
   const text = [`test: ${title}`, ...words.map((word) => `${clock}  focus   ${word}`), "Flags:", `  ${clock}  silent-dialog`].join("\n");
   const attachments = [
@@ -97,3 +97,19 @@ function spec(title: string, reading: Reading) {
 }
 
 const attached = (name: string, contentType: string, content: string) => ({ name, contentType, body: Buffer.from(content).toString("base64") });
+
+test("what a sweep's tree says of the page, a port that is the page's own words and a list that became an object are differences", () => {
+  assert.match(compared(summary(), summary({ dialogOnly: true })).stdout, /sweeps \/ 0 \/ tree \/ dialogOnly: false -> true/);
+  assert.match(compared(summary({ pageText: "localhost:3000" }), summary({ pageText: "localhost:8080" })).stdout, /pageText: "localhost:3000" -> "localhost:8080"/);
+  assert.match(compared(summary(), summary({ lists: {} })).stdout, /lists: \[\] -> \{\}/);
+});
+
+test("a report in which Foresay attached nothing to any test is refused", () => {
+  const directory = mkdtempSync(join(tmpdir(), "ae-suite-reports-"));
+  const report = join(directory, "report.json");
+  const bare = { title: "opens", tests: [{ projectName: "fixtures", results: [{ status: "passed", retry: 0, attachments: [] }] }] };
+  writeFileSync(report, JSON.stringify({ suites: [{ title: "a.spec.ts", specs: [bare] }] }));
+  const done = spawnSync(process.execPath, [SCRIPT, "write", report, join(directory, "out.json")], { encoding: "utf8" });
+  assert.match(done.stderr, /did not run/);
+  assert.equal(done.status, 1);
+});

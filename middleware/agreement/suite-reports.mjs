@@ -6,8 +6,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const SPEECH_TEXT = "predicted NVDA speech";
 const SPEECH_JSON = "predicted-nvda-speech.json";
-/** The engine's and the browser's own bookkeeping, which two runs of one tree number or order differently: which trees a sweep was made from, a node's id, why a tree was read. */
-const BOOKKEEPING = new Set(["seq", "why", "uid", "tree", "fullest", "last", "trees"]);
+/** The engine's and the browser's own bookkeeping, which two runs of one tree number or order differently: a node's id, and of the trees a sweep was made from their number, sizes and why they were read. */
+const BOOKKEEPING = new Set(["seq", "why", "uid", "trees", "nodes"]);
 const COUNTED = ["predictedSpeech", "sweeps", "sweepsNotMade", "flags", "lostEvents"];
 const USAGE = "usage: suite-reports.mjs write <report.json> <out.json> | compare <before.json> <after.json>";
 /** No limit on a split: every part. */
@@ -29,6 +29,7 @@ function summarise(from, to) {
   const repeated = names.find((name, at) => names.indexOf(name) !== at);
   if (repeated) throw new Error(`two tests are named "${repeated}": they cannot be told apart`);
   if (tests.length === 0) throw new Error("the report holds no test");
+  if (tests.every(([, held]) => held.attachments.every((a) => a.content === undefined))) throw new Error("no test of the report has Foresay's attachments: it did not run");
   const summary = Object.fromEntries(tests.toSorted(byName));
   writeFileSync(to, `${JSON.stringify(summary, null, 1)}\n`);
   return 0;
@@ -75,7 +76,7 @@ function steady(value) {
 
 const steadyText = (text) => text
   .replaceAll(/^( *)\+\d+\.\d\ds/gm, "$1+T")
-  .replaceAll(/(127\.0\.0\.1|localhost):\d+/g, "$1:PORT")
+  .replaceAll(/(https?:\/\/(?:127\.0\.0\.1|localhost)):\d+/g, "$1:PORT")
   .replaceAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "MARK");
 
 const isRecord = (value) => value !== null && typeof value === "object";
@@ -109,7 +110,7 @@ const linesOf = (text) => (text.includes("\n") ? text.split("\n", EVERY) : text)
 /** Each place under `path` where `before` and `after` differ, as `path: before -> after`. A list is compared in its order. */
 function differences(before, after, path) {
   if (before === after) return [];
-  if (!isRecord(before) || !isRecord(after)) return [`${path}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`];
+  if (!isRecord(before) || !isRecord(after) || Array.isArray(before) !== Array.isArray(after)) return [`${path}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...keys].flatMap((key) => differences(before[key], after[key], path ? `${path} / ${key}` : key));
 }

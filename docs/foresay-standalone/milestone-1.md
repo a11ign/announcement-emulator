@@ -30,18 +30,20 @@ node <repository>/middleware/agreement/suite-reports.mjs compare <before>/summar
 
 The `field` project is left out: it holds the walk's helpers to local pages and is not about what Foresay attaches.
 
-**Two runs of one tree are not the same.** On 2027-01-01, at `eb21c221`, two runs of the commands above (142 tests, all passed) differed in 17 tests: 9 of 111 in `fixtures`, 7 of 24 in `misses` and 1 of 1 in `site-isolation`. In those read, the lines of a timeline came in another order, and events were told in one run and not in the other. So run the tree before the change twice, and read a difference only in a test that is the same in those two runs.
+**Two runs of one tree are not the same.** On 2027-01-01, at `eb21c221`, two runs of the commands above (142 tests, all passed) differed in 16 tests: 7 of 111 in `fixtures`, 4 of 24 in `misses`, 4 of 4 in `fields` and 1 of 1 in `site-isolation`. Among them were timeline lines in another order, events told in one run and not in the other, and a page with no speech at all in one run. So run the tree before the change twice, and read a difference only in a test that is the same in those two runs.
 
 ## Figures before the session
 
 Linux x64, 16 cores shared with other work, Chromium 161.0.8219.4, NVDA 2026.3.2, `eb21c221`.
 
-| Figure | Direct probe, median (range) of 5 | Sample suite (`run.json`, 2 workers) |
+| Figure | Direct probe: medians of two sets of 5 (range of all 10) | Sample suite (`run.json`, 2 workers) |
 |---|---|---|
-| Engine boot | 613 ms (579 to 2444) | 520 to 4002 ms, 5 runs |
-| First prediction, from starting the engine and the browser together | 863 ms (816 to 3039) | not in `run.json` |
-| Memory at rest, the engine and its processes | 152 MiB (the same each run) | not in `run.json` |
-| Drain | 251 ms (the same each run) | 290 to 391 ms with the `field` project (3 runs), 41 to 66 s without it (2 runs) |
+| Engine boot | 613 and 1305 ms (579 to 3514) | 520 to 4002 ms, 5 runs |
+| First prediction, from starting the engine and the browser together | 863 and 1669 ms (816 to 4450) | not in `run.json` |
+| Memory at rest, the engine and its processes | 152 MiB in all 10 | not in `run.json` |
+| Drain | 251 ms in both (251 to 261) | 290 to 391 ms with the `field` project (3 runs), 41 to 66 s without it (4 runs) |
+
+Boot and first prediction move with the host's load, which was not controlled: compare a before and an after taken together, not against this table alone.
 
 The suite's drain is the time the runtime still needed for its queue when the last test ended. The `field` project's tests, run last, gave it that time.
 

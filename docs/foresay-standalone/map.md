@@ -55,5 +55,5 @@ A project without Playwright cannot type-check against the root: `config.types.t
 
 ## What is held against change
 
-- `middleware/src/public-surface.test.ts`: exports, subpaths, bins, peers, commands, defaults, attachments and report fields, in `middleware/src/public-surface/`.
-- `middleware/agreement/suite-reports.mjs`: what each test of a sample-suite run attached and was annotated with, for comparing two trees.
+- `middleware/src/public-surface.test.ts`, with its files in `middleware/src/public-surface/`: the subpaths, the exported names, the names of `Options`' fields, bins, dependencies, commands, defaults, attachment names and the fields a report of made-up records has. It holds no signature, no field's type or value, and no wording.
+- `middleware/agreement/suite-reports.mjs`: for comparing two trees, what each test of a sample-suite run attached (a test's own attachments by name and type only), was annotated with and counted. It does not compare `run.json`, the terminal's output, times, or how many trees a sweep took.
