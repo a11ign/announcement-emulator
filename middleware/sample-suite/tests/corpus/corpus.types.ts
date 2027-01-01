@@ -7,3 +7,5 @@ import type { WalkStart } from "./walk-start.types.ts";
 export type Page = { address: string; viewport?: { width: number; height: number; }; walkStart?: WalkStart; };
 
 export type Listed = { sample: Page[]; };
+
+export type InOneStep = (walk: () => Promise<void>) => Promise<void>;

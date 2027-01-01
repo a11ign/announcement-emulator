@@ -34,6 +34,9 @@ test("on a page the runtime has no binding in, the call asks that and does nothi
   assert.equal(await called({ scrollAsNvda: true }, { bound: false }), 1);
 });
 
+/** The stand-in page's own wait of `ms`, by the mocked clock. */
+const waitForTimeout = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+
 /** A page whose runtime gives `words`, one to each wait, `every` ms of the mocked clock after it begins; a wait after the last is never answered. `said` is what the call told the runtime. `still` is whether the page stops after a scroll, and `gone` whether the element asked for has left it. */
 function answeringPage(words: Word[], every: number, { still = true, gone = false } = {}) {
   const said: Record<string, unknown>[] = [];
@@ -58,7 +61,7 @@ function answeringPage(words: Word[], every: number, { still = true, gone = fals
     if (typeof argument === "object" && argument !== null && "e" in argument) inDocument(script as ManifestWithRepository, argument, current);
     return true;
   };
-  return { page: { evaluate, frames: () => [frame] } as unknown as Page, said, asked, navigate: () => { current = document(); } };
+  return { page: { evaluate, waitForTimeout, frames: () => [frame] } as unknown as Page, said, asked, navigate: () => { current = document(); } };
 }
 
 /** Runs what the call evaluates in the page to say something, with `document`'s own properties and its `location` as the globals. What the script leaves there is `document`'s afterwards. */
