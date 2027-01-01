@@ -425,7 +425,7 @@ test("A11-1202: the gate holds benchmark-quick, which compares the change with i
 test("A11-1202: the whole benchmark is started by hand only, keeps its result, and takes what was typed as variables and not as script", () => {
   const benchmark = workflow("benchmark.yml");
   assert.deepEqual(Object.keys(benchmark.on ?? {}), ["workflow_dispatch"]);
-  const steps = stepsOf(benchmark.jobs!.full!);
+  const steps = stepsOf(new Map(jobsOf("benchmark.yml")).get("full") ?? assert.fail("benchmark.yml has no job full"));
   const compared = steps.find((step) => step.run?.includes("middleware/benchmark/compare.py"))?.run ?? assert.fail("benchmark.yml compares nothing");
   assert.match(compared, /compare\.py "\$BASE" .* --full /);
   assert.ok(steps.every((step) => !step.run?.includes("inputs.")), "an input is written into a script");
