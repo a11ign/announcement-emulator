@@ -1,6 +1,6 @@
 """A11-1206: the engine can serve a long session. `ready` names its protocol, a line it does not know gets an `error` record, the one profile folder of its browser can be named, and it can be drained any number of times
 without telling anything twice or keeping what it has told. The predictor's side is run through NVDA's source where it is installed, over pages made from the snapshot of `fixtures/a11-770/nav-buttons`."""
-import argparse, collections, glob, json, os, queue, subprocess, threading, unittest
+import argparse, glob, json, os, queue, subprocess, threading, unittest
 
 import flags, main, own_browser
 from test_a11_871_closed_page import PAGES, run
@@ -46,12 +46,12 @@ class TheProtocol(unittest.TestCase):
 
 class TheOrderOfCommands(unittest.TestCase):
     def test_a_command_of_a_drain_s_wait_is_kept_and_only_a_quit_ends_the_wait(self):
-        later = collections.deque()
+        later = []
         self.assertEqual([main.defer(later, 'cmd', {'cmd': cmd}, 1) for cmd in ('drain', 'quit')], [True, False])
         self.assertEqual([body['cmd'] for _, body, _ in later], ['drain', 'quit'])
 
     def test_what_waited_for_a_drain_is_done_before_what_came_after_it(self):
-        inbox, later = queue.Queue(), collections.deque([('cmd', 'drain 2', 1)])
+        inbox, later = queue.Queue(), [('cmd', 'drain 2', 1)]
         inbox.put(('cmd', 'quit', 2))
         self.assertEqual([main.next_item(later, inbox)[1], main.next_item(later, inbox)[1]], ['drain 2', 'quit'])
         with self.assertRaises(queue.Empty): main.next_item(later, inbox, wait=0.001)

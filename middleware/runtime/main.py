@@ -21,7 +21,7 @@ import contextlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import argparse, collections, http.server, itertools, json, queue, threading, time
+import argparse, http.server, itertools, json, queue, threading, time
 import packed_file
 from sweeper import read_input
 from predictor.clock import is_time
@@ -120,7 +120,7 @@ def finished(predictor, send, t=None):
 
 def next_item(later, inbox, wait=0.05):
     """The next thing to do: first what waited for a drain's answer (`later`), which came before all that is in the inbox. Raises `queue.Empty` when nothing comes."""
-    return later.popleft() if later else inbox.get(timeout=wait)
+    return later.pop(0) if later else inbox.get(timeout=wait)
 
 
 def defer(later, kind, body, arrived):
@@ -370,7 +370,7 @@ def main():
         if kind == 'snap': f = next((n for n in body['nodes'] if n['ix'] == body['focusIx']), None); row.update(nodes=len(body['nodes']), focus=f and f'{f["role"]} {f.get("name")}')
         dump.write(json.dumps(row) + '\n')
 
-    later = collections.deque()      # the commands that came while a drain waited: each is done after it is answered
+    later = []      # the commands that came while a drain waited: each is done after it is answered
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
         if kind == 'clock': body(); return
