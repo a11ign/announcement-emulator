@@ -3,6 +3,7 @@
 # branches run it: a required check that never runs on one blocks the queue for ever.
 #
 # Two steps (A11-1263). A pull request runs what its change can affect (middleware/ci-plan/reach.py; when that cannot be told, everything). A merge-queue entry runs everything, once, on the code that will land.
+# But for one kind of change, in both: documents that nothing reads (reach.py's DOCUMENTS) run no job but `changes` and `gate`.
 # middleware/src/ci-shape.test.ts holds the number of jobs a pull request can start, so a new check replaces one or argues for its place.
 #
 # A job added later (a changeset check, a release dry run) goes into `gate`'s `needs` and nowhere else.
@@ -28,26 +29,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # THE QUICK CHECKS (A11-1263): build, lint, types, the package's tests and the Python suites that need nothing installed. It also says which heavy groups the change can affect (middleware/ci-plan/reach.py),
-  # and the browser jobs below need it, so that none starts where these fail.
+  # WHAT THE CHANGE NEEDS (A11-1263): the one job that reads which files changed, and the only one that can ask for another to be skipped (middleware/ci-plan/reach.py). A pull request is compared with its
+  # base. A merge-queue entry is compared with `main`, so that the group holds every change ahead of it that is not in `main` yet: documents queued behind code run everything. A list that cannot be read is an
+  # empty one, which reaches everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      documents-only: ${{ steps.reach.outputs.documents-only }}
+      runtime: ${{ steps.reach.outputs.runtime }}
+      agreement: ${{ steps.reach.outputs.agreement }}
+      benchmark: ${{ steps.reach.outputs.benchmark }}
+      core: ${{ steps.reach.outputs.core }}
+      browser: ${{ steps.reach.outputs.browser }}
+      sample-suite-parts: ${{ steps.reach.outputs.sample-suite-parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - id: reach
+        name: What this change needs
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          range="HEAD^1 HEAD"
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then range="origin/main...HEAD"; fi
+          if ! files="$(git diff --no-renames --name-only $range)"; then files=""; echo "::warning::the changed files cannot be read, so everything runs"; fi
+          printf '%s\n' "$files" | python3 middleware/ci-plan/reach.py "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+
+  # THE QUICK CHECKS (A11-1263): build, lint, types, the package's tests and the Python suites that need nothing installed. The browser jobs below need it, so that none starts where these fail.
   middleware:
+    needs: changes
+    if: needs.changes.outputs.documents-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      runtime: ${{ steps.reach.outputs.runtime }}
-      sample-suite-parts: ${{ steps.reach.outputs.sample-suite-parts }}
     defaults:
       run:
         working-directory: middleware
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0 } # the history: a test of q3/gate reads a frozen commit and skips without it. HEAD^1 is the base, of a pull request's merge commit and of a merge-queue entry alike
-      - id: reach
-        name: What this change can affect
-        working-directory: .
-        run: |
-          set -euo pipefail
-          git diff --no-renames --name-only HEAD^1 HEAD | python3 middleware/ci-plan/reach.py "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+        with: { fetch-depth: 0 } # the history: a test of q3/gate reads a frozen commit and skips without it
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: middleware/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -81,23 +102,20 @@ jobs:
       - run: python3 -m unittest discover -s middleware/ci-plan -t middleware/ci-plan -p 'test_*.py' -v
         working-directory: .
 
-  # The agreement measure's tests, without NVDA's source: those that need it skip here and run in `runtime-nvda`. It asks for itself whether the change reaches them and does not wait for `middleware`, as the
-  # queue's wait would then be the two jobs in turn. Where it does not reach them, the job ends at once.
+  # The agreement measure's tests, without NVDA's source: those that need it skip here and run in `runtime-nvda`. It does not wait for `middleware`, as the queue's wait would then be the two jobs in turn.
+  # Where the change does not reach them, the job ends at once.
   python:
+    needs: changes
+    if: needs.changes.outputs.documents-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - id: reach
-        name: What this change can affect
-        run: |
-          set -euo pipefail
-          git diff --no-renames --name-only HEAD^1 HEAD | python3 middleware/ci-plan/reach.py "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
       # side by side, as this suite is the job's longest step by far; it fails when a group fails or a test did not run
       - run: python3 middleware/agreement/side_by_side.py
-        if: steps.reach.outputs.agreement == 'true'
+        if: needs.changes.outputs.agreement == 'true'
 
   # What needs NVDA's source and installs no browser, in one job (A11-1263), as each part is short and they build the same layout. Each step runs where its group is reached, and after a step before it failed, so
   # that one run shows every fault. The last part is last as it installs the packages, and the parts above run as they always did, with none.
@@ -107,31 +125,28 @@ jobs:
   # The packed package on a machine with no Playwright (A11-1207, middleware/core-check/core-check.sh): the tarball and this change's lean bundle, installed into an empty project with its own HOME, npm cache
   # and temporary folder. The browser is the Chrome of the runner image; no Playwright browser is installed. The cost and this one are skipped on a draft.
   runtime-nvda:
+    needs: changes
+    if: needs.changes.outputs.documents-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 2 }
-      - id: reach
-        name: What this change can affect
-        run: |
-          set -euo pipefail
-          git diff --no-renames --name-only HEAD^1 HEAD | python3 middleware/ci-plan/reach.py "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
       # test_why.py (A11-1137) makes a report with replay_report.mjs, which runs the package's TypeScript: the runner's own Node is not asked to
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - name: Build the full layout
         id: layout
-        if: ${{ steps.reach.outputs.runtime == 'true' || steps.reach.outputs.benchmark == 'true' }}
+        if: ${{ needs.changes.outputs.runtime == 'true' || needs.changes.outputs.benchmark == 'true' }}
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
       - name: The runtime suite, with NVDA's source
-        if: ${{ !cancelled() && steps.reach.outputs.runtime == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.runtime == 'true' }}
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
         run: python3 middleware/runtime-suite/suite.py nvda
       # The agreement measure's tests that need NVDA's source (A11-909): `python` runs that directory with none, where they skip. Every module that reads `paths.DOWNLOADS`, and any skip at all fails the step.
       - name: The agreement measure's tests, with NVDA's source
-        if: ${{ !cancelled() && steps.reach.outputs.runtime == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.runtime == 'true' }}
         working-directory: middleware/agreement
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
@@ -142,7 +157,7 @@ jobs:
           if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
       # `explain --foresay` over a recorded page (A11-1137): its module is in a package, which the step above does not pick from
       - name: explain --foresay, with NVDA's source
-        if: ${{ !cancelled() && steps.reach.outputs.runtime == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.runtime == 'true' }}
         working-directory: middleware
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
@@ -153,7 +168,7 @@ jobs:
           if grep -qF "... skipped " "$log"; then echo "::error::an explain --foresay test skipped where NVDA's source is"; exit 1; fi
       # the base runs with its own NVDA where this change moves a pin: its code may not run on the new one
       - name: The base's own layout, where this change moves a pin
-        if: ${{ !cancelled() && steps.reach.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
         run: |
           set -euo pipefail
           git diff --quiet HEAD^1 HEAD -- pins.env && exit 0
@@ -161,10 +176,10 @@ jobs:
           "$RUNNER_TEMP/base/middleware/bundle/build.sh" linux-x64 "$RUNNER_TEMP/base-bundle" --full-dir "$RUNNER_TEMP/base-full" --layout-only
           echo "BASE_LAYOUT=--base-layout $RUNNER_TEMP/base-full" >> "$GITHUB_ENV"
       - name: The counts of this change over its base's
-        if: ${{ !cancelled() && steps.reach.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
         run: python3 middleware/benchmark/compare.py HEAD^1 --counts-only --layout "$RUNNER_TEMP/full" ${BASE_LAYOUT:-}
       - name: The benchmark's own tests, with NVDA's source
-        if: ${{ !cancelled() && steps.reach.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.benchmark == 'true' && !github.event.pull_request.draft }}
         env:
           EMU_DOWNLOADS: ${{ runner.temp }}/full
         run: |
@@ -173,26 +188,26 @@ jobs:
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::a benchmark test skipped where NVDA's source is"; exit 1; fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: ${{ !cancelled() && steps.reach.outputs.core == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         with: { package_json_file: middleware/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ !cancelled() && steps.reach.outputs.core == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
-        if: ${{ !cancelled() && steps.reach.outputs.core == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         working-directory: middleware
       - name: Build the lean bundle
-        if: ${{ !cancelled() && steps.reach.outputs.core == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/lean"
       - name: The packed package, with no Playwright
-        if: ${{ !cancelled() && steps.reach.outputs.core == 'true' && !github.event.pull_request.draft }}
+        if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         run: middleware/core-check/core-check.sh "$RUNNER_TEMP/lean" "$RUNNER_TEMP/core-check.log"
 
   # The runtime tests that need a browser and NVDA's source (A11-1184), which no other job has both of. They are found by what they need (`middleware/runtime-suite/suite.py`), dealt over three shards by the seconds they take,
-  # two modules side by side in each, and any skip fails the shard. Three shards: each ends in about 6 minutes. Skipped on a draft, as `sample-suite` is and for its reason.
+  # two modules side by side in each, and any skip fails the shard. Three shards: each ends in about 6 minutes. `changes` skips it on a draft, as it does `sample-suite` and for its reason.
   runtime-browser:
-    needs: middleware
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.middleware.outputs.runtime == 'true'
+    needs: [changes, middleware]
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -225,8 +240,8 @@ jobs:
   # `middleware` job above (`tsconfig.json` includes `sample-suite/**/*.ts`; `eslint.config.ts` no longer ignores it). It runs the middleware's own lockfile-pinned Playwright, as the sample suite has no lockfile.
   # It and `runtime-browser` are skipped on a draft pull request (a Chromium install and a browser run on every push of a draft); `ready_for_review` runs it when the draft is marked ready, and `gate` below accepts their skips on a draft and nowhere else.
   sample-suite:
-    needs: middleware
-    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.middleware.outputs.sample-suite-parts != '[]'
+    needs: [changes, middleware]
+    if: needs.changes.outputs.sample-suite-parts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Three parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
@@ -234,7 +249,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        part: ${{ fromJSON(needs.middleware.outputs.sample-suite-parts) }}
+        part: ${{ fromJSON(needs.changes.outputs.sample-suite-parts) }}
     defaults:
       run:
         working-directory: middleware
@@ -275,13 +290,13 @@ jobs:
           path: middleware/sample-suite/playwright-report
           if-no-files-found: ignore
 
-  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed. The first step accepts `success`, and a skip only where a PULL REQUEST's change
-  # does not reach the job, or it is a draft: a merge-queue entry runs every job, on the code that will land (A11-1263).
+  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed. The first step accepts `success`, and a skip only where `changes` succeeded and
+  # asked for it (A11-1263): for documents alone, on a pull request and in the merge queue, and on a pull request for a browser job that the change does not reach or that a draft starts none of.
   #
   # Then the keep lists (middleware/bundle/keep/) are up to date (A11-836). A pull request that changes what decides them (keep_inputs.py) waits here for middleware-spike's three `trace` jobs, macOS included,
   # and fails with the artifacts to commit; any other passes at once, as does a merge-queue entry. A draft that changes them fails, as the spike runs nothing on it.
   gate:
-    needs: [middleware, python, runtime-nvda, runtime-browser, sample-suite]
+    needs: [changes, middleware, python, runtime-nvda, runtime-browser, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 350 # over wait-for-trace.ts's 330, so that it is the script that says what it waited for
@@ -292,9 +307,10 @@ jobs:
       - name: Every job ran, and ran clean
         env:
           EVENT_NAME: ${{ github.event_name }}
-          DRAFT: ${{ github.event.pull_request.draft }}
-          RUNTIME_REACHED: ${{ needs.middleware.outputs.runtime }}
-          SAMPLE_SUITE_PARTS: ${{ needs.middleware.outputs.sample-suite-parts }}
+          DOCUMENTS_ONLY: ${{ needs.changes.outputs.documents-only }}
+          BROWSER_ASKED: ${{ needs.changes.outputs.browser }}
+          SAMPLE_SUITE_PARTS: ${{ needs.changes.outputs.sample-suite-parts }}
+          CHANGES: ${{ needs.changes.result }}
           MIDDLEWARE: ${{ needs.middleware.result }}
           PYTHON: ${{ needs.python.result }}
           RUNTIME_NVDA: ${{ needs['runtime-nvda'].result }}
@@ -302,20 +318,26 @@ jobs:
           SAMPLE_SUITE: ${{ needs['sample-suite'].result }}
         run: |
           set -euo pipefail
-          for result in "$MIDDLEWARE" "$PYTHON" "$RUNTIME_NVDA"; do
-            if [ "$result" != success ]; then
-              echo "::error::a job reported '$result', not success"
-              exit 1
-            fi
-          done
-          # may_skip <result> <whether the change does not reach the job>
-          ran_or_may_skip() {
-            [ "$1" = success ] && return 0
-            [ "$1" = skipped ] && [ "$EVENT_NAME" = pull_request ] && { [ "$DRAFT" = true ] || [ "$2" = true ]; }
+          if [ "$CHANGES" != success ]; then
+            echo "::error::changes reported '$CHANGES', so nothing asked for a skip"
+            exit 1
+          fi
+          # ran_or_skip_asked <job> <result> <whether changes asked for its skip>
+          ran_or_skip_asked() {
+            [ "$2" = success ] && return 0
+            [ "$2" = skipped ] && [ "$3" = true ] && return 0
+            echo "::error::$1 reported '$2', and this run must have it"
+            return 1
           }
-          unreached() { [ "$1" = "$2" ] && echo true || echo false; }
-          ran_or_may_skip "$RUNTIME_BROWSER" "$(unreached "$RUNTIME_REACHED" false)" || { echo "::error::runtime-browser reported '$RUNTIME_BROWSER', and this run must have it"; exit 1; }
-          ran_or_may_skip "$SAMPLE_SUITE" "$(unreached "$SAMPLE_SUITE_PARTS" '[]')" || { echo "::error::sample-suite reported '$SAMPLE_SUITE', and this run must have it"; exit 1; }
+          # a browser job may also be left out of a pull request, never of a queue entry: <what changes printed for it> <what it prints to leave it out>
+          left_out() {
+            if [ "$DOCUMENTS_ONLY" = true ] || { [ "$EVENT_NAME" = pull_request ] && [ "$1" = "$2" ]; }; then echo true; else echo false; fi
+          }
+          for job in "middleware $MIDDLEWARE" "python $PYTHON" "runtime-nvda $RUNTIME_NVDA"; do
+            ran_or_skip_asked "${job% *}" "${job#* }" "$DOCUMENTS_ONLY"
+          done
+          ran_or_skip_asked runtime-browser "$RUNTIME_BROWSER" "$(left_out "$BROWSER_ASKED" false)"
+          ran_or_skip_asked sample-suite "$SAMPLE_SUITE" "$(left_out "$SAMPLE_SUITE_PARTS" '[]')"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 2 }
       - id: ask

@@ -1,5 +1,5 @@
 """What a change reaches (reach.py, A11-1263)."""
-import json, os, pathlib, subprocess, sys, unittest
+import json, os, pathlib, re, subprocess, sys, unittest
 
 import reach
 
@@ -11,8 +11,11 @@ ALL = set(reach.GROUPS)
 def groups_of(*paths): return {group for group, runs in reach.reached(list(paths)).items() if runs}
 
 
-def printed(event, *paths):
-    done = subprocess.run([sys.executable, str(HERE / 'reach.py'), event], input=''.join(f'{path}\n' for path in paths), capture_output=True, text=True, check=True)
+def tracked(): return subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=REPOSITORY, capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def printed(event, *paths, draft=''):
+    done = subprocess.run([sys.executable, str(HERE / 'reach.py'), event], input=''.join(f'{path}\n' for path in paths), env={**os.environ, 'DRAFT': draft}, capture_output=True, text=True, check=True)
     return dict(line.split('=', 1) for line in done.stdout.splitlines())
 
 
@@ -61,19 +64,52 @@ class Reach(unittest.TestCase):
         self.assertEqual(groups_of(''), ALL)
 
     def test_every_list_is_of_files_that_are_there(self):
-        tracked = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=REPOSITORY, capture_output=True, text=True, check=True).stdout.splitlines()
-        for pattern in sorted({pattern for patterns in (*reach.GROUPS.values(), reach.EVERYTHING) for pattern in patterns}):
-            with self.subTest(pattern): self.assertTrue(any(reach.matches(path, (pattern,)) for path in tracked) or os.path.exists(REPOSITORY / pattern), pattern)
+        files = tracked()
+        for pattern in sorted({pattern for patterns in (*reach.GROUPS.values(), reach.EVERYTHING, reach.DOCUMENTS) for pattern in patterns}):
+            with self.subTest(pattern): self.assertTrue(any(reach.matches(path, (pattern,)) for path in files) or os.path.exists(REPOSITORY / pattern), pattern)
+
+
+class Documents(unittest.TestCase):
+    def test_a_change_of_listed_documents_alone_is_documents_only(self):
+        self.assertTrue(reach.documents_only(['.acceptance/a.md', 'docs/rename-to-foresay/runbook.md', 'docs/rename-to-foresay/uses.md']))
+
+    def test_any_other_file_beside_them_is_not(self):
+        for path in ('middleware/src/run.ts', 'docs/release-decisions.md', 'docs/announcement-emulator-spike.md', 'docs/foresay-standalone/measure.py', 'middleware/docs/rules.md', 'middleware/README.md', 'CLAUDE.md', 'README.md', '.changeset/a.md', 'docs/new.md'):
+            with self.subTest(path): self.assertFalse(reach.documents_only(['.acceptance/a.md', path]))
+
+    def test_a_list_that_cannot_be_read_is_not(self):
+        self.assertFalse(reach.documents_only([]))
+        self.assertFalse(reach.documents_only(['']))
+
+    def test_no_code_names_a_listed_document_as_a_file(self):
+        files = tracked()
+        names = sorted({os.path.basename(path) for path in files if reach.matches(path, reach.DOCUMENTS) and not path.startswith('.acceptance/')})
+        self.assertTrue(names)
+        named = re.compile('''['"/](''' + '|'.join(map(re.escape, names)) + ''')['"]''')
+        code = [path for path in files if path.endswith(('.py', '.ts', '.mjs', '.js', '.sh', '.yml', '.json')) and not path.startswith('middleware/ci-plan/')]
+        found = [f'{path}: {match[1]}' for path in code for match in named.finditer((REPOSITORY / path).read_text(errors='replace'))]
+        self.assertEqual(found, [])
 
 
 class Printed(unittest.TestCase):
-    def test_a_pull_request_of_texts_runs_no_group(self):
-        self.assertEqual(printed('pull_request', 'docs/a.md'), {'runtime': 'false', 'agreement': 'false', 'benchmark': 'false', 'core': 'false', 'sample-suite-parts': '[]'})
+    EVERY = {'documents-only': 'false', 'runtime': 'true', 'agreement': 'true', 'benchmark': 'true', 'core': 'true', 'browser': 'true'}
+    NONE = {'runtime': 'false', 'agreement': 'false', 'benchmark': 'false', 'core': 'false', 'browser': 'false', 'sample-suite-parts': '[]'}
 
-    def test_the_merge_queue_runs_every_group_whatever_changed(self):
-        out = printed('merge_group', 'docs/a.md')
+    def test_documents_alone_run_nothing_on_a_pull_request_and_in_the_merge_queue(self):
+        for event in ('pull_request', 'merge_group'):
+            with self.subTest(event): self.assertEqual(printed(event, '.acceptance/a.md'), {'documents-only': 'true', **self.NONE})
+
+    def test_a_pull_request_of_texts_that_something_reads_runs_no_group(self):
+        self.assertEqual(printed('pull_request', 'docs/release-decisions.md'), {'documents-only': 'false', **self.NONE})
+
+    def test_the_merge_queue_runs_every_group_for_any_other_change(self):
+        out = printed('merge_group', '.acceptance/a.md', 'docs/release-decisions.md')
         self.assertEqual(json.loads(out.pop('sample-suite-parts')), ['suite', 'memory-limit', 'readings-and-keys'])
-        self.assertEqual(out, {'runtime': 'true', 'agreement': 'true', 'benchmark': 'true', 'core': 'true'})
+        self.assertEqual(out, self.EVERY)
+
+    def test_a_draft_starts_no_browser_job(self):
+        out = printed('pull_request', 'pins.env', draft='true')
+        self.assertEqual((out['runtime'], out['browser'], out['sample-suite-parts']), ('true', 'false', '[]'))
 
 
 if __name__ == '__main__': unittest.main()

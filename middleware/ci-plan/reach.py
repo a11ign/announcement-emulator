@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """git diff --no-renames --name-only <base> <head> | python3 middleware/ci-plan/reach.py <the event's name>
 
-Prints, as GitHub outputs, which of ci.yml's heavy groups a change can affect (A11-1263): `<group>=true|false` for each, and `sample-suite-parts`, the matrix of that job's parts. Only a pull request is narrowed:
-for any other event, the merge queue's among them, everything is reached, so the queue runs everything on the code that will land.
+Prints, as GitHub outputs, which of ci.yml's jobs and heavy groups a change needs (A11-1263): `documents-only`, `<group>=true|false` for each group, `browser` for `runtime-browser`, and `sample-suite-parts`, the matrix of
+that job's parts. `DRAFT=true` says the pull request is a draft, which starts no browser job.
+
+A change of documents alone (DOCUMENTS) needs nothing, on a pull request and in the merge queue. Any other change is narrowed on a pull request only: for any other event, the merge queue's among them,
+everything is reached, so the queue runs everything on the code that will land.
 
 What cannot be told runs: a changed file that no list names reaches every group, and so does an empty diff. The lists are whole folders, drawn from what the groups import and open (`strace -f -e trace=openat`
 over the runtime and agreement suites). A list that misses a file costs one thrown-out queue entry and never a broken main, as the queue runs every group.
 """
-import fnmatch, json, sys
+import fnmatch, json, os, sys
 
-# no heavy group reads these; the `middleware` job, which always runs, may. The package's own tests are rstest's, and `*` matches `/` too
+# the documents that no test, build, package or program reads, so that a change of these alone runs no job but the one that asks. Found by taking them all out of a clone and running the suites (A11-1263).
+# A document that one does read is left off: docs/announcement-emulator-spike.md (middleware/bundle/test_bundle.py), docs/release-decisions.md (src/package-files.test.ts), everything under middleware/,
+# CLAUDE.md, the READMEs and .changeset/ (src/release-notes-wording.test.ts). test_reach.py holds that no code names one of these as a file
+DOCUMENTS = ('.acceptance/*', 'SECURITY.md', 'docs/box-tree-*.md', 'docs/two-readers-*.md', 'docs/foresay-standalone/*.md', 'docs/rename-to-foresay/*.md')
+
+# no heavy group reads these; the `middleware` job, which runs for every change but documents alone, may. The package's own tests are rstest's, and `*` matches `/` too
 NOTHING = ('.acceptance/*', '.changeset/*', 'docs/*', 'middleware/src/*.test.ts', 'middleware/src/ci-shape.types.ts', 'middleware/test-setup/*')
 
 # a change here can change what any job does: the workflow, this plan, the pins and what is installed
@@ -47,13 +55,20 @@ def reached(paths):
     return {group: everything or any(matches(path, patterns) for path in changed) for group, patterns in GROUPS.items()}
 
 
-def outputs(groups):
-    """The lines of $GITHUB_OUTPUT: the groups that are a job or a step, then the matrix of `sample-suite`."""
-    lines = [f'{group}={str(runs).lower()}' for group, runs in groups.items() if group not in PARTS]
-    return lines + [f'sample-suite-parts={json.dumps([part for part in PARTS if groups[part]])}']
+def documents_only(paths):
+    """Whether every changed file is a document that nothing reads. No paths is a change that cannot be told."""
+    changed = [path for path in paths if path]
+    return bool(changed) and all(matches(path, DOCUMENTS) for path in changed)
+
+
+def asked(event, paths, draft):
+    """The lines of $GITHUB_OUTPUT: whether the change is of documents alone, the groups that are a step or a job's, whether `runtime-browser` runs, then the matrix of `sample-suite`."""
+    documents = documents_only(paths)
+    groups = dict.fromkeys(GROUPS, False) if documents else reached(paths if event == 'pull_request' else [])
+    parts = [part for part in PARTS if groups[part] and not draft]
+    flags = {'documents-only': documents, **{group: runs for group, runs in groups.items() if group not in PARTS}, 'browser': groups['runtime'] and not draft}
+    return [f'{name}={str(value).lower()}' for name, value in flags.items()] + [f'sample-suite-parts={json.dumps(parts)}']
 
 
 if __name__ == '__main__':
-    event = sys.argv[1]
-    paths = [line.rstrip('\n') for line in sys.stdin] if event == 'pull_request' else []
-    print('\n'.join(outputs(reached(paths))))
+    print('\n'.join(asked(sys.argv[1], [line.rstrip('\n') for line in sys.stdin], os.environ.get('DRAFT') == 'true')))

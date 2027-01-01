@@ -20,6 +20,10 @@ export type BuildsOfResult = { platform: string; job: string; };
 
 export type WithShard = { shard: number[]; };
 
+export type Narrowed = { if: string; needs: string[]; };
+
+export type WithOutputs = { outputs: Record<string, string>; };
+
 export type WithEnv = { env?: Record<string, number>; };
 
 export type Strategy = { "max-parallel": number; matrix: { build: unknown[]; shard: number[]; }; };
