@@ -203,6 +203,13 @@ class LostPart(unittest.TestCase):
         self.assertEqual(out.getvalue().splitlines(), [f'{path}:', '2 readings, 1 to be read again, 1 with lost keys judged by their count, 1 with no note of the page going away',
                                                        '  18654: 12 key presses were not heard, in a report that does not name them'])
 
+    def test_a_page_whose_browser_did_not_start_is_read_again_and_not_valid_where_it_did_not_again(self):
+        """The batch path's repeat (A11-1240): such a test leaves no prediction, and was passed over."""
+        unstarted = {'title': f'keyboard walk of {ONE}', 'tests': [{'results': [{'status': 'failed', 'errors': [{'message': 'Error: browserType.launch: no executable'}]}]}]}
+        self.assertEqual(own_page.failures(report(unstarted, spec(TWO, prediction()))), {ONE: ['its browser did not start']})
+        for again, valid in ((spec(ONE, prediction()), True), (unstarted, False)):
+            self.assertEqual([r['valid'] for r in own_page.repeats(report(unstarted), report(again))], [valid])
+
     def test_again_says_each_pages_port_and_why(self):
         with tempfile.TemporaryDirectory() as d:
             first, pages, out_file = (os.path.join(d, n) for n in ('report.json', 'pages.json', 'again.json'))

@@ -157,6 +157,19 @@ class SameFailure(Loop):
                 self.spec(THROWS, at_once=1, held_ms=3000, reads=18100)
                 self.assert_read_to_the_end(env)
 
+    def test_a_page_whose_browser_did_not_start_is_read_again(self):
+        """The test of such a page never begins, and the run still leaves a report: kept, the reading is one page short (seen once in CI: 15 of 16)."""
+        once = os.path.join(self.home, 'no-browser')
+        npx = os.path.join(self.bin, 'npx')
+        write(npx, read(npx).replace('#!/bin/sh\n', '#!/bin/sh\n'
+              f'if grep -q ":18105/" "$CORPUS_PAGES" && mkdir "{once}" 2>/dev/null; then BROKEN_BROWSER=1; export BROKEN_BROWSER; fi\n', 1), 0o755)
+        self.spec('')
+        for build in (A, B):
+            config = os.path.join(self.loop, 'projects', build, 'base.config.ts')
+            write(config, read(config) + '\nif (process.env.BROKEN_BROWSER) for (const project of config.projects!) project.use = { ...project.use, launchOptions: { executablePath: "/no/browser" } };\n')
+        self.assert_read_to_the_end(SHARDED)
+        self.assertTrue(os.path.isdir(once), 'no browser was broken')
+
     def test_where_every_page_crashes_the_reading_goes_on_to_its_end(self):
         self.spec(CRASHES)
         self.assert_read_to_the_end(SHARDED)

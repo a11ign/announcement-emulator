@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from monitor import events, gate, remote_write, settings, start, waiting      # noqa: E402
 
 EVERY_SECONDS = 15
-REQUEST_SECONDS = 10        # the limit the fleet's sender allows the same door; a reading of 2026-12-27 lost a line at 5
+REQUEST_SECONDS = float(os.environ.get('FORESAY_MONITOR_REQUEST_SECONDS', 10))        # the limit the fleet's sender allows the same door; a reading of 2026-12-27 lost a line at 5
 SILENT_SECONDS = 300          # a copy that lives and has given no sign for this long has stopped answering (progress.ts gives one every 60 s)
 UNSTARTED_SECONDS = 120       # a pass folder in which no pass ever said it started
 GIVEN_BACK = (0, 3, 75, 76, 77)      # read, scored with a lost page, or a turn or lease given back

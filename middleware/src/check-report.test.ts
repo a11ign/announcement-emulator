@@ -18,8 +18,9 @@ const noTreeRun = (snapshots: number) => report([{ title: "a page that loads", d
 /** A report of tests that have the two labelled attachments, with the run summary of a worker that read `snapshots` trees and ran in `chromium`. */
 function report(tests: ReportTest[], snapshots = 0, chromium: string | null = null) {
   const directory = mkdtempSync(join(tmpdir(), "ae-check-"));
-  const specs = tests.map(({ title, data, text = "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n" }) => ({
+  const specs = tests.map(({ title, file, data, text = "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n" }) => ({
     title,
+    file,
     tests: [{ results: [{ parallelIndex: 0, startTime: "2026-10-24T00:00:00.000Z", attachments: [
       { name: "predicted NVDA speech", body: b64(text) },
       { name: "predicted-nvda-speech.json", body: b64(JSON.stringify({ label: LABEL, predictedSpeech: [], sweeps: [], flags: [], ...data })) },
@@ -113,6 +114,22 @@ test("a run in which most tests have no page load fails", () => {
 
 const PREDICTION = "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n";
 const devtoolsData = { treeSource: "devtools", predictedSpeech: speech, sweeps: sweep };
+const silentFile = (name: string) => ({ title: name, file: `fixtures/${name}.spec.ts`, data: { treeSource: "devtools" } });
+
+test("a test that ends its tab or opens no page is in neither count of the page loads, and a run that read nothing still fails", () => {
+  const limit = silentFile("a11-1057-copy-limit");
+  const others = [silentFile("a11-1191-browser-end"), silentFile("a11-940-memory")];
+  const read = { title: "the cookie panel opens", file: "fixtures/dialog.spec.ts", data: { ...devtoolsData, flags: [{ flag: "silent-dialog" }] } };
+  const some = report([read, limit, ...others], 5);
+  const passed = check(some.report, some.run);
+  assert.equal(passed.status, 0, passed.stderr);
+  assert.match(passed.stdout, /a page load for 1 of 1 tests/);
+  const none = report([{ ...limit, data: devtoolsData }, ...others], 5);
+  const failed = check(none.report, none.run);
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /a page load was predicted for 0 of 0 tests/);
+});
+
 const devtoolsRun = (agreement: string, chromium: string | null = "156.0.8078.4", line: string = agreement) => report([{ title: "the cookie panel opens", data: { ...devtoolsData, flags: [{ flag: "silent-dialog" }], agreement: { line: line } },
   text: `${PREDICTION}${agreement}\n` }], 5, chromium);
 
