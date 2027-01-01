@@ -1,7 +1,7 @@
 """The predictor (predictor.py): what NVDA's buffer keeps or reads again.
 
-The passes over two trees ask the same things of them (A11-1204): where each node is and what it holds, what an event names, and what is rendered again. Each is worked out once and kept on the newer tree under `FACTS`, beside the very
-node list it is of, and is used for that list alone. None of it holds a node, which the passes replace, and none reads a mark the passes write. With `AE_CHECK_KEPT=<file>` each is also worked out from nothing, and the file gets one line a
+The passes over two trees ask the same things of them (A11-1204): where each node is and what it holds, what an event names, and what is rendered again. Each is worked out once while they run, kept on its tree under `FACTS` beside the very
+node list it is of, and used for that list alone. None of it holds a node, which the passes replace, and none reads a mark the passes write. With `AE_CHECK_KEPT=<file>` each is also worked out from nothing, and the file gets one line a
 tree: its nodes and the names of the facts that differ, never a page's words."""
 import json, os
 
@@ -24,7 +24,7 @@ BUFFERED = 'buffered'      # on a node whose words in NVDA's buffer are not the 
 BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
-FACTS = '_facts'      # on a tree, shared by its copies: [the node list they are of, {name: what was worked out of it}]. A key that begins with `_` is sent to no sweeper and counted in no digest
+FACTS = '_facts'      # on a tree while the passes run: (the node list they are of, {name: what was worked out of it}). A key that begins with `_` is sent to no sweeper and counted in no digest
 OF_A_PAIR = ('changed', 'fresh')      # the facts of a tree and the one read before it, each kept as (that tree's node list, the fact)
 CHECK_FILE = os.environ.get('AE_CHECK_KEPT')
 
@@ -32,16 +32,8 @@ CHECK_FILE = os.environ.get('AE_CHECK_KEPT')
 def facts_of(snap):
     """{name: fact} kept of the node list `snap` holds now; empty where what was kept is of another list."""
     held = snap.get(FACTS)
-    if not held or held[0] is not snap['nodes']:
-        drop_facts(snap)
-        held = snap[FACTS] = [snap['nodes'], {}]
+    if not held or held[0] is not snap['nodes']: held = snap[FACTS] = (snap['nodes'], {})
     return held[1]
-
-
-def drop_facts(snap):
-    """Lets go of what was kept on `snap`, for every copy of the tree too: one made since holds the same list, and would hold the node list and its facts for as long as the copy is kept."""
-    held = snap.pop(FACTS, None)
-    if held: held.clear()
 
 
 def once(snap, name, work_out):
@@ -60,16 +52,15 @@ def once_for(before, snap, name, work_out):
 def put_in_place(snap, nodes):
     """Have `snap` hold `nodes`, its own list with a pass's marks on it. A mark changes no fact, so what was kept of the list goes with it."""
     held = snap.get(FACTS)
-    if held and held[0] is snap['nodes']: held[0] = nodes
+    if held and held[0] is snap['nodes']: snap[FACTS] = (nodes, held[1])
     snap['nodes'] = nodes
 
 
 def done_with(before, snap):
-    """The passes over the two trees are over. `snap` keeps what is of it alone, for the read after it, where it is the tree before; `before` and what was of the pair go, so that a page holds the facts of one tree."""
+    """The passes over the two trees are over, and nothing of them is kept until the next read: facts held from a read to the next raised the peak memory of a replay past what it saves (results/performance/a11-1204)."""
     if CHECK_FILE: check_kept(before, snap)
-    drop_facts(before)
-    facts = facts_of(snap)
-    for name in OF_A_PAIR: facts.pop(name, None)
+    before.pop(FACTS, None)
+    snap.pop(FACTS, None)
 
 
 def check_kept(before, snap):

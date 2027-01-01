@@ -140,18 +140,13 @@ class WorkedOutOnce(unittest.TestCase):
             read_again.keep_read_actions(first, second)
             read_again.keep_read_words(first, second)
             self.assertEqual(sorted(log), ['changed', 'fresh', 'held', 'held', 'places', 'places'])
-            del log[:]
-            read_again.keep_read_actions(second, third)
-            read_again.keep_read_words(second, third)
-        self.assertEqual(sorted(log), ['changed', 'fresh', 'held', 'places'])      # the tree that was the newer one keeps what is of it
 
     def test_the_facts_of_a_tree_move_with_it_to_the_list_that_holds_the_marks(self):
-        before, after = pair()
-        first, second = read(before), read(after)
-        read_nodes = second['nodes']
-        read_again.keep_read_words(first, second)
-        self.assertIsNot(second['nodes'], read_nodes)
-        self.assertIs(second[read_again.FACTS][0], second['nodes'])
+        snap = read(pair()[0])
+        places, marked = read_again.platform_places(snap), list(snap['nodes'])
+        read_again.put_in_place(snap, marked)
+        self.assertIs(snap['nodes'], marked)
+        self.assertIs(read_again.platform_places(snap), places)
 
     def test_facts_of_another_list_are_not_used(self):
         before, after = pair()
@@ -172,53 +167,25 @@ class WorkedOutOnce(unittest.TestCase):
 
 
 class WhatIsKept(unittest.TestCase):
-    def setUp(self):
-        before, after = pair()
-        self.first, self.second = read(before), read(after)
-        read_again.keep_read_actions(self.first, self.second)
-        read_again.keep_read_words(self.first, self.second)
-
-    def bare(self): return {key: value for key, value in self.second.items() if key != read_again.FACTS}
-
-    def test_a_page_holds_the_facts_of_one_tree_and_none_of_a_pair(self):
-        self.assertNotIn(read_again.FACTS, self.first)
-        self.assertEqual(sorted(self.second[read_again.FACTS][1]), ['held', 'places'])
-
-    def test_a_copy_made_of_a_tree_lets_go_with_it(self):
-        copied = dict(self.second, nodes=list(self.second['nodes']))      # as `with_expansion_as_before` copies a tree for its state
-        read_again.keep_read_words(self.second, read(pair()[1]))
-        self.assertFalse(copied[read_again.FACTS])
-
-    def test_a_copy_with_other_nodes_that_is_read_against_takes_the_facts_of_the_first_with_it(self):
-        named = dict(self.second, nodes=list(self.second['nodes']))      # as `name_the_focus` puts a copy in the tree's place
-        shared = self.second[read_again.FACTS]
-        read_again.keep_read_words(named, read(pair()[1]))
-        self.assertFalse(shared)
-
-    def test_a_walk_of_the_live_page_reads_against_a_copy_and_the_tree_it_copied_is_read_after(self):
-        before, after = pair()
-        first, walked, later = read(before), read(after), read(after)
-        read_again.keep_read_words(read(before), first)
-        walk = dict(first, rootedAt=1)      # `Predictor.queue_walk`: the same node list
-        read_again.keep_read_words(walk, walked)
-        read_again.keep_read_words(first, later)
-        self.assertEqual(walked['nodes'], later['nodes'])
-        self.assertEqual(sorted(later[read_again.FACTS][1]), ['held', 'places'])
-
-    def test_the_passes_over_a_loading_tree_before_drop_what_was_kept(self):
-        before, after = pair()
-        first, second = read(before, loading=True), read(after)
-        read_again.rendered_again(first, second)
-        read_again.keep_read_words(first, second)
-        self.assertNotIn(read_again.FACTS, first)
-        self.assertEqual(sorted(second[read_again.FACTS][1]), ['held', 'places'])
+    def test_nothing_is_kept_of_either_tree_after_the_passes(self):
+        for loading in (False, True):
+            before, after = pair()
+            first, second = read(before, loading=loading), read(after)
+            read_again.keep_read_actions(first, second)
+            read_again.keep_read_words(first, second)
+            self.assertNotIn(read_again.FACTS, first, loading)
+            self.assertNotIn(read_again.FACTS, second, loading)
 
     def test_the_key_is_not_in_the_digest_nor_in_what_the_sweeper_is_sent(self):
-        self.assertIn(read_again.FACTS, self.second)
-        self.assertEqual(trees.tree_digest(self.second), trees.tree_digest(self.bare()))
+        before, after = pair()
+        second = read(after)
+        read_again.rendered_again(read(before), second)
+        self.assertIn(read_again.FACTS, second)
+        bare = {key: value for key, value in second.items() if key != read_again.FACTS}
+        self.assertEqual(trees.tree_digest(second), trees.tree_digest(bare))
         written = io.StringIO()
-        sweeper.Sweeper.send(types.SimpleNamespace(sent={}, child=types.SimpleNamespace(stdin=written)), 1, self.second)
-        self.assertEqual(json.loads(written.getvalue())['snap'], self.bare())
+        sweeper.Sweeper.send(types.SimpleNamespace(sent={}, child=types.SimpleNamespace(stdin=written)), 1, second)
+        self.assertEqual(json.loads(written.getvalue())['snap'], bare)
 
 
 class Checked(unittest.TestCase):
@@ -275,16 +242,16 @@ def read(t, last_name):
 
 predictor = Predictor(lambda record: None, sweeps=False)
 for t, name in ((1000, 'Before'), (1100, 'After'), (1200, 'Later')): predictor.on_snapshot(read(t, name))
-print(json.dumps([sorted(tree[read_again.FACTS][1]) if read_again.FACTS in tree else None for tree in predictor.pages[1].trees]))"""
+print(json.dumps([read_again.FACTS in tree for tree in predictor.pages[1].trees]))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class ThroughThePredictor(unittest.TestCase):
-    def test_only_the_newest_tree_of_a_page_holds_facts(self):
+    def test_no_tree_of_a_page_holds_facts_between_reads(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', SCRIPT, os.path.join(HERE, 'fixtures', 'a11-770', 'nav-buttons', 'snapshot.json')], cwd=HERE, capture_output=True, text=True, timeout=300,
                              env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), [None, None, ['held', 'places']])
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), [False, False, False])
 
 
 if __name__ == '__main__': unittest.main()
