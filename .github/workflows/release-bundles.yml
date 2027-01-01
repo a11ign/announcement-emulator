@@ -66,6 +66,11 @@ jobs:
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The legs laid out as the artifact the release workflow takes: assets/ (the bundles and SHA256SUMS), pins/ and report/.
   files:
@@ -91,3 +96,8 @@ jobs:
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
