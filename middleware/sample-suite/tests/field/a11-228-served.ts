@@ -1,11 +1,11 @@
 import { createServer, type RequestListener, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import type { Browser, BrowserContext } from "@playwright/test";
+import { type Browser, type BrowserContext, expect } from "@playwright/test";
 
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
 import { DRAWN_BY_THE_WALK, letGo } from "../corpus/clock/page-clock.ts";
-import type { Answers, DrawnRun, OnPage, Served } from "./a11-228-page-clock.types.ts";
+import type { Answers, DrawnRun, OnPage, Printing, Served } from "./a11-228-page-clock.types.ts";
 
 /** The route that gives each path of `answers`, by its name without the query, and leaves any other unanswered. */
 export const from = (answers: Answers): RequestListener => (request, response) => {
@@ -53,4 +53,15 @@ async function close(context: BrowserContext, browser: Browser, served: Served):
   await letGo(context);
   await browser.close();
   served.close();
+}
+
+/** What `work` printed with `console.log`. */
+export async function printedBy(work: Printing): Promise<string[]> {
+  const printed: string[] = [];
+  const { log } = console;
+  console.log = (line: string) => { printed.push(line); };
+  const [outcome] = await Promise.allSettled([work()]);
+  console.log = log;
+  expect(outcome.status).toBe("fulfilled");
+  return printed;
 }

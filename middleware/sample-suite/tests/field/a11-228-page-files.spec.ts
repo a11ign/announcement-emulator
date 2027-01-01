@@ -40,7 +40,10 @@ function standIn() {
   const listeners = new Map<string, Listener>();
   const cdp = {
     on: (name: string, listener: Listener) => listeners.set(name, listener),
-    send: async (method: string, parameters?: Record<string, unknown>) => { sent.push([method, parameters]); },
+    send: async (method: string, parameters?: Record<string, unknown>) => {
+      sent.push([method, parameters]);
+      return method === "Page.getFrameTree" ? { frameTree: { frame: { id: "main" } } } : undefined;
+    },
   } as unknown as CDPSession;
   const tell = (name: string, event: unknown) => listeners.get(name)?.(event);
   return { cdp, sent, tell };
@@ -123,6 +126,74 @@ test("a request that a script waits for where it stands ends the rest, so that w
   page.paused({ id: "sync", type: "XHR", priority: "VeryHigh" });
   expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
 });
+
+test("the page's own document on its way ends the rest and starts none: the browser answers nothing of a step while it is held (A11-1233)", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  await askAndAnswer(page, { id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.paused({ id: "next", type: "Document" });
+  expect([page.given("two"), page.held.areHeld()]).toEqual([["two"], false]);
+  page.tell("Network.loadingFinished", { requestId: "two" });
+  await askAndAnswer(page, { id: "three", type: "XHR", url: "http://a/basket?3" });
+  await page.answer({ id: "next", type: "Document" });
+  expect([page.held.areHeld(), page.given("three")]).toEqual([false, []]);
+  page.tell("Network.loadingFinished", { requestId: "next" });
+  expect([page.held.areHeld(), page.given("three")], "with the document here, the rest is as before").toEqual([true, []]);
+});
+
+test("a frame's document neither ends a rest nor keeps one from starting", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  await askAndAnswer(page, { id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.paused({ id: "framed", type: "Document", frame: "inner" });
+  expect([page.given("two"), page.held.areHeld()]).toEqual([[], true]);
+});
+
+test("a file asked for again after a redirect is waited for as long as it was at first", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "moved" });
+  page.paused({ id: "moved" });
+  await new Promise((resolve) => setTimeout(resolve, HEARD_MS + 50));
+  expect(page.held.coming()).toEqual(["not here: Script http://a/moved"]);
+});
+
+test("what a frame asked for before it showed another document is not waited for, where nothing more is told of it", async () => {
+  const page = await files();
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "old", { id: "framed", frame: "inner" });
+  await askAndAnswer(page, { id: "next", type: "Document" });
+  askedBy(page, "new", { id: "its-own" });
+  page.paused({ id: "preloaded" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect(page.held.coming()).toEqual(["not here: Script http://a/framed", "here, waits for those before it: Document http://a/next", "not here: Script http://a/its-own", "not here: Script http://a/preloaded"]);
+});
+
+test("the document a frame is on its way to is kept when the frame shows an earlier one, whose files are not", async () => {
+  const page = await files();
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "later", { id: "later", type: "Document" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect(page.held.coming()).toEqual(["not here: Document http://a/later"]);
+});
+
+test("two files of a left document that are taken out together start no rest", async () => {
+  const page = await files();
+  await askAndAnswer(page, { id: "one", type: "XHR", url: "http://a/basket?1" });
+  page.tell("Network.loadingFinished", { requestId: "one" });
+  askedBy(page, "old", { id: "dead", type: "XHR" });
+  askedBy(page, "old", { id: "two", type: "XHR", url: "http://a/basket?2" });
+  await page.answer({ id: "two", type: "XHR", url: "http://a/basket?2" });
+  page.tell("Page.frameNavigated", { frame: { id: "main", loaderId: "new" } });
+  expect([page.held.areHeld(), page.held.coming(), page.given("two")]).toEqual([false, [], ["two"]]);
+});
+
+/** Has the document `loaderId` ask for `asking`, of the files of `page`. */
+function askedBy(page: StandInFiles, loaderId: string, asking: Asking): void {
+  page.paused(asking);
+  page.tell("Network.requestWillBeSent", { requestId: asking.id, loaderId });
+}
 
 test("a file another process reads, of whose end nothing is told, holds the next one up for HEARD_MS", async () => {
   const page = await files();
