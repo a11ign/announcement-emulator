@@ -1,7 +1,8 @@
 """A walk that holds the page's clock gives the runtime its time, and is answered once there is nothing left to do at that time (page_clock.py, cdp.py `waits_for_page_time`)."""
 import contextlib, json, os, queue, socket, subprocess, sys, tempfile, threading, time, types, unittest, urllib.request
 
-import page_clock
+import incremental, page_clock
+import main as runtime_main
 from unittest import mock
 
 import cdp as cdp_module
@@ -42,6 +43,40 @@ class ASocketThatWasLeft(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup); path = os.path.join(folder.name, 'clock.sock')
         with socket.socket(socket.AF_UNIX) as left: left.bind(path)
         page_clock.PageClock(path, lambda answer: None).server.close()
+
+
+class TheComputersOwnWaits(unittest.TestCase):
+    """What the runtime waits for of the computer's work goes by the real clock: with the page's time standing (`time.time` then gives it, main.py) none of these would end."""
+    def setUp(self): patched = mock.patch.object(time, 'time', lambda: 5.0); patched.start(); self.addCleanup(patched.stop)
+
+    def ends(self, work):
+        thread = threading.Thread(target=work, daemon=True); thread.start(); thread.join(5)
+        return not thread.is_alive()
+
+    def test_the_wait_for_a_heavy_page_to_load(self):
+        loading = ({'elements': incremental.HEAVY}, {'page': {'readyState': 'loading'}})
+        reader = types.SimpleNamespace(look=lambda *given: loading, page=None)
+        with mock.patch.object(incremental, 'LOAD_WAIT', 0.2):
+            self.assertTrue(self.ends(lambda: incremental.Reader.after_load(reader, None, *loading, None)))
+
+    def test_a_first_read_is_dated_for_the_wait_for_it(self):
+        reader = types.SimpleNamespace(urgent_since=None)
+        reader.read_whole = lambda *given: reader.urgent_since
+        self.assertAlmostEqual(incremental.Reader.full(reader, None, 'first'), page_clock.real_time(), delta=5)
+
+    def test_the_wait_for_a_first_read(self):
+        cdp = Cdp.__new__(Cdp); cdp.reading = {'page': types.SimpleNamespace(urgent_since=page_clock.real_time())}
+        self.assertTrue(self.ends(lambda: cdp.wait_for_first_reads(limit=0.2)))
+
+    def test_a_drain(self):
+        self.assertTrue(self.ends(lambda: runtime_main.drain_inbox(queue.Queue(), None, lambda: False, quiet=0.2)))
+
+
+class AQuestionPutToTheBrowser(unittest.TestCase):
+    def test_keeps_its_name_while_it_is_open(self):
+        cdp = Cdp.__new__(Cdp); cdp.lock = threading.Lock(); cdp.next_id = 0; cdp.replies = {}; cdp.ws = types.SimpleNamespace(send=lambda message: None)
+        number, _ = cdp._post('Accessibility.queryAXTree', {}, None)
+        self.assertEqual(cdp.replies[number]['method'], 'Accessibility.queryAXTree')
 
 
 class WhatPageTimeAlone(unittest.TestCase):
