@@ -1,14 +1,26 @@
-import type { Chromium } from "./chromium.ts";
 import type { Engine } from "./engine.types.ts";
-import type { Pages } from "./pages.ts";
-import type { Timeouts } from "./session.types.ts";
+import type { EndReason, NavigateOptions, Ownership, Readiness, SessionPage, Timeouts } from "./session.types.ts";
 import type { EventStream } from "./stream.ts";
+
+/** The browser of a session: one that Foresay started, or one that somebody else launches. */
+export interface SessionBrowser {
+  readonly owns: Readonly<Ownership>;
+  /** Why an owned browser ended, once it has. One that is not owned never ends its session. */
+  readonly exited: Promise<string>;
+  pages: () => SessionPage[];
+  navigate: (url: string, options: NavigateOptions, ending: AbortSignal) => Promise<void>;
+  openPage: (ending: AbortSignal) => Promise<SessionPage>;
+  /** The session is ending, as `reason` says, and its engine is about to be stopped. */
+  leave?: (reason: EndReason) => void;
+  /** Ends what is owned of the browser, killing it if it has not ended within `ms`. */
+  close: (ms: number) => Promise<void>;
+}
 
 export interface SessionParts {
   id: string;
   engine: Engine;
-  chromium: Chromium;
-  pages: Pages;
+  browser: SessionBrowser;
+  ready: Readiness;
   stream: EventStream;
   timeouts: Timeouts;
 }

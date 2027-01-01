@@ -5,6 +5,7 @@
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "protocol": 1, "bootMs": n}               once NVDA is up (and the collector is listening, where there is one)
     {"type": "page", "target": id, "page": n}                   with --tell-pages: the listener is in the page the browser calls `target`, which records name `page`
+    {"type": "page", "page": n, "closed": true}                 with --tell-pages: that page has closed
     {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep, sweep-skipped or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
@@ -358,7 +359,8 @@ def main():
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())),
-                             on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None)
+                             on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None,
+                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None)
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()

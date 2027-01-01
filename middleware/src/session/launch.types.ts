@@ -36,7 +36,7 @@ export interface Facts {
   bundle: string;
   build: string | null;
   flags: string[];
-  viewport: Viewport;
+  viewport: Viewport | null;
 }
 
 /** What the engine of a session is made for. */

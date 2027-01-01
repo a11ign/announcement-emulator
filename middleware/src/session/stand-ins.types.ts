@@ -18,6 +18,8 @@ export interface Behaviour {
   neverReaches?: boolean;
   neverListens?: boolean;
   neverDrains?: boolean;
+  /** Lines the engine writes once it has greeted. */
+  afterReady?: string[];
   diesOnDrain?: boolean;
   onDrain?: unknown[][];
   drains?: Partial<Record<string, number>>[];

@@ -8,12 +8,17 @@ import { startEngine } from "./engine.ts";
 import type { Engine, EngineOptions } from "./engine.types.ts";
 import { ForesayError } from "./errors.ts";
 import type { EngineFor, Found, Settings, Stage, Started } from "./launch.types.ts";
+import { ManagedBrowser } from "./managed-browser.ts";
 import { Pages } from "./pages.ts";
 import { provenanceOf } from "./provenance.ts";
 import { LiveSession } from "./session.ts";
 import type { LaunchOptions, Session } from "./session.types.ts";
 import { settingsOf } from "./settings.ts";
 import { EventStream } from "./stream.ts";
+
+const DONE = Promise.resolve();
+/** A launched session is handed out once it has been through all three stages, so each is reached. */
+const REACHED = Object.freeze({ engine: DONE, browser: DONE, page: DONE });
 
 /**
  * Starts Chromium and the engine that observes it, as `options` say, and resolves with a session whose one blank page is already listened on: a listener added next
@@ -37,7 +42,7 @@ async function start(settings: Settings): Promise<Started> {
   const proven = once(reached, "proven");
   const onRecord = hearing(reached, (record) => session.record(record));
   const engine = await engineOf(settings, { mark, chromium, pages, onRecord });
-  const session = new LiveSession({ id, engine, chromium, pages, stream, timeouts });
+  const session = new LiveSession({ id, engine, browser: new ManagedBrowser(chromium, pages, timeouts), ready: REACHED, stream, timeouts });
   return { session, engine, chromium, pages, stream, proven };
 }
 

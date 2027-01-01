@@ -74,10 +74,15 @@ class EngineProcess implements Engine {
   private take(message: Message): boolean {
     if (message.type === "ready") this.greeted(message);
     else if (message.type === "record" && isRecord(message.rec)) this.options.onRecord(message.rec);
-    else if (message.type === "page" && typeof message.page === "number") this.options.onPage(String(message.target), message.page);
+    else if (message.type === "page" && typeof message.page === "number") this.page(message.page, message);
     else if (message.type === "drained" && typeof message.id === "number") this.drained(message.id, message.stats as DrainStats);
     else return false;
     return true;
+  }
+
+  private page(number: number, { target, closed }: Message): void {
+    if (closed) this.options.onPageClosed?.(number);
+    else this.options.onPage(String(target), number);
   }
 
   private complain(message: string): void {
