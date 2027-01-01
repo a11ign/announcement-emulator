@@ -8,7 +8,7 @@ The owner's runbook. Nothing in it has been run: the repository still has its ol
 
 ## Where and how long
 
-* **`HELD` is the number of the held pull request**, which names `foresay` in Dependabot's two trust policies. Its branch is `admin/a11-1229-the-repository-announcement-emulator-is-ready-after-rename`. Put the number in place of `HELD` before using any command.
+* **The held pull request is [#554](https://github.com/a11ign/announcement-emulator/pull/554).** It names `foresay` in Dependabot's two trust policies.
 
 * Run every command on the agents host, as `agent`, in a shell whose `gh` is signed in as an owner of `a11ign`. Renaming needs that; the workers' App cannot do it.
 * `pause` and `unpause` are tools of the board's MCP server (`atomaut mcp`).
@@ -21,8 +21,8 @@ The owner's runbook. Nothing in it has been run: the repository still has its ol
 | | Command | Passes when |
 |---|---|---|
 | B1 | `gh pr view 533 -R a11ign/announcement-emulator --json state --jq .state` | `MERGED`: the arming policy takes both names |
-| B2 | `gh pr view HELD -R a11ign/announcement-emulator --json reviewDecision,labels,autoMergeRequest --jq '[.reviewDecision, .labels[].name, .autoMergeRequest == null]'` | `APPROVED`, `hold:after-rename` and `true` (not armed) |
-| B3 | `gh pr checks HELD -R a11ign/announcement-emulator --required` | every check `pass` |
+| B2 | `gh pr view 554 -R a11ign/announcement-emulator --json reviewDecision,labels,autoMergeRequest --jq '[.reviewDecision, .labels[].name, .autoMergeRequest == null]'` | `APPROVED`, `hold:after-rename` and `true` (not armed) |
+| B3 | `gh pr checks 554 -R a11ign/announcement-emulator --required` | every check `pass` |
 | B4 | `gh api graphql -f query='{repository(owner:"a11ign",name:"announcement-emulator"){mergeQueue(branch:"main"){entries{totalCount}}}}' --jq .data.repository.mergeQueue.entries.totalCount` | `0` |
 | B5 | the command under this table | `0`: a run queued before the rename may still hold the old name |
 | B6 | `gh api repos/a11ign/foresay` | `404` |
@@ -33,7 +33,7 @@ B5's command:
 gh run list -R a11ign/announcement-emulator -L 50 --json workflowName,status --jq '[.[] | select(.status != "completed" and (.workflowName == "auto-arm" or .workflowName == "dependabot-auto"))] | length'
 ```
 
-If HELD is behind `main` or no longer approved, that is mended first, while the board runs.
+If 554 is behind `main` or no longer approved, that is mended first, while the board runs.
 
 Then record the worktrees that hold commits nobody has pushed (6 s):
 
@@ -122,16 +122,16 @@ since=$(date -u +%Y-%m-%dT%H:%M:%SZ); gh workflow run auto-arm.yml -R a11ign/for
 ### 8. Release the held pull request
 
 ```sh
-gh pr edit HELD -R a11ign/foresay --remove-label hold:after-rename
+gh pr edit 554 -R a11ign/foresay --remove-label hold:after-rename
 ```
 
 * **Passes:** about a minute later, the command below shows `"state": "MERGED"`, `"isInMergeQueue": true` or an `autoMergeRequest` that is not `null`; and `grep -c '"repo":"a11ign/foresay"' ~/.local/state/atomaut/events/queue.jsonl` is above `0`. Do not wait for the merge.
   ```sh
-  gh api graphql -f query='{repository(owner:"a11ign",name:"foresay"){pullRequest(number:HELD){state isInMergeQueue autoMergeRequest{enabledAt}}}}' --jq .data.repository.pullRequest
+  gh api graphql -f query='{repository(owner:"a11ign",name:"foresay"){pullRequest(number:554){state isInMergeQueue autoMergeRequest{enabledAt}}}}' --jq .data.repository.pullRequest
   ```
 * **Back:** the label first, so that nothing arms it again, then out of the queue. An error from either of the last two means there was nothing for it to undo.
   ```sh
-  gh pr edit HELD -R a11ign/foresay --add-label hold:after-rename; gh pr merge HELD -R a11ign/foresay --disable-auto; gh api graphql -f query='mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}' -f id="$(gh pr view HELD -R a11ign/foresay --json id --jq .id)"
+  gh pr edit 554 -R a11ign/foresay --add-label hold:after-rename; gh pr merge 554 -R a11ign/foresay --disable-auto; gh api graphql -f query='mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}' -f id="$(gh pr view 554 -R a11ign/foresay --json id --jq .id)"
   ```
 
 ### 9. Unpause the board
@@ -152,7 +152,7 @@ unpause {}
   while read -r w h n; do git -C "$w" merge-base --is-ancestor "$h" HEAD 2>/dev/null || echo "LOST $w $h"; done < ~/foresay-rename-unpushed.before
   ```
   A line means the worktree is gone or no longer holds that commit. For a ticket that has ended since the record it is its worktree being cleared, and a run that rebased or amended shows too: look at the ticket. A push made during the rename goes through the redirect (tried on a scratch repository).
-* **The merge queue:** `gh pr view HELD -R a11ign/foresay --json state --jq .state` prints `MERGED`. If the queue does not move, that is the one thing no trial could try: [go back](#going-back).
+* **The merge queue:** `gh pr view 554 -R a11ign/foresay --json state --jq .state` prints `MERGED`. If the queue does not move, that is the one thing no trial could try: [go back](#going-back).
 * **npm:** nothing is published or renamed by this. Before the first publish, the trusted-publisher entry names repository `a11ign/foresay` and workflow `release.yml`, and `repository` in `middleware/package.json` names the new address.
 * File the ticket [below](#the-later-ticket).
 
@@ -163,7 +163,7 @@ With the board paused, in this order:
 1. `gh api -X PATCH repos/a11ign/foresay -f name=announcement-emulator --silent && git -C ~/repos/announcement-emulator remote set-url origin https://github.com/a11ign/announcement-emulator.git && date`
 2. The old address in the clones of steps 3 and 4, if those steps ran.
 3. The back command of step 5, if that step ran.
-4. The back command of step 8, if that step ran. If HELD has merged, revert it with a pull request: its two Dependabot policies name `foresay` only.
+4. The back command of step 8, if that step ran. If 554 has merged, revert it with a pull request: its two Dependabot policies name `foresay` only.
 5. 5 minutes after the first command, ask `check_in` whether the board holds the repository, release it as in step 9, and `unpause {}`.
 
 `auto-arm` takes both names, so it needs nothing. Renaming back has not been tried.
