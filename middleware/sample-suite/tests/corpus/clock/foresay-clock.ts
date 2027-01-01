@@ -15,10 +15,18 @@ export function reachForesay(mark: string): Promise<Foresay> {
 /** Foresay as it is reached by `socket`. */
 function overSocket(socket: net.Socket): Foresay {
   const waiting: Answered[] = [];
-  createInterface({ input: socket }).on("line", () => waiting.shift()?.());
-  const tell = (time: number | null) => new Promise<void>((done) => {
-    waiting.push(done);
+  createInterface({ input: socket }).on("line", () => waiting.shift()?.done()).on("error", ignore);
+  socket.on("error", ignore).once("close", () => { for (const each of waiting.splice(0)) each.failed(closed()); });
+  const tell = (time: number | null) => new Promise<void>((done, failed) => {
+    if (socket.destroyed) return failed(closed());
+    waiting.push({ done, failed });
     socket.write(`${JSON.stringify({ now: time })}\n`);
   });
   return { tell, end: () => socket.destroy() };
 }
+
+/** A runtime that has gone answers nothing: what waits for it fails, as does all that is told after. */
+const closed = () => new Error("Foresay's clock socket closed");
+
+/** An error of the socket is told as its close. */
+const ignore = () => {};

@@ -4,4 +4,4 @@ export type Foresay = {
   end: () => void;
 };
 
-export type Answered = () => void;
+export type Answered = { done: () => void; failed: (error: Error) => void; };

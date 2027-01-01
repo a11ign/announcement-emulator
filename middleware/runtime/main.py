@@ -314,7 +314,7 @@ def main():
         with contextlib.suppress(RuntimeError, TimeoutError, OSError, AttributeError): cdp.call_many([('Browser.getVersion', {})], timeout=5)      # what the browser said before this answer has been read once it is here
         if cdp: cdp.stand(True, is_held=page_time.now is not None)
         inbox.put(('clock', answer, time.time()))
-    if os.environ.get('AE_PAGE_CLOCK') and args.browser_mark:
+    if os.environ.get('AE_PAGE_CLOCK') == '1' and args.browser_mark:      # as the walk reads it (page-clock.ts)
         import page_clock
         page_time = page_clock.PageClock(page_clock.path_of(args.browser_mark), clock_moved); time.time = page_time.time
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side

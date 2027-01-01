@@ -307,7 +307,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         would wait for that read to end before its own began (A11-1155). What else is wanted of it is kept, for the next read or the hold's end. Called under `wake`."""
         why = self.wanted.get(session)
         if why is None or not self.standing: return False
-        if why == {'mutation'} and round((time.time() - self.begun.get(session, 0)) * 1000) < self.changes_every: return False
+        if self.changes_every and why == {'mutation'} and round((time.time() - self.begun.get(session, 0)) * 1000) < self.changes_every: return False
         return session not in self.held or 'asked-scrolled' in why
 
     def _new_document(self, session):

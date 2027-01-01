@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { expect, type Page, test } from "@playwright/test";
 
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
-import { gotoHeld, letGo, now } from "../corpus/clock/page-clock.ts";
+import { during, gotoHeld, letGo, now } from "../corpus/clock/page-clock.ts";
 import type { Held, Ran, StandInForesay, Told, Work } from "./a11-228-page-clock.types.ts";
 import { from, html, onDrawnPage, script, send } from "./a11-228-served.ts";
 
@@ -101,11 +101,20 @@ test("Foresay is told the page's time before the first step and after each, and 
   }
 });
 
+async function expectTheWalkToFail({ page, url }: Held, { hangUp }: StandInForesay): Promise<void> {
+  await gotoHeld(page, url);
+  const waiting = expect(page.waitForTimeout(100)).rejects.toThrow("Foresay's clock socket closed");
+  hangUp();
+  await waiting;
+  await expect(page.waitForTimeout(100), "and what is told after").rejects.toThrow("Foresay's clock socket closed");
+}
+
 async function expectForesayToBeTold({ context, page, url }: Held, { told, connections }: StandInForesay): Promise<void> {
   await gotoHeld(page, url);
   const start = told[0] ?? 0;
   expect([start % 1000, told[1]]).toEqual([0, start + 50]);
   await expectTwoStepsToBeTold(page, told);
+  await expectOneMover(page, told);
   const other = await drawnPage(context);
   await gotoHeld(other, url);
   expect(connections(), "a new page of the context keeps the connection").toBe(1);
@@ -121,6 +130,19 @@ async function expectTwoStepsToBeTold(page: Page, told: (number | null)[]): Prom
   await page.waitForTimeout(100);
   expect(Date.now() - began).toBeGreaterThanOrEqual(3 * ANSWER_MS - 5);
   expect(told.slice(earlier)).toEqual([before, before + 50, before + 100]);
+}
+
+/** A wait that the work of `during` begins while Foresay is still being told of it does not move `page`'s time itself: no time is `told` twice. */
+async function expectOneMover(page: Page, told: (number | null)[]): Promise<void> {
+  const earlier = told.length;
+  await during(page, waitsSoon(page));
+  const since = told.slice(earlier);
+  expect(new Set(since).size).toBe(since.length);
+}
+
+async function waitsSoon(page: Page): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ANSWER_MS / 5));
+  await page.waitForTimeout(100);
 }
 
 const ANSWER_MS = 100;
@@ -142,8 +164,18 @@ async function standInForesay(mark: string): Promise<StandInForesay> {
     delete process.env.ANNOUNCEMENT_EMULATOR_RUN;
     server.close();
   };
-  return { told, connections: () => open.size, close };
+  const hangUp = () => { for (const socket of open) socket.destroy(); };
+  return { told, connections: () => open.size, hangUp, close };
 }
+
+test("a runtime that has gone fails the walk rather than holding it", async ({ playwright }) => {
+  const foresay = await standInForesay(`a11-228-gone-${process.pid}`);
+  try {
+    await onDrawnPage({ playwright, route: from({ "": html("<p>gone</p>") }) }, async (held) => { await expectTheWalkToFail(held, foresay); });
+  } finally {
+    foresay.close();
+  }
+});
 
 test("a page loaded again after a file that never came keeps its clock and waits for its files, and a new page of the context starts no earlier", async ({ playwright }) => {
   const answers = from({ "": html("<p>once</p>"), again: html("<script src=slow.js></script>") });

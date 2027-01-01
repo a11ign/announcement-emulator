@@ -57,11 +57,11 @@ export async function during<T>(page: Page, work: Promise<T>, limitMs = Infinity
   return clock ? clock.during(work, limitMs) : work;
 }
 
-/** The real time again, for what comes after the test of `context`. */
+/** The real time again, for what comes after the test of `context`. A runtime that has gone has no time to be given back. */
 export async function letGo(context: BrowserContext): Promise<void> {
-  const foresay = clockOf({ context: () => context } as Page)?.foresay;
+  const foresay = clocks.get(context)?.foresay;
   clocks.delete(context);
-  await foresay?.tell(null);
+  if (foresay) await unlessRefused(foresay.tell(null));
   foresay?.end();
 }
 
@@ -147,8 +147,8 @@ class PageClock {
   async during<T>(work: Promise<T>, limitMs: number): Promise<T> {
     const tracked = track(work);
     void unlessRefused(tracked.done);
-    await this.foresay?.tell(this.now);
-    await this.moveUntilOver(tracked, { until: this.now + limitMs, ms: limitMs });
+    this.isMoving = true;
+    await this.stepThenStop(tracked, { until: this.now + limitMs, ms: limitMs });
     return tracked.done;
   }
 
@@ -176,13 +176,9 @@ class PageClock {
     while (this.now < until) await this.step();
   }
 
-  private moveUntilOver(tracked: Tracked<unknown>, limit: Limit): Promise<void> {
-    this.isMoving = true;
-    return this.stepThenStop(tracked, limit);
-  }
-
   private async stepThenStop(tracked: Tracked<unknown>, limit: Limit): Promise<void> {
     try {
+      await this.foresay?.tell(this.now);
       await this.stepWhileNotOver(tracked, limit);
     } finally {
       this.stopMoving();

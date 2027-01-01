@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { now } from "./clock/page-clock.ts";
+import { isPageClockHeld, now } from "./clock/page-clock.ts";
 import type { AXNode, OnCrash, ScrollThroughOptions, WaitForSettleOptions } from "./settle.types.ts";
 
 /**
@@ -74,7 +74,10 @@ async function scrollBack(page: Page): Promise<void> {
     await page.waitForTimeout(SCROLL_PAUSE_MS);
     if (wasHalfway) break;
   }
-  await page.evaluate(() => { window.scrollTo(0, 0); });
+  await page.evaluate((isHeld) => {
+    const scrolled: unknown = window.scrollTo(0, 0);
+    return isHeld ? null : scrolled;
+  }, isPageClockHeld);
 }
 
 /**

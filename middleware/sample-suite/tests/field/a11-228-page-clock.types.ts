@@ -44,4 +44,4 @@ export type OnPage = (held: Held) => Promise<void>;
 
 export type Told = { now: number | null; };
 
-export type StandInForesay = { told: (number | null)[]; connections: Count; close: () => void; };
+export type StandInForesay = { told: (number | null)[]; connections: Count; hangUp: () => void; close: () => void; };
