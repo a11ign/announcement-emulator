@@ -84,7 +84,7 @@ print(json.dumps({
     'popupKindChanged': after(tree(collapsed), tree(collapsed, popup='menu')),
     'sortChanged': after(tree({}, popup=None, role='columnHeader', sort='ascending'), tree({}, popup=None, role='columnHeader', sort='descending')),
     'noIds': after(tree(collapsed, uids=False), tree(collapsed, uids=False), tree(expanded, uids=False)),
-    'newAncestor': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True, shift=True, outer_uid=201)),
+    'newAncestor': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True, shift=True, outer_uid=201, role='genericContainer')),
     'focusBackAsItWas': focus_announced_in_another_state(),
     'focusPressed': after(tree(collapsed), tree(collapsed, focus={'expanded': True}), tree(collapsed, focus={'expanded': True})),
 }))"""
