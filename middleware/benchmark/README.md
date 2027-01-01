@@ -51,6 +51,7 @@ Use a machine that does nothing else. The noise floor in the report is what the 
 | `focus-500`, `keys-1000`, `live-updates` | browser, `--full` | 500 focus moves, 1,000 keystrokes, 200 updates of a live region |
 | `large-then-small` | browser, `--full` | one test on a large page, then short tests on small pages |
 | `workers-1`, `workers-2`, `workers-4` | browser, `--full` | eight tests by 1, 2 and 4 workers |
+| `focus-workers-4`, `keys-workers-4`, `live-workers-4` | browser, `--full` | eight tests by 4 workers on the page of a thousand nodes: after its load and 6 s of quiet, while sweeps run, 60 Tabs 100 ms apart, 200 characters 20 ms apart, or 100 updates of a live region 50 ms apart |
 | `reporting-1000` | `--full` | 1,000 tests through the side's own reporter, with made records and no browser |
 
 A case that does not finish in its time is told as "did not finish", and the run is inconclusive.

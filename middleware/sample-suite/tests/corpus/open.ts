@@ -6,6 +6,7 @@ import { openingAgain } from "./browser-end.ts";
 import { gotoHeld, isPageClockHeld,newPage, now } from "./clock/page-clock.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
+import { noteLoad } from "./moments.ts";
 import type { Bounds, OpenPageResult, PageWithListener,WaitForRestRestedMs, WatchNavigationsResult } from "./open.types.ts";
 import { sentElements } from "./settle.ts";
 
@@ -43,6 +44,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     const navigations = watchNavigations(current);
     try {
       const response = await load(current, address);
+      noteLoad(current);
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watch(current);      // from here a page that goes away is noted (left.ts, A11-1153)

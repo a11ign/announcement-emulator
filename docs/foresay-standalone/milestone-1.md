@@ -23,7 +23,7 @@ cd middleware && EMU_DOWNLOADS="$R/full" python3 -m unittest discover -s runtime
 
 Only `@a11ign/foresay` (`middleware/`) and its runtime. [The SDK quick start](../../middleware/docs/sdk.md) is what a user reads.
 
-Compatibility: `withAnnouncements`, the reporter and the report are as they were. The package root exports `foresay` in addition. `@playwright/test` is still a required peer, and the root's types still need it: only `@a11ign/foresay/core` is free of it, until the Playwright files move (A11-1208). A consumer without Playwright therefore installs with `--omit=peer --legacy-peer-deps`.
+Compatibility: `withAnnouncements`, the reporter and the report are as they were. The package root exports `foresay` in addition. `@playwright/test` is still a required peer, and the root's types still need it: only `@a11ign/foresay/core` is free of it, until the Playwright files move (A11-1208). A consumer without Playwright therefore installed with `--omit=peer --legacy-peer-deps`, until [milestone 2](milestone-2.md) made the peer optional.
 
 Still open, and not part of this milestone: finding a browser for `launch`, and the commands (A11-1207); attaching to a browser that is already open (A11-1209).
 

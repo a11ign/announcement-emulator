@@ -1,9 +1,10 @@
 """A11-1142: a tree stands against the page's note only where it was begun after it and shows the control while it still had its turn (predictor/control_note.py `shows_the_turn`), the turn ending at the first key or
 focus move the page tells after the stop's `focusin` (predictor/keys.py `turn_ended`).
 
-Pure tests on small trees; `move_focus` with both notes; and the words of the runtime with real NVDA over the generated page sample-suite/pages/a11-1142, where the next Tab is pressed before a tree can have been
-read, against what the fleet's NVDA said of the same page (fixtures/a11-1142/nvda.json). The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME`
-names another Chromium to run and `AE_TURN_LOADS` how often each case is loaded (3 by default)."""
+Pure tests on small trees; `move_focus` with both notes; and the words of the runtime with real NVDA over the generated page sample-suite/pages/a11-1142, where the next Tab is pressed as soon as the combo box
+has gone through its case's states, before a tree can have been read (no fixed wait decides what is read), against what the fleet's NVDA said of the same page (fixtures/a11-1142/nvda.json). The browser tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing; `AE_CHROME`
+names another Chromium to run and `AE_TURN_LOADS` how often each case is loaded (3 by default).
+NVDA+Tab taking the focus note is caught by `ThroughThePredictor` every time; the browser's `shuts-itself` catches it on a quiet host only, as under load the focus note can come after the page has shut its list."""
 import json, os, pathlib, sys, types, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
@@ -150,8 +151,18 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const net = require('node:net');
-const [python, main, file, loads, cases] = process.argv.slice(1);
+const [python, main, file, loads, cases, delay, hold] = process.argv.slice(1);
+// the page as it stands, or with what it does 50 ms after the focus put off to `delay`
+const served = () => {
+  const parts = readFileSync(file, 'utf8').split('), 50)');
+  if (parts.length !== 3) throw new Error(`the page has ${parts.length - 1} timers of 50 ms, and two are expected`);
+  return parts.join(`), ${delay})`);
+};
+const LIMIT = 60000;      // the last guard on a signal, past the runtime's own for a drain (DRAIN_LIMIT, 25 s): reaching it fails the run
+const within = (signal, what) => { let timer; const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no ${what} within ${LIMIT} ms`)), LIMIT); }); return Promise.race([signal, late]).finally(() => clearTimeout(timer)); };
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
+
+const STATES = {leaves: [true], timer: [true], 'tab-key': [true], stays: [true], never: [], 'shuts-itself': [true, false]};      // what each case's page does to `aria-expanded` at the focus
 
 (async () => {
   const port = await freePort();
@@ -167,24 +178,40 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
       const records = [];
       let heard = () => {};
       createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
-      const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
-      await until((m) => m.type === 'ready');
-      const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
+      const until = (what, wanted) => within(new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; }), `${what} (${name}, load ${load})`);
+      const drain = async (id) => { const drained = until(`drained ${id}`, (m) => m.type === 'drained' && m.id === id); runtime.stdin.write(JSON.stringify({cmd: 'drain', id}) + '\n'); await drained; };
+      await until('ready', (m) => m.type === 'ready');
+      const attached = until('devtools start record', (m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
       const context = await browser.newContext();
       const page = await context.newPage();
       await attached;
-      await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8')}));
-      const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
+      await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: served()}));
+      const loaded = until('speech of the load', (m) => m.type === 'record' && m.rec.kind === 'speech');
       await page.goto(`https://pages.test/?case=${name}`);
       await loaded;
-      await page.waitForTimeout(1000);      // the load has gone quiet
+      await drain(0);      // the runtime has nothing of the load left to read
+      // `window.caseDone` is kept once the combo box has had the focus and gone through its case's states. Until then the runtime's reading is told that a timer is pending (page_script.py `timerNotes`), or a held
+      // thread has it taken before the page has acted. It is then taken at the latest by its limit timer (LIMIT_MS, 1000 ms), which is due after the page's and so runs after it. The note at the focus is not held:
+      // it is taken as in a user's run, and shuts-itself is told from it. The two are told apart by how far from the focus they ask: BOUND_MS (50 ms) and LIMIT_MS.
+      // Nothing is written into the document, which the runtime would read again for.
+      await page.evaluate(({states, hold}) => {
+        const box = document.querySelector('[role="combobox"]'), seen = [];
+        let focused = false, done = false, focusedAt = 0;
+        window[Symbol.for('a11yFocusTimers')] = {unnoted: setTimeout.bind(window), ask: (deadline) => ({pending: !done && deadline - focusedAt > 500, ranAt: -Infinity})};
+        window.caseDone = new Promise((resolve) => {
+          const check = () => { if (focused && String(seen) === String(states)) { done = true; resolve(); } };
+          new MutationObserver(() => { seen.push(box.getAttribute('aria-expanded') === 'true'); check(); }).observe(box, {attributeFilter: ['aria-expanded']});
+          box.addEventListener('focus', () => { focused = true; focusedAt = performance.now(); check(); });
+          if (hold) box.addEventListener('focus', () => setTimeout(() => { const end = performance.now() + hold; while (performance.now() < end); }, 20));      // the page's thread held, as a busy computer does
+        });
+      }, {states: STATES[name], hold: Number(hold)});
       await page.keyboard.press('Tab');
-      await page.waitForTimeout(100);      // past what the page does 50 ms after the focus, and short of the read of a tree
+      await within(page.evaluate(() => window.caseDone), `states ${JSON.stringify(STATES[name])} of the combo box (${name}, load ${load})`);
+      // at once: the key has to come before a tree can have been read
+      const onward = until('focus speech of the link Onward', (m) => m.type === 'record' && m.rec.kind === 'speech' && m.rec.cause === 'focus' && m.rec.text.includes('Onward'));
       await page.keyboard.press('Tab');
-      await page.waitForTimeout(1500);
-      const drained = until((m) => m.type === 'drained');
-      runtime.stdin.write('{"cmd": "drain", "id": 1}\n');
-      await drained;
+      await onward;
+      await drain(1);
       runtime.stdin.end('{"cmd": "quit"}\n');
       await context.close();
       got[name].push({focus: records.filter((r) => r.kind === 'speech' && r.cause === 'focus').map((r) => [r.text, r.repeatFocus]), errors: records.filter((r) => r.kind === 'error').map((r) => r.message)});
@@ -232,7 +259,7 @@ class OpenWhileFocused(unittest.TestCase):
     """The words of the Tab stop on the combo box of each case are the fleet's."""
     @classmethod
     def setUpClass(cls):
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TURN_LOADS', '3'), json.dumps(CASES))
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), os.environ.get('AE_TURN_LOADS', '3'), json.dumps(CASES), '50', '0')
         cls.fleet = json.loads(NVDA.read_text(encoding='utf-8'))['said']
 
     def check(self, name):
@@ -246,6 +273,28 @@ class OpenWhileFocused(unittest.TestCase):
     def test_stays(self): self.check('stays')
     def test_never(self): self.check('never')
     def test_shuts_itself(self): self.check('shuts-itself')
+
+
+@unittest.skipUnless(NODE and HAVE, "needs node and the emulator's virtualenv and NVDA's source (setup.sh)")
+class APageThatActsLater(unittest.TestCase):
+    """The next Tab and the reading wait for what the page does, however late it does it: the two cases with a timer, their 50 ms put off to 400. The words are of the page's own states: the fleet was not asked about this delay."""
+    HOLD = '0'
+
+    @classmethod
+    def setUpClass(cls): cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGE), '1', json.dumps(['timer', 'shuts-itself']), '400', cls.HOLD)
+
+    def said(self, name):
+        load = self.got[name][0]
+        self.assertEqual(load['errors'], [], name)
+        return load['focus'][0][1]
+
+    def test_timer(self): self.assertIn(', expanded,', self.said('timer'))
+    def test_shuts_itself(self): self.assertIn(', collapsed,', self.said('shuts-itself'))
+
+
+class APageHeldPastTheReadingsLimit(APageThatActsLater):
+    """The page's thread is held from 20 ms after the focus until after the reading's limit of 1000 ms: the reading still comes after what the page does."""
+    HOLD = '1000'
 
 
 if __name__ == '__main__': unittest.main()

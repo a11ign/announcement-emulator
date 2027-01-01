@@ -217,7 +217,7 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 | `ANNOUNCEMENT_EMULATOR_SWEEPS=0` | no sweeps |
 | `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS` | set to anything, the runtime is started with `--report-focus`: each focus move's record also carries what the other focus report would have said (`repeatFocus`, `repeatFocusShape` in the JSON attachment). `bundle/trace.sh` and the `transcripts` job replay with and without it |
 | `ANNOUNCEMENT_EMULATOR_RUN` | not for a person to set: the reporter writes it in Playwright's main process, and the config reads it in each worker (the bundle, the report directory and each worker's ports) |
-| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time |
+| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`) |
 | `ANNOUNCEMENT_EMULATOR_TREE` | ignored: the DevTools port is the only tree source, on every operating system (A11-229). A run that finds it set prints one line saying so, and goes on |
 
 ## Try a build before the first release
