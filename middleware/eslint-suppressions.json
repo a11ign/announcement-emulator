@@ -1802,13 +1802,13 @@
   },
   "src/ci-shape.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 158
+      "count": 142
     },
     "clean-code/ai-no-inline-comments": {
       "count": 23
     },
     "clean-code/jsdoc-names-every-parameter": {
-      "count": 28
+      "count": 27
     },
     "clean-code/max-block-statements": {
       "count": 13
@@ -1834,14 +1834,11 @@
     "unicorn/consistent-function-scoping": {
       "count": 4
     },
-    "unicorn/name-replacements": {
-      "count": 1
-    },
     "unicorn/no-array-reduce": {
       "count": 1
     },
     "unicorn/no-array-sort": {
-      "count": 22
+      "count": 18
     },
     "unicorn/no-computed-property-existence-check": {
       "count": 1
@@ -1868,7 +1865,7 @@
       "count": 1
     },
     "unicorn/require-array-sort-compare": {
-      "count": 22
+      "count": 18
     }
   },
   "src/ci-shape.types.ts": {

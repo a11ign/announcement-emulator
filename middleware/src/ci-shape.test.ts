@@ -25,6 +25,8 @@ const stepsOf = (job: Job): Step[] => job.steps ?? [];
 
 const DRAFT = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
 const SPIKE = "middleware-spike.yml";
+/** The `if` of the spike's jobs that no pull request runs, draft or not. */
+const NOT_ON_PULL_REQUEST = "github.event_name != 'pull_request'";
 const RELEASE = "release.yml";
 const AUTO_ARM = "auto-arm.yml";
 /** The workflows that a fleet capture window starts by committing a stamp file (A11-229, A11-230, A11-234). */
@@ -48,11 +50,9 @@ function strings(value: unknown): string[] {
 
 const modeRuns = new Map<string, Record<string, WithInclude>>();
 
-/** An event of `modeOutputs`: a pull request that changes what decides the keep lists (A11-836). Any other name is the event's own. */
-const KEEP_CHANGE = "pull_request that changes a keep input";
-
-const macosRows = (event: string): Row[] =>
-  jobsOf(SPIKE).flatMap(([, job]) => (/macos/.test(job["runs-on"] ?? "") ? [{}] : rowsOf(job, event).filter((row) => String(row.runner).startsWith("macos"))));
+/** The macOS jobs of the spike that a pull request runs, one for each row. */
+const macosRows = (): Row[] => jobsOf(SPIKE).filter(([, job]) => job.if !== NOT_ON_PULL_REQUEST)
+  .flatMap(([, job]) => (/macos/.test(job["runs-on"] ?? "") ? [{}] : rowsOf(job, "pull_request").filter((row) => String(row.runner).startsWith("macos"))));
 
 /** The rows a job of the spike runs for an event: its matrix is `fromJSON(needs.mode.outputs.<name>)`. A job with no matrix is one row. */
 function rowsOf(job: Job, event: string): Row[] {
@@ -72,8 +72,7 @@ function runModeJob(event: string): Record<string, WithInclude> {
   const step = stepsOf(workflow(SPIKE).jobs!.mode!).find((s) => s.id === "mode") ?? assert.fail("the mode job has no step `mode`");
   const directory = mkdtempSync(join(tmpdir(), "ae-mode-"));
   const output = join(directory, "output"), summary = join(directory, "summary");
-  const inputs = event === KEEP_CHANGE ? { EVENT_NAME: "pull_request", KEEP_INPUTS: "true" } : { EVENT_NAME: event, KEEP_INPUTS: event === "pull_request" ? "false" : "" };
-  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, ...inputs, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
+  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env: { PATH: process.env.PATH, EVENT_NAME: event, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
   assert.equal(ran.status, 0, ran.stderr);
   const lines = readFileSync(output, "utf8").trim().split("\n");
   return Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf("=")), JSON.parse(line.slice(line.indexOf("=") + 1))]));
@@ -99,6 +98,17 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
   // auto-arm.yml starts on an edit of a pull request's BASE only (its `relay`'s `if:`, pinned in section 7); it is no CI run.
   for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
 });
+
+test("A11-1263: every job of a scheduled workflow that checks out ends by saying what failed and what merged since the last green night", () => {
+  const silent = [SPIKE, "release-dry-run.yml", "release-bundles.yml"].flatMap((name) => jobsOf(name)
+    .filter(([, job]) => stepsOf(job).some((step) => step.uses?.startsWith("actions/checkout@")))
+    .filter(([, job]) => !isReport(stepsOf(job).at(-1)))
+    .map(([job]) => `${name}: ${job}`));
+  assert.deepEqual(silent, []);
+});
+
+/** Whether `step` is the one that reports a failed night. */
+const isReport = (step?: Step) => step?.run === "node middleware/src/nightly-report.ts" && step.if === "failure() && github.event_name == 'schedule'";
 
 test("a nightly, a dispatch and a release run of the spike and of the dry run are never cancelled", () => {
   for (const name of [SPIKE, "release-dry-run.yml"]) assert.match(String(workflow(name).concurrency!["cancel-in-progress"]), /github\.event_name == 'pull_request'/, name);
@@ -134,10 +144,11 @@ test("release.yml is the one costly workflow that runs on every push to main, an
   assert.ok(!jobs.find(([name]) => name === "plan")![1]["runs-on"]?.startsWith("macos"), "plan is the cheap job");
 });
 
-test("an ordinary pull request runs one macOS job in the spike: the primary Playwright's darwin row, which builds its own bundle", () => {
-  const rows = macosRows("pull_request");
-  assert.equal(rows.length, 1, JSON.stringify(rows));
-  assert.deepEqual([rows[0]!.platform, rows[0]!.playwright, rows[0]!.primary, rows[0]!.build], ["darwin-arm64", "1.64.1", true, true]);
+test("an ordinary pull request runs nothing in the spike, and one that changes a keep input runs bundle and trace only (A11-1263)", () => {
+  const { paths = [] } = workflow(SPIKE).on?.pull_request ?? {};
+  assert.deepEqual(ORDINARY_FILES.filter((file) => paths.some((path) => matchesGlob(file, path))), []);
+  assert.deepEqual(["transcripts", "bundle-format", "demo"].map((job) => new Map(jobsOf(SPIKE)).get(job)?.if), Array.from({ length: 3 }, () => NOT_ON_PULL_REQUEST));
+  assert.deepEqual(modeOutputs("pull_request").demo?.include, []);
 });
 
 test("the nightly, a dispatch and a release run the spike on every platform, with a bundle and a trace row for each and demo rows for the two that have a measured Playwright list, and the macOS demo rows take the bundle job's bundle", () => {
@@ -146,10 +157,8 @@ test("the nightly, a dispatch and a release run the spike on every platform, wit
     for (const output of ["bundle", "trace"]) assert.deepEqual([...new Set(modeOut[output]!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-arm64", "linux-x64"], `${event}: ${output}`);
     assert.deepEqual([...new Set(modeOut.demo!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-x64"], `${event}: demo`);
     assert.equal(modeOut.demo!.include.filter((row) => row.platform === "darwin-arm64").length, 4, `${event}: every macOS demo row`);
-    assert.ok(modeOut.demo!.include.every((row) => row.build === false), `${event}: no demo row builds a bundle of its own`);
   }
-  const pullRequest = modeOutputs("pull_request").demo!.include;
-  assert.deepEqual(pullRequest.map((row) => [row.platform, row.playwright, row.primary]), [["linux-x64", "1.64.1", true], ["darwin-arm64", "1.64.1", true]], "a pull request runs the primary row of each platform");
+  assert.deepEqual(buildsOf("schedule").filter(({ job }) => job === "demo"), [], "no demo row builds a bundle of its own");
   assert.equal(modeOutputs("schedule").demo!.include.filter((row) => row.platform === "linux-x64").length, 5, "the nightly run takes every Linux row");
 });
 
@@ -163,14 +172,11 @@ test("a workflow that serves its own bundle to `foresay install` lays the mirror
 
 // ---- 3: one build of the bundle for each platform
 
-/** The platform of each build of the bundle that `build.sh` makes in a run of the spike for an event, with the job that makes it. A step that is `if: matrix.build` runs in the rows that build their own bundle only. */
+/** The platform of each build of the bundle that `build.sh` makes in a run of the spike for `event`, with the job that makes it. */
 function buildsOf(event: string): BuildsOfResult[] {
   return jobsOf(SPIKE).flatMap(([job, definition]) => stepsOf(definition)
     .filter((step) => /bundle\/build\.sh \$\{\{ matrix\.platform/.test(step.run ?? ""))
-    .flatMap((step) => {
-      const isOwnBuildOnly = /matrix\.build/.test(step.if ?? "") && !/!matrix\.build/.test(step.if ?? "");
-      return rowsOf(definition, event).filter((row) => !isOwnBuildOnly || row.build === true).map((row) => ({ platform: String(row.platform), job }));
-    }));
+    .flatMap(() => rowsOf(definition, event).map((row) => ({ platform: String(row.platform), job }))));
 }
 
 test("build.sh is never run as a layout-only rebuild, and trace.sh takes the full layout it is given", () => {
@@ -181,13 +187,10 @@ test("build.sh is never run as a layout-only rebuild, and trace.sh takes the ful
 });
 
 test("a run of the spike builds the bundle once for each platform it runs on, and for no other", () => {
-  for (const event of ["pull_request", KEEP_CHANGE, "schedule"]) {
-    const platforms = buildsOf(event).map((build) => build.platform).sort();
-    assert.deepEqual(platforms, ["darwin-arm64", "linux-arm64", "linux-x64"], `${event}: ${JSON.stringify(buildsOf(event))}`);
+  for (const event of ["pull_request", "schedule"]) {
+    const builds = buildsOf(event).map(({ job, platform }) => `${job} ${platform}`).toSorted((a, b) => a.localeCompare(b));
+    assert.deepEqual(builds, ["bundle darwin-arm64", "bundle linux-arm64", "bundle linux-x64"], event);
   }
-  assert.deepEqual(buildsOf("pull_request").map((build) => build.job).sort(), ["bundle", "bundle", "demo"], "a pull request's macOS bundle is built by its one macOS job");
-  assert.deepEqual(buildsOf(KEEP_CHANGE).map((build) => build.job), ["bundle", "bundle", "bundle"], "the `bundle` job builds macOS, so the demo row does not build it again");
-  assert.deepEqual(buildsOf("schedule").map((build) => build.job), ["bundle", "bundle", "bundle"]);
 });
 
 test("linux-arm64 (A11-232) is built, replayed and traced on GitHub's free arm runner in a pull request and in a full run, and has no demo row: no Playwright list is measured on arm", () => {
@@ -200,7 +203,7 @@ test("linux-arm64 (A11-232) is built, replayed and traced on GitHub's free arm r
     assert.deepEqual(modeOut.trace!.include.filter((row) => row.platform === "linux-arm64").map((row) => row.deps), ["--with-deps"], `${event}: the arm trace installs the browser's system libraries`);
     assert.ok(modeOut.demo!.include.every((row) => row.platform !== "linux-arm64"), `${event}: a demo row on arm`);
   }
-  assert.equal(macosRows("pull_request").length, 1, "the arm rows are not macOS minutes");
+  assert.equal(macosRows().length, 2, "bundle and trace: the arm rows are not macOS minutes");
   assert.equal(workflow(SPIKE).jobs!.transcripts!.strategy!.matrix, workflow(SPIKE).jobs!.bundle!.strategy!.matrix, "transcripts replays every platform that is built");
 });
 
@@ -239,26 +242,24 @@ test("every artifact a job of the spike downloads is uploaded by a job it needs"
 test("every matrix key a job of the spike reads is in every row the mode job makes for it", () => {
   for (const [name, job] of jobsOf(SPIKE).filter(([, j]) => j.strategy?.matrix)) {
     const keys = [...new Set([...JSON.stringify(job).matchAll(/matrix\.([\w-]+)/g)].map((match) => match[1]!))];
-    const rows = ["pull_request", KEEP_CHANGE, "schedule"].flatMap((event) => rowsOf(job, event));
+    const rows = ["pull_request", "schedule"].flatMap((event) => rowsOf(job, event));
     for (const row of rows) assert.deepEqual(keys.filter((key) => !(key in row)), [], `${name}: ${JSON.stringify(row)}`);
   }
 });
 
 // ---- 4: the spike runs on the nightly, on a dispatch and for a release, and nowhere else
 
-test("the spike runs for a pull request that touches it, nightly, on dispatch and by call, and not on a push or the merge queue", () => {
+test("the spike runs for a pull request that changes a keep input, nightly, on dispatch and by call, and not on a push or the merge queue", () => {
   const on = workflow(SPIKE).on ?? {};
-  assert.deepEqual(Object.keys(on).sort(), ["pull_request", "schedule", "workflow_call", "workflow_dispatch"]);
-  const paths = on.pull_request!.paths!;
-  for (const path of [".github/workflows/middleware-spike.yml", "middleware/bundle/**", "middleware/runtime/**", "middleware/src/**", "middleware/sample-suite/**", ".pnpmfile.cjs", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "pins.env", "emu/**", "q1/**", "q2/**", "q3/**"]) assert.ok(paths.includes(path), path);
-  for (const docs of ["docs/**", "README.md", "middleware/README.md", "middleware/results/**", "middleware/agreement/**"]) assert.ok(paths.every((path) => path !== docs), `${docs} would run the spike`);
-  assert.ok(on.pull_request!.types!.includes("ready_for_review"), "a draft that is marked ready runs");
+  assert.deepEqual(Object.keys(on).toSorted((a, b) => a.localeCompare(b)), ["pull_request", "schedule", "workflow_call", "workflow_dispatch"]);
+  assert.deepEqual(on.pull_request?.paths, ["pins.env", "middleware/bundle/keep/**", "middleware/bundle/trace.sh", "middleware/bundle/keep.py", "middleware/bundle/compare_bundles.py", "middleware/runtime/import_trace.py"]);
+  assert.ok(on.pull_request?.types?.includes("ready_for_review"), "a draft that is marked ready runs");
 });
 
 test("a draft pull request runs none of the spike's jobs and none of the dry run's", () => {
   for (const name of [SPIKE, "release-dry-run.yml"]) for (const [job, definition] of jobsOf(name)) {
     if (name === SPIKE && job === "trace") assert.equal(traceRuns({ draft: true }), false, "trace");
-    else assert.equal(definition.if, DRAFT, `${name}: ${job}`);
+    else assert.equal(definition.if, definition.if === NOT_ON_PULL_REQUEST ? NOT_ON_PULL_REQUEST : DRAFT, `${name}: ${job}`);
   }
 });
 
@@ -849,25 +850,18 @@ const KEEP_INPUT_FILES = ["pins.env", "middleware/bundle/keep/darwin-arm64.txt",
 const ORDINARY_FILES = ["middleware/src/format.ts", "middleware/runtime/predictor/predictor.py", "middleware/bundle/lean.py", "middleware/bundle/build.sh", "docs/pins.env"];
 
 test("A11-836: the plan job says a change of a pin, a keep list or the trace tool decides the keep lists, and an ordinary source change does not", () => {
-  const step = stepOf(SPIKE, "mode", "keep");
-  for (const path of KEEP_INPUT_FILES) assert.equal(askedOfChange(step, ["middleware/src/format.ts", path]), "inputs=true", path);
-  assert.equal(askedOfChange(step, ORDINARY_FILES), "inputs=false");
-  assert.equal(step.if, "github.event_name == 'pull_request'");
-  assert.equal(stepOf(SPIKE, "mode", "mode").env?.KEEP_INPUTS, "${{ steps.keep.outputs.inputs }}", "the mode step takes the answer");
-  const checkout = stepsOf(workflow(SPIKE).jobs!.mode!)[0]!;
-  assert.match(checkout.uses!, /^actions\/checkout@/);
-  assert.equal((checkout.with as Record<string, unknown>)["fetch-depth"], 2, "the merge commit and its base");
+  const ask = stepOf("ci.yml", "keep-lists", "ask");
+  const pull = { EVENT_NAME: "pull_request", DRAFT: "false" };
+  for (const path of KEEP_INPUT_FILES) assert.equal(askedOfChange(ask, ["middleware/src/format.ts", path], pull), "wait=true", path);
+  assert.equal(askedOfChange(ask, ORDINARY_FILES, pull), "wait=false");
 });
 
 test("A11-836: the plan job's rows have darwin-arm64 in bundle and trace for a change of a keep input, and not for an ordinary pull request", () => {
-  const platforms = (event: string, output: string) => modeOutputs(event)[output]!.include.map((row) => row.platform).sort();
   for (const output of ["bundle", "trace"]) {
-    assert.deepEqual(platforms("pull_request", output), ["linux-arm64", "linux-x64"], output);
-    assert.deepEqual(platforms(KEEP_CHANGE, output), ["darwin-arm64", "linux-arm64", "linux-x64"], output);
+    const platforms = modeOutputs("pull_request")[output]?.include.map((row) => String(row.platform)).toSorted((a, b) => a.localeCompare(b));
+    assert.deepEqual(platforms, ["darwin-arm64", "linux-arm64", "linux-x64"], output);
   }
-  assert.deepEqual(modeOutputs(KEEP_CHANGE).demo!.include.map((row) => [row.platform, row.playwright, row.build]), [["linux-x64", "1.64.1", false], ["darwin-arm64", "1.64.1", false]]);
-  assert.equal(macosRows("pull_request").length, 1);
-  assert.equal(macosRows(KEEP_CHANGE).length, 4, "bundle, transcripts, trace and demo");
+  assert.equal(macosRows().length, 2, "bundle and trace");
 });
 
 test("A11-836: every file that decides the keep lists starts the spike, or the gate would wait for a run that never comes", () => {
