@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { rs } from "@rstest/core";
 
@@ -258,7 +259,32 @@ test("an engine that cannot be started at all gives a session that says why and 
   await assert.rejects(session.ready.engine);
   const { source } = await session.drain();
   assert.deepEqual([session.bootMs, source, existsSync(join(folder, "bundle", "runtime-0.log"))], [0, undefined, false]);
-  assert.match(session.failure ?? "", /ENOTDIR|EEXIST/);
+  assert.match(session.failure ?? "", /^the engine could not be started: Error: (ENOTDIR|EEXIST)/);
+  await session.close();
+});
+
+test("an engine that cannot be started leaves no rejection behind for a caller that never asks whether it is ready", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "ae-worker-unasked-"));
+  writeFileSync(join(folder, "bundle"), "");
+  const unhandled: unknown[] = [], note = (reason: unknown) => { unhandled.push(reason); };
+  process.on("unhandledRejection", note);
+  worker(join(folder, "bundle"), { log: join(folder, "bundle", "runtime-0.log") });
+  await setTimeout(50);
+  process.off("unhandledRejection", note);
+  assert.deepEqual(unhandled, []);
+});
+
+test("an engine that ends by itself with no drain asked has failed, and says how", async () => {
+  const session = worker(shellStandIn("exit 2"));
+  await session.ready.engine;
+  while (session.failure === null) await setTimeout(10);
+  assert.equal(session.failure, "the runtime exited 2");
+  await session.close();
+});
+
+test("an engine of another protocol is refused to whoever waits for it, with the same words", async () => {
+  const session = worker(standIn({ protocol: 0 }).bundle);
+  await assert.rejects(session.ready.engine, /speaks protocol 0 and this package needs 1/);
   await session.close();
 });
 
@@ -270,7 +296,9 @@ test("a bundle whose manifest cannot be read still gives the records, and the se
   const events = everyEvent(session);
   await session.drain();
   assert.equal(recordsOf(events).length, 2);
-  assert.deepEqual(events.filter((event) => event.kind === "error").map((event) => event.where), ["bundle"]);
+  const errors = events.flatMap((event) => (event.kind === "error" ? [event] : []));
+  assert.deepEqual(errors.map((event) => event.where), ["bundle"]);
+  assert.match(errors[0]?.message ?? "", /^the runtime bundle cannot be read: /);
   await session.close();
 });
 
