@@ -45,9 +45,28 @@ class ByRelation(unittest.TestCase):
             with self.subTest(key=key): self.assertEqual(words(self.new, key), words(self.old, key))
 
 
+class APatchedTree(unittest.TestCase):
+    def test_another_name_of_an_element_named_by_relation_is_not_patched_in(self):
+        with gzip.open(FIXTURES / 'media-relations-160.json.gz', 'rt') as f: read = json.load(f)
+        converter = axtree.Converter()
+        converter.convert(read, retain=True)
+        kept = converter.context
+        ax = {n['nodeId']: n for n in read['ax']}
+        label_named = next(n['ix'] for n in kept.nodes if n.get('htmlId') == 'by-label')
+        ax_node = ax[kept.order[label_named][0]['nodeId']]
+        ax_node['name']['value'] = 'Watch again'
+        with self.assertRaises(axtree.Unpatchable): converter.patch(ax, {ax_node['nodeId']}, set(), kept.dom, read['page'], read['viewport'])
+
+
 class TheBrowsersNameAtAFocus(unittest.TestCase):
     def test_the_name_160_gives_has_the_notice_put_in(self):
         self.assertEqual(on_focus(160, 'Notes follow'), f'Notes {NOTICE} follow')
+
+    def test_so_has_it_for_an_element_the_tree_had_named_otherwise(self):
+        snap = convert(160)
+        section = dict(by_id(snap)['section'], name='Before the focus')
+        event = {'axName': 'Notes follow', 'backendNodeId': section['backendId']}
+        self.assertEqual(named_on_focus(snap, section, event), f'Notes {NOTICE} follow')
 
     def test_the_name_159_gives_is_taken_as_it_is(self):
         self.assertEqual(on_focus(159, f'Notes {NOTICE} follow'), f'Notes {NOTICE} follow')
