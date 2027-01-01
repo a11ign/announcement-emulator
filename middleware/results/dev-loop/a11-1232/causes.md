@@ -9,6 +9,10 @@ DEVELOPMENT findings on seen pages and made pages, never the production figure (
 | Linked images | The nearest node of a link role decides, and its address (`AXNodeObject::IsLinked`, `AnchorElement`) | `test_a11_1232_linked.py` |
 | Failed video named by a relation or at a focus | Chromium 159's notice, put where 160 leaves it out | `test_a11_1232_media_relations.py` |
 
+## The reading
+
+Six pages (18101, 18120, 18124, 18135, 18160, 18710) and the six guard pages, both builds, base `d550b219` and change read on the compute server: the same units agreed on both sides, and no guard page gained a miss.
+
 ## Right already
 
 | Part | What was found | Held by |
