@@ -13,7 +13,7 @@ import type { RepositoryLinksResult, WithDescription } from "./user-docs.types.t
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 /** How the npm page links to the repository: `docs/` and `results/` are not packed, so a relative link there would be broken. */
 const REPOSITORY_FILES = "https://github.com/a11ign/announcement-emulator/blob/main/";
-const USER_PAGES = ["README.md", "docs/usage.md"];
+const USER_PAGES = ["README.md", "docs/usage.md", "docs/standalone.md"];
 
 const read = (path: string): string => readFileSync(join(PACKAGE, path), "utf8");
 const withoutCodeBlocks = (text: string): string => text.replaceAll(/^```[\s\S]*?^```$/gm, "");

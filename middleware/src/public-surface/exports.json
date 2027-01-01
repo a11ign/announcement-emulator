@@ -78,7 +78,11 @@
   "peers": {
     "@playwright/test": ">=1.40"
   },
-  "peerNotes": {},
+  "peerNotes": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
   "dependencies": {},
   "engines": {
     "node": ">=20"
