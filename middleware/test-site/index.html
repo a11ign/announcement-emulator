@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shop</title></head>
+<body>
+<main>
+<h1>Hello</h1>
+<a href="second.html">Second page</a>
+<h2>Sign in</h2>
+<label>Name <input type="text" name="name"></label>
+<label>Password <input type="password" name="password"></label>
+<button type="button" id="save">Save</button>
+<div role="alert" id="alert"></div>
+<div aria-live="polite" id="live"></div>
+<button type="button" id="open">Open in a new tab</button>
+</main>
+<script>
+document.getElementById("save").addEventListener("click", () => {
+  document.getElementById("alert").textContent = "Name is required";
+  setTimeout(() => { document.getElementById("live").textContent = "Saved nothing"; }, 300);
+});
+document.getElementById("open").addEventListener("click", () => window.open("second.html"));
+</script>
+</body>
+</html>

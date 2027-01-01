@@ -53,10 +53,16 @@ class FrameListening:
         document (`__aeKeys`), so to run it again is no change where it ran. A page or browser that has gone is not asked again."""
         def answered(message):
             error = (message.get('error') or {}).get('message')
-            if error is None or error in (PAGE_CLOSED, BROWSER_GONE): return
+            if error is None: return self._tell_listening(session)
+            if error in (PAGE_CLOSED, BROWSER_GONE): return
             if tries > 1: self._run_listener(session, tries - 1)
             else: print(f'a page or frame could not be listened on, and what it does is not heard: {error}', file=sys.stderr)
         self._post('Runtime.evaluate', {'expression': self.listener}, session, then=answered)
+
+    def _tell_listening(self, session):
+        """The listener is in the document of `session`: told for a page (a frame of another site has no number of its own), where it is asked for."""
+        target = self.target_of.get(session) if self.on_listening else None
+        if target is not None: self.on_listening(target, self._page_number(self.generation, target))
 
     def _check_frames(self, session):
         """Asks each frame the page has as its listener goes in. A frame's document that was made before `addScriptToEvaluateOnNewDocument` took effect has no listener, and `_run_listener` runs it in the main document
