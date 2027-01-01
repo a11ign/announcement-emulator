@@ -36,10 +36,10 @@ export interface Facts {
   bundle: string;
   build: string | null;
   flags: string[];
-  viewport: Viewport;
+  viewport: Viewport | null;
 }
 
 /** What the engine of a session is made for. */
-export interface EngineFor { mark: string; chromium: Chromium; pages: Pages; onRecord: EngineOptions["onRecord"]; }
+export interface EngineFor { mark: string; chromium: Chromium; pages: Pages; onReady: EngineOptions["onReady"]; onRecord: EngineOptions["onRecord"]; }
 
 export interface Found { build: string | null; first: string; }

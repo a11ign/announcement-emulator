@@ -12,7 +12,7 @@ export function provenanceOf(facts: Facts): Provenance {
   const { commit = null, nvda } = readManifest(facts.bundle);
   const { list, error } = loadSupported();
   const agreement = withListError(agreementFor(list, facts.build), error).line;
-  const viewport = measured(facts.viewport);
+  const viewport = facts.viewport && measured(facts.viewport);
   return { package: packageVersion(), engine: commit, nvda: nvda?.release ?? null, browserBuild: facts.build, flags: facts.flags, agreement, viewport, label: LABEL };
 }
 
