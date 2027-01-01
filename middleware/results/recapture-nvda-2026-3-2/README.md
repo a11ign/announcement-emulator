@@ -123,7 +123,7 @@ A11-810 does not make a sweep finish, so none of the change in "ran out of time"
 
 ## How it was read
 
-* **Records:** [development](../frozen-pages-1920x1080-nvda-2026-3-2), [exam 4](../production-exam-4-nvda-2026-3-2), [exam 5](../production-exam-5-nvda-2026-3-2). Their READMEs give the jobs, versions, gap list and the fleet's agreement with itself.
+* **Records:** [development](../frozen-pages-1920x1080-nvda-2026-3-2), [exam 4](../production-exam-4-nvda-2026-3-2), [exam 5](../production-exam-5-nvda-2026-3-2). Their READMEs gave the jobs, versions, gap list and the fleet's agreement with itself of these captures at commit `397db0ca`; since A11-1198 those folders hold our own reader's captures.
 * **Foresay:** `main` at f3bd4a7 with #223 (A11-832, the NVDA 2026.3.2 bundle) merged in at 3a839e14. `middleware/agreement/` was `main`'s, unchanged. #223 has merged since.
 * **The reading:** `dev_loop.sh <out> --pass a833-1 --primary-only --record`, one reading of each build, 115 min. The run was leased 8 jobs, but the script was told 1 when it asked again, so it read in batches with up to 3 workers and not in 8 shards. The baseline read 160 in shards and 159 in batches.
 * **Checks:** `silent_readings.py` lists none of the 252 page readings. `time_stops.py` finds no list and no reading that ended on `deadline`, and no sweep given up on, in 294 sweeps. No process was killed for memory.

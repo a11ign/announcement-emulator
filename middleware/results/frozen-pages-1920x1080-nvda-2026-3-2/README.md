@@ -1,69 +1,35 @@
-# The development set captured on worker 0.26.0 and NVDA 2026.3.2 (A11-833)
+# The development set read by our own reader, NVDA 2026.3.2 (A11-1198)
 
 Development pages, SEEN: no figure read from them is a production figure. Counts and ports only (ADR 0047).
 
-The 65 saved pages of [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady), the same saved bytes, captured again on the fleet. Foresay's reading of them is in [`../recapture-nvda-2026-3-2`](../recapture-nvda-2026-3-2).
+The 64 pages of `frozen-pages.json`, saved pages of [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady), served from the same saved bytes. 128 records, two for each page. Foresay's readings of the earlier captures of these pages are in [`../recapture-nvda-2026-3-2`](../recapture-nvda-2026-3-2).
+
+## What the captures are
+
+Read from the records themselves and from the job's manifest (A11-1198).
 
 | | |
 |---|---|
-| settings | `--passes 2 --steps 600 --probe typing,dialog`, no body file; **18115 and 18149 were captured again with `frozenPage` on** (below) |
-| worker | `@a11ign/screenreader-worker` 0.26.0, code `5936b67530156a24`, capture protocol 41 |
-| screen reader and browser | NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, window 1920x1080 |
-| page server | `announcement-emulator` 5b75d6a, the shared server, ports 18100 and up |
+| job | `fj-20261230T233025Z-17bbf7` (label A11-933, submitted 2026-12-30T23:30:25Z): every record here is one of its captures. It made 3 passes of 129 pages over the three sets, 387 captures, none failed. `f1` is pass 1 and `f2` pass 2; pass 3 is not in the sets |
+| captured | 30 December 23:32 to 31 December 00:43 (UTC) |
+| worker | `@a11ign/screenreader-worker` 0.45.0 on trial, code `f7b06d4e960aee58`, capture protocol 68. The manifest's pins name 0.30.7, which is not what read |
+| reader | our own: `screenReaderBackend` `own`, `guidepupVersion` `none`, NVDA 2026.3.2 |
+| browser and Windows | Edge 156.0.4314.42, Windows build 26300.9711, window 1920x1080, viewport 1896 x 988, Node v24.20.0 |
+| boxes | `a11y-worker-8` to `a11y-worker-16` |
+| settings | 3 passes, 600 steps, probes typing and dialog, a new reader and a new browser for each capture, no `frozenPage` |
 
-Every record here that holds a reading was checked for the worker code, NVDA version, capture protocol and window above, and the boxes of each job agreed on every version.
-
-## The page server while the captures ran
-
-Every page was asked for once a minute. **No minute was down, so the list of captures to replace for that reason is empty.** It was written from the capture times and the log alone, before the scoring. The log began at 13:07:38Z, five minutes after the first captures. For those minutes the evidence is the service itself: one process since 12:55:39Z, with no restart.
-
-## Jobs
-
-| job | what | result |
-|---|---|---|
-| `fj-20261222T130235Z-32be47` (label A11-813) | 65 pages x 2, boxes 6 to 15, 13:02 to 14:24Z | 130 captures, 8 failed |
-| `fj-20261222T155459Z-01c1dc` (label A11-833) | 18115 and 18149 x 2, boxes 6 to 9, 15:55 to 16:07Z, **the same settings with `{ "frozenPage": {} }` as the body file** | 4 captures, 2 failed |
-
-An earlier job, `fj-20261222T125659Z-0c5a3d`, captured nothing: a box did not wake.
+`fleet-records.tar.gz` holds every record, and `fleet-records.sha256` the hash of each.
 
 ## The fleet against itself
 
-From each job's own report (`selfAgreement`). The old column is A11-669's overall figure.
+From the job's own report (`selfAgreement`), over its 3 passes, this set's pages alone: 99.8% (13239 of 13271). 29 of the 32 units that differ are on 18170.
 
-| | this capture, job 1 (61 pages) | 18115, job 2 | old |
-|---|---|---|---|
-| overall | 99.6% (12618 of 12668) | 100% (301 of 301) | 99.8% (13292 of 13319) |
-| headings | 1093 of 1099 | 21 of 21 | |
-| landmarks | 320 of 329 | 5 of 5 | |
-| form fields | 782 of 788 | 13 of 13 | |
-| graphics | 789 of 796 | 15 of 15 | |
-| links | 3988 of 4002 | 91 of 91 | |
-| lists | 289 of 294 | 6 of 6 | |
-| focus order | 5357 of 5360 | 150 of 150 | |
+## What is odd in this set
 
-33 of the 50 units that differ in job 1 are on 18157.
-
-## Pages with a different setting, or left out
-
-* **18115: read with a different setting.** Both passes of job 1 ended at the renderer's 2048 MB limit. Both passes of job 2, with `frozenPage` on, are whole, and they are the ones kept here. It had no fleet reading before, so the report gives the figure with and without it.
-* **18149: no fleet reading.** In job 1 its copy sent the browser to `regex101.com`. With `frozenPage` on, both passes failed again, on a `beforeunload` dialog. It had its one round of recapture. The failed records kept are job 2's.
-* **18129: no fleet reading.** Both passes opened a JavaScript alert. Not tried again: it fails the same way each time.
-* **18143: not in `frozen-pages.json`, as before.** Both new passes failed on the page's `confirm()` about ads, so there is no reading of it.
-
-`fleet-records.tar.gz` holds 128 records, two for each of the 64 pages in `frozen-pages.json` (copied unchanged): 124 readings, and the failed captures of 18129 and 18149.
-
-**Records replaced by A11-872 (2026-12-22):** 18116 (both passes). The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
-
-**Records replaced by A11-961 (2026-12-25):** 18170 (both passes), captured again on worker 0.30.7 (jobs `fj-20261225T051136Z-16b5a3` and `fj-20261225T061156Z-178805`). On the agents host, not in the archive: `host-records.json` names each by its SHA-256, and `round2_records.py` puts the host's bytes in place of the archive's. The job table and the self-agreement figures above are of the records as first captured. See [the write-up](../dev-loop/a11-961/closing.md).
-
-**Records replaced by A11-963 (2026-12-25):** 18182 (both passes), captured again on worker 0.30.7 (job `fj-20261225T082500Z-02147e`) as the page is now served: its search frame draws (`mirrored_root_paths`). On the agents host, in the folder `host-records.json` already names (the file holds one per round), and not in the archive. See [the write-up](../dev-loop/a11-963/README.md).
-
-**A11-967 (2026-12-25):** A11-961's captures of 18170 are void (the page's load did not end) and are no longer named: 18170 is read from the archive again. Two new captures loaded and differ from each other in 12 of 81 units, so 18170 is a page that varies. See [the write-up](../dev-loop/a11-967/closing.md).
-
-**Records replaced by A11-992 (2026-12-26):** 18140 and 18174 (both passes), captured again on worker code `e0750baae1d7c498` with NVDA's buffer rebuilt before the sweeps. On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-992/closing.md).
-
-**Records replaced by A11-997 (2026-12-26):** 18120 and 18124 (both passes), captured again on worker 0.30.22 on trial (code `f21c634544a7c163`, job `fj-20261226T163456Z-24ac92`) with NVDA's buffer rebuilt before the sweeps. On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-997/closing.md).
-
-**Records replaced by A11-998 (2026-12-26):** 18114 and 18157 (both passes), captured again with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, worker code `e0750baae1d7c498`, capture protocol 52 (job `fj-20261226T125219Z-2a8c9c`). On the agents host, in the folder `host-records.json` already names, and not in the archive. 18114's strict verdict was `varies` (7 unsettled units, all `field` and `typed`). See [the write-up](../dev-loop/a11-998/closing.md).
-
-**Records replaced by A11-1027 (2026-12-27):** 18141 (both passes), captured again with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, worker code `e0750baae1d7c498`, NVDA's buffer rebuilt before the sweeps (job `fj-20261227T005145Z-2af2fb`). On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-1027/step-1.md).
+* 18115, 18129 and 18149 have a reading (273, 76 and 126 transcript lines in each record), all read without `frozenPage`.
+* 18143 is not in the set.
+* 18118 gives a transcript of two lines.
+* No `servedBy` in `fleet-job.json`: nothing recorded what served the pages to this job, so `measure.py` cannot set a page aside as `served by different code` for these captures.
+* `load_state.py` says `ended` for every record.
+* `buffer_state.py` says `not rebuilt` for every record: the worker marks `browseBufferFresh` (a new window) and a `bufferQuiet` wait, and asks for no NVDA+F5. A11-992's rule, that a recapture with no rebuild is void, was made for the earlier worker, and the owner accepted these sets.
+* A figure scored against these records is not comparable with one scored before them.

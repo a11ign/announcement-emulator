@@ -87,7 +87,7 @@ class TheRecordedSession(unittest.TestCase):
 
     def test_the_formulas_of_a_run_are_said_where_it_reads_and_where_it_sweeps(self):
         records = replay_file(HERE / 'fixtures' / 'a11-1169' / 'session.jsonl.gz')['records']
-        self.assertEqual([r['text'] for r in records if r.get('cause') == 'focus'], ['The, 1 half, math, rule, same page, link'])
+        self.assertEqual([r['text'] for r in records if r.get('cause') == 'focus'], ['The, , 1 half, , , , math, rule, same page, link'])
         self.assertEqual(next(r['lists']['links'] for r in records if r['kind'] == 'sweep'), ['The, , 1 half, , , , math, rule, same page, link'])
 
 

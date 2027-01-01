@@ -6,7 +6,7 @@ import check_pages
 GUIDEPUP, OWN = 'guidepup', 'own'
 READERS = (GUIDEPUP, OWN)
 PILOT = (18506, 18514, 18662, 18160, 18101)      # the three units the ticket looks at first, and the two `level 1` pages
-FROZEN_PAGE_PORTS = (18115, 18149)      # their current records were captured with `frozenPage: {}`
+FROZEN_PAGE_PORTS = (18115, 18149)      # the study reads them with `frozenPage: {}`, as the records of its day were (A11-1198's were read without it)
 BATCH_PAGES = 9
 PASSES = 3
 BATCHES_A_PART = 5

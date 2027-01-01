@@ -117,7 +117,8 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await drained;
     runtime.stdin.end('{"cmd": "quit"}\n');
     await context.close();
-    got[name] = {focus: records.filter((r) => r.kind === 'speech' && r.cause === 'focus').map((r) => r.repeatFocus), fields: records.filter((r) => r.kind === 'sweep').at(-1)?.lists.formFields,
+    const speech = (stops) => records.filter((r) => r.kind === 'speech' && (r.cause === 'focus') === stops);
+    got[name] = {load: speech(false).map((r) => r.text), moves: speech(true).map((r) => r.text), focus: speech(true).map((r) => r.repeatFocus), fields: records.filter((r) => r.kind === 'sweep').at(-1)?.lists.formFields,
                  errors: records.filter((r) => r.kind === 'error').map((r) => r.message)};
   }
   await browser.close();
