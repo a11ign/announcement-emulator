@@ -55,6 +55,8 @@ export interface TabTarget {
   role: string; name: string | null;
 }
 
+/** The window that owns a record of `page`, if it has one, whose time (its page's first, or its own) is `time`. */
+export type OwnerSearch = (page: unknown, time: number) => Window | undefined;
 export type AssignResult = { byWindow: Map<Window, RuntimeRecord[]>; unassigned: number; };
 
 export type NamedElement = { tag?: unknown; id?: unknown; name?: unknown; };
