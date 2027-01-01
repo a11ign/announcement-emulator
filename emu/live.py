@@ -46,6 +46,7 @@ class LiveDoc:
         self.b = None; self.world = None; self.focus_ix = None; self._scrolled = False
         boot.click_hook = self._click_cb
         self.refresh()
+        self._raised_from = self.world      # the tree whose state changes the focus chain was last offered: a read that raises none (a scroll, NVDA+Tab) leaves it
         self.b._hadFirstGainFocus = True
         globalVars.focusObject = self.root_obj; globalVars.focusAncestors = []; globalVars.focusDifferenceLevel = 0   # focus starts on the document
         import api; api.setNavigatorObject(self.root_obj, isFocus=True)      # NVDA starts with the navigator object on the focus
@@ -147,20 +148,19 @@ class LiveDoc:
         the tree has a focus node, and the input was a focus request or the focused node is no longer the same one), then, if the input performed an action, a
         state-change event on each node that may have changed, which NVDAObject.event_stateChange speaks for the focus and its ancestors
         as the difference from what was last spoken. `stayed`: the caller knows by the element itself that the focus is where it was announced. The tree read before may be older than that focus, so that it cannot tell."""
-        old = globalVars.focusObject; before = self._focus_sig(); tree_before = self.world
+        old = globalVars.focusObject; before = self._focus_sig()
         self.refresh()
         after = self._focus_sig()      # None with no focus node: the focus chain is then treated as for a focus that stayed
         moved = after is not None and not stayed and (moves_focus or after != before)
         if moved: self.gain_focus()
         if acted or not moved:
-            was = {_identity(n): n for n in tree_before.by_ix.values()}
+            was = {_identity(n): n for n in self._raised_from.by_ix.values()}; self._raised_from = self.world
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
                 try: ix = o.IAccessibleObject.pn.ix
                 except AttributeError: continue
-                if not moved:
-                    node = self._same_node(o.IAccessibleObject.pn)
-                    if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
-                    o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
+                node = self._same_node(o.IAccessibleObject.pn)      # a move keeps the objects of the ancestors it shares with the old focus, which are still on the old tree's nodes
+                if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
+                o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
                 o.invalidateCache()
                 # Chromium raises a state change on a node whose states changed, and on no other. NVDA keeps the states it has said of an object, so the focus is offered every tree; an ancestor never spoken has none kept, and would say them all (A11-1254)
                 if o is globalVars.focusObject or _states_changed(was, o.IAccessibleObject.pn): o.event_stateChange()

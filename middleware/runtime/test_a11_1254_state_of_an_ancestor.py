@@ -19,14 +19,20 @@ driver = nvda.driver
 def node(ix, role, name='', kids=(), state=None, **more):
     return dict(ix=ix, uid=100 + ix, depth=ix, role=role, name=name, nameFrom='contents', childrenIx=list(kids), state=state or {}, **more)
 
-def tree(outer, focus=None, shift=False):
+def tree(outer, focus=None, shift=False, moved=False):
     # a document, a button that opens a dialog, and the focus on a button inside it; `shift` puts a node before them, so that every index moves
     first = 2 if shift else 1
     nodes = [node(0, 'rootWebArea', 'A page', [1, first] if shift else [1])]
     if shift: nodes.append(dict(node(1, 'staticText', 'New'), uid=999))
     nodes.append(dict(node(first, 'button', 'Menu', [first + 1], dict({'focusable': True}, **outer), htmlTag='div', hasPopup='dialog'), uid=101))
     nodes.append(dict(node(first + 1, 'button', 'Close', [], dict({'focusable': True, 'focused': True}, **(focus or {})), htmlTag='button'), uid=102))
-    return dict(nodes=nodes, focusIx=first + 1, sel=None, t=0, url='http://x/')
+    focus_ix = first + 1
+    if moved:      # a second button beside the focused one, which the focus goes to
+        focus_ix = first + 2; nodes[first]['childrenIx'].append(focus_ix); del nodes[first + 1]['state']['focused']
+        nodes.append(dict(node(focus_ix, 'button', 'Apply', [], {'focusable': True, 'focused': True}, htmlTag='button'), uid=103))
+    else:
+        nodes[first]['childrenIx'].append(first + 2); nodes.append(dict(node(first + 2, 'button', 'Apply', [], {'focusable': True}, htmlTag='button'), uid=103))
+    return dict(nodes=nodes, focusIx=focus_ix, sel=None, t=0, url='http://x/')
 
 def said(act):
     i = len(driver.SPY.sequences); act(); driver._flush(); return driver.SPY.text_since(i)
@@ -41,12 +47,30 @@ def after(before, *later, moves=True):
         out.append(said(lambda: doc.settle(acted=True, stayed=True)))
     return out
 
+def after_a_read_that_raises_nothing(before, later):
+    # a scroll or an NVDA+Tab reads the tree again and delivers no event; the change is still to be said at the next one
+    session = predictor_nvda.SnapshotSession(before)
+    doc = nvda.live.LiveDoc(session=session)
+    said(lambda: doc.settle(moves_focus=True))
+    session.snap = later; doc.refresh_in_place()
+    return [said(lambda: doc.settle(acted=True, stayed=True))]
+
+def after_an_action_that_moves_the_focus(before, later):
+    session = predictor_nvda.SnapshotSession(before)
+    doc = nvda.live.LiveDoc(session=session)
+    said(lambda: doc.settle(moves_focus=True))
+    session.snap = later
+    return [said(lambda: doc.settle(moves_focus=True, acted=True)), said(lambda: doc.settle(acted=True, stayed=True))]
+
 collapsed, expanded = {'collapsed': True}, {'expanded': True}
 print(json.dumps({
     'nothingChanged': after(tree(collapsed), tree(collapsed)),
     'nothingChangedAndMoved': after(tree(collapsed), tree(collapsed, shift=True)),
     'onlyScrolled': after(tree(collapsed), tree(dict(collapsed, offscreen=True))),
     'ancestorExpanded': after(tree(collapsed), tree(expanded), tree(expanded)),
+    'changedInAReadThatRaisedNothing': after_a_read_that_raises_nothing(tree(collapsed), tree(expanded)),
+    'changedAsTheFocusMoved': after_an_action_that_moves_the_focus(tree(collapsed), tree(expanded, moved=True)),
+    'movedWithNoChange': after_an_action_that_moves_the_focus(tree(collapsed), tree(collapsed, moved=True)),
     'focusPressed': after(tree(collapsed), tree(collapsed, focus={'expanded': True}), tree(collapsed, focus={'expanded': True})),
 }))"""
 
@@ -71,6 +95,19 @@ class StateOfAnAncestor(unittest.TestCase):
     def test_an_ancestor_that_changed_says_its_states_once(self):
         changed, again = self.said['ancestorExpanded']
         self.assertIn('expanded', changed)
+        self.assertEqual(again, '')
+
+    def test_a_change_first_seen_by_a_read_that_raises_no_event_is_still_said(self):
+        self.assertIn('expanded', self.said['changedInAReadThatRaisedNothing'][0])
+
+    def test_an_ancestor_that_changed_as_the_focus_moved_says_so_then(self):
+        moved, again = self.said['changedAsTheFocusMoved']
+        self.assertEqual(moved.split('\n')[1:], ['expanded  opens dialog'])      # after the focus's own line
+        self.assertEqual(again, '')
+
+    def test_an_ancestor_that_did_not_change_as_the_focus_moved_says_no_state(self):
+        moved, again = self.said['movedWithNoChange']
+        self.assertEqual(moved.split('\n')[1:], [])      # the focus's own line alone
         self.assertEqual(again, '')
 
     def test_the_focus_says_its_own_change_once(self):
