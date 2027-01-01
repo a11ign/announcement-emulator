@@ -2,12 +2,16 @@
 The standing server loads this and not dev_loop.py or page_ports.py: the follower restarts it for a change of any file it loaded, and those two change often.
 
     python3 snapshot_homes.py standing <home>      exit 0 where the standing server serves that home now, else 1"""
-import contextlib, fcntl, json, os, sys
+import collections, contextlib, fcntl, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import served_by      # noqa: E402
 
-SNAPSHOT_TOKEN = 'snapshots='      # as dev_loop.py reads a line of rounds.txt: a test holds the two equal
+# a line of rounds.txt: `<round dir> [secondary] [asked] [snapshots=<folder>] [kept=<folder>]`, each folder one under ~/.local/share/a11ign
+SECONDARY, ASKED = 'secondary', 'asked'
+SNAPSHOT_TOKEN, KEPT_TOKEN = 'snapshots=', 'kept='
+SNAPSHOT_PARTS, KEPT_PARTS = 2, 3
+Round = collections.namedtuple('Round', 'dir secondary asked snapshots kept')
 STARTING = 'start.lock'
 
 
@@ -16,22 +20,31 @@ def shared_folder():
     return os.path.join(os.path.expanduser('~'), '.local', 'share', 'a11ign')
 
 
+def folder_of(fields, token, parts):
+    """The folder a line's `token` names, or None where it has none. Raises ValueError for one that is empty, absolute, `.` or `..` anywhere, or of more than `parts` names."""
+    folder = next((field[len(token):] for field in fields if field.startswith(token)), None)
+    if folder is None: return None
+    names = folder.split('/')
+    if len(names) > parts or any(name in ('', '.', '..') for name in names): raise ValueError(f'{token}{folder}: a folder under ~/.local/share/a11ign is at most {parts} names')
+    return folder
+
+
+def round_of(line):
+    """The Round of one line of rounds.txt, or None for a comment or an empty line."""
+    fields = line.split()
+    if not fields or fields[0].startswith('#'): return None
+    words = fields[1:]
+    return Round(os.path.normpath(fields[0]), SECONDARY in words, ASKED in words, folder_of(words, SNAPSHOT_TOKEN, SNAPSHOT_PARTS), folder_of(words, KEPT_TOKEN, KEPT_PARTS))
+
+
 def rounds(rounds_file):
-    """[(round folder under middleware/, the folder `snapshots=` names or None)] in the file's order. Raises ValueError for a folder that is not one name."""
-    found = []
-    with open(rounds_file, encoding='utf-8') as f:
-        for line in f:
-            fields = line.split()
-            if not fields or fields[0].startswith('#'): continue
-            folder = next((field[len(SNAPSHOT_TOKEN):] for field in fields[1:] if field.startswith(SNAPSHOT_TOKEN)), None)
-            if folder is not None and (folder in ('', '.', '..') or '/' in folder): raise ValueError(f'{SNAPSHOT_TOKEN}{folder}: a snapshot folder is one name under ~/.local/share/a11ign')
-            found.append((os.path.normpath(fields[0]), folder))
-    return found
+    """The Rounds of the file, in its order. Raises ValueError for a folder that is refused (`folder_of`)."""
+    with open(rounds_file, encoding='utf-8') as f: return [found for found in map(round_of, f) if found]
 
 
 def extra_homes(rounds_file, first):
-    """The homes rounds.txt names beside the home `first`, each once. None where `first` is not itself one of the shared homes: a server over a home of a test's or a ticket's own never takes the shared ones."""
-    named = dict.fromkeys(folder for _, folder in rounds(rounds_file) if folder)
+    """The homes rounds.txt names beside the home `first`, each once, but those of rounds read only when asked for. None where `first` is not itself one of the shared homes: a server over a home of a test's or a ticket's own never takes the shared ones."""
+    named = dict.fromkeys(found.snapshots for found in rounds(rounds_file) if found.snapshots and not found.asked)
     if os.path.dirname(os.path.realpath(first)) != os.path.realpath(shared_folder()): return []
     return [home for home in (os.path.join(shared_folder(), folder) for folder in named) if os.path.realpath(home) != os.path.realpath(first)]
 

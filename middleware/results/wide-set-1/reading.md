@@ -1,5 +1,7 @@
 # Reading and scoring a batch (A11-1052)
 
+The development loop reads the whole set, as a secondary one, with `dev_loop.sh <out> --full "<why>" --also wide-set-1` ([the loop's page](../dev-loop/README.md#rounds-kept-on-this-host-a11-1238)). The commands below score a batch as a held-out set.
+
 Proven on batch a's first ten pages, Chromium 160, on 2026-12-27. No figure is reported from that run. `H` is the batch's home on the host, `middleware/` the working directory, and the batch's server is running.
 
 ```sh

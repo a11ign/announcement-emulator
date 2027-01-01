@@ -9,3 +9,11 @@ results/agreement-round-3 secondary
 results/production-exam-4-nvda-2026-3-2 snapshots=production-exam-4-a11-765
 # A11-809 (2026-12-22): the fifth production exam is RETIRED INTO THE DEVELOPMENT SET, its verdict merged (#208). Its 38 pages (35 compared by the measure) are a primary round, read from their own snapshots (ports 18600 and up, timers stopped) and, until A11-833, scored against the exam's own records. Its 93.9% and 94.2% (Linux) are the LAST HELD-OUT reading (middleware/README.md); from here it is a development figure on seen pages. The exam's folder is read and never written.
 results/production-exam-5-nvda-2026-3-2 snapshots=production-exam-5
+# A11-1238: rounds whose files stay on this host (host_rounds.py). `kept=<folder>` under ~/.local/share/a11ign holds the round's records archive, its manifest and its job notes; a round with no committed pages file reads
+# its home's. Both sets are SECONDARY: each has a figure of its own and neither judges a fix. Exam 8 is read at every full pass that is not --primary-only. The four homes of wide-set-1 are `asked`: read only with
+# --also wide-set-1, or where --only asks for one of their pages (about 730 page servers, and three times the primary set). Each page keeps the port its home's serve.json records.
+results/production-exam-8 secondary snapshots=production-exam-8 kept=production-exam-8/scored-results
+results/wide-set-1-a secondary asked snapshots=wide-set-1/a kept=wide-set-1/a/results
+results/wide-set-1-b secondary asked snapshots=wide-set-1/b kept=wide-set-1/b/results
+results/wide-set-1-c secondary asked snapshots=wide-set-1/c kept=wide-set-1/c/results
+results/wide-set-1-d secondary asked snapshots=wide-set-1/d kept=wide-set-1/d/results

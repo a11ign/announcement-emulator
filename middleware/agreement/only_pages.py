@@ -16,9 +16,11 @@ import argparse, collections, concurrent.futures, datetime, glob, json, os, shut
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dev_loop as loop            # noqa: E402
+import host_rounds                 # noqa: E402
 import measure                     # noqa: E402
 import replay_pass as replay       # noqa: E402
 import round2_records as records   # noqa: E402
+import snapshot_homes              # noqa: E402
 
 MW = os.path.dirname(HERE)
 ROUNDS = os.path.join(MW, 'results', 'dev-loop', 'rounds.txt')
@@ -42,13 +44,26 @@ def port_of(address): return urllib.parse.urlsplit(address).port
 
 # ---- the pages of the working tree
 
-def primary_rounds():
-    """The round folders of rounds.txt that judge a fix: the saved pages, which are the ones named by a port."""
-    with open(ROUNDS, encoding='utf-8') as f: lines = [line.split() for line in f]
-    return [os.path.join(MW, fields[0]) for fields in lines if fields and not fields[0].startswith('#') and 'secondary' not in fields[1:]]
+def set_rounds():
+    """The rounds of rounds.txt that `--only` takes a port of: those that judge a fix, and every other round of saved pages (A11-1238)."""
+    return [found for found in snapshot_homes.rounds(ROUNDS) if not found.secondary or host_rounds.is_saved(MW, found)]
 
 
-def set_pages(): return loop.dev_pages(primary_rounds())
+def listed_pages(round_):
+    """The pages of a round, from its committed pages file or, for a round kept on this host, its home's. A kept round whose pages file is not here has none."""
+    if not round_.kept: return loop.load(loop.round_pages_file(os.path.join(MW, round_.dir)))
+    path = host_rounds.pages_path(MW, round_)
+    return loop.load(path) if os.path.exists(path) else {'sample': []}
+
+
+def set_pages():
+    """{sample}: every page of `set_rounds`, as its pages file lists it. No record is read: a caller wants addresses and ports."""
+    return {'sample': [page for found in set_rounds() for page in listed_pages(found)['sample']]}
+
+
+def primary_pages():
+    """{sample}: the saved pages of the rounds that judge a fix, which are the ones a guard is chosen from."""
+    return {'sample': [page for found in set_rounds() if not found.secondary for page in listed_pages(found)['sample']]}
 
 
 def guard_ports():
@@ -222,7 +237,7 @@ def addresses_tested(readings, builds):
 
 
 def replayed_guard(readings, builds, asked):
-    """(the ports of every other saved page of the replayed reading, how many pages of it are not saved pages of a primary round and so are not scored)."""
+    """(the ports of every other saved page of the replayed reading, how many pages of it are not saved pages of the set and so are not scored)."""
     tested = addresses_tested(readings, builds)
     saved = {page['address']: port_of(page['address']) for page in set_pages()['sample']}
     return sorted(saved[a] for a in tested if a in saved and saved[a] not in asked), sum(a not in saved for a in tested)
@@ -236,13 +251,19 @@ def builds_holding(ports, addresses, builds, readings):
 
 # ---- scoring the two sides
 
-def narrowed_rounds(addresses):
-    """[(round folder, its pages file's entries of `addresses`)], the rounds with none of them left out."""
+def narrowed_rounds(addresses, into):
+    """[(round folder, its pages file's entries of `addresses`)], the rounds with none of them left out. The folder of a round kept on this host is made under `into`."""
     found = []
-    for folder in primary_rounds():
-        listed = loop.load(loop.round_pages_file(folder))
+    for round_ in set_rounds():
+        listed = listed_pages(round_)
         sample = [page for page in listed['sample'] if page['url'] in addresses]
-        if sample: found.append((folder, {**listed, 'sample': sample}))
+        if not sample: continue
+        folder = os.path.join(MW, round_.dir)
+        if round_.kept:
+            folder = os.path.join(into, host_rounds.name_of(round_))
+            try: host_rounds.make(MW, round_, folder)
+            except host_rounds.Refused as refused: raise Refused(str(refused)) from None
+        found.append((folder, {**listed, 'sample': sample}))
     return found
 
 
@@ -441,9 +462,30 @@ def scored_sides(out_dir, readings_of, rounds, builds):
     """{side: side_pages}, the two sides scored side by side under <out dir>/only/."""
     works = {side: os.path.join(out_dir, 'only', side) for side in SIDES}
     for work in works.values(): shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+    # a round no page of which a side read has nothing to score there: a BEFORE pass made before the round was in the set, or without --also (A11-1238)
+    held = {side: held_rounds(readings_of[side], rounds, builds) for side in SIDES}
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        for done in [pool.submit(score_side, works[side], readings_of[side], rounds, builds) for side in SIDES]: done.result()
-    return {side: side_pages(works[side], rounds, builds) for side in SIDES}
+        for done in [pool.submit(score_side, works[side], readings_of[side], held[side], builds) for side in SIDES]: done.result()
+    sides = {side: side_pages(works[side], held[side], builds) for side in SIDES}
+    for side in SIDES:
+        for _, pages in rounds:
+            for page in pages['sample']:
+                for build in builds: sides[side].setdefault((build, page['url']), {'not': 'not read'})
+    return sides
+
+
+def held_rounds(readings, rounds, builds):
+    """The rounds to score from these readings: every committed one, and a kept one where they hold a test of some page of it."""
+    tested = set()
+    for build in builds:
+        report = loop.load(os.path.join(readings, build, 'report.json'))
+        tested.update(folder for folder, pages in rounds if loop.split_report(report, [page['url'] for page in pages['sample']])['suites'])
+    return [(folder, pages) for folder, pages in rounds if folder in tested or not is_made(folder)]
+
+
+def is_made(folder):
+    """Whether the folder is one made of links for a round kept on this host (host_rounds.py)."""
+    return os.path.islink(os.path.join(folder, records.ARCHIVE))
 
 
 def scored_scrolled(out_dir, readings, rounds, builds):
@@ -486,7 +528,7 @@ def chosen_of_a_replay(readings, selector, named_before, recordings):
     before, asked = replay_selection(selector, recordings, named_before)
     builds, warnings = common_builds(before['readings'], readings)
     guard, unscored = replayed_guard(readings, builds, asked)
-    if unscored: warnings.append(f'warning: {unscored} pages of the replayed recordings are not saved pages of a primary round, and are not scored')
+    if unscored: warnings.append(f'warning: {unscored} pages of the replayed recordings are not saved pages of the set, and are not scored')
     return before, asked, guard, builds, warnings
 
 
@@ -507,13 +549,14 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     tested = ports_tested(readings, builds, addresses)
     guard_not_read = [port for port in guard if port not in tested or not guard_builds[port]]
     guard = [port for port in guard if port not in guard_not_read]
-    rounds = narrowed_rounds({addresses[port] for port in [*asked, *guard]})
     os.makedirs(out_dir, exist_ok=True)
+    rounds = narrowed_rounds({addresses[port] for port in [*asked, *guard]}, os.path.join(out_dir, 'only', 'rounds'))
     for name in ('only-pages.txt', 'only-pages.json'):      # an earlier run's report must not stand for this one, where this one is refused
         if os.path.exists(os.path.join(out_dir, name)): os.remove(os.path.join(out_dir, name))
     sides = scored_sides(out_dir, sources, rounds, builds)
     for address, why in ({} if recorded else changed_records(before['out'], rounds)).items():
-        for build in builds: sides['before'][build, address] = {'not': why}
+        for build in builds:
+            if sides['before'][build, address] != {'not': 'not read'}: sides['before'][build, address] = {'not': why}
     earlier = not_main_warnings(before['commit']) if recorded else []
     named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
     result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings], 'fleetRecords': fleet_readers(rounds),

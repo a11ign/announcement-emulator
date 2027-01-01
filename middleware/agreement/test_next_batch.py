@@ -1,5 +1,5 @@
 """next_batch.py (A11-1015). Every text here is made up, the repository and HOME are temporary, and dev_loop.sh is a stand-in: nothing is read."""
-import contextlib, fcntl, io, json, os, shutil, signal, subprocess, tempfile, time, unittest
+import contextlib, fcntl, io, json, os, shutil, signal, subprocess, tempfile, time, types, unittest
 from unittest import mock
 
 import quiet_monitoring  # noqa: F401
@@ -461,6 +461,15 @@ class Report(Host):
         self.assertIn('results/production-exam-10 snapshots=production-exam-10', text)
         self.assertIn('--only 18001`', text)
         self.assertIn(os.path.join(self.home, '.local', 'share', 'a11ign', 'production-exam-10', 'units', 'units.jsonl'), text)
+
+    def test_an_exam_rounds_txt_names_is_read_with_only_and_its_records_are_named_on_the_host(self):
+        """A11-1238."""
+        write(os.path.join(self.repository, 'middleware', 'results', 'dev-loop', 'rounds.txt'), 'results/production-exam-10 secondary snapshots=production-exam-10 kept=production-exam-10/scored-results\n')
+        lines = nb.test_lines([{'port': 19001, 'source': 'production-exam-10'}], types.SimpleNamespace(name='production-exam-10'))
+        self.assertIn('--only 19001', '\n'.join(lines))
+        self.assertNotIn('scratch checkout', '\n'.join(lines))
+        where = nb.records_of({'round': 'production-exam-10', 'address': 'http://capture-host:19001/'})
+        self.assertIn(os.path.join(self.home, '.local', 'share', 'a11ign', 'production-exam-10', 'scored-results', 'fleet-job.json'), ''.join(where))
 
     def test_an_exam_without_its_table_is_said_and_the_pass_is_counted_alone(self):
         self.a_batch(); self.an_exam(3, [], table=False)

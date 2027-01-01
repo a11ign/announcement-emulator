@@ -248,7 +248,7 @@ class Moving(Following):
         self.assertEqual((code, self.head()), (0, target), said)
 
     def test_a_server_that_does_not_come_up_is_put_back_and_its_commit_is_not_tried_again_until_main_moves(self):
-        bad = edit(self.source, 'frozen_pages.py', '    first = Home(root, out, base_port)\n', "    raise SystemExit('broken')\n    first = Home(root, out, base_port)\n")
+        bad = edit(self.source, 'frozen_pages.py', '    first = Home(root, out, base_port, recorded)\n', "    raise SystemExit('broken')\n    first = Home(root, out, base_port, recorded)\n")
         with mock.patch.object(follow, 'START_SECONDS', 5):
             code, said = self.call()
         self.assertEqual(code, 1, said)
@@ -313,7 +313,7 @@ class MovingEveryHome(Following):
         self.assertEqual((code, self.head()), (0, target), said)
 
     def test_a_rounds_file_that_cannot_be_read_stops_nothing_and_the_next_commit_is_moved_to(self):
-        self.edit_rounds('results/exam snapshots=a/b\n')
+        self.edit_rounds('results/exam snapshots=a/b/c\n')
         code, said = self.call()
         self.assertEqual(code, 1, said)
         self.assertIn('its rounds.txt cannot be read', said)
@@ -323,7 +323,7 @@ class MovingEveryHome(Following):
         self.assertEqual((code, self.head()), (0, fixed), said)
 
     def test_a_checkout_left_on_a_rounds_file_that_cannot_be_read_is_still_moved_from(self):
-        with open(os.path.join(self.checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt'), 'w') as f: f.write('results/exam snapshots=a/b\n')
+        with open(os.path.join(self.checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt'), 'w') as f: f.write('results/exam snapshots=a/b/c\n')
         self.assertEqual(follow.homes(mock.Mock(checkout=self.checkout, env_file=self.options['env_file'])), [self.home])
 
     def test_the_server_a_reading_started_on_another_home_is_not_taken_for_the_services(self):
