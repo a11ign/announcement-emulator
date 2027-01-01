@@ -90,8 +90,13 @@ class EngineProcess implements Engine {
   }
 
   private greeted(message: Message): void {
-    if (message.protocol === PROTOCOL) this.greet(null);
+    if (message.protocol === PROTOCOL) this.booted();
     else this.greet(new ForesayError("engine-protocol", `the engine speaks protocol ${String(message.protocol ?? "0")} and this package needs ${PROTOCOL}. ${REINSTALL}`));
+  }
+
+  private booted(): void {
+    this.options.onReady?.();
+    this.greet(null);
   }
 
   private drained(id: number, stats: DrainStats): void {

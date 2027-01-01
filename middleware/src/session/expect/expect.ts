@@ -41,16 +41,17 @@ function observing(settings: ExpectSettings): Observing {
   const launchArguments = browserArguments(mark);
   const provenance = (build: string | null) => provenanceOf({ bundle: settings.bundle, flags: launchArguments, build, viewport: null });
   const browser = new ExpectedBrowser({ stream, provenance });
-  const engine = engineFor(settings, { mark, browser, onRecord: (record) => browser.hear(record, (heard) => session.record(heard)) });
-  const ready = readiness({ settings, engine, browser, stream, close: () => session.close() });
+  const onReady = () => { stream.emit({ kind: "status", status: "engine-ready" }); };
+  const engine = engineFor(settings, { mark, browser, onReady, onRecord: (record) => browser.hear(record, (heard) => session.record(heard)) });
+  const ready = readiness({ settings, engine, browser, close: () => session.close() });
   const session: ObservingSession = Object.assign(new LiveSession({ id, engine, browser, ready, stream, timeouts: settings.timeouts }), { launchArgs: launchArguments });
   return { session, ready };
 }
 
-function engineFor({ bundle, sweeps, profiles }: ExpectSettings, { mark, browser, onRecord }: EngineFor): Engine {
+function engineFor({ bundle, sweeps, profiles }: ExpectSettings, { mark, browser, onReady, onRecord }: EngineFor): Engine {
   const browserArguments = ["--browser-mark", mark, "--profiles", profiles];
   try {
-    return startEngine({ bundle, sweeps, browserArgs: browserArguments, onRecord, onPage: (_target, page) => browser.numbered(page), onPageClosed: (page) => browser.closed(page) });
+    return startEngine({ bundle, sweeps, browserArgs: browserArguments, onReady, onRecord, onPage: (_target, page) => browser.numbered(page), onPageClosed: (page) => browser.closed(page) });
   } catch (error) {
     throw new ForesayError("engine-failed", `the engine could not be started: ${String(error)}`, { cause: error });
   }
@@ -65,10 +66,9 @@ function readiness(stages: Stages): Readiness {
   return Object.freeze({ engine, browser, page });
 }
 
-async function booted({ settings, engine, stream }: Stages): Promise<void> {
+async function booted({ settings, engine }: Stages): Promise<void> {
   const { timeouts, signal } = settings;
   await bounded(engine.ready, { ms: timeouts.engine, code: "engine-timeout", what: "the engine did not boot", signal });
-  stream.emit({ kind: "status", status: "engine-ready" });
 }
 
 /** As `stages` say: a browser that is not reached once the engine has booted (`boot`), or a wait that is cancelled, ends the session before this rejects. */
