@@ -110,7 +110,7 @@ class AnAddressThatIsNotThere(unittest.TestCase):
 def connection(**held):
     """A `ScopedCdp` with no browser: only what `held` gives it, and what it sends and tells kept."""
     it = scoped.ScopedCdp.__new__(scoped.ScopedCdp)
-    it.sent, it.told = [], []
+    it.sent, it.told = [], []; it.putting = threading.RLock()
     it._send = lambda method, params=None, session=None: it.sent.append((method, params, session))
     it.on_scope = it.told.append
     for name, value in {'target': 'T', 'page_session': 'page', 'frames': {}, 'url_of': {}, **held}.items(): setattr(it, name, value)
@@ -143,6 +143,45 @@ class TheAddressOfThePage(unittest.TestCase):
         it._moved('Page.frameNavigated', {'frame': {'id': 'T', 'url': 'http://b/', 'urlFragment': '#y'}})
         it._moved('Page.navigatedWithinDocument', {'frameId': 'T', 'url': 'http://b/z'})
         self.assertEqual([t['url'] for t in it.told], ['http://b/#y', 'http://b/z'])
+
+
+class NothingIsPutInOnceTheDetachHasBegun(unittest.TestCase):
+    def leaving(self):
+        it = connection(detaching=True, installed=set(), installed_page=threading.Event())
+        it._post = lambda *a, **k: it.sent.append(a)
+        it.installed_page.set()
+        return it
+
+    def test_no_listener_is_run_again_and_no_frame_is_cured_or_listened_on(self):
+        it = self.leaving()
+        it._run_listener('page'); it._cure('page', 1, 'unlistened'); it._install('page', 'T')
+        self.assertEqual(it.sent, [])
+        it._install_frame('f', 'page', 'F')
+        self.assertEqual(it.sent, [('Runtime.runIfWaitingForDebugger', {}, 'f')])
+
+
+class WhatIsSaidToBeLeft(unittest.TestCase):
+    def left(self, port):
+        it = connection(finder=scoped.Pinned(f'ws://127.0.0.1:{port}/devtools/browser/a'))
+        said = []; it.on_left_behind = lambda: said.append(True)
+        it._left_behind()
+        return said
+
+    def test_a_listener_of_a_browser_that_is_there_and_not_of_one_that_has_gone(self):
+        with socket.create_server(('127.0.0.1', 0)) as held:
+            port = held.getsockname()[1]
+            self.assertEqual(self.left(port), [True])
+        self.assertEqual(self.left(port), [])
+
+
+class TheOrderOfTheDetach(unittest.TestCase):
+    def test_the_listeners_are_stopped_again_once_nothing_puts_them_in(self):
+        it = connection(new_document_scripts={'page': '1'})
+        order = []
+        it._stop_listeners = lambda sessions, deadline: order.append('stop') or True
+        it._post = lambda method, params, session: order.append(method)
+        self.assertTrue(it._stop_and_remove('page', time.monotonic() + 5))
+        self.assertEqual(order, ['stop', 'Page.removeScriptToEvaluateOnNewDocument', 'Runtime.removeBinding', 'stop', 'Accessibility.disable', 'Page.disable', 'Runtime.disable'])
 
 
 class AFrameThatStillHasItsListener(unittest.TestCase):
@@ -555,6 +594,12 @@ class AttachedToOnePage(unittest.TestCase):
         engine.wait(lambda: 'browser-gone' in engine.states(), 'the browser to be found gone', 20)
         engine.say(cmd='quit')
         self.assertEqual((engine.end()[0], engine.states()), (0, ['watching', 'browser-gone']))
+
+    def test_a_browser_that_ends_just_before_the_quit_has_no_listener_left(self):
+        engine = self.attach(address=self.browser.address); engine.watching()
+        self.browser.kill(); engine.say(cmd='quit')
+        self.assertEqual(engine.end()[0], 0)
+        self.assertNotIn('left-behind', engine.states())
 
 
 if __name__ == '__main__': unittest.main()

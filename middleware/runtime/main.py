@@ -381,19 +381,20 @@ def main():
     finder = browser_finder(args)
     if finder or args.address:
         import cdp as cdp_module
-        connection = cdp_module.Cdp
+        connect, browser, scope = cdp_module.Cdp, (finder,), {}
         if args.address:
             import scoped
             def left_behind():
                 with contextlib.suppress(OSError, ValueError): send({'type': 'scope', 'state': 'left-behind'})      # at once: the main loop may be past reading
-            connection = lambda _, *given, **named: scoped.ScopedCdp(args.address, args.target, *given, leaving=leaving, on_scope=lambda body: inbox.put(('scope', body, time.time())), on_left_behind=left_behind, **named)
-        cdp = connection(finder, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
+            connect, browser = scoped.ScopedCdp, (args.address, args.target)
+            scope = {'leaving': leaving, 'on_scope': lambda body: inbox.put(('scope', body, time.time())), 'on_left_behind': left_behind}
+        cdp = connect(*browser, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())),
                              on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None,
-                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None)
+                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **scope)
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()

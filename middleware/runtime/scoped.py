@@ -4,6 +4,7 @@
 asked about any other: no `Target.setAutoAttach` or `Target.setDiscoverTargets` on the browser's connection, and on the page's own session auto-attach is for frames alone. What was put in the page is taken out
 again when the runtime is told to end (`detach`). What the runtime's side hears of all this is `scope` messages (`on_scope`); they are no records."""
 import json, socket, threading, time
+from urllib.parse import urlsplit
 
 import cdp
 from devtools import BROWSER_GONE
@@ -75,6 +76,7 @@ class ScopedCdp(cdp.Cdp):
         self.target, self.leaving, self.on_scope, self.on_left_behind = target, leaving, on_scope, on_left_behind
         self.page_session = None; self.installed_page = threading.Event(); self.detached = threading.Event()
         self.detaching = False; self.ended = False; self.put_in = False; self.flags = []; self.new_document_scripts = {}
+        self.putting = threading.RLock()      # held while what the browser says is acted on, and while the detach begins: nothing is put in once it has
         super().__init__(Pinned(address), *args, **kwargs)
         threading.Thread(target=self._detach_when_leaving, daemon=True, name='detach').start()
 
@@ -111,6 +113,7 @@ class ScopedCdp(cdp.Cdp):
         if 'error' in message and message['error'].get('message') != BROWSER_GONE: self._end('page-closed')
 
     def _install(self, session, target):
+        if self.detaching and self.installed_page.is_set(): return
         if target in self.installed: return
         self.page_session = session
         self._post('Runtime.evaluate', {'expression': STOP_LEFT_OVER}, session)
@@ -118,8 +121,16 @@ class ScopedCdp(cdp.Cdp):
         self.installed_page.set()
 
     def _install_frame(self, session, page_session, frame_id):
+        if self.detaching: return self._send('Runtime.runIfWaitingForDebugger', {}, session)      # the frame is let go as it is
         self._post('Runtime.evaluate', {'expression': STOP_LEFT_OVER}, session)
         super()._install_frame(session, page_session, frame_id)
+
+    def _run_listener(self, session, *tries):
+        """Not once the detach has begun: a run that is tried again, or a frame's cure, would put the listener back behind its stop."""
+        if not self.detaching: super()._run_listener(session, *tries)
+
+    def _cure(self, session, context, state):
+        if not self.detaching: super()._cure(session, context, state)
 
     def _attach_frames(self, session):
         self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}, session)
@@ -143,6 +154,9 @@ class ScopedCdp(cdp.Cdp):
     # -------------------------------------------------------------------------------------------- what is heard
 
     def _handle(self, message):
+        with self.putting: self._heard_of_the_page(message)
+
+    def _heard_of_the_page(self, message):
         method = message.get('method'); params = message.get('params') or {}; session = message.get('sessionId')
         if method == 'Target.attachedToTarget' and not self._wanted_target(params['targetInfo'], session): return self._let_go(params, session)
         if method == 'Target.detachedFromTarget' and params.get('sessionId') == self.page_session and not self.detaching:
@@ -200,7 +214,7 @@ class ScopedCdp(cdp.Cdp):
 
     def _detach_when_leaving(self):
         self.leaving.wait()
-        self.detaching = True
+        with self.putting: self.detaching = True
         deadline = time.monotonic() + DETACH_LIMIT
         try: self._take_out(deadline)
         finally:
@@ -214,18 +228,37 @@ class ScopedCdp(cdp.Cdp):
         if self.page_readers: self.ending = self.page_readers.close()
         if not self.put_in or self.ended: return
         if not self.installed_page.wait(max(0, deadline - AFTER_STOP - time.monotonic())):
-            if not self.ended: self.on_left_behind()
+            if not self.ended: self._left_behind()
             return
         page = self.page_session
-        sessions = [page, *(session for session, held in list(self.frames.items()) if held['page'] == page)]
         try:
-            if not self._stop_listeners(sessions, deadline - AFTER_STOP): self.on_left_behind()
-            for session in sessions:
-                if session in self.new_document_scripts: self._post('Page.removeScriptToEvaluateOnNewDocument', {'identifier': self.new_document_scripts[session]}, session)
-                for method, params in (('Runtime.removeBinding', {'name': '__ae'}), ('Accessibility.disable', {}), ('Page.disable', {}), ('Runtime.disable', {})): self._post(method, params, session)
+            if not self._stop_and_remove(page, deadline): self._left_behind()
             _, slot = self._post('Target.detachFromTarget', {'sessionId': page}, None)
             slot['event'].wait(max(0, deadline - time.monotonic()))
-        except (OSError, ConnectionError): self.on_left_behind()
+        except (OSError, ConnectionError): self._left_behind()
+
+    def _sessions_of(self, page):
+        return [page, *(session for session, held in list(self.frames.items()) if held['page'] == page)]
+
+    def _stop_and_remove(self, page, deadline):
+        """Whether every listener was stopped. It is stopped again once nothing puts it in any more: a document made meanwhile has it."""
+        sessions = self._sessions_of(page)
+        stopped = self._stop_listeners(sessions, deadline - AFTER_STOP)
+        for session in sessions:
+            if session in self.new_document_scripts: self._post('Page.removeScriptToEvaluateOnNewDocument', {'identifier': self.new_document_scripts[session]}, session)
+            self._post('Runtime.removeBinding', {'name': '__ae'}, session)
+        if stopped: stopped = self._stop_listeners(sessions, deadline - AFTER_STOP / 2)
+        for session in sessions:
+            for method in ('Accessibility.disable', 'Page.disable', 'Runtime.disable'): self._post(method, {}, session)
+        return stopped
+
+    def _left_behind(self):
+        """Says that a listener could not be taken out, unless the browser that held it has gone."""
+        address = urlsplit(self.finder.address)
+        try: socket.create_connection((address.hostname, address.port), timeout=AFTER_STOP / 2).close()
+        except ConnectionRefusedError: return
+        except OSError: pass
+        self.on_left_behind()
 
     @staticmethod
     def _stop_failed(answer):
