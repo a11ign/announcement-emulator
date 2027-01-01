@@ -580,8 +580,11 @@ class OldWalk(unittest.TestCase):
             self.assertEqual(hashlib.sha1(b'blob %d\0' % len(walk) + walk).hexdigest(), 'a72a47554294e648f474476df3fffeb31bb20255')
             self.assertIn(b'i < MAX_STOPS && !cycled(stops)', walk)
             self.assertNotIn(b'i < MAX_STOPS && !cycled(stops)', read(project, 'walk.ts'))
-            names = sorted(os.listdir(os.path.join(project, 'tests', 'corpus')))
-            self.assertEqual(sorted(os.listdir(os.path.join(old, 'tests', 'corpus'))), names)
+            def files(root):
+                corpus = os.path.join(root, 'tests', 'corpus')
+                return sorted(os.path.relpath(os.path.join(at, name), corpus) for at, _, names in os.walk(corpus) for name in names)
+            names = files(project)
+            self.assertEqual(files(old), names)
             self.assertEqual([n for n in names if read(old, n) != read(project, n)], ['walk.ts'])
 
 
