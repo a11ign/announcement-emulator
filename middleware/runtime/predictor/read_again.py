@@ -1,6 +1,6 @@
 """The predictor (predictor.py): what NVDA's buffer keeps or reads again.
 
-The passes over two trees ask the same things of them (A11-1204): where each node is and what it holds, what an event names, and what is rendered again. Each is worked out once while they run, kept on its tree under `FACTS` beside the very
+The passes over two trees ask the same things of them (A11-1204): where each node is, what an event names, and what is rendered again. Each is worked out once while they run, kept on its tree under `FACTS` beside the very
 node list it is of, and used for that list alone. None of it holds a node, which the passes replace, and none reads a mark the passes write. With `AE_CHECK_KEPT=<file>` each is also worked out from nothing, and the file gets one line a
 tree: its nodes and the names of the facts that differ, never a page's words."""
 import json, os
@@ -68,7 +68,7 @@ def check_kept(before, snap):
     kept = facts_of(snap)
     bare = lambda tree: {key: value for key, value in tree.items() if key != FACTS}
     was, now = bare(before), bare(snap)
-    again = {'places': lambda: platform_places(now), 'held': lambda: held_by(now), 'changed': lambda: changed_nodes(was, now), 'fresh': lambda: rendered_again(was, now)}
+    again = {'places': lambda: platform_places(now), 'changed': lambda: changed_nodes(was, now), 'fresh': lambda: rendered_again(was, now)}
     differ = sorted(name for name, fact in kept.items() if (fact[1] if name in OF_A_PAIR else fact) != again[name]())
     with open(CHECK_FILE, 'a', encoding='utf-8') as f: f.write(json.dumps({'nodes': len(snap['nodes']), 'checked': sorted(kept), 'differ': differ}) + '\n')
 
@@ -341,7 +341,7 @@ def platform_children(snap):
 
 def held_by(snap):
     """By `identity`, what each node holds itself: its children, a text with its words, whose change is told of the node that holds it."""
-    return once(snap, 'held', lambda: {identity(node): [(identity(kid), kid.get('name') if kid['role'] == 'staticText' else None) for kid in kids] for node, kids in platform_children(snap)})
+    return {identity(node): [(identity(kid), kid.get('name') if kid['role'] == 'staticText' else None) for kid in kids] for node, kids in platform_children(snap)}
 
 
 def platform_places(snap):

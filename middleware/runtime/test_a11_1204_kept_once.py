@@ -1,4 +1,4 @@
-"""A11-1204: the passes of `predictor/read_again.py` over two trees work out once what they all ask (where each node is, what it holds, what an event names, what is rendered again), and say what they said when each
+"""A11-1204: the passes of `predictor/read_again.py` over two trees work out once what they all ask (where each node is, what an event names, what is rendered again), and say what they said when each
 worked it out for itself. Tried on made trees from fixed seeds, and, where NVDA's source is installed, over reads of the snapshot of `fixtures/a11-770/nav-buttons` through the predictor."""
 import contextlib, copy, io, json, os, pathlib, random, subprocess, sys, tempfile, types, unittest
 from unittest import mock
@@ -139,7 +139,7 @@ class WorkedOutOnce(unittest.TestCase):
         with counted(log):
             read_again.keep_read_actions(first, second)
             read_again.keep_read_words(first, second)
-            self.assertEqual(sorted(log), ['changed', 'fresh', 'held', 'held', 'places', 'places'])
+            self.assertEqual(sorted(log), ['changed', 'fresh', 'places', 'places'])
 
     def test_the_facts_of_a_tree_move_with_it_to_the_list_that_holds_the_marks(self):
         snap = read(pair()[0])
@@ -198,7 +198,7 @@ class Checked(unittest.TestCase):
             return [json.loads(line) for line in pathlib.Path(folder, 'kept.jsonl').read_text(encoding='utf-8').splitlines()]
 
     def test_each_tree_is_one_line_that_says_nothing_differs(self):
-        self.assertEqual(self.lines(), [{'nodes': 7, 'checked': ['changed', 'fresh', 'held', 'places'], 'differ': []}])
+        self.assertEqual(self.lines(), [{'nodes': 7, 'checked': ['changed', 'fresh', 'places'], 'differ': []}])
 
     def test_a_fact_that_is_not_what_the_trees_give_is_named(self):
         self.assertIn('places', self.lines(spoil=True)[0]['differ'])
