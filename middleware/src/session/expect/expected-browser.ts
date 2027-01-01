@@ -64,7 +64,7 @@ export class ExpectedBrowser implements SessionBrowser {
     this.listed.set(id, page);
     if (!this.hasNoPage) return;
     this.hasNoPage = false;
-    this.facts.stream.emit({ kind: "status", status: "page-ready", page: { id, url: page.url || null } });
+    this.facts.stream.emit({ kind: "status", status: "page-ready", page: { id, url: null } });
     this.listening.arrive();
   }
 

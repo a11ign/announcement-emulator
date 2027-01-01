@@ -237,8 +237,10 @@ test("a navigation waits for its own load, and a refused or unending one is told
     controller.abort();
     await assert.rejects(cancelled, { code: "cancelled" });
     const cut = assert.rejects(session.navigate(`${PAGE}never-loads`), { code: "closed" });
+    const closedAt = Date.now();
     await session.close();
     await cut;
+    assert.ok(Date.now() - closedAt < 5000, "the navigation was waited out, and not cut by the close");
   });
 });
 

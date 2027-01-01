@@ -83,6 +83,16 @@ test("a closed page is not listed, and a browser in the place of another is repo
   assert.deepEqual(statuses, [["engine-ready", null], ["browser-ready", null], ["page-ready", null], ["browser-ready", null], ["page-ready", null]]);
 });
 
+test("a page the engine says again keeps its address, and what a caller does to a listed page changes nothing", async () => {
+  const session = await foresay.expectBrowser(standIn({ lines: [connected, listenedOn(0), speech("http://one/"), listenedOn(0)] }).options);
+  await session.drain();
+  const [listed] = session.pages();
+  assert.equal(listed?.url, "http://one/");
+  Object.assign(listed ?? {}, { url: "mine" });
+  assert.equal(session.pages()[0]?.url, "http://one/");
+  await session.close();
+});
+
 test("pages of a browser Foresay did not start are neither opened nor navigated", async () => {
   const session = await foresay.expectBrowser(standIn({ lines: [connected, listenedOn(0)] }).options);
   await session.ready.page;
@@ -135,6 +145,7 @@ for (const [what, lines] of [["the browser", []], ["a first page", [connected]]]
     const session = await foresay.expectBrowser({ ...given.options, signal: controller.signal });
     setTimeout(() => controller.abort(), 200);
     await assert.rejects(session.ready.page, { code: "cancelled" });
+    assert.deepEqual(ofKind(session.history(), "error"), [], "a cancelled wait is no error");
     assert.ok(!isAlive(given.engine().pid), "the engine is left");
   });
 }
@@ -160,9 +171,11 @@ for (const [what, behaviour, code] of STARTS_THAT_FAIL) {
 }
 
 test("nothing is started for a wait cancelled before it begins, or with no runtime to be had", async () => {
-  await assert.rejects(foresay.expectBrowser({ ...standIn().options, signal: AbortSignal.abort() }), { code: "cancelled" });
+  const cancelled = standIn();
+  await assert.rejects(foresay.expectBrowser({ ...cancelled.options, signal: AbortSignal.abort() }), { code: "cancelled" });
+  assert.ok(!existsSync(join(cancelled.options.bundle ?? "", "engine.json")), "an engine was started");
   const bundle = mkdtempSync(join(tmpdir(), "ae-expect-file-"));
   writeFileSync(join(bundle, "bundle.json"), "{}");
   writeFileSync(join(bundle, "python"), "");
-  await assert.rejects(foresay.expectBrowser({ bundle }), { code: "engine-failed" });
+  await assert.rejects(foresay.expectBrowser({ bundle }), (error: Error & { code?: string; }) => error.code === "engine-failed" && error.cause instanceof Error);
 });
