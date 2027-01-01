@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Gated, Job, NamedExamOver, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithPart, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -356,12 +356,12 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
 
 // ---- 6: the gate passes when the heavy jobs are not run
 
-test("gate needs only jobs that always run: ci.yml has no path filter and no job but the three heavy jobs has a condition, and no job of it is another workflow", () => {
+test("gate needs only jobs that always run: ci.yml has no path filter and no job but the four heavy jobs has a condition, and no job of it is another workflow", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["benchmark-quick", "keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
-  const heavyJobs = new Set(["benchmark-quick", "runtime-browser", "sample-suite"]);
+  assert.deepEqual(needs.sort(), ["benchmark-quick", "core-only", "keep-lists", "middleware", "python", "runtime-browser", "runtime-nvda", "sample-suite"]);
+  const heavyJobs = new Set(["benchmark-quick", "core-only", "runtime-browser", "sample-suite"]);
   for (const name of needs) assert.equal(ci.jobs![name]!.if, heavyJobs.has(name) ? DRAFT : undefined, name);   // only the heavy jobs have a condition: they are skipped on a draft, and the gate accepts that skip on a draft only
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
@@ -439,6 +439,39 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   assert.match(script, /"\$runtime_browser\$draft" != "skippedtrue"/, "a skip of the runtime's browser tests passes on a draft and nowhere else");
   assert.ok(workflow("ci.yml").on!.pull_request!.types!.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
+});
+
+test("A11-1207: the gate holds core-only, which installs the packed package with no Playwright and lets no failure pass", () => {
+  const jobs = new Map(jobsOf("ci.yml"));
+  const jobNamed = (name: string): Job => jobs.get(name) ?? assert.fail(`ci.yml has no job ${name}`);
+  const job = jobNamed("core-only");
+  const steps = stepsOf(job);
+  const runs = steps.map((step) => step.run ?? "");
+  assert.ok(runs.includes(`middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle"`), "the lean bundle is not built");
+  assert.ok(runs.includes(`middleware/core-check/core-check.sh "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/core-check.log"`), "the check is not run");
+  assert.ok(runs.every((run) => !run.includes("playwright install")), "a Playwright browser is installed, which discovery must do without");
+  for (const part of [job, ...steps]) assert.equal(part["continue-on-error"], undefined);
+  for (const step of steps) assert.equal(step.if, undefined);
+  const gate = stepsOf(jobNamed("gate")).map((step) => step.run ?? "").join("\n");
+  assert.match(gate, /needs\['core-only'\]\.result/);
+  assert.match(gate, /"\$core_only\$draft" != "skippedtrue"/, "a skip passes on a draft and nowhere else");
+});
+
+/** The gate's script, run as Actions runs it over jobs that all succeeded but `core-only`, which ended as `result`, on a pull request that `gated` says is a draft or not. */
+function gateOver(result: string, gated: Gated): number | null {
+  const gate = new Map(jobsOf("ci.yml")).get("gate") ?? assert.fail("ci.yml has no gate");
+  const script = stepsOf(gate).map((step) => step.run ?? "").join("\n")
+    .replaceAll(/\$\{\{ needs(?:\.|\[')([\w-]+)(?:'\])?\.result \}\}/g, (_, job) => (job === "core-only" ? result : "success"))
+    .replace(/\$\{\{ github\.event_name[^}]*\}\}/, () => String(gated.draft));
+  return spawnSync("bash", ["-e", "-c", script], { env: { PATH: process.env.PATH } }).status;
+}
+
+test("A11-1207: the gate fails on a core-only that did not succeed, and accepts its skip on a draft only", () => {
+  assert.equal(gateOver("success", { draft: false }), 0);
+  assert.equal(gateOver("failure", { draft: false }), 1);
+  assert.equal(gateOver("failure", { draft: true }), 1);
+  assert.equal(gateOver("skipped", { draft: false }), 1);
+  assert.equal(gateOver("skipped", { draft: true }), 0);
 });
 
 /** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */

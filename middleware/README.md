@@ -4,7 +4,7 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-Foresay attaches to the Playwright tests you already have and adds to each test's report the speech it predicts while the test ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, alerts, and lists of the page's headings, links, form fields and more. No test changes. It runs on Linux and macOS, with no Windows machine and no NVDA.
+Use it two ways. **Open a page** with `npx foresay open <address>` and read the speech in your terminal as you use the page: no test project and no Playwright. Or **attach it to the Playwright tests you already have**, where it adds to each test's report the speech it predicts while the test ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, alerts, and lists of the page's headings, links, form fields and more. No test changes. It runs on Linux and macOS, with no Windows machine and no NVDA.
 
 **The speech is a prediction. It is advisory and never evidence** of what NVDA says, and it does not replace testing with NVDA.
 
@@ -13,12 +13,26 @@ Foresay attaches to the Playwright tests you already have and adds to each test'
 ## Requirements
 
 - **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download) (on a minimal image it also needs `libatomic1`).
-- **`@playwright/test` 1.40 or later**, with tests in a **Chromium** project and Playwright's Chromium installed.
+- **To open a page:** Chrome, Chromium or Edge, with Chromium 153 or later, installed by you.
+- **For your tests:** `@playwright/test` 1.40 or later, with tests in a **Chromium** project and Playwright's Chromium installed. It is optional: installing Foresay does not install it.
 - **A platform with a runtime:** Linux x64 or arm64 (glibc), or macOS on Apple silicon. There is none for Windows or for Intel Macs.
 - **On Linux, glibc 2.34 or later for formulas** (Ubuntu 22.04, Debian 12). On an older one Foresay runs, warns once, and says nothing of a formula.
 - **On Linux, a `tar` that can read xz.** Install `xz-utils` on a minimal image or container.
 
-## Quick start
+## Quick start: open a page
+
+*Not on npm yet: the first preview is not published, so the first line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
+
+```sh
+npm i -D @a11ign/foresay@preview
+npx foresay install                      # the prediction runtime; Foresay downloads no browser
+npx foresay doctor                       # says which installed browser it will use
+npx foresay open https://example.com     # then use the page; Ctrl+C ends
+```
+
+The terminal then shows one line for each announcement. `--jsonl` writes events for a program instead. Options, what the lines mean and troubleshooting are in [Foresay without a test runner](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/standalone.md).
+
+## Quick start: your Playwright tests
 
 **1. Make a project and install.** In an existing project, run only the last line.
 
@@ -214,5 +228,6 @@ Credit for that code belongs to NV Access and NVDA's contributors. The NV Access
 
 ## More
 
+- [Foresay without a test runner](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/standalone.md): `foresay open`, its options, troubleshooting and limits.
 - [Usage guide](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md): options, environment variables, the report format, CI, and how to read a miss.
 - [For maintainers](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md): how it works, how it is measured and released.

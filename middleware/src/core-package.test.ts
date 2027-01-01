@@ -34,7 +34,7 @@ await session.close();
 console.log(JSON.stringify({ complete, status: session.history().at(-1).status }));
 `;
 
-/** A project outside the workspace with the packed package installed and no peer of it, as a consumer with no Playwright has it. */
+/** A project outside the workspace with the packed package installed as npm installs it by default: its Playwright peer is optional, so a consumer gets none. */
 function installed(): Consumer {
   const build = mkdtempSync(join(tmpdir(), "ae-core-build-")), folder = mkdtempSync(join(tmpdir(), "ae-core-consumer-"));
   for (const name of SOURCES) cpSync(join(PACKAGE, name), join(build, name), { recursive: true });
@@ -43,7 +43,7 @@ function installed(): Consumer {
   const tarball = readdirSync(folder).find((name) => name.endsWith(".tgz"));
   assert.ok(tarball, "nothing was packed");
   writeFileSync(join(folder, "package.json"), JSON.stringify({ name: "consumer", private: true, type: "module" }));
-  ran({ command: "npm", args: ["install", "--omit=peer", "--legacy-peer-deps", "--offline", "--no-audit", "--no-fund", join(folder, tarball)], folder });
+  ran({ command: "npm", args: ["install", "--offline", "--no-audit", "--no-fund", join(folder, tarball)], folder });
   return { folder };
 }
 
