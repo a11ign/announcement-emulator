@@ -1,10 +1,10 @@
 import { type Page, test } from "@playwright/test";
 
 import { calmPage } from "./as-captured.ts";
+import { during } from "./clock/page-clock.ts";
 import { stopWatching } from "./left.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
 import type { Bounds } from "./open.types.ts";
-import { during } from "./page-clock.ts";
 import { REDRAW_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP, SETTLE_CAP_MS, waitForRedraw, waitForSettle } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { TAB_PACE_MS } from "./walk.ts";

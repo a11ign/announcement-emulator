@@ -13,7 +13,7 @@ const readSideways: ReadSideways = async () => {};      // this measurement keep
 const startWhereBoxDid: StartWhereBoxDid = async () => {};      // and it walks from the top (A11-971)
 const loadAgain: LoadAgain = async (page) => page;      // nor loads a page again (A11-991)
 const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
-/** This measurement holds no page's clock, so its walk is made in no step (A11-228). */
+/** This measurement holds no page's clock, so its `walk` is made in no step (A11-228). */
 const inOneStep: InOneStep = (walk) => walk();
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 

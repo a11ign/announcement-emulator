@@ -3,7 +3,7 @@ import process from "node:process";
 import type { Frame, Page, Request, Response } from "@playwright/test";
 
 import { openingAgain } from "./browser-end.ts";
-import { gotoHeld, newPage, now, pageClockHeld } from "./page-clock.ts";
+import { gotoHeld, isPageClockHeld,newPage, now } from "./clock/page-clock.ts";
 import { watchForLeaving } from "./left.ts";
 import { kernelEnd } from "./memory.ts";
 import type { Bounds, OpenPageResult, PageWithListener,WaitForRestRestedMs, WatchNavigationsResult } from "./open.types.ts";
@@ -42,7 +42,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     if (waitForListener) await listenerIn(current, address, listenerCapMs);
     const navigations = watchNavigations(current);
     try {
-      const response = await (pageClockHeld ? gotoHeld(current, address) : current.goto(address, { waitUntil: "load" }));
+      const response = await load(current, address);
       await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       watch(current);      // from here a page that goes away is noted (left.ts, A11-1153)
@@ -56,6 +56,9 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     current = await inNewTab(current, viewport);
   }
 }
+
+/** Opens `address` in `page` until it has loaded, with its clock held where the walk holds it. */
+const load = (page: Page, address: string) => (isPageClockHeld ? gotoHeld(page, address) : page.goto(address, { waitUntil: "load" }));
 
 /** Closes the crashed `page` and gives a new one of its context, of the size `viewport` where there is one. */
 async function inNewTab(page: Page, viewport: ReturnType<Page["viewportSize"]>): Promise<Page> {
@@ -112,7 +115,7 @@ async function waitForRest(page: Page, restedMs: WaitForRestRestedMs, { restMs, 
   while (now(page) < deadline) {
     if (page.isClosed()) throw new Error(`openPage: ${page.url()} was closed before it came to rest`);      // memory.ts closes a page over its limit
     if (restedMs() >= restMs && (await isLoaded())) return;
-    await (pageClockHeld ? page.waitForTimeout(REST_POLL_MS) : new Promise((done) => setTimeout(done, REST_POLL_MS)));
+    await (isPageClockHeld ? page.waitForTimeout(REST_POLL_MS) : new Promise((done) => setTimeout(done, REST_POLL_MS)));
   }
   console.warn(`openPage: ${page.url()} did not come to rest in ${restCapMs} ms, and is read as it is`);
 }

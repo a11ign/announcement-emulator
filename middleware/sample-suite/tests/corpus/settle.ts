@@ -1,6 +1,6 @@
-import { now } from "./page-clock.ts";
 import type { Page } from "@playwright/test";
 
+import { now } from "./clock/page-clock.ts";
 import type { AXNode, OnCrash, ScrollThroughOptions, WaitForSettleOptions } from "./settle.types.ts";
 
 /**
@@ -60,7 +60,8 @@ async function scrollPass(page: Page): Promise<number> {
   return steps;
 }
 
-/** Scrolls up in steps, then once halfway up what is left, and then to 0: a page one step long is otherwise left in one jump. After `SCROLL_MAX_STEPS` (a page taller than the cap, or one that moved itself) it goes to 0 from where it is. */
+/** Scrolls up in steps, then once halfway up what is left, and then to 0: a page one step long is otherwise left in one jump. After `SCROLL_MAX_STEPS` (a page taller than the cap, or one that moved itself) it goes to 0 from where it is.
+ * A scroll in the page gives back no value: a scroll's is a promise that a drawn frame settles, and where the walk draws the frames none is drawn while it is waited for. */
 async function scrollBack(page: Page): Promise<void> {
   for (let steps = 0; steps < SCROLL_MAX_STEPS; steps += 1) {
     const wasHalfway = await page.evaluate((step) => {
@@ -73,7 +74,7 @@ async function scrollBack(page: Page): Promise<void> {
     await page.waitForTimeout(SCROLL_PAUSE_MS);
     if (wasHalfway) break;
   }
-  await page.evaluate(() => { window.scrollTo(0, 0); });      // with no value: a scroll's is a promise that a drawn frame settles
+  await page.evaluate(() => { window.scrollTo(0, 0); });
 }
 
 /**

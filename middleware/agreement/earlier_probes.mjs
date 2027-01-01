@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { pooled, poolSize } from "./frozen_record.mjs";
 
 export const PAGE_CAP_MS = 180_000;      // the last guard: a page whose script never gives the browser back is recorded as not measured
-const SUITE_FILES = ["start.ts", "walk-start.ts", "settle.ts", "as-captured.ts", "open.ts", "walk.ts", "page-clock.ts"];
+const SUITE_FILES = ["start.ts", "walk-start.ts", "settle.ts", "as-captured.ts", "open.ts", "walk.ts", "clock/page-clock.ts", "clock/page-files.ts", "clock/foresay-clock.ts", "clock/drawn-page.ts", "clock/unless-refused.ts"];
 
 /** The processes the kernel has ended at the copy's memory limit so far (copy_limit.py, `COPY_LIMIT_EVENTS`), or none where no limit holds. */
 const killsSoFar = () => Number(/^oom_kill (\d+)/m.exec(process.env.COPY_LIMIT_EVENTS ? readFileSync(process.env.COPY_LIMIT_EVENTS, "utf8") : "")?.[1] ?? 0);
