@@ -106,6 +106,36 @@ jobs:
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an explain --foresay test skipped where NVDA's source is"; exit 1; fi
 
+  # Foresay's cost (A11-1202, middleware/benchmark): the base's and this change's calls, nodes and bytes over the same made inputs, held by ratios and never by a time, so that a busy runner cannot fail it; and the
+  # benchmark's own tests, which hold that a slowed copy is reported as slower. A skip fails the job. It builds the full layout as `runtime-nvda` does, and is skipped on a draft, as `runtime-browser` is.
+  benchmark-quick:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 2 } # HEAD^1 is the base, of a pull request's merge commit and of a merge-queue entry alike
+      - name: Build the full layout
+        run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
+      # the base runs with its own NVDA where this change moves a pin: its code may not run on the new one
+      - name: The base's own layout, where this change moves a pin
+        run: |
+          set -euo pipefail
+          git diff --quiet HEAD^1 HEAD -- pins.env && exit 0
+          git worktree add "$RUNNER_TEMP/base" HEAD^1
+          "$RUNNER_TEMP/base/middleware/bundle/build.sh" linux-x64 "$RUNNER_TEMP/base-bundle" --full-dir "$RUNNER_TEMP/base-full" --layout-only
+          echo "BASE_LAYOUT=--base-layout $RUNNER_TEMP/base-full" >> "$GITHUB_ENV"
+      - name: The counts of this change over its base's
+        run: python3 middleware/benchmark/compare.py HEAD^1 --counts-only --layout "$RUNNER_TEMP/full" ${BASE_LAYOUT:-}
+      - name: The benchmark's own tests, with NVDA's source
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+        run: |
+          log="$(mktemp)"
+          python3 -m unittest discover -v -s middleware/benchmark -t middleware/benchmark -p 'test_*.py' > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF "... skipped " "$log"; then echo "::error::a benchmark test skipped where NVDA's source is"; exit 1; fi
+
   # The runtime tests that need a browser and NVDA's source (A11-1184), which no other job has both of. They are found by what they need (`middleware/runtime-suite/suite.py`), dealt over four shards by the seconds they take,
   # two modules side by side in each, and any skip fails the shard. Skipped on a draft, as `sample-suite` is and for its reason.
   runtime-browser:
@@ -239,7 +269,7 @@ jobs:
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [middleware, python, runtime-nvda, runtime-browser, keep-lists, sample-suite]
+    needs: [middleware, python, runtime-nvda, runtime-browser, benchmark-quick, keep-lists, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
@@ -255,6 +285,11 @@ jobs:
           draft="${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}"
           if [ "$sample_suite" != "success" ] && [ "$sample_suite$draft" != "skippedtrue" ]; then
             echo "::error::the sample-suite job reported '$sample_suite', not success (a skip is accepted on a draft only)"
+            exit 1
+          fi
+          benchmark_quick="${{ needs['benchmark-quick'].result }}"
+          if [ "$benchmark_quick" != "success" ] && [ "$benchmark_quick$draft" != "skippedtrue" ]; then
+            echo "::error::the benchmark-quick job reported '$benchmark_quick', not success (a skip is accepted on a draft only)"
             exit 1
           fi
           runtime_browser="${{ needs['runtime-browser'].result }}"

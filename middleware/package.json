@@ -34,6 +34,7 @@
     "NOTICE"
   ],
   "scripts": {
+    "benchmark:quick": "python3 benchmark/compare.py origin/main",
     "build": "rslib build",
     "lint": "eslint .",
     "lint:prune": "eslint . --prune-suppressions",

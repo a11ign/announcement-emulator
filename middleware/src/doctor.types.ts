@@ -1,3 +1,4 @@
+import type { BrowserLookup } from "./browsers/browsers.types.ts";
 import type { PlaywrightChromium } from "./playwright-chromium.types.ts";
 import type { SupportedVersions } from "./supported.types.ts";
 
@@ -8,7 +9,9 @@ export interface DoctorOptions {
   /** The host a run would be on: it says which of the listed readings speaks for it. */
   platform?: string;
   arch?: string;
-  playwright?: PlaywrightChromium | null;
+  playwright?: PlaywrightFound;
+  /** What the search for a browser reads; this machine unless a test says otherwise. */
+  lookup?: BrowserLookup;
   /** Starts a browser to ask its version; the tests give it a made-up one. */
   version?: (executable: string) => { status: number | null; out: string; };
   supported?: SupportedVersions;
@@ -23,6 +26,8 @@ export interface Where {
   log: Log; fail: Log;
 }
 
-export type BrowserVersionResult = { status: number | null; out: string; };
+/** The project's Playwright: what it says of its Chromium, installed but not readable, or not there. */
+export type PlaywrightFound = PlaywrightChromium | "unreadable" | "absent";
 
-export type CheckStartsVersion = (executable: string) => { status: number | null; out: string; };
+/** What the Playwright part of `doctor` works from. */
+export type PlaywrightCheck = { list: SupportedVersions; options: DoctorOptions; where: Where; };
