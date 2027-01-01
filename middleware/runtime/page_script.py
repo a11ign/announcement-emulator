@@ -125,7 +125,7 @@ LISTENER = r"""(() => {
       return true;
     } catch (x) { return null; }
   };
-  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, where its kind has a position in a set. The tree is read some time
+  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, and again with the reading, where its kind has a position in a set. The tree is read some time
   // later, when a page that loads more as the focus scrolls it may hold a larger set (predict.py `set_as_at_focus`, A11-991).
   const IN_SET_TAGS = ['article', 'li', 'option', 'dt'], IN_SET_ROLES = ['article', 'comment', 'listitem', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'tab', 'term', 'treeitem'];
   const ofKind = el => {
@@ -511,7 +511,7 @@ LISTENER = r"""(() => {
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
   const readingOf = (w, ended) => {
     const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
+    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...ofKind(w.el), ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
   };
   // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
   const take = (ended, typedNext) => {
