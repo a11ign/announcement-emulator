@@ -21,11 +21,11 @@ A place that differs between readings of one commit is a fault of its own, by th
 
 | Place | Seen | Cause, and what was ruled out |
 |---|---|---|
-| 18107 `stops` 15 and 21 | 159: `stops` 15 wrong in 3 of 4 base readings and 4 of 4 of the change, `stops` 21 in 1 and 0. 160: `stops` 15 in 2 and 0, `stops` 21 in 0 and 1 | **A fault of its own**, on main before the changes (13 of 20 and 5 of 20 reads of `7873b0c7`, A11-1225). The runtime takes a tree of the Tab's own millisecond ([A11-1225](../a11-1225/causes.md)). Step 2. |
+| 18107 `stops` 15 and 21 | 159: `stops` 15 wrong in 3 of 4 base readings and 4 of 4 of the change, `stops` 21 in 1 and 0. 160: `stops` 15 in 2 and 0, `stops` 21 in 0 and 1 | **A fault of its own**, on main before the changes (13 of 20 and 5 of 20 reads of `7873b0c7`, A11-1225). The runtime takes a tree of the Tab's own millisecond ([A11-1225](../a11-1225/causes.md)). Mended in step 2 (below). |
 | 18634 `stops` 24, `links` 53 | Right in all 4 base and all 4 change readings | **A fault of its own**: wrong in 1 of 14 reads of `7873b0c7` and in one of `bbc0d21d`, which has no #527. The page's time ran ahead of the walk's count of it (below). Mended here. **These readings do not show the mend**: the fault did not occur on the base either. The made page does. |
 | 18634 `links` 54 and 55 (option off) | Wrong in every base and every change reading | Not moved by this change. No cause was looked for here. |
 | 18150 `frames` 0, `landmarks` 0 | Wrong in 1 of 4 `new` readings and 1 of 4 `pre` readings. Right in all 4 of `old`, `mid`, `s1-base` and `s1-final` | **A fault of its own.** It occurs on `3b008473`, so neither #526, #527 nor #529 took it. In the wrong read of `batch-jan1` the load settled before the advertisement was there. **Why the page's script was later is not known.** |
-| 18516 `links` 0 and 87 (option on) | Wrong in 2 of 4 `new`, 2 of 4 `mid`, 2 of 4 `pre`, 1 of 4 `s1-base`; right in 4 of 4 `old` and `s1-final` | **A fault of its own.** It occurs on `3b008473` and on `4bb51f7f`, so neither #526, #527 nor #529 is needed for it. #524, #525 and #528 are not ruled out as changing how often. The walk's scrolled button differs between readings; that a tree from before the scroll is taken (`take_walk_tree`) is **not proven**. Step 2. |
+| 18516 `links` 0 and 87 (option on) | Wrong in 2 of 4 `new`, 2 of 4 `mid`, 2 of 4 `pre`, 1 of 4 `s1-base`; right in 4 of 4 `old` and `s1-final` | **A fault of its own.** It occurs on `3b008473` and on `4bb51f7f`, so neither #526, #527 nor #529 is needed for it. #524, #525 and #528 are not ruled out as changing how often. The walk's scrolled button differs between readings; that a tree from before the scroll is taken (`take_walk_tree`) is **ruled out** (below). |
 | 18129 and 18634 `graphics` 0 (option off) | Right in every base and change reading | |
 
 ## The page's time ran ahead (mended)
@@ -38,6 +38,27 @@ Seen on the made page `a11-1227-frame-after-page-time.spec.ts`: on main a frame 
 * One `goOn` at a time: of two at once, both stopped the step before either looked, and the second's `advance` could follow an end the first's had brought about.
 
 Not checked: a budget that ends after the stop has been answered. No way to force it was found.
+
+## 18107: the next key decides a tree of the Tab's millisecond (step 2, mended)
+
+Where the tree read for a silent Tab is of the key's own millisecond, has the focus on the element the Tab left, and the next key says the document has it, the key decides (`tabs.py` `tree_of_a_silent_tab`). The newest tree the key then points to can be of the key's millisecond too, and was dropped for that: it is kept.
+
+`compare_replays.py origin/main` over the four `a11-1227-s1-base-*` recordings of 18107, both versions (8 replays, the same browser input on both sides; the focus records are numbered from 1):
+
+| What moved | In how many of 8 |
+|---|---|
+| Record 16 or 22: main answered with the link the Tab left, the change with the document | 6 (every one in which main had it wrong) |
+| Record 128: a Tab main told nothing of (`untoldTabs`) is told on the document | 8 |
+
+Made pages: `runtime/test_a11_1227_tree_after_the_key.py`.
+
+## 18516: the scroll's tree is not the tie (step 2, nothing changed)
+
+Read in the recordings `a11-1227-s1-base-1` to `-4`, Chromium 159; readings 2 and 4 are the two that lack the link.
+
+* Every tree the walk went on over was read for a scroll (its `why` has `asked-scrolled`), which the runtime asks for only once the page's word of the scroll has been handed on. So no tree read before that word was taken, whatever its millisecond: `take_walk_tree` is not the cause, and is not changed.
+* What differs is the page: at the same late jump, the readings that have the link ask the page to scroll to "Go to top of page", and readings 2 and 4 do not, as the tree they walk does not have the button then.
+* **Not known:** what makes the page's script show the button later in some readings. The walk's reads follow the scrolls by different times from reading to reading.
 
 ## 18540's typing
 

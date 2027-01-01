@@ -1,11 +1,9 @@
-# A held page's time stands from the end of a step to the next (A11-1227, step 1)
+# A tree answers a silent Tab only if it was read after it (A11-1227, step 2)
 
-With the page's clock held (`AE_PAGE_CLOCK=1`), `goOn` stops the page's time before it sends `advance`, and runs one call at a time. A frame is no longer dated before a time the page's scripts have read.
-
-The tests need a Chromium, and skip on macOS, where the clock cannot be held.
+Where the tree read for a Tab that no `focusin` answered is of the key's own millisecond and still has the focus on the element the Tab left, the next key's word that the document has the focus decides.
 
 Acceptance:
 
 ```bash
-cd middleware/sample-suite && node ../node_modules/@playwright/test/cli.js test --config playwright.plain.config.ts --project=field a11-1227-frame a11-228-page-clock
+cd middleware/runtime && python3 -m unittest test_a11_1227_tree_after_the_key test_a11_982_stops test_a11_909_silent_tab test_a11_999_past_the_last_stop && python3 ../results/dev-loop/a11-1048/check_rules.py
 ```
