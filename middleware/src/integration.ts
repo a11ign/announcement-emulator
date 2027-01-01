@@ -9,7 +9,7 @@ export { BundleMissing, findBundle, readManifest } from "./bundle.ts";
 export type { BundleManifest } from "./bundle.types.ts";
 export { doctor } from "./doctor.ts";
 export type { DoctorOptions, Log, ProjectCheck, Where } from "./doctor.types.ts";
-export { EVIDENCE_FIELDS, evidenceFieldsIn } from "./evidence-fields.ts";
+export { evidenceFieldsIn } from "./evidence-fields.ts";
 export { install } from "./install.ts";
 export { ANNOTATION, ATTACH_JSON, ATTACH_TEXT, LABEL } from "./label.ts";
 export { browserArgs, treeSettingNote } from "./launch.ts";
