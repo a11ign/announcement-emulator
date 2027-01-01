@@ -1,6 +1,8 @@
 import { type CDPSession, expect, test } from "@playwright/test";
 
+import { withOneBlinkSettings } from "../corpus/clock/blink-settings.ts";
 import { HEARD_MS, PageFiles } from "../corpus/clock/page-files.ts";
+import { unlessRefused } from "../corpus/clock/unless-refused.ts";
 import type { Asking, FilesOptions, Listener, Sent, StandInFiles } from "./a11-228-page-clock.types.ts";
 
 test("a held file that nothing waits for any longer is let go, so that the page has it", async () => {
@@ -56,6 +58,29 @@ test("what may go on for as long as the page stands is not waited for", async ()
   page.paused({ id: "events", type: "XHR", accept: "text/event-stream" });
   await askAndAnswer(page, { id: "after" });
   expect(page.held.coming()).toEqual(["given: Script http://a/after"]);
+});
+
+test("a request the network is told nothing of goes on, and is not waited for", async () => {
+  const page = await files();
+  page.tell("Fetch.requestPaused", { requestId: "r-own", resourceType: "Other", frameId: "main", request: { url: "http://a/own", initialPriority: "Low", headers: {} } });
+  expect(page.sent.at(-1)).toEqual(["Fetch.continueRequest", { requestId: "r-own" }]);
+  expect(page.held.coming()).toEqual([]);
+});
+
+test("a frame that goes on to another document keeps what else it asked for", async () => {
+  const page = await files();
+  page.paused({ id: "script", frame: "f" });
+  page.paused({ id: "next", type: "Document", frame: "f" });
+  expect(page.held.coming()).toEqual(["not here: Script http://a/script", "not here: Document http://a/next"]);
+});
+
+test("what the browser refuses is told as not done", async () => {
+  const refused = Promise.reject(new Error("gone"));
+  expect([await unlessRefused(refused), await unlessRefused(Promise.resolve())]).toEqual([false, true]);
+});
+
+test("a command line with no blink setting is given none", () => {
+  expect(withOneBlinkSettings(["--a"])).toEqual(["--a"]);
 });
 
 test("a beacon is answered at once, and not waited for", async () => {

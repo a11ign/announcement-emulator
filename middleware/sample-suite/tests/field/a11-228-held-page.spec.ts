@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { expect, type Page, test } from "@playwright/test";
 
 import { drawnPage } from "../corpus/clock/drawn-page.ts";
-import { during, gotoHeld, letGo, now } from "../corpus/clock/page-clock.ts";
+import { during, gotoHeld, letGo, newPage, now } from "../corpus/clock/page-clock.ts";
 import type { Held, Ran, StandInForesay, Told, Work } from "./a11-228-page-clock.types.ts";
 import { from, html, onDrawnPage, script, send } from "./a11-228-served.ts";
 
@@ -176,6 +176,26 @@ test("a runtime that has gone fails the walk rather than holding it", async ({ p
     foresay.close();
   }
 });
+
+test("a new page of a walk that is not asked to hold the clock is Playwright's own", async ({ context }) => {
+  const page = await newPage(context);
+  expect(await page.evaluate(() => String(performance.now))).toContain("[native code]");
+});
+
+test("a wait of the work that `during` moves the time for ends at its time, not a step later", async ({ playwright }) => {
+  await onDrawnPage({ playwright, route: from({ "": html("<p>exact</p>") }) }, async ({ page, url }) => {
+    await gotoHeld(page, url);
+    expect(await during(page, waited(page))).toBe(100);
+  });
+});
+
+/** How long by the walk's time a wait of 100 ms of `page` took, begun once the time was being moved. */
+async function waited(page: Page): Promise<number> {
+  await page.evaluate(() => 0);
+  const began = now(page);
+  await page.waitForTimeout(100);
+  return now(page) - began;
+}
 
 test("a page loaded again after a file that never came keeps its clock and waits for its files, and a new page of the context starts no earlier", async ({ playwright }) => {
   const answers = from({ "": html("<p>once</p>"), again: html("<script src=slow.js></script>") });

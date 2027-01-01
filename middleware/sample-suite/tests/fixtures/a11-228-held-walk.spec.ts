@@ -17,13 +17,16 @@ const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwri
 
 /**
  * Two links and a field. A reading of the field is under way for 300 ms of the page's time after it takes the focus, as Foresay's is (`__aeReading`, runtime/page_script.py), and a key pressed before it ends is told of.
- * 900 ms after the last key the page asks for one more file, which it can only do while its time goes on.
+ * The first reading of the second link never ends. 900 ms after the last key the page asks for one more file, which it can only do while its time goes on.
  */
 const PAGE = `<!doctype html><title>walk</title><a href="#one">One</a> <a href="#two">Two</a> <input aria-label="field">
 <script>
   const field = document.querySelector("input");
   let isReading = false, late;
-  window.__aeReading = () => isReading;
+  const two = document.querySelectorAll("a")[1];
+  let visits = 0;
+  two.addEventListener("focus", () => { visits += 1; });
+  window.__aeReading = () => isReading || (visits === 1 && document.activeElement === two);      // the first reading of the second link never ends: the walk goes on after its guard
   field.addEventListener("focus", () => { isReading = true; setTimeout(() => { isReading = false; }, 300); });
   field.addEventListener("keydown", () => { if (isReading) fetch("/early"); });
   field.addEventListener("input", () => { clearTimeout(late); late = setTimeout(() => fetch("/late"), 900); });
