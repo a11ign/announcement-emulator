@@ -45,6 +45,27 @@ class ByRelation(unittest.TestCase):
             with self.subTest(key=key): self.assertEqual(words(self.new, key), words(self.old, key))
 
 
+def source(kind, ids, **more):
+    return {'type': kind, 'value': {'value': 'words'}, 'attributeValue': {'relatedNodes': [{'backendDOMNodeId': i} for i in ids]}, **more}
+
+
+class WhichElementsWordsWereTakenFrom(unittest.TestCase):
+    def test_a_source_another_took_the_place_of_is_passed_over(self):
+        field = {'sources': [source('relatedElement', [1], superseded=True), source('relatedElement', [2])]}
+        self.assertEqual(media_notice.related_elements(field), [2])
+
+    def test_words_not_taken_by_a_relation_have_none(self):
+        self.assertEqual(media_notice.related_elements({'sources': [source('attribute', [1]), source('relatedElement', [2])]}), [])
+
+    def test_a_description_not_taken_from_describedby_is_left(self):
+        nodes = [{'name': 'Go', 'description': 'See clip', 'descriptionFrom': 'ariaDescription'}, {'role': 'video', 'name': '', 'nameFrom': 'none'}, {'role': 'staticText', 'name': 'See', 'nameFrom': 'contents'},
+                 {'role': 'staticText', 'name': 'clip', 'nameFrom': 'contents'}, {'role': 'genericContainer', 'name': '', 'nameFrom': 'none'}]
+        ax_node = {'properties': [{'name': 'describedby', 'value': {'relatedNodes': [{'backendDOMNodeId': 9}]}}]}
+        taken = lambda node: media_notice.renamed_by_relation(0, [node, *nodes[1:]], {4: [2, 1, 3]}, {1}, {9: 4}, ax_node)
+        self.assertEqual(taken(nodes[0]), {})
+        self.assertEqual(taken(dict(nodes[0], descriptionFrom='relatedElement')), {'description': f'See {NOTICE} clip'})
+
+
 class APatchedTree(unittest.TestCase):
     def test_another_name_of_an_element_named_by_relation_is_not_patched_in(self):
         with gzip.open(FIXTURES / 'media-relations-160.json.gz', 'rt') as f: read = json.load(f)

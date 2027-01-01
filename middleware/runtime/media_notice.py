@@ -112,7 +112,7 @@ def renamed_by_relation(i, nodes, kids, failed, by_backend, ax_node):
 
 def in_browsers_name(name, snap, element):
     """`name`, which the browser was asked for, with the notice of each failed video that `element` of `snap` holds: Chromium 160 gives it without. A failed video is named by the notice in the tree (`restore`)."""
-    if NOTICE in name or not element.get('childrenIx'): return name      # the older browser gives it; an element with nothing in it holds no video
+    if not element.get('childrenIx'): return name      # an element with nothing in it holds no video
     nodes, ix = snap['nodes'], element['ix']
     kids = {node['ix']: node.get('childrenIx') or [] for node in nodes}
     failed = {node['ix'] for node in nodes if node.get('htmlTag') in MEDIA_TAGS and node.get('name') == NOTICE}
