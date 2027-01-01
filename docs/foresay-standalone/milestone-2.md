@@ -26,7 +26,7 @@ On Linux, from the repository:
 ```bash
 (cd middleware && pnpm install --frozen-lockfile)
 middleware/bundle/build.sh linux-x64 "$HOME/foresay-bundle"
-middleware/release/core-check.sh "$HOME/foresay-bundle" "$HOME/core-check.log"
+middleware/core-check/core-check.sh "$HOME/foresay-bundle" "$HOME/core-check.log"
 ```
 
 `CORE_CHECK_BROWSER` names a browser that is not installed where Foresay looks, and `CORE_CHECK_SANDBOX=off` is for one with no sandbox. The temporary folder's path must be short: Chromium refuses a long one.

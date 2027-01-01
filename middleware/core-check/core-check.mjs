@@ -143,13 +143,19 @@ async function connected(address) {
 /** What asks the browser over `socket` and resolves with its answer. */
 function asker(socket) {
   const waiting = new Map();
-  socket.addEventListener("message", ({ data }) => { const answer = JSON.parse(data); waiting.get(answer.id)?.(answer); });
+  socket.addEventListener("message", ({ data }) => deliver(waiting, JSON.parse(data)));
   let id = 0;
   return (method, parameters = {}, sessionId) => new Promise((resolve, reject) => {
     id += 1;
     waiting.set(id, ({ result, error }) => (error ? reject(new Error(`${method}: ${error.message}`)) : resolve(result)));
     socket.send(JSON.stringify({ id, method, params: parameters, sessionId }));
   });
+}
+
+/** Gives `answer` to whoever in `waiting` asked under its id. An event has no id, and nobody waits for it. */
+function deliver(waiting, answer) {
+  const answered = waiting.get(answer.id);
+  if (typeof answered === "function") answered(answer);
 }
 
 /** Ctrl+C: gives the processes `run` had, the memory they held just before, and how long the command took to exit. */

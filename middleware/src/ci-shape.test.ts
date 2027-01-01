@@ -448,7 +448,7 @@ test("A11-1207: the gate holds core-only, which installs the packed package with
   const steps = stepsOf(job);
   const runs = steps.map((step) => step.run ?? "");
   assert.ok(runs.includes(`middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle"`), "the lean bundle is not built");
-  assert.ok(runs.includes(`middleware/release/core-check.sh "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/core-check.log"`), "the check is not run");
+  assert.ok(runs.includes(`middleware/core-check/core-check.sh "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/core-check.log"`), "the check is not run");
   assert.ok(runs.every((run) => !run.includes("playwright install")), "a Playwright browser is installed, which discovery must do without");
   for (const part of [job, ...steps]) assert.equal(part["continue-on-error"], undefined);
   for (const step of steps) assert.equal(step.if, undefined);
