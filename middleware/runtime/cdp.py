@@ -174,7 +174,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
             if event.get('e') in ('reading', 'at-focus'): self._deliver(event); return      # what the page holds at one of NVDA's moments (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
-            if event.get('e') == 'asked-scrolled' and not (event.get('moved') or event.get('fresh')): return self._deliver(event)      # nothing moved: there is no tree to read for it
+            if event.get('e') == 'asked-scrolled' and (event.get('more') or not (event.get('moved') or event.get('fresh'))): return self._deliver(event)      # nothing moved, or more scrolls follow: there is no tree to read for it
             if event.get('e') == 'asked-lists':
                 with self.wake: self.calling[session] = event.get('id')
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is

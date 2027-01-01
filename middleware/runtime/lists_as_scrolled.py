@@ -2,7 +2,8 @@
 
 NVDA says a target from the buffer as it stands, then scrolls it into view (browseMode.py `_quickNavScript`: `item.report()`, `item.moveTo()`, whose `_set_selection` calls `obj.scrollIntoView()`), and looks for
 the next in what the page has become. So NVDA's own walk (q3/sweep.py) goes over a session whose `scroll` asks the runtime to have the page scrolled, and the tree it goes on over is the one read after that.
-The walk asks `{ask: 'scroll', uid, fresh}` and is answered `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it stood before it is scrolled, and the whole tree is told.
+The walk asks `{ask: 'scroll', uids, fresh}`, the page being scrolled to each node in turn, and is answered once, after the last: `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it
+stood before it is scrolled, and the whole tree is told. A jump's list is of one node; the read-through's scrolls, which each of its caret moves asked for, go in one list before the first jump (A11-1199).
 
 None of the rules that guess what a scroll changed is applied (predictor/scrolling.py): the page says what it changed.
 """
@@ -61,10 +62,14 @@ class LiveSession(SweepSession):
 
     def scroll(self, ix):
         """Whether the page, scrolled to the node `ix`, gave a tree to go on over."""
+        return self.scroll_through([ix])
+
+    def scroll_through(self, ixs):
+        """Whether the page, scrolled to each of the nodes `ixs` in turn, gave a tree to go on over."""
         if not self.live: return self._refuse('scroll')
-        if self.stopped: return False
-        self.asked += 1
-        answer = self.ask({'ask': 'scroll', 'uid': self.uids[ix], 'fresh': self.fresh})
+        if self.stopped or not ixs: return False
+        self.asked += len(ixs)
+        answer = self.ask({'ask': 'scroll', 'uids': [self.uids[ix] for ix in ixs], 'fresh': self.fresh})
         self.fresh = False
         if answer.get('stop'): self.stopped = answer['stop']; return False
         if not answer.get('tree'): return False
@@ -91,7 +96,7 @@ def walk_as_scrolled(snap, modules, ask):
 
 
 def one_walk(snap, modules, ask, plan, fresh):
-    """The read-through over `snap`, of whose scrolls only the last reaches the page, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for."""
+    """The read-through over `snap`, whose scrolls reach the page when it has ended, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for."""
     deadline = time.time() + SWEEP_GUARD
     session = LiveSession(snap, ask)
     _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session)
