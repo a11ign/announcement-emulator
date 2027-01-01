@@ -1,6 +1,6 @@
 # A11-1232: what each part of the ticket turned out to be
 
-DEVELOPMENT findings on seen pages and made pages, never the production figure (ADR 0047). Counts and causes only. Step 1 of 3 (the stand-in and the predictor).
+DEVELOPMENT findings on seen pages and made pages, never the production figure (ADR 0047). Counts and causes only. Steps 1 and 2 of 3 (the stand-in and the predictor; what the page script and the page's elements say).
 
 ## Mended
 
@@ -8,6 +8,8 @@ DEVELOPMENT findings on seen pages and made pages, never the production figure (
 | --- | --- | --- |
 | Linked images | The nearest node of a link role decides, and its address (`AXNodeObject::IsLinked`, `AnchorElement`) | `test_a11_1232_linked.py` |
 | Failed video named by a relation or at a focus | Chromium 159's notice, put where 160 leaves it out | `test_a11_1232_media_relations.py` |
+| `contenteditable` on an `input` or a `textarea` | Neither is an editing host (`AXNodeObject::IsEditableRoot`): the page's note is the field's `value`, and had been the text inside it | `test_a11_1232_editable_fields.py`, `test_a11_1186_editing_hosts.py` |
+| Which boxes hold fixed ones | `LayoutObject::ComputeIsFixedContainer`, with `offset-position`, which the ticket did not name | `test_a11_1232_holds_fixed.py` |
 
 ## The reading
 

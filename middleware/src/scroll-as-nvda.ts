@@ -47,7 +47,7 @@ function boxTree() {
     || (of !== document.documentElement && ([style.filter, style.backdropFilter].some((value) => value !== "none") || willChange(style, /^(-webkit-)?(backdrop-)?filter$/)));
   const isTransformed = (style: CSSStyleDeclaration) =>
     [style.transform, style.translate, style.rotate, style.scale, style.perspective, style.offsetPath].some((value) => value !== "none")
-    || style.transformStyle === "preserve-3d" || willChange(style, /^(-webkit-)?(transform|transform-style|translate|rotate|scale|perspective|offset-path|offset-position)$/);
+    || style.transformStyle === "preserve-3d" || !/^(normal|auto)?$/.test(style.offsetPosition) || willChange(style, /^(-webkit-)?(transform|transform-style|translate|rotate|scale|perspective|offset-path|offset-position)$/);
   const isContained = (style: CSSStyleDeclaration) =>
     !/^table-(row|row-group|header-group|footer-group)$/.test(style.display)
     && (/paint|layout|strict|content/.test(style.contain) || style.contentVisibility !== "visible" || willChange(style, /^contain$/));

@@ -164,10 +164,9 @@ class TheWords(unittest.TestCase):
             self.assertEqual(self.said(name), (words, []), name)
 
 
-    def test_an_input_with_contenteditable_has_one_line_as_any_input_does(self):
-        focus, fields = self.said('editableinput')
-        self.assertNotIn('multi line', focus)
-        self.assertEqual(fields, [])
+    def test_an_input_with_contenteditable_is_said_as_any_input_is(self):
+        """`editableinput`: the page's note read its text as an editing host's, which an input has none of (A11-1232)."""
+        self.assertEqual(self.said('editableinput'), ('Notes, edit, focused, selected Name the of the boat', []))
 
 
 if __name__ == '__main__': unittest.main()

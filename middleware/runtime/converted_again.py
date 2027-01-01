@@ -12,7 +12,7 @@ from page_raw import prefix_frames
 
 COSMETIC = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line']      # page_raw.py STYLES but `display`, `visibility` and what clips (`overflow-x`, `overflow-y`, `position`) or holds a fixed box (`transform` and the rest)
 # of these the code that reads them (page_dom.py `holds_fixed`, `passes_by`, `_offset_container`) asks only whether one is `none`: where a box is drawn by it, which `off screen` and the clipping ask, is worked out again for every node
-MOVING = ('transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter')
+MOVING = ('transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path', 'filter', 'backdrop-filter')
 PLACES = ('bounds', 'frame', 'parent', 'seq')      # of an element: where it is drawn or listed, which no field of its node says but the box, which is written apart
 ID_FIELDS = ('nodeId', 'parentId', 'childIds')
 RELATIONS = ('labelledby', 'details')      # the AX properties `Converter.relations` reads over the whole tree

@@ -9,8 +9,13 @@ REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `requi
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
 
-MOVING_STYLES, FILTER_STYLES = ('transform', 'translate', 'rotate', 'scale', 'perspective'), ('filter', 'backdrop-filter')      # a value of one of these makes an element hold the fixed boxes in it (`holds_fixed`)
-HOLDING_CONTAINMENTS = {'layout', 'paint', 'strict', 'content'}      # and so does `contain` with one of these
+# What makes an element hold the fixed boxes in it (`holds_fixed`)
+FILTER_STYLES = ('filter', 'backdrop-filter')
+TRANSFORM_STYLES = ('transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path')      # any value but `none`
+TRANSFORM_HINTS = {*TRANSFORM_STYLES, 'transform-style', 'offset-position'}      # and `will-change` of one of these
+HOLDING_CONTAINMENTS = {'layout', 'paint', 'strict', 'content'}      # `contain` with one of these
+INLINE_DISPLAYS = ('inline', 'inline list-item', 'ruby', 'ruby-text')      # laid out as an inline box, which takes no transform and no containment
+UNCONTAINED_DISPLAYS = ('table-row', 'table-row-group', 'table-header-group', 'table-footer-group')      # which take a transform and no containment
 
 
 def union(boxes):
@@ -41,12 +46,28 @@ def passes_by(position, style):
 
 
 def holds_fixed(element):
-    """Whether an element is what the `position: fixed` boxes inside it are placed in, in place of the window, so that they scroll with it. A filter on <html> does not make it one."""
-    style = element.get('style', {})
-    placing = MOVING_STYLES if element.get('tag') == 'html' else MOVING_STYLES + FILTER_STYLES
-    if any(style.get(name) not in (None, 'none') for name in placing): return True
-    if set((style.get('contain') or '').split()) & HOLDING_CONTAINMENTS: return True
-    return bool(set(re.split(r'[,\s]+', style.get('will-change') or '')) & set(MOVING_STYLES + FILTER_STYLES))
+    """Whether an element is what the `position: fixed` boxes inside it are placed in, in place of the window, so that they scroll with it: Chromium's `LayoutObject::ComputeIsFixedContainer`
+    (layout_object.cc:2025, 160.0.8195.19), as page_script.py `holdsFixed` and src/scroll-as-nvda.ts say it too. A style an older recording does not have counts as not set."""
+    style = element.get('style', {}); tag = element.get('tag'); display = style.get('display')
+    if display == 'contents': return False      # it has no box
+    if tag in ('foreignobject', 'input', 'textarea'): return True
+    hinted = {name.removeprefix('-webkit-') for name in re.split(r'[,\s]+', style.get('will-change') or '')}
+    if tag != 'html' and (_is_set(style, FILTER_STYLES) or hinted.intersection(FILTER_STYLES)): return True
+    # a fieldset, and what Blink draws as a box of its own, is no inline box whatever its `display` says
+    if display in INLINE_DISPLAYS and tag != 'fieldset' and tag not in REPLACED_TAGS: return False
+    if _is_transformed(style) or hinted & TRANSFORM_HINTS: return True
+    return display not in UNCONTAINED_DISPLAYS and (_is_contained(style) or 'contain' in hinted)
+
+
+def _is_set(style, names): return any((style.get(name) or 'none') != 'none' for name in names)
+
+
+def _is_transformed(style):
+    return _is_set(style, TRANSFORM_STYLES) or style.get('transform-style') == 'preserve-3d' or (style.get('offset-position') or 'normal') not in ('normal', 'auto')
+
+
+def _is_contained(style):
+    return bool(HOLDING_CONTAINMENTS.intersection((style.get('contain') or '').split())) or (style.get('content-visibility') or 'visible') != 'visible'
 
 
 def is_required(properties, element):
