@@ -1,0 +1,45 @@
+{
+  "targets": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./reporter": {
+      "types": "./dist/reporter.d.ts",
+      "default": "./dist/reporter.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "exports": {
+    ".": [
+      "FLEET_VIEWPORT",
+      "LABEL",
+      "readListsAsNvda",
+      "type Options",
+      "type Viewport",
+      "withAnnouncements"
+    ],
+    "./reporter": [
+      "default",
+      "NOTHING_ASKED"
+    ]
+  },
+  "options": [
+    "followNvdaFocus",
+    "scrollAsNvda",
+    "sweeps",
+    "verify",
+    "viewport"
+  ],
+  "bins": {
+    "foresay": "./dist/cli.mjs"
+  },
+  "peers": {
+    "@playwright/test": ">=1.40"
+  },
+  "peerNotes": {},
+  "dependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}
