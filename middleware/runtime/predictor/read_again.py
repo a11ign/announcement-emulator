@@ -24,7 +24,7 @@ BUFFERED = 'buffered'      # on a node whose words in NVDA's buffer are not the 
 BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
-FACTS = '_facts'      # on a tree: (the node list they are of, {name: what was worked out of it}). A key that begins with `_` is sent to no sweeper and counted in no digest
+FACTS = '_facts'      # on a tree, shared by its copies: [the node list they are of, {name: what was worked out of it}]. A key that begins with `_` is sent to no sweeper and counted in no digest
 OF_A_PAIR = ('changed', 'fresh')      # the facts of a tree and the one read before it, each kept as (that tree's node list, the fact)
 CHECK_FILE = os.environ.get('AE_CHECK_KEPT')
 
@@ -32,8 +32,16 @@ CHECK_FILE = os.environ.get('AE_CHECK_KEPT')
 def facts_of(snap):
     """{name: fact} kept of the node list `snap` holds now; empty where what was kept is of another list."""
     held = snap.get(FACTS)
-    if held is None or held[0] is not snap['nodes']: held = snap[FACTS] = (snap['nodes'], {})
+    if not held or held[0] is not snap['nodes']:
+        drop_facts(snap)
+        held = snap[FACTS] = [snap['nodes'], {}]
     return held[1]
+
+
+def drop_facts(snap):
+    """Lets go of what was kept on `snap`, for every copy of the tree too: one made since holds the same list, and would hold the node list and its facts for as long as the copy is kept."""
+    held = snap.pop(FACTS, None)
+    if held: held.clear()
 
 
 def once(snap, name, work_out):
@@ -52,14 +60,14 @@ def once_for(before, snap, name, work_out):
 def put_in_place(snap, nodes):
     """Have `snap` hold `nodes`, its own list with a pass's marks on it. A mark changes no fact, so what was kept of the list goes with it."""
     held = snap.get(FACTS)
-    if held is not None and held[0] is snap['nodes']: snap[FACTS] = (nodes, held[1])
+    if held and held[0] is snap['nodes']: held[0] = nodes
     snap['nodes'] = nodes
 
 
 def done_with(before, snap):
     """The passes over the two trees are over. `snap` keeps what is of it alone, for the read after it, where it is the tree before; `before` and what was of the pair go, so that a page holds the facts of one tree."""
     if CHECK_FILE: check_kept(before, snap)
-    before.pop(FACTS, None)
+    drop_facts(before)
     facts = facts_of(snap)
     for name in OF_A_PAIR: facts.pop(name, None)
 

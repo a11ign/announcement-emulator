@@ -89,6 +89,8 @@ def passes(reads):
     for before, snap in zip(reads, reads[1:]):
         read_again.keep_read_actions(before, snap)
         read_again.keep_read_words(before, snap)
+        read_again.share_nodes(before, snap)
+        trees.index_children(snap)
     return [snap['nodes'] for snap in reads]
 
 
@@ -181,6 +183,27 @@ class WhatIsKept(unittest.TestCase):
     def test_a_page_holds_the_facts_of_one_tree_and_none_of_a_pair(self):
         self.assertNotIn(read_again.FACTS, self.first)
         self.assertEqual(sorted(self.second[read_again.FACTS][1]), ['held', 'places'])
+
+    def test_a_copy_made_of_a_tree_lets_go_with_it(self):
+        copied = dict(self.second, nodes=list(self.second['nodes']))      # as `with_expansion_as_before` copies a tree for its state
+        read_again.keep_read_words(self.second, read(pair()[1]))
+        self.assertFalse(copied[read_again.FACTS])
+
+    def test_a_copy_with_other_nodes_that_is_read_against_takes_the_facts_of_the_first_with_it(self):
+        named = dict(self.second, nodes=list(self.second['nodes']))      # as `name_the_focus` puts a copy in the tree's place
+        shared = self.second[read_again.FACTS]
+        read_again.keep_read_words(named, read(pair()[1]))
+        self.assertFalse(shared)
+
+    def test_a_walk_of_the_live_page_reads_against_a_copy_and_the_tree_it_copied_is_read_after(self):
+        before, after = pair()
+        first, walked, later = read(before), read(after), read(after)
+        read_again.keep_read_words(read(before), first)
+        walk = dict(first, rootedAt=1)      # `Predictor.queue_walk`: the same node list
+        read_again.keep_read_words(walk, walked)
+        read_again.keep_read_words(first, later)
+        self.assertEqual(walked['nodes'], later['nodes'])
+        self.assertEqual(sorted(later[read_again.FACTS][1]), ['held', 'places'])
 
     def test_the_passes_over_a_loading_tree_before_drop_what_was_kept(self):
         before, after = pair()
