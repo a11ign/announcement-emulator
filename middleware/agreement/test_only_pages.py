@@ -138,6 +138,7 @@ class AKeptRound(Made):
         found = result['asked'][0]['builds'][A]
         self.assertEqual((found['before'], found['after']['units']), ({'not': 'not read'}, 4))
         self.assertEqual(op.pages_on([ONE, KEPT])[KEPT], address(KEPT))
+        self.assertEqual({op.port_of(page['address']) for page in op.primary_pages()['sample']} & {ONE, KEPT}, {ONE})      # a guard is not chosen from it
 
 
 class BeforeAndAfter(Made):

@@ -61,6 +61,11 @@ def set_pages():
     return {'sample': [page for found in set_rounds() for page in listed_pages(found)['sample']]}
 
 
+def primary_pages():
+    """{sample}: the saved pages of the rounds that judge a fix, which are the ones a guard is chosen from."""
+    return {'sample': [page for found in set_rounds() if not found.secondary for page in listed_pages(found)['sample']]}
+
+
 def guard_ports():
     with open(GUARD_PAGES, encoding='utf-8') as f: return [int(line.split()[0]) for line in f if line.strip() and not line.startswith('#')]
 

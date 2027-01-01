@@ -14,6 +14,7 @@ import replay_pass as rp
 import round2_records as records
 import snapshot_homes
 import tidy_keeps
+from two_readers import page_code, records as reader_records
 
 COMMITTED_ROUNDS = os.path.join(HERE, '..', 'results', 'dev-loop', 'rounds.txt')
 ROUNDS = ('results/saved\n'
@@ -177,6 +178,19 @@ class OtherReaders(Made):
         for part in ('wide/a/snapshots', 'wide/a/serve.json', 'wide/a/frozen-pages.json', 'wide/a/accepted.json', 'wide/a/results', 'exam/scored-results'):
             self.assertEqual(keeps.of(self.shared(part)), ['named by rounds.txt'], part)
         self.assertEqual(keeps.of(self.shared('wide/a/bundle')), [])
+
+    def test_two_readers_reads_the_lines_and_leaves_the_kept_rounds_alone(self):
+        with mock.patch.object(reader_records.round2_records, 'records_in', side_effect=lambda folder, committed_only: {os.path.basename(folder): b''}) as read: reader_records.current(self.rounds_file, committed_only=True)
+        self.assertEqual([os.path.basename(call.args[0]) for call in read.call_args_list], ['saved'])      # exam has a committed pages file and no committed archive
+        self.assertEqual([port for port, _, _ in check_pages.development_pages(self.rounds_file, kept=False)], [PORTS['saved']])
+        with mock.patch.object(check_pages, 'ROUNDS', self.rounds_file): homes = page_code.known_homes()
+        self.assertEqual(homes, [self.shared('frozen-pages')])
+
+    def test_a_replay_and_a_pass_replace_the_made_round_folders_whole(self):
+        for script in ('dev_loop.sh', 'replay_pass.sh'):
+            with open(os.path.join(HERE, script), encoding='utf-8') as f: replaced = [line.split('--replace', 1)[1].split() for line in f if 'pass_scope.py" promote' in line and '--replace' in line]
+            self.assertTrue(replaced, script)
+            for names in replaced: self.assertIn('rounds', names, script)
 
     def test_a_secondary_round_leaves_the_primary_figure_as_it_was(self):
         bar = {'build': '1', 'reading': 'devtools-linux', 'agreed': 9, 'units': 10, 'pages': 1, 'classes': [], 'fleetDiffers': None}
