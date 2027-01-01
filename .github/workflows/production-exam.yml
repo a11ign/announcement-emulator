@@ -186,7 +186,7 @@ jobs:
           CORPUS_PAGES="$RUNNER_TEMP/shards/shard-${{ matrix.shard }}.json" WORKERS=2 npx playwright test --project=corpus || true
           unset AE_RECORD
           finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "${{ matrix.build.build }}"
+          python3 "$GITHUB_WORKSPACE/middleware/agreement/ran_in_build.py" test-results "${{ matrix.build.build }}"
           cp test-results/report.json "$run/report.json"
           cp test-results/announcement-emulator/run.json "$run/run.json"
           printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
