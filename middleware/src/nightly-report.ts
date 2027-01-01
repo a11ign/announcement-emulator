@@ -46,8 +46,9 @@ async function changesSince(api: Api, { repository, workflow, sha }: Night): Pro
   const last = green.workflow_runs[0]?.head_sha;
   if (!last) return ["Failed, and no green night is on record to compare with."];
   const commits = await all<Commit>(api, `/compare/${last}...${sha}`, "commits");
+  const newestFirst = commits.map((_, index) => commits[commits.length - 1 - index]);
   const url = `https://github.com/${repository}/compare/${last}...${sha}`;
-  return linesOf(commits.flatMap(({ commit }) => changeOf(commit.message)).toReversed(), `${last.slice(0, 8)} (${url})`);
+  return linesOf(newestFirst.flatMap(({ commit }) => changeOf(commit.message)), `${last.slice(0, 8)} (${url})`);
 }
 
 /** The pull request a merge commit's `message` names, if it is one. */
