@@ -116,7 +116,7 @@ class SweepingBesideTheRuntime(WithASweeper):
     def test_finish_waits_for_every_sweep_before_the_flags(self):
         self.predictor_with(stand_in(seconds=0.2)); self.two_states()
         swept_by_then = []
-        def derive_flags(records):
+        def derive_flags(records, judged=()):
             swept_by_then.append(sum(r['kind'] == 'sweep' for r in records))
             return []
         with mock.patch.object(flags, 'derive_flags', derive_flags): stats = self.finish()

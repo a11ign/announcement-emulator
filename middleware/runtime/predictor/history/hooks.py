@@ -36,7 +36,7 @@ def install(modules, output):
     if monitor.tool is None: raise HistoryError('no tool of sys.monitoring is free')
 
     def speak(original, predictor, cause, t, page, node, *args, **kwargs):
-        guard(recorder.begin, cause, t, page.uid, len(predictor.records), (node or {}).get('uid'), page.last)
+        guard(recorder.begin, cause, t, page.uid, predictor.records_made(), (node or {}).get('uid'), page.last)
         try: return original(predictor, cause, t, page, node, *args, **kwargs)
         finally: guard(recorder.end)
 
@@ -50,7 +50,7 @@ def install(modules, output):
     def repeat_focus(original, predictor, page, *args, **kwargs):
         """NVDA+Tab: what it says is not part of the run's speech, and answers `repeatFocus` in the history."""
         before = recorder.context
-        guard(recorder.begin, 'repeatFocus', before and before['answers']['t'], page.uid, len(predictor.records), before and before['uid'])
+        guard(recorder.begin, 'repeatFocus', before and before['answers']['t'], page.uid, predictor.records_made(), before and before['uid'])
         try: return original(predictor, page, *args, **kwargs)
         finally:
             guard(recorder.finish_pending)
