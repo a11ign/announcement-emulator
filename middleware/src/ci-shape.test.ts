@@ -27,6 +27,7 @@ const DRAFT = "github.event_name != 'pull_request' || !github.event.pull_request
 const SPIKE = "middleware-spike.yml";
 const RELEASE = "release.yml";
 const AUTO_ARM = "auto-arm.yml";
+const END_STALE = "end-stale-runs.yml";
 /** The workflows that a fleet capture window starts by committing a stamp file (A11-229, A11-230, A11-234). */
 const MEASUREMENTS = names.filter((name) => workflow(name).on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
 
@@ -82,8 +83,8 @@ function runModeJob(event: string): Record<string, WithInclude> {
 // ---- 1: a new push cancels the run it supersedes
 
 test("every workflow with a pull_request trigger has a concurrency group of the pull request that cancels on pull_request", () => {
-  // auto-arm.yml (A11-536) is the one exception: its `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7).
-  const withPullRequest = names.filter((name) => name !== AUTO_ARM && "pull_request" in (workflow(name).on ?? {}));
+  // auto-arm.yml (A11-536) and end-stale-runs.yml (A11-1263) are the exceptions: the first's `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7), and each run of the second looks at every pull request's runs.
+  const withPullRequest = names.filter((name) => name !== AUTO_ARM && name !== END_STALE && "pull_request" in (workflow(name).on ?? {}));
   assert.ok(withPullRequest.includes("ci.yml") && withPullRequest.includes(SPIKE) && withPullRequest.includes("release-dry-run.yml"), withPullRequest.join(", "));
   for (const name of withPullRequest) {
     const concurrency = workflow(name).concurrency ?? assert.fail(`${name} has no concurrency`);
@@ -98,6 +99,47 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
   assert.deepEqual([...types].sort(), ["opened", "ready_for_review", "reopened", "synchronize"]);
   // auto-arm.yml starts on an edit of a pull request's BASE only (its `relay`'s `if:`, pinned in section 7); it is no CI run.
   for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
+});
+
+/** `text` with each `${{ a || b }}` replaced by the first of its paths that `context` holds. */
+const filled = (text: string, context: object): string =>
+  text.replaceAll(/\$\{\{ (.*?) \}\}/g, (_, paths: string) => String(paths.split(" || ").map((path) => valueAt(context, path)).find(Boolean) ?? ""));
+
+/** What `context` holds at the dotted `path`. */
+function valueAt(context: unknown, path: string): unknown {
+  let at = context;
+  for (const key of path.split(".")) at = (at as Record<string, unknown> | undefined)?.[key];
+  return at;
+}
+
+test("A11-1263: two builds of one merge-queue entry are in one concurrency group of ci.yml that cancels, and two entries are not", () => {
+  const { group = "", "cancel-in-progress": cancel } = workflow("ci.yml").concurrency ?? {};
+  const build = (number: number, base: string) => filled(group, {
+    github: { event: { merge_group: { head_commit: { message: `Merge pull request #${number} from a11ign/b\n\ntitle` } } }, ref: `refs/heads/gh-readonly-queue/main/pr-${number}-${base}` },
+  });
+  assert.equal(build(541, "50c132a4"), build(541, "aebd9205"));
+  assert.notEqual(build(541, "50c132a4"), build(533, "50c132a4"));
+  assert.match(String(cancel), /github\.event_name == 'merge_group'/);
+});
+
+test("A11-1263: end-stale-runs.yml starts when a pull request closes or leaves the queue, and by hand, and one sweep runs at a time", () => {
+  const { on = {}, concurrency } = workflow(END_STALE);
+  assert.deepEqual(Object.keys(on).toSorted((a, b) => a.localeCompare(b)), ["pull_request", "workflow_dispatch"]);
+  assert.deepEqual(on.pull_request, { types: ["closed", "dequeued"] });
+  assert.deepEqual(concurrency, { group: "end-stale-runs", "cancel-in-progress": false });
+});
+
+test("A11-1263: end-stale-runs.yml runs the default branch's script with the right to cancel and read only, writes no value into a script, and has a time limit", () => {
+  assert.deepEqual((workflow(END_STALE) as WithPermissions).permissions, {});
+  const job = new Map(jobsOf(END_STALE)).get("sweep") ?? assert.fail("end-stale-runs.yml has no job sweep");
+  assert.deepEqual(job.permissions, { actions: "write", contents: "read", "pull-requests": "read" });
+  assert.equal(job["timeout-minutes"], 5);
+  const [first] = stepsOf(job);
+  const checkout = (first?.with ?? {}) as Record<string, unknown>;
+  assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
+  assert.equal(checkout["persist-credentials"], false);
+  assert.deepEqual(stepsOf(job).flatMap((step) => step.run ?? []), ["node middleware/src/end-stale-runs.ts"]);
+  assert.match(String(checkout["sparse-checkout"]), /src\/end-stale-runs\.ts\n.*src\/rerun-no-runner\.ts/s, "a module the script loads is not checked out");
 });
 
 test("a nightly, a dispatch and a release run of the spike and of the dry run are never cancelled", () => {
