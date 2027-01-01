@@ -103,7 +103,7 @@ const capitalised = (text: string): string => text.charAt(0).toUpperCase() + tex
 /** The machine this process runs on: its `environment`, `platform` and `arch` unless others are given. */
 export function hostLookup(environment: NodeJS.ProcessEnv = process.env, platform: string = process.platform, arch: string = process.arch): BrowserLookup {
   return {
-    platform, arch, env: environment, home: homedir(),
+    platform, arch, env: { PATH: environment.PATH, FORESAY_BROWSER: environment.FORESAY_BROWSER }, home: homedir(),
     isFile: isFileOnDisk,
     realPath: (path) => realpathSync(path),
     head: headOf,

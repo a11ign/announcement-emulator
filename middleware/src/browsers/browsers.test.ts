@@ -134,6 +134,11 @@ test("this machine's lookup follows links, reads a wrapper's start and asks a re
   assert.match(lookup.head(link), /^#!\/bin\/sh/);
 });
 
+test("this machine's lookup takes from the environment the two variables a search reads, and no other", () => {
+  const lookup = hostLookup({ PATH: "/usr/bin", FORESAY_BROWSER: "/x/chrome", API_TOKEN: "s3cret" }, "linux", "x64");
+  assert.deepEqual(lookup.env, { PATH: "/usr/bin", FORESAY_BROWSER: "/x/chrome" });
+});
+
 test("a folder that may not be entered and a browser that may not be read stop nothing", () => {
   const folder = mkdtempSync(join(tmpdir(), "ae-browsers-shut-"));
   const shut = join(folder, "shut"), sealed = join(folder, "sealed");

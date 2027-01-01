@@ -4,7 +4,8 @@ import type { SupportedVersions } from "../supported.types.ts";
 export interface BrowserLookup {
   platform: string;
   arch: string;
-  env: NodeJS.ProcessEnv;
+  /** The two variables a search reads, and no other: what it finds is printed, and the rest of an environment can hold secrets. */
+  env: SearchEnvironment;
   home: string;
   /** Whether `path` is a file, through any link. */
   isFile: (path: string) => boolean;
@@ -15,6 +16,8 @@ export interface BrowserLookup {
   /** Starts the browser to ask its version. */
   version: (executable: string) => VersionAnswer;
 }
+
+export type SearchEnvironment = { PATH?: string; FORESAY_BROWSER?: string; };
 
 /** What `--version` answered: its exit status and its first line. */
 export type VersionAnswer = { status: number | null; out: string; };
