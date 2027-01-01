@@ -1,5 +1,5 @@
 """What the benchmark concludes from what was measured: the limits on the counts, the verdict on the times and the memory, and what differs in the words. Nothing here runs a side or reads a clock."""
-import collections, difflib, json, random, statistics
+import collections, difflib, json, math, random, statistics
 
 BASE_LIMIT = 1.25      # a count of the candidate over the base's (calibrated: results/performance/a11-1202/calibration.md)
 GROWTH_LIMIT = 2.5      # a count at twice the nodes over the count at once: a stage that grows with the square of its page goes to about 4
@@ -14,6 +14,17 @@ RESAMPLES, SEED = 10000, 1202
 LOST = ('lostEvents', 'failedSweeps', 'skippedSweeps', 'lostSnapshots')
 SLOWER, FASTER, SAME, INCONCLUSIVE, NOT_JUDGED = 'slower', 'faster', 'same', 'inconclusive', 'not judged'
 NOTHING_SLOWER, SOMETHING_SLOWER, FAILED, UNDECIDED = 0, 1, 2, 3
+
+# ---- the short comparison (A11-1231): each figure is judged by its own pairs and by no other figure's noise
+BETTER, WORSE, NO_DIFFERENCE = 'better', 'worse', 'no difference that can be told'
+MEMORY, PROCESSOR, WALL, COUNT = 'memory', 'processor', 'wall', 'count'      # the kinds of figure
+# how far from 1 every pair must be (calibrated: results/performance/a11-1231/README.md); a wall time moves with the load of the host
+LEAST_DIFFERENCE = {MEMORY: 0.02, PROCESSOR: 0.05, WALL: 0.25, COUNT: 0.01}
+ONE_PAIR_OF_MEMORY = 0.05      # the Owner's rule (A11-1204): one pair of peak memory is enough where the halves differ by more than this
+DECIDING = (MEMORY, PROCESSOR)      # the kinds a case may stop early on, and whose scatter can hide a change
+SCATTER = 0.10
+# what processor time needs to be better or worse where the halves ran one after the other: the load changes between them, and one code against itself was worse in all of three pairs by 18%, and in all of five by 5%
+ALTERNATED_PAIRS, ALTERNATED_DIFFERENCE = 5, 0.08
 
 
 # ---- the counts
@@ -151,6 +162,69 @@ def settled(figures, floor):
     """Whether every judged figure is past the noise floor, on one side of it, in every pair so far: what lets a heavy case stop early."""
     judged = [each for each in figures if each['judged']]
     return bool(judged) and all(all(ratio > 1 + floor for ratio in each['pairs']) or all(ratio < 1 - floor for ratio in each['pairs']) for each in judged)
+
+
+def bar_of(kind, alternated):
+    """(the least difference, the pairs needed) of a figure; `alternated`: the halves of its pairs ran one after the other."""
+    return (ALTERNATED_DIFFERENCE, ALTERNATED_PAIRS) if alternated and kind == PROCESSOR else (LEAST_DIFFERENCE[kind], LEAST_PAIRS)
+
+
+def side_of(ratio, least): return WORSE if ratio > 1 + least else BETTER if ratio < 1 - least else NO_DIFFERENCE
+
+
+def sides_of(ratios, least): return {side_of(ratio, least) for ratio in ratios}
+
+
+def told(kind, ratios, alternated=False, floor=0.0):
+    """`better` or `worse` where every pair is past the figure's least difference on that side; else no difference that can be told. A count is exact, so one pair is enough. `floor`: what a base-against-base run raised the difference to."""
+    least, needed = bar_of(kind, alternated)
+    least = max(least, floor)
+    found = sides_of(ratios, least)
+    if len(found) != 1: return NO_DIFFERENCE
+    if kind == COUNT or len(ratios) >= needed: return found.pop()
+    if kind == MEMORY and all(abs(ratio - 1) > max(ONE_PAIR_OF_MEMORY, floor) for ratio in ratios): return found.pop()
+    return NO_DIFFERENCE
+
+
+def raised_by(kind, ratios, alternated=False):
+    """What one code against itself raises a figure's least difference to: where it was told better or worse, which is false, the whole percent that the nearest of its pairs does not pass; else 0."""
+    if kind == COUNT or told(kind, ratios, alternated) == NO_DIFFERENCE: return 0.0
+    return math.ceil(min(abs(ratio - 1) for ratio in ratios) * 100) / 100
+
+
+def judged_figure(name, kind, pairs, statistic, unit, alternated=False, floor=0.0):
+    """One figure of the short comparison: `pairs` is [(the base run's samples, the candidate run's)]."""
+    ratios = ratios_of(pairs, statistic)
+    base = described(pairs, 0)
+    judged = not (unit == 's' and base['median'] < NOT_WORTH_JUDGING)
+    return {'figure': name, 'kind': kind, 'unit': unit, 'pairs': ratios, 'ratio': statistics.median(ratios), 'spread': [min(ratios), max(ratios)], 'base': base, 'candidate': described(pairs, 1),
+            'values': [statistics.median(statistic(pair[side]) for pair in pairs) for side in (0, 1)],      # what each side's runs come to by the figure's own statistic
+            'judged': judged, 'alternated': alternated, 'least': max(bar_of(kind, alternated)[0], floor), 'verdict': told(kind, ratios, alternated, floor) if judged else NO_DIFFERENCE}
+
+
+def clear(figures):
+    """Whether a case may stop: every figure that decides has three pairs or more, all within its least difference, or all past it on one side and enough of them to say so."""
+    deciding = [each for each in figures if each['kind'] in DECIDING and each['judged']]
+    return bool(deciding) and all(len(each['pairs']) >= LEAST_PAIRS and sides_of(each['pairs'], each['least']) == {each['verdict']} for each in deciding)
+
+
+def scattered(figure):
+    """Whether the pairs are so far apart on both sides of 1 that a real change could hide between them."""
+    low, high = figure['spread']
+    return figure['kind'] in DECIDING and low < 1 - SCATTER and high > 1 + SCATTER
+
+
+def short_of_pairs(figure):
+    """Whether processor time is past its least difference on one side in every pair, and the pairs are too few to say so: a real change could hide there."""
+    return figure['kind'] == PROCESSOR and figure['judged'] and len(figure['pairs']) >= LEAST_PAIRS and figure['verdict'] == NO_DIFFERENCE and sides_of(figure['pairs'], figure['least']) in ({WORSE}, {BETTER})
+
+
+def short_status(rows, undecided, figures, hung=()):
+    """The exit status of a short comparison. A count that is worse but within its limit fails nothing."""
+    worse = any(each['verdict'] == WORSE and each['kind'] != COUNT for each in figures)
+    if hung or worse or any(not row['passed'] for row in rows): return SOMETHING_SLOWER
+    if undecided or any(scattered(each) for each in figures): return UNDECIDED
+    return NOTHING_SLOWER
 
 
 def status(rows, undecided, figures, hung=()):
