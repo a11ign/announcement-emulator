@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import type { SupportedVersions } from "../supported.types.ts";
 import { browserVersion, findBrowser, hostLookup } from "./browsers.ts";
-import type { BrowserLookup, FindBrowserOptions } from "./browsers.types.ts";
+import type { BrowserLookup, Check, FindBrowserOptions } from "./browsers.types.ts";
 
 const supported: SupportedVersions = { builds: [{ chromium: "160.0.8195.19", playwright: ["1.66.0"], measured: {} }, { chromium: "153.0.8010.12", playwright: ["1.63.0"], measured: {} }] };
 const CHROME = "/opt/google/chrome/chrome", EDGE = "/opt/microsoft/msedge/msedge";
@@ -134,14 +134,20 @@ test("this machine's lookup follows links, reads a wrapper's start and asks a re
   assert.match(lookup.head(link), /^#!\/bin\/sh/);
 });
 
-test("a folder that may not be entered and a browser that may not be read stop nothing", (context) => {
+test("a folder that may not be entered and a browser that may not be read stop nothing", () => {
   const folder = mkdtempSync(join(tmpdir(), "ae-browsers-shut-"));
   const shut = join(folder, "shut"), sealed = join(folder, "sealed");
   mkdirSync(shut, { mode: 0o000 });
-  context.after(() => chmodSync(shut, 0o700));
   writeFileSync(sealed, "#!/bin/sh\n", { mode: 0o111 });
   const lookup = hostLookup({}, "linux", "x64");
-  assert.equal(lookup.isFile(join(shut, "chromium")), false);
-  assert.equal(lookup.isFile(join(sealed, "chromium")), false);
-  assert.equal(lookup.head(sealed), "");
+  reopening(shut, () => {
+    assert.equal(lookup.isFile(join(shut, "chromium")), false);
+    assert.equal(lookup.isFile(join(sealed, "chromium")), false);
+    assert.equal(lookup.head(sealed), "");
+  });
 });
+
+/** Runs `check` and then lets `shut` be entered again, so that the run's temporary folder can be removed. */
+function reopening(shut: string, check: Check): void {
+  try { check(); } finally { chmodSync(shut, 0o700); }
+}

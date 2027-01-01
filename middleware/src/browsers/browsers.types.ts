@@ -19,6 +19,9 @@ export interface BrowserLookup {
 /** What `--version` answered: its exit status and its first line. */
 export type VersionAnswer = { status: number | null; out: string; };
 
+/** Assertions a test runs while something it must undo is in place. */
+export type Check = () => void;
+
 /** What a browser is held to, and how it was come by. */
 export type Criteria = { lookup: BrowserLookup; oldest: number; chosenBy: Browser["chosenBy"]; };
 
