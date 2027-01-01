@@ -38,8 +38,12 @@ export async function endGroup(child: ChildProcess, ms = 1000): Promise<void> {
 
 /** Whether there was still a process in the group of `leader` to send the kill to. */
 function signalled(leader: number | undefined): boolean {
-  if (leader === undefined) return false;
-  try { return process.kill(-leader, "SIGKILL"); } catch { return false; }
+  return leader !== undefined && isKilled(-leader);
+}
+
+/** Sends the kill to `target`; false where there is nobody to send it to. */
+function isKilled(target: number): boolean {
+  try { return process.kill(target, "SIGKILL"); } catch { return false; }
 }
 
 /**

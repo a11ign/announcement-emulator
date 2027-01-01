@@ -10,8 +10,8 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 import type { FullConfig, TestCase, TestResult } from "@playwright/test/reporter";
 
 import { COMMANDS } from "./commands/index.ts";
-import { OPEN_OPTIONS } from "./open/arguments.ts";
 import { withAnnouncements } from "./config.ts";
+import { OPEN_OPTIONS } from "./open/arguments.ts";
 import type { Annotated, Attached, Manifest, Said, Scenario, Work } from "./public-surface.types.ts";
 import AnnouncementsReporter from "./reporter.ts";
 import { RUN_ENV } from "./run.ts";

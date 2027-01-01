@@ -10,7 +10,7 @@ const page = (id: number, url: string): SessionPage => ({ id, url, managed: true
 test("a page with nothing predicted is said once, after its time; one that was heard, and the blank page, are not", async () => {
   const pages = [page(0, "about:blank"), page(1, "http://quiet/"), page(2, "http://heard/")];
   const silent: string[] = [];
-  const watcher = watchPages({ pages: () => pages }, { everyMs: 10, silentMs: 150, onSilent: (url) => silent.push(url) });
+  const watcher = watchPages({ pages: () => pages }, { everyMs: 10, silentMs: 150, onSilent: (url) => { silent.push(url); } });
   watcher.heard({ page: { id: 2, url: "http://heard/" } } as SessionEvent);
   await sleep(60);
   assert.deepEqual(silent, []);

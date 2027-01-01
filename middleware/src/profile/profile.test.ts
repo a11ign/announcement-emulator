@@ -6,8 +6,9 @@ import { basename, join } from "node:path";
 import { test } from "node:test";
 
 import { makeProfile, OWNER_FILE, PROFILE_PREFIX, removeDeadProfiles } from "./profile.ts";
+import type { ProfileOwner } from "./profile.types.ts";
 
-/** A profile folder under `folder` whose owner file says `owner`, or that has none. */
+/** A profile folder called `name` under `folder` whose owner file says `owner`, or that has none. */
 function profile(folder: string, name: string, owner?: unknown): string {
   const made = join(folder, `${PROFILE_PREFIX}${name}`);
   mkdirSync(made);
@@ -22,9 +23,9 @@ test("a new profile is this user's alone and names this process and when it star
   const made = makeProfile();
   assert.ok(basename(made).startsWith("foresay-profile-"));
   assert.equal(statSync(made).mode & 0o777, 0o700);
-  const owner = JSON.parse(readFileSync(join(made, OWNER_FILE), "utf8")) as { pid: number; started: string; };
+  const owner = JSON.parse(readFileSync(join(made, OWNER_FILE), "utf8")) as ProfileOwner;
   assert.equal(owner.pid, process.pid);
-  assert.match(owner.started, /\S/);
+  assert.match(String(owner.started), /\S/);
   removeDeadProfiles();
   assert.ok(existsSync(made), "a profile of a process that runs stays");
 });

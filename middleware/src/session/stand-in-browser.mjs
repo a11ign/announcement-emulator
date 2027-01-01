@@ -77,7 +77,7 @@ if (process.argv.includes("--version")) {
 }
 /** As a process of Chromium's own that is slower to end than the browser: in the browser's group, it makes a folder in the profile a moment after the browser ended. */
 function lateWriter() {
-  const profile = process.argv.find((given) => given.startsWith("--user-data-dir=")).split("=")[1];
+  const profile = process.argv.find((given) => given.startsWith("--user-data-dir=")).split("=", 2)[1];
   const write = `const { mkdirSync } = require("node:fs"); const parent = process.ppid; const wait = setInterval(() => { try { process.kill(parent, 0); } catch { clearInterval(wait); setTimeout(() => mkdirSync(${JSON.stringify(profile + "/Default")}, { recursive: true }), 200); } }, 10);`;
   spawn(process.execPath, ["-e", write], { stdio: "ignore" }).unref();
 }

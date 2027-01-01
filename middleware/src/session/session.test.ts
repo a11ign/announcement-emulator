@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { setImmediate, setTimeout as sleep } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 
 import { foresay } from "../core.ts";
 import { FLEET_VIEWPORT } from "../viewport.ts";
@@ -319,49 +319,6 @@ test("a launch with no browser named, no runtime or another browser than Chromiu
     process.env.FORESAY_BROWSER = options.executablePath;
     await launchedAndClosed({ bundle: options.bundle, headless: true });
   });
-});
-
-test("a launch with no browser named starts the installed one that `foresay doctor` would say", { skip: process.platform !== "linux" }, async () => {
-  const given = standIns();
-  const folder = mkdtempSync(join(tmpdir(), "ae-installed-"));
-  copyFileSync(given.options.executablePath!, join(folder, "google-chrome-stable"));
-  chmodSync(join(folder, "google-chrome-stable"), 0o755);
-  writeFileSync(join(folder, "behaviour.json"), "{}");
-  const path = process.env.PATH;
-  await withNoBrowserNamed(async () => {
-    process.env.PATH = folder;
-    try { await launchedAndClosed({ bundle: given.options.bundle, headless: true }); } finally { process.env.PATH = path; }
-  });
-  assert.ok(existsSync(join(folder, "browser.json")), "the browser on the PATH was not the one started");
-});
-
-test("a profile is gone after a close though a process of the browser was still to write in it", async () => {
-  const given = standIns({ browser: { leavesWriter: true } });
-  const session = await foresay.launch(given.options);
-  await session.close();
-  await sleep(600);
-  assertNothingLeft(given);
-});
-
-test("a browser that closes is followed by one last drain, so what the engine then tells comes before the end", async () => {
-  const flag = { type: "record", rec: { kind: "flag", t: Date.now() + LATER, page: 0, flag: "unnamed-control", detail: "a button" } };
-  const given = standIns({ engine: { onDrain: [[flag]] } });
-  const session = await foresay.launch(given.options);
-  const all = everyEvent(session);
-  await session.navigate(`${PAGE}browser-goes`);
-  const events = await all;
-  await session.close();
-  const closed = events.at(-1) as EventOf<"status">;
-  assert.deepEqual([events.at(-2)?.kind, closed.status, closed.reason, closed.incomplete], ["flag", "closed", "browser-closed", undefined]);
-});
-
-test("a last drain that loses something says so as the session ends", async () => {
-  const given = standIns({ engine: { drains: [{ skippedSweeps: 1 }] } });
-  const session = await foresay.launch(given.options);
-  const all = everyEvent(session);
-  await session.navigate(`${PAGE}browser-goes`);
-  assert.deepEqual(((await all).at(-1) as EventOf<"status">).incomplete, ["sweeps-skipped"]);
-  await session.close();
 });
 
 test("a session leaves no listener on the process", async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,71 +11,24 @@ import { fileURLToPath } from "node:url";
 import { EVIDENCE_FIELDS } from "../format.ts";
 import { LABEL } from "../label.ts";
 import { parseEvent } from "../session/events.ts";
-import type { Behaviours } from "../session/stand-ins.types.ts";
-import type { CommandRun, Given } from "./open.test.types.ts";
+import type { Behaviours, Invocation } from "../session/stand-ins.types.ts";
+import type { CommandRun, Given, Holds } from "./open.test.types.ts";
 
 const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
 const PAGE = "http://site/";
+const ESCAPE = "\u{1B}", C1_ESCAPE = "\u{9B}";
 
 const said = (rec: Record<string, unknown>) => ({ type: "record", rec: { t: Date.now() + 60_000, page: 0, url: PAGE, ...rec } });
 const speech = (text: string) => said({ kind: "speech", cause: "focus", text, utterances: [text] });
 const sweep = said({ kind: "sweep", trigger: "load", lists: { headings: ["Hello, heading"], links: [] }, counts: { headings: 1, links: 0 } });
-const flag = said({ kind: "flag", flag: "unnamed-control", detail: "a button\u001b[2J" });
+const flag = said({ kind: "flag", flag: "unnamed-control", detail: `a button${ESCAPE}[2J` });
 
-/** A bundle whose Python is the stand-in engine and a stand-in browser, behaving as `behaviours` say. */
-function standIns({ engine = {}, browser = {} }: Behaviours = {}): Given {
-  const bundle = mkdtempSync(join(tmpdir(), "ae-open-bundle-")), folder = mkdtempSync(join(tmpdir(), "ae-open-browser-"));
-  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
-  writeFileSync(join(bundle, "bundle.json"), JSON.stringify({ commit: "c0ffee", nvda: { release: "release-1", commit: "n" } }));
-  writeFileSync(join(bundle, "behaviour.json"), JSON.stringify(engine));
-  writeFileSync(join(folder, "behaviour.json"), JSON.stringify(browser));
-  executable(join(bundle, "python", "bin", "python3"), "stand-in-engine.mjs");
-  const browserAt = executable(join(folder, "chromium"), "stand-in-browser.mjs");
-  const read = (path: string) => (JSON.parse(readFileSync(path, "utf8")) as { args: string[]; pid: number; });
-  return { bundle, browser: browserAt, engineStarted: () => read(join(bundle, "engine.json")), browserStarted: () => read(join(folder, "browser.json")) };
-}
+/** Every line of `out` read back as an event. */
+const eventsIn = (out: string) => out.split("\n").filter(Boolean).map((line) => parseEvent(line));
 
-function executable(path: string, script: string): string {
-  writeFileSync(path, `#!${process.execPath}\nimport(${JSON.stringify(new URL(`../session/${script}`, import.meta.url).href)});\n`);
-  chmodSync(path, 0o755);
-  return path;
-}
+const isAlive = (pid: number): boolean => { try { return process.kill(pid, 0); } catch { return false; } };
 
-/** `foresay open` with `commandLine` over the stand-ins `given`, as a process of its own with a temporary folder of its own. */
-function command(given: Given, commandLine: string[]): CommandRun {
-  const temporary = mkdtempSync(join(tmpdir(), "ae-open-tmp-"));
-  const env = { ...process.env, TMPDIR: temporary, ANNOUNCEMENT_EMULATOR_BUNDLE: given.bundle, FORESAY_BROWSER: given.browser };
-  const child = spawn(process.execPath, [CLI, "open", ...commandLine], { env, stdio: "pipe" });
-  const run = { child, out: "", err: "", profiles: () => readdirSync(temporary).filter((name) => name.startsWith("foresay-profile-")) } as CommandRun;
-  child.stdout.on("data", (data: Buffer) => { run.out += data.toString(); });
-  child.stderr.on("data", (data: Buffer) => { run.err += data.toString(); });
-  run.ended = once(child, "close").then(([code]) => code as number);
-  return run;
-}
-
-/** Waits until `found` holds of `run`, and fails with what it wrote where it does not. */
-async function until(run: CommandRun, found: () => boolean): Promise<void> {
-  for (const end = Date.now() + 20_000; !found(); await sleep(20)) assert.ok(Date.now() < end, `not in time:\n${run.out}\n${run.err}`);
-}
-
-/** Sends `signals` once `run` has written `words`, and gives its exit code. */
-async function interrupted(run: CommandRun, words: string, ...signals: NodeJS.Signals[]): Promise<number> {
-  await until(run, () => run.out.includes(words));
-  for (const signal of signals.length > 0 ? signals : ["SIGINT" as const]) {
-    run.child.kill(signal);
-    await sleep(100);
-  }
-  return await run.ended;
-}
-
-const alive = (pid: number): boolean => { try { return process.kill(pid, 0); } catch { return false; } };
-
-function assertNothingLeft(given: Given, run: CommandRun): void {
-  assert.deepEqual(run.profiles(), []);
-  assert.deepEqual([given.engineStarted().pid, given.browserStarted().pid].filter(alive), []);
-}
-
-/** The lines of stdout with each time as `+T`. */
+/** The lines of `out` with each time as `+T`. */
 const timeless = (out: string): string[] => out.replaceAll(/\+\d+\.\d\ds/g, "+T").split("\n").filter(Boolean);
 
 test("each announcement is a line in the report's form, under its page's own line; flags come at the end and Ctrl+C exits 130", async () => {
@@ -108,15 +61,15 @@ test("`--lists` prints the lists in full, and the browsing options reach the bro
 });
 
 test("`--jsonl` writes nothing but events on stdout, safe for a terminal and with no evidence field", async () => {
-  const text = "a\u009b2Jb";
+  const text = `a${C1_ESCAPE}2Jb`;
   const given = standIns({ engine: { afterReady: [speech(text)] } });
   const run = command(given, [PAGE, "--jsonl"]);
   assert.equal(await interrupted(run, "speech"), 130);
-  const events = run.out.split("\n").filter(Boolean).map((line) => parseEvent(line));
-  assert.deepEqual(events.flatMap((event) => (event.kind === "speech" ? [event.text] : [])), [text]);
-  assert.ok(!run.out.includes("\u009b"), "a control character went to the terminal");
+  const events = eventsIn(run.out);
+  assert.deepEqual(events.flatMap((event) => (event.kind === "speech" ? event.text : [])), [text]);
+  assert.ok(!run.out.includes(C1_ESCAPE), "a control character went to the terminal");
   assert.deepEqual(events.flatMap((event) => Object.keys(event)).filter((key) => (EVIDENCE_FIELDS as readonly string[]).includes(key)), []);
-  assert.deepEqual([events.at(-1)!.kind, events.filter((event) => event.kind === "session").length], ["status", 1]);
+  assert.deepEqual([events.at(-1)?.kind, events.filter((event) => event.kind === "session").length], ["status", 1]);
   assert.ok(run.err.includes(LABEL), run.err);
 });
 
@@ -129,13 +82,75 @@ test("a browser that is closed ends the command with 0", async () => {
 });
 
 test("SIGTERM and SIGHUP end the session as Ctrl+C does, each with its own code", async () => {
-  for (const [signal, code] of [["SIGTERM", 143], ["SIGHUP", 129]] as const) {
-    const given = standIns({ engine: { afterReady: [speech("here")] } });
-    const run = command(given, [PAGE]);
-    assert.equal(await interrupted(run, "here", signal), code);
-    assertNothingLeft(given, run);
-  }
+  await assertEndsBy("SIGTERM", 143);
+  await assertEndsBy("SIGHUP", 129);
 });
+
+async function assertEndsBy(signal: NodeJS.Signals, code: number): Promise<void> {
+  const given = standIns({ engine: { afterReady: [speech("here")] } });
+  const run = command(given, [PAGE]);
+  assert.equal(await interrupted(run, "here", signal), code);
+  assertNothingLeft(given, run);
+}
+
+function assertNothingLeft(given: Given, run: CommandRun): void {
+  assert.deepEqual(run.profiles(), []);
+  assert.deepEqual([given.engineStarted().pid, given.browserStarted().pid].filter(isAlive), []);
+}
+
+/** Sends `signals` once `run` has written `words`, and gives its exit code. */
+async function interrupted(run: CommandRun, words: string, ...signals: NodeJS.Signals[]): Promise<number> {
+  await until(run, () => run.out.includes(words));
+  const sent: NodeJS.Signals[] = signals.length > 0 ? signals : ["SIGINT"];
+  for (const signal of sent) await send(run, signal);
+  return await run.ended;
+}
+
+async function send(run: CommandRun, signal: NodeJS.Signals): Promise<void> {
+  run.child.kill(signal);
+  await sleep(100);
+}
+
+/** Waits until `holds` does of `run`, and fails with what it wrote where it does not. */
+async function until(run: CommandRun, holds: Holds): Promise<void> {
+  for (const end = Date.now() + 20_000; !holds(); await sleep(20)) assert.ok(Date.now() < end, `not in time:\n${run.out}\n${run.err}`);
+}
+
+/** `foresay open` with `commandLine` over the stand-ins `given`, as a process of its own with a temporary folder of its own; `named` is what its environment says of the browser. */
+function command(given: Given, commandLine: string[], named?: NodeJS.ProcessEnv): CommandRun {
+  const temporary = mkdtempSync(join(tmpdir(), "ae-open-tmp-"));
+  const environment = { ...process.env, TMPDIR: temporary, ANNOUNCEMENT_EMULATOR_BUNDLE: given.bundle, FORESAY_BROWSER: undefined, ...(named ?? { FORESAY_BROWSER: given.browser }) };
+  const child = spawn(process.execPath, [CLI, "open", ...commandLine], { env: environment, stdio: "pipe" });
+  const run = { child, out: "", err: "", profiles: () => readdirSync(temporary).filter((name) => name.startsWith("foresay-profile-")) } as CommandRun;
+  child.stdout.on("data", (data: Buffer) => { run.out += data.toString(); });
+  child.stderr.on("data", (data: Buffer) => { run.err += data.toString(); });
+  run.ended = exitCode(run.child);
+  return run;
+}
+
+async function exitCode(child: CommandRun["child"]): Promise<number> {
+  const [code] = (await once(child, "close")) as [number];
+  return code;
+}
+
+/** A bundle whose Python is the stand-in engine, behaving as `engine` says, and a stand-in browser that does as `browser` says. */
+function standIns({ engine = {}, browser = {} }: Behaviours = {}): Given {
+  const bundle = mkdtempSync(join(tmpdir(), "ae-open-bundle-")), folder = mkdtempSync(join(tmpdir(), "ae-open-browser-"));
+  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
+  writeFileSync(join(bundle, "bundle.json"), JSON.stringify({ commit: "c0ffee", nvda: { release: "release-1", commit: "n" } }));
+  writeFileSync(join(bundle, "behaviour.json"), JSON.stringify(engine));
+  writeFileSync(join(folder, "behaviour.json"), JSON.stringify(browser));
+  executable(join(bundle, "python", "bin", "python3"), "stand-in-engine.mjs");
+  const browserAt = executable(join(folder, "chromium"), "stand-in-browser.mjs");
+  const read = (path: string): Invocation => JSON.parse(readFileSync(path, "utf8")) as Invocation;
+  return { bundle, browser: browserAt, engineStarted: () => read(join(bundle, "engine.json")), browserStarted: () => read(join(folder, "browser.json")) };
+}
+
+function executable(path: string, script: string): string {
+  writeFileSync(path, `#!${process.execPath}\nimport(${JSON.stringify(new URL(`../session/${script}`, import.meta.url).href)});\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
 
 test("a second Ctrl+C skips a drain that is not answered, and the last line says what is missing", async () => {
   const given = standIns({ engine: { afterReady: [speech("here")], neverDrains: true } });
@@ -153,7 +168,7 @@ test("a drain cut short says what is missing in the last line, on stderr where s
   const run = command(given, [PAGE, "--jsonl"]);
   assert.equal(await interrupted(run, "here"), 130);
   assert.match(run.err, /^! not all was told: the engine had ended, so the last speech and the flags may be missing$/m);
-  run.out.split("\n").filter(Boolean).forEach((line) => parseEvent(line));
+  assert.ok(eventsIn(run.out).length > 0, run.out);
 });
 
 test("an engine that dies ends the command with 1 and says what to do", async () => {
@@ -179,7 +194,7 @@ test("a navigation that is refused is a failure, and what stdout holds is still 
   const run = command(given, [`${PAGE}refused`, "--jsonl"]);
   assert.equal(await run.ended, 1);
   assert.match(run.err, /ERR_CONNECTION_REFUSED\nforesay: Check the address, and that its server is running\./);
-  run.out.split("\n").filter(Boolean).forEach((line) => parseEvent(line));
+  assert.ok(eventsIn(run.out).length > 0, run.out);
   assertNothingLeft(given, run);
 });
 
@@ -189,14 +204,16 @@ test("a start that fails says what to do, writes no event and leaves nothing", a
     [{ browser: { diesSilently: true } }, /did not start.*\nforesay: Name another browser with --browser\./],
     [{ engine: { dies: "no NVDA" } }, /no NVDA.*\nforesay: Run `npx foresay install`\./],
   ];
-  for (const [behaviours, message] of failures) {
-    const given = standIns(behaviours);
-    const run = command(given, [PAGE, "--jsonl"]);
-    assert.equal(await run.ended, 1);
-    assert.match(run.err, message);
-    assert.deepEqual([run.out, run.profiles()], ["", []]);
-  }
+  for (const [behaviours, message] of failures) await assertStartFails(behaviours, message);
 });
+
+async function assertStartFails(behaviours: Behaviours, message: RegExp): Promise<void> {
+  const given = standIns(behaviours);
+  const run = command(given, [PAGE, "--jsonl"]);
+  assert.equal(await run.ended, 1);
+  assert.match(run.err, message);
+  assert.deepEqual([run.out, run.profiles()], ["", []]);
+}
 
 test("no browser to use is said before anything is started", async () => {
   const given = standIns();
@@ -228,10 +245,45 @@ test("a wrong command line exits 2 and says the form to write", async () => {
     [[PAGE, "--nope"], /--nope/],
     [[PAGE, "--viewport", "wide"], /is not a window size/],
   ];
-  for (const [commandLine, message] of wrong) {
-    const run = command(given, commandLine);
-    assert.equal(await run.ended, 2, commandLine.join(" "));
-    assert.match(run.err, message);
-    assert.equal(run.out, "");
-  }
+  for (const [commandLine, message] of wrong) await assertRefused(command(given, commandLine), message);
+});
+
+async function assertRefused(run: CommandRun, message: RegExp): Promise<void> {
+  assert.equal(await run.ended, 2, run.err);
+  assert.match(run.err, message);
+  assert.equal(run.out, "");
+}
+
+test("with no browser named, the installed one that `foresay doctor` would say is started", { skip: process.platform !== "linux" }, async () => {
+  const given = standIns({ engine: { afterReady: [speech("here")] } });
+  const folder = mkdtempSync(join(tmpdir(), "ae-installed-")), installed = join(folder, "google-chrome-stable");
+  copyFileSync(given.browser, installed);
+  chmodSync(installed, 0o755);
+  writeFileSync(join(folder, "behaviour.json"), "{}");
+  const run = command(given, [PAGE], { PATH: folder });
+  assert.equal(await interrupted(run, "here"), 130);
+  assert.match(run.err, /google-chrome-stable \(chosen by search\)$/m);
+  assert.ok(existsSync(join(folder, "browser.json")), "the browser on the PATH was not the one started");
+});
+
+test("a profile is gone at the end though a process of the browser was still to write in it", async () => {
+  const given = standIns({ browser: { leavesWriter: true } });
+  const run = command(given, [`${PAGE}browser-goes`]);
+  assert.equal(await run.ended, 0);
+  await sleep(600);
+  assert.deepEqual(run.profiles(), []);
+});
+
+test("a browser that closes is followed by one last drain, and the flags it gives are printed", async () => {
+  const given = standIns({ engine: { onDrain: [[flag]] } });
+  const run = command(given, [`${PAGE}browser-goes`]);
+  assert.equal(await run.ended, 0);
+  assert.deepEqual(timeless(run.out).slice(1), ["+T  flag    unnamed-control: a button\\u001b[2J"]);
+});
+
+test("a last drain that loses something says so as the session ends", async () => {
+  const given = standIns({ engine: { drains: [{ skippedSweeps: 1 }] } });
+  const run = command(given, [`${PAGE}browser-goes`]);
+  assert.equal(await run.ended, 0);
+  assert.deepEqual(timeless(run.out), ["! not all was told: some lists were not read"]);
 });

@@ -1,10 +1,14 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
+import type { Invocation } from "../session/stand-ins.types.ts";
+
+export type Holds = () => boolean;
+
 export interface Given {
   bundle: string;
   browser: string;
-  engineStarted: () => { args: string[]; pid: number; };
-  browserStarted: () => { args: string[]; pid: number; };
+  engineStarted: () => Invocation;
+  browserStarted: () => Invocation;
 }
 
 export interface CommandRun {
