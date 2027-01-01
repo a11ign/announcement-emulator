@@ -28,7 +28,7 @@ export async function scrollToAsNvda(target: ElementHandle<Node>): Promise<boole
  * How the boxes of a document hold one another, for `scrollAsNvda`. Runs in the page, so it takes nothing from this file.
  *
  * `holdsFixed` says whether a fixed box inside an element is placed in it, and not in the window: Chromium's `ComputeIsFixedContainer` (layout_object.cc:2025). An element with `display: contents` has no box.
- * A filter or backdrop filter holds on any box but the root's (:2032, :2038), and an SVG `foreignObject` always does (:2057). An inline box (ruby and its text are ones; a `fieldset` is never one) takes neither a transform (`HasTransformRelatedProperty`,
+ * A filter or backdrop filter holds on any box but the root's (:2032, :2038), and an SVG `foreignObject` always does (:2057), as a `marquee` does by its shadow tree. An inline box (ruby and its text are ones; a `fieldset` is never one) takes neither a transform (`HasTransformRelatedProperty`,
  * computed_style.h:2315; `preserve-3d`, :2072) nor layout or paint containment (:2078, layout_box.h:1114), which a table's row and row group do not take either (layout_table_row.h:94, layout_table_section.h:88).
  * `content-visibility` gives both and leaves the computed `contain` as it was (`EffectiveContainment`, computed_style.h:1690).
  *
@@ -43,11 +43,11 @@ function boxTree() {
   };
   const willChange = (style: CSSStyleDeclaration, names: RegExp) => style.willChange.split(", ").some((name) => names.test(name));
   const isContainerByFilterOrSvg = (of: Element, style: CSSStyleDeclaration) =>
-    of instanceof SVGForeignObjectElement
-    || (of !== document.documentElement && ([style.filter, style.backdropFilter].some((value) => value !== "none") || willChange(style, /^(-webkit-)?(backdrop-)?filter$/)));
+    of instanceof SVGForeignObjectElement || of instanceof HTMLMarqueeElement
+    || (of !== document.documentElement && ([style.filter, style.backdropFilter].some((value) => value !== "none") || willChange(style, /^((-webkit-)?filter|backdrop-filter)$/)));
   const isTransformed = (style: CSSStyleDeclaration) =>
     [style.transform, style.translate, style.rotate, style.scale, style.perspective, style.offsetPath].some((value) => value !== "none")
-    || style.transformStyle === "preserve-3d" || willChange(style, /^(-webkit-)?(transform|transform-style|translate|rotate|scale|perspective|offset-path|offset-position)$/);
+    || style.transformStyle === "preserve-3d" || !/^(normal|auto)?$/.test(style.offsetPosition) || willChange(style, /^((-webkit-)?(transform|transform-style|perspective)|translate|rotate|scale|offset-path|offset-position)$/);
   const isContained = (style: CSSStyleDeclaration) =>
     !/^table-(row|row-group|header-group|footer-group)$/.test(style.display)
     && (/paint|layout|strict|content/.test(style.contain) || style.contentVisibility !== "visible" || willChange(style, /^contain$/));
