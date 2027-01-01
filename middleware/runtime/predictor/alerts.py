@@ -2,6 +2,17 @@
 import frame_tree
 from .trees import with_ancestors, alerts_of, frames_of
 from .matching import of_another_document
+from flags import words
+
+
+def shows(snap, node, text):
+    """Whether the words of `text` are all in `node` of `snap` or in what it holds."""
+    inside = with_descendants(snap['nodes'], node['ix'])
+    return set(words(text)) <= {w for ix in inside for w in words(snap['nodes'][ix].get('name') or '')}
+
+
+def with_descendants(nodes, ix):
+    return [ix, *(found for child in nodes[ix].get('childrenIx', ()) for found in with_descendants(nodes, child))]
 
 
 class Alerts:
@@ -13,6 +24,9 @@ class Alerts:
         found = alerts_of(snap)
         new = [node for key, node in found.items() if key not in page.alerts and node['uid'] // frame_tree.FRAME_BASE in page.frames]
         page.alerts = set(found); page.frames = frames_of(snap)
+        said = page.said_alerts      # said from their words by a drain that no tree of theirs had come to: the tree that shows one does not say it again
+        new = [node for node in new if not any(shows(snap, node, e['text']) for e in said)]
+        page.said_alerts = [e for e in said if e['t'] > snap['t'] + snap.get('ms', 0)]
         page.alerts_read_to = max(page.alerts_read_to, snap['t'] + (snap.get('ms', 0) if new else 0))      # a tree answers for what appeared before its read began, and one that shows a new alert for what appeared while it was read
         page.unseen_alerts = [e for e in page.unseen_alerts if e['t'] > page.alerts_read_to]
         for node in new:
@@ -36,7 +50,9 @@ class Alerts:
         waiting, page.unseen_alerts = page.unseen_alerts, []
         for e in waiting:
             if unless_of is not None and not of_another_document(e, unless_of): page.unseen_alerts.append(e)      # its own tree answers for it
-            else: self.speak('alert', e['t'], page, None, lambda: self.speak_live(e['text'], 'assertive'))
+            else:
+                page.said_alerts.append(e)
+                self.speak('alert', e['t'], page, None, lambda: self.speak_live(e['text'], 'assertive'))
 
     def note_alert(self, event):
         """An alert the page script saw appear: kept until a tree shows it (`alert_the_new`), and said from these words where none does (`say_unseen_alerts`)."""

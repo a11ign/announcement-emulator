@@ -21,7 +21,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import argparse, http.server, itertools, json, queue, threading, time
+import argparse, collections, http.server, itertools, json, queue, threading, time
 import packed_file
 from sweeper import read_input
 from predictor.clock import is_time
@@ -116,6 +116,11 @@ def finished(predictor, send, t=None):
     except Exception as e:
         tell_failure(send, 'finish', e, t=t)
         return predictor.abandon(f'{type(e).__name__}: {e}')
+
+
+def next_item(later, inbox, wait=0.05):
+    """The next thing to do: first what waited for a drain's answer (`later`), which came before all that is in the inbox. Raises `queue.Empty` when nothing comes."""
+    return later.popleft() if later else inbox.get(timeout=wait)
 
 
 def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
@@ -351,7 +356,7 @@ def main():
         if kind == 'snap': f = next((n for n in body['nodes'] if n['ix'] == body['focusIx']), None); row.update(nodes=len(body['nodes']), focus=f and f'{f["role"]} {f.get("name")}')
         dump.write(json.dumps(row) + '\n')
 
-    later = []      # the commands that came while a drain waited: each is done after it is answered
+    later = collections.deque()      # the commands that came while a drain waited: each is done after it is answered
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
         note(kind, body, arrived, draining=True)
@@ -367,7 +372,7 @@ def main():
         return answer
 
     while True:
-        try: kind, body, arrived = inbox.get(timeout=0.05)
+        try: kind, body, arrived = next_item(later, inbox)
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             if record: record.step('tick', arrived=time.time())
@@ -385,7 +390,6 @@ def main():
                 if cdp: stats['treeReads'] = cdp.reads
                 if record: record.flush()
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
-                while later: inbox.put(later.pop(0))
         else:
             feed.arrive(kind, body, arrived)
             if record and kind == 'swept': record.answered(taken=feed.taken)

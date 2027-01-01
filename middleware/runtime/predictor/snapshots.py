@@ -38,7 +38,7 @@ class Snapshots:
             self.say_unseen_alerts(page, unless_of=snap)
             replaced = page.last if page.spoke_load else None      # not the blank page a tab opens with: a key pressed there, or before the first tree, is this document's
             if replaced: self.forget_modal(page.uid, replaced['t'])
-            page.alerts = set(); page.frames = {0}; page.alerts_read_to = 0
+            page.alerts = set(); page.frames = {0}; page.alerts_read_to = 0; page.said_alerts = []
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None

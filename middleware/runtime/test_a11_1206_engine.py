@@ -1,6 +1,6 @@
 """A11-1206: the engine can serve a long session. `ready` names its protocol, a line it does not know gets an `error` record, the one profile folder of its browser can be named, and it can be drained any number of times
 without telling anything twice or keeping what it has told. The predictor's side is run through NVDA's source where it is installed, over pages made from the snapshot of `fixtures/a11-770/nav-buttons`."""
-import argparse, glob, json, os, subprocess, threading, unittest
+import argparse, collections, glob, json, os, queue, subprocess, threading, unittest
 
 import flags, main, own_browser
 from test_a11_871_closed_page import PAGES, run
@@ -42,6 +42,14 @@ class TheProtocol(unittest.TestCase):
         self.assertEqual((ready['type'], ready['protocol'], code), ('ready', 1, 0))
         self.assertEqual([m['rec']['where'] for m in told if m['type'] == 'record'], ['command', 'command'])
         self.assertEqual([m['id'] for m in told if m['type'] == 'drained'], [1, 2])
+
+
+class TheOrderOfCommands(unittest.TestCase):
+    def test_what_waited_for_a_drain_is_done_before_what_came_after_it(self):
+        inbox, later = queue.Queue(), collections.deque([('cmd', 'drain 2', 1)])
+        inbox.put(('cmd', 'quit', 2))
+        self.assertEqual([main.next_item(later, inbox)[1], main.next_item(later, inbox)[1]], ['drain 2', 'quit'])
+        with self.assertRaises(queue.Empty): main.next_item(later, inbox, wait=0.001)
 
 
 class TheNamedProfile(WithProfiles):
@@ -90,10 +98,11 @@ del snap['nodes'][1]['name']
 predictor.on_snapshot(snap); predictor.on_page_event(move(snap, 1010, 'x')); predictor.on_page_event(observed(snap, 1020, ['Zebra missing']))
 predictor.finish(); first = told()
 predictor.finish(); second = told()
+made_so_far = predictor.records_made()
 heard = predictor.judged[-1]
 predictor.on_page_event(observed(snap, heard['t'] + 5, [heard['text']]))
 predictor.finish(); third = told()
-print(json.dumps({'first': first, 'second': second, 'third': third, 'kept': len(predictor.records)}))
+print(json.dumps({'first': first, 'second': second, 'third': third, 'kept': len(predictor.records), 'made': made_so_far}))
 """
 
 MANY = PAGES + """
@@ -130,6 +139,37 @@ third = predictor.finish()
 print(json.dumps({'heard': [[h['page'] for h in s['heard']] for s in (first, second)], 'swept': list(page.swept), 'sweepMs': [third['sweepMs'], predictor.finish()['sweepMs']]}))
 """
 
+GOES_ON = PAGES + """
+records = []
+predictor = Predictor(records.append)
+def told():
+    new, records[:] = list(records), []
+    return new
+def observed(snap, t, open=(), frames=(), closed=()):
+    shared = {'open': [{'id': n, 'role': 'dialog', 'name': 'Sign up', 'modal': True, 'focusInside': False, 'trigger': 'load'} for n in open], 'closed': [{'id': n, 'trigger': 'escape'} for n in closed]}
+    return event(snap, t, 'observe', dialogs=[], errors=[], shared=shared, frameDialogs=[{'role': 'dialog', 'name': name, 'modal': True} for name in frames])
+def dialogs(found): return [[e['event'] for e in r['events']] if r['kind'] == 'dialogs' else r['what'] for r in found if r['kind'] == 'dialogs' or r.get('what') == 'frame-dialog']
+snap = made(0, 3, 1000)
+predictor.on_snapshot(snap)
+seen = []
+for t, more in ((1010, {'open': [1], 'frames': ['Ad']}), (1020, {'open': [1], 'frames': ['Ad']}), (1030, {'closed': [1]})):
+    predictor.on_page_event(observed(snap, t, **more)); predictor.finish(); seen.append(dialogs(told()))
+def loads(found): return [len(r['lists']['links']) for r in found if r['kind'] == 'sweep' and r['trigger'] == 'load']
+predictor.on_snapshot(made(1, 3, 2000)); predictor.finish(); before = loads(told())
+predictor.on_snapshot(dict(made(1, 5, 9000), why=[])); idle(predictor)      # a change of the page, and no new document
+while predictor.run_sweep(): pass
+after = loads(told())
+snap = made(2, 3, 20000)
+predictor.on_snapshot(snap); predictor.finish(); told()
+predictor.on_page_event(event(snap, 20500, 'alert', text='Saved ok')); predictor.finish()
+said = [r['text'] for r in told() if r['kind'] == 'speech']
+shown = made(2, 3, 21000)
+shown['nodes'][3].update(role='alert', name='Saved ok')
+predictor.on_snapshot(shown); predictor.finish()
+again = [r['text'] for r in told() if r['kind'] == 'speech' and r['cause'] == 'alert']
+print(json.dumps({'dialogs': seen, 'loads': [before, after], 'said': said, 'again': again}))
+"""
+
 RECORDED = """import glob, json, os, sys
 sys.path.insert(0, '.')
 import replay
@@ -160,7 +200,7 @@ class DrainedAgainAndAgain(unittest.TestCase):
         self.assertLessEqual({'speech', 'focus-without-name', 'unheard-error'}, set(found['first']))
         self.assertEqual(found['second'], [])
         self.assertEqual(found['third'], ['observe'])      # the speech that an earlier drain judged still answers the error
-        self.assertEqual(found['kept'], 0)
+        self.assertEqual((found['kept'], found['made']), (0, len(found['first'])))      # the history goes on numbering from what was let go
 
     def test_nothing_is_kept_of_200_pages_that_were_opened_and_closed(self):
         found = run(MANY)
@@ -176,6 +216,12 @@ class DrainedAgainAndAgain(unittest.TestCase):
         self.assertEqual(found['heard'], [[0], [0]])
         self.assertEqual(found['swept'], list(range(24, 40)))
         self.assertEqual(found['sweepMs'], [[7], []])
+
+    def test_the_document_goes_on_after_a_drain(self):
+        found = run(GOES_ON)
+        self.assertEqual(found['dialogs'], [[['dialogOpened'], 'frame-dialog'], [], [['dialogClosed']]])      # an open dialog is told once, and its close is not lost
+        self.assertEqual(found['loads'], [[3], [5]])      # a load that the drain found unsettled is swept again as the page changes
+        self.assertEqual((found['said'], found['again']), (['Saved ok'], []))      # an alert said from its words is not said again by the tree that shows it
 
     def test_a_second_drain_of_a_recorded_run_gives_no_record(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', RECORDED], cwd=HERE, capture_output=True, text=True, timeout=600, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})

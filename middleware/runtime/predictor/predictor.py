@@ -43,7 +43,7 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         """`sweep_with` is a `Sweeper` (sweeper.py), which sweeps in a process of its own; without one a sweep is made here, where nothing else is waiting for Python's lock (replay.py)."""
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
-        self.arrived = None; self.sweeper = sweep_with; self.sweeping = {}; self.walk_questions = 0; self.calls = {}; self.sweeper_lost = False; self.judged = []; self.gone = set()      # `judged`: speech an earlier drain derived its flags from (`flags.still_heard`); `gone`: the pages let go since the last drain; `sweeping`: the walks that are with the sweeper, by the number each was sent under
+        self.arrived = None; self.sweeper = sweep_with; self.sweeping = {}; self.walk_questions = 0; self.calls = {}; self.sweeper_lost = False; self.judged = []; self.gone = set(); self.records_gone = 0      # `judged`: speech an earlier drain derived its flags from (`flags.still_heard`); `gone`: the pages let go since the last drain; `records_gone`: the records earlier drains let go; `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.modal_reports = {}; self.key_times = {}; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `modal_reports`: by page, its last `ModalReport`; `key_times`: by page (None in a recording of before), when each key was pressed, a modifier alone being none (`dialog_read_from`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.release_tab = lambda hold, backend_node_id, followed=None: followed and self.emit(followed)      # lets a held Tab go (cdp.py `decide`), which tells of the move once it is made; a replay holds none, and tells what the run did
@@ -92,7 +92,7 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         self.events_until(float('inf'), final=True)
         for page in self.pages.values(): self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
         self.report_lost()
-        for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page)
+        for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page, going_on=True)
         for page in self.pages.values():
             if page.asked: self.stop_walk(page.asked, 'the run ended')
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
@@ -106,12 +106,16 @@ class Predictor(Snapshots, Speaking, Alerts, PageEvents, LostEvents, FocusMoves,
         self.release_closed(waiting=set())
         speech = [*self.judged, *(r for r in self.records if r['kind'] == 'speech')]
         self.judged = flags.still_heard([s for s in speech if s['page'] in self.pages])
-        self.records = []
+        self.records_gone += len(self.records); self.records = []
         for number in self.gone - set(self.pages): self.heard.pop(number, None)      # a browser launched again numbers its pages from the start: a number in use is not gone
         self.gone = set()
         for page in self.pages.values(): page.swept = dict(list(page.swept.items())[-KEPT_WALKS:])
         self.stats['sweeps'] = []      # a new list: the totals just taken hold the old one
         del self.driver.SPY.sequences[:]      # every reader of them takes its own start inside one call
+
+    def records_made(self):
+        """The records made so far, those a drain has let go too: what the history numbers a record by (history/hooks.py)."""
+        return self.records_gone + len(self.records)
 
     def abandon(self, error):
         """`finish` failed with `error`: every state of a page that is not swept, and every walk that is waiting or is out with the sweeper, is told as `sweep-skipped`, so that a run that failed says which sweeps it did not

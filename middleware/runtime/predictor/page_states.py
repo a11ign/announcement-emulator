@@ -129,7 +129,7 @@ class PageStates:
             if 'kept' in state: state['kept'] = kept_for_a_key(state['kept'], snap)
 
     def end_state(self, page, ended_by, key_at=math.inf):
-        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet with no key heard on its document is one a later tree may open again
+        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet, or at a drain, with no key heard on its document is one a later tree may open again
         (`late_tree`, `sweep_at_rest`). One that ends quiet after a key is not: the walk kept the browser busy past the test's first key, and what the page shows by then may be what the test opened (A11-968).
         `key_at` is the time of a key whose arrival ends the state (`settle_before`): that key is not one that was pressed while the state was open."""
         state, page.state = page.state, None
@@ -139,7 +139,7 @@ class PageStates:
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
         open_to_later_trees = page.quiet if late else not self.key_heard_before(page, key_at)      # a late state's `quiet` was cleared by any key since it opened
-        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and open_to_later_trees and not (late and made_before):
+        if state['trigger'] == 'load' and ended_by in ('quiet', 'finish') and self.sweeps and open_to_later_trees and not (late and made_before):
             page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):

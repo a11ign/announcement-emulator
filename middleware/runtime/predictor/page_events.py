@@ -177,9 +177,10 @@ class PageEvents:
         for page in self.pages.values(): self.drop_trees(page, now * 1000)      # a page that has stopped changing holds on to none for ever
         self.release_closed(waiting={e.get('page') for e in keep})
 
-    def tell_dialogs(self, page):
-        """The dialogs the page opened and closed since its document began, as the `dialogs` record and the marks of what the fleet's watch cannot see (dialog_events.py). Once for each document, as the last `focusMovedIn` is only known then."""
-        for record in page.dialogs.flush(page.uid, page.url): self.emit(record)
+    def tell_dialogs(self, page, going_on=False):
+        """The dialogs the page opened and closed since its document began, or since the last drain, as the `dialogs` record and the marks of what the fleet's watch cannot see (dialog_events.py). Told as the document ends or at a drain
+        (`going_on`: the document stays), as the last `focusMovedIn` is only known then."""
+        for record in page.dialogs.flush(page.uid, page.url, going_on): self.emit(record)
 
     def observed(self, page, e):
         """Dialogs that are open and error messages that are showing, as the page reports them when they change: the ones not reported before are new."""
