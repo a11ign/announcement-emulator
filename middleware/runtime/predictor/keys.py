@@ -24,9 +24,15 @@ def is_press(event):
 
 def came_after(event, earlier):
     """Whether the page's `event` came after its key or focus move `earlier` (A11-1224). The time decides where it differs. In one millisecond the order they were heard in decides (`nth`, `on_page_event`), which is the order
-    the page made them in (cdp.py `_deliver`). A frame's events (no `doc`) are stamped by another clock reading than the top's, and `event` is then taken for the later one, as it is where neither was numbered."""
+    the page made them in (cdp.py `_deliver`). A frame's events (no `doc`) are stamped by another clock reading than the top's, and `event` is then taken for the later one, as it is where neither was numbered.
+    So `not came_after(event, other)` asks the strict question, whether `other` came after `event`: a tie that no order decides is then no."""
     if event['t'] != earlier['t'] or event.get('doc') is None or earlier.get('doc') is None: return event['t'] >= earlier['t']
     return event.get('nth', 0) >= earlier.get('nth', 0)
+
+
+def heard_order(event):
+    """What sorts a page's keys and focus moves into the order the page made them in (`came_after`)."""
+    return event['t'], event.get('nth', 0)
 
 
 def keys_pressed(heard, page_uid, since, t):
@@ -105,7 +111,7 @@ def tabbed_to(heard, move):
     """Whether the focus move `move` was a Tab's, and the value it selected is still the field's. `heard` is the page's keys and focus moves as they arrived: the last key before `move` is a Tab (with no Ctrl, Alt or Meta) no more than
     TAB_FOCUS_MS before, no other focus move came between them (a click, a handler that sends the focus on), and no key since has changed a number without typing it."""
     keys = [e for e in heard if e['e'] == 'keydown']
-    last = max((e for e in keys if came_after(move, e)), key=lambda e: (e['t'], e.get('nth', 0)), default=None)
+    last = max((e for e in keys if came_after(move, e)), key=heard_order, default=None)
     if last is None or not is_tab(last) or move['t'] - last['t'] > TAB_FOCUS_MS: return False
     if any(e['e'] == 'focusin' and came_after(e, last) and not came_after(e, move) for e in heard): return False
     return not any(not came_after(move, e) and e.get('key') in CHANGES_A_NUMBER for e in keys)
@@ -148,13 +154,13 @@ def passed_focus_moves(heard, event):
     so a focus passed on before the fleet can have asked (`ASKED_AFTER_MS`) is no stop.
     `heard`: the page's keys and focus moves, `event` among them, in any order. Only the moves of one press in the top document count: a frame's say no document, and its keys and focus moves are stamped by
     another clock reading than the top's, so that the next press's move can be dated before its key."""
-    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=lambda e: (e['t'], e.get('nth', 0)))
+    keys = sorted((e for e in heard if e['e'] == 'keydown' and e.get('key') not in MODIFIER_KEYS), key=heard_order)
     before = [key for key in keys if came_after(event, key)]
     if not before or not is_tab(before[-1]): return []
     press, following = before[-1], keys[len(before):]
     doc = press.get('doc')
     of_the_press = lambda move: came_after(move, press) and move['t'] <= press['t'] + ASKED_AFTER_MS and not (following and came_after(move, following[0]))
-    pressed = sorted((e for e in heard if e['e'] == 'focusin' and doc is not None and e.get('doc') == doc and of_the_press(e)), key=lambda e: (e['t'], e.get('nth', 0)))
+    pressed = sorted((e for e in heard if e['e'] == 'focusin' and doc is not None and e.get('doc') == doc and of_the_press(e)), key=heard_order)
     at = next((n for n, move in enumerate(pressed) if move is event), None)
     if at is None or len(pressed) < 2: return []
     passed = at if at + 1 < len(pressed) else at - 1      # `event` was passed on, or else it shows that the one before it was

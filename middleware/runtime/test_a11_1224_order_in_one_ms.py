@@ -20,7 +20,7 @@ def move(t, uid=3, doc='one'): return focus(t, backendNodeId=uid, doc=doc)
 
 class ThePassedStop(Telling):
     def passed(self, *steps):
-        """The times of the focus moves marked as no stop, and of which element of the order they were heard in."""
+        """The times of the focus moves marked as no stop."""
         self.run_page(dict(tree(1), doc='one'), *steps, dict(tree(10_000), doc='one'))
         return [r['stopAt'] for r in self.records if r['kind'] == 'focus-passed']
 
