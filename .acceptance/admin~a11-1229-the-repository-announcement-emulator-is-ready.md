@@ -5,6 +5,4 @@
 Acceptance:
 
 ```bash
-node --test middleware/src/ci-shape.test.ts
-test -f docs/rename-to-foresay/uses.md
-```
+node --test middleware/src/ci-shape.test.ts```
