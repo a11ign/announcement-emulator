@@ -4,6 +4,7 @@
                                                                                         answers differently
     python3 page_ports.py keep <home> <bind> <port>                                       (in a scope of its own) starts the home's server and leaves a keeper that stops it once no reading holds <home>/readers.lock
     python3 page_ports.py check <bind> <borrowed file>                                  exits 1 where a borrowed server is no longer the process it was
+    python3 page_ports.py hold <pid> <home> ...                                         holds the shared `readers.lock` of each home (A11-1238: however many), prints `held`, and lives while the process does
 
 A server that holds the home's recorded ports is borrowed where it answers every recorded request of every page the pass reads as this working tree would (frozen_pages.py decides at serve time what a page gets,
 so equal files are not enough), and, being the standing server (A11-1059), where it does not: the first difference is then named. Anything else is waited for, DEV_LOOP_PORT_WAIT seconds in all for a home, and named. The bind address is printed as `capture-host` (ADR 0047)."""
@@ -52,22 +53,34 @@ def recorded_block(home):
 
 def is_of_round_served_by(home, page):
     """Whether rounds.txt says that the page's round is served from this home."""
-    return 'round' in page and dev_loop.snapshot_home(ROUNDS, os.path.join('results', page['round'])) == os.path.basename(home)
+    folder = dev_loop.snapshot_home(ROUNDS, os.path.join('results', page['round'])) if 'round' in page else None
+    return bool(folder) and os.path.normpath(home).endswith(os.sep + folder)
+
+
+def snapshots_of(home):
+    """{address: snapshot folder} of the home."""
+    return {fp.load(os.path.join(directory, 'index.json'))['address']: directory for directory in fp.snapshot_dirs(os.path.join(home, 'snapshots'))}
+
+
+def served_ports(home):
+    """The recorded ports of the home that have a snapshot: those a server of it holds (A11-1238: a removed page's port stays unused)."""
+    snapshots = snapshots_of(home)
+    return sorted(port for port, address in fp.recorded_pages(home) if address in snapshots)
 
 
 def needed_pages(home, pages_file, block):
-    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and, whatever their port, those of a round rounds.txt serves from this home that it has a snapshot of. Raises Refused where a
-    page's port is not the one a server of these snapshots from the block's first port gives it: serving on would read the wrong page."""
-    directories = fp.snapshot_dirs(os.path.join(home, 'snapshots'))
-    addresses = [fp.load(os.path.join(directory, 'index.json'))['address'] for directory in directories]
+    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and, whatever their port, those of a round rounds.txt serves from this home that it records. Raises Refused where
+    serve.json does not record the page's address on the page's port (serving on would read the wrong page), or where its snapshot is gone."""
+    recorded = dict(fp.recorded_pages(home))
+    snapshots = snapshots_of(home)
     needed = {}
     for page in fp.load(pages_file)['sample']:
         url = urllib.parse.urlsplit(page['address'])
-        if url.hostname != SERVER_NAME or (url.port not in block and not (page['live'] in addresses and is_of_round_served_by(home, page))): continue
-        at = url.port - block[0]
-        if url.port not in block or not 0 <= at < len(addresses) or addresses[at] != page['live']:
+        if url.hostname != SERVER_NAME or (url.port not in block and not (page['live'] in recorded.values() and is_of_round_served_by(home, page))): continue
+        if recorded.get(url.port) != page['live']:
             raise Refused(f'{home}/serve.json names ports {block[0]}-{block[-1]}, which do not serve {page["live"]} on port {url.port}, where the pages file has it: its recorded ports were changed')
-        needed[url.port] = directories[at]
+        if page['live'] not in snapshots: raise Refused(f'{home} has no snapshot of {page["live"]}, which the pages file has on port {url.port}')
+        needed[url.port] = snapshots[page['live']]
     return needed
 
 
@@ -224,7 +237,7 @@ def run_frozen_pages(home, *words):
 
 
 def keep(home, bind, port):
-    status = run_frozen_pages(home, 'serve-start', '--own', bind, port)
+    status = run_frozen_pages(home, 'serve-start', '--own', '--recorded', bind, port)
     if status == 0:
         shutil.copyfile(os.path.join(home, 'serve.pid'), os.path.join(home, KEPT))
         subprocess.Popen([sys.executable, os.path.abspath(__file__), 'keeper', home], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -262,13 +275,15 @@ def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS
     name, block = os.path.basename(home), recorded_block(home)
     needed = needed_pages(home, pages_file, block)
     holder = Holder(bind, needed, seconds)
+    ports = served_ports(home)
+    if not ports: raise Refused(f'{name} has no snapshot of a page its serve.json records')
     deadline, said = time.monotonic() + wait, None
     while True:
         with snapshot_homes.starting(home):
-            held = [port for port in block if is_held(bind, port)]
+            held = [port for port in ports if is_held(bind, port)]
             if not held:
-                if start_own(home, bind, block[0], log): return 'own', {}
-                held = [port for port in block if is_held(bind, port)]
+                if start_own(home, bind, ports[0], log): return 'own', {}
+                held = [port for port in ports if is_held(bind, port)]
                 if not held: raise Refused(f'the snapshot server of {name} did not start')
         if not needed: return 'unneeded', {}
         identities, why = holder.look()
@@ -302,8 +317,22 @@ def changed_holders(bind, borrowed_file):
     return found
 
 
+def hold(parent, *homes, look=1):
+    """The shared readers lock of every home, so that the server another run started stays while this pass reads it. Said once all are held; let go when the process `parent` has ended."""
+    locks = []
+    for home in homes:
+        if not os.path.isdir(home): continue
+        locks.append(open(os.path.join(home, READERS), 'a', encoding='utf-8'))
+        fcntl.flock(locks[-1], fcntl.LOCK_SH)
+    print('held', flush=True)
+    sys.stdout.close()
+    while os.getppid() == int(parent): time.sleep(look)
+    return 0
+
+
 def main(argv):
     command, *args = argv
+    if command == 'hold': return hold(*args)
     if command == 'keep': return keep(*args)
     if command == 'keeper': return keeper(*args)
     if command == 'check':

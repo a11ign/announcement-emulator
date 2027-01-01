@@ -14,6 +14,7 @@ import round2_records as r2
 
 A, B = '160.0.8195.19', '159.0.8154.6'
 ONE, TWO, GUARD = 18001, 18002, 18003
+KEPT = 19200
 HEADINGS = ['Welcome, heading, level 1', 'News, heading, level 2', 'Contact, heading, level 2']
 JOB = 'fj-20261214T000000Z-abc123'
 
@@ -112,6 +113,31 @@ def figure_with(classes, secondary=()):
     """A dev-figure.json of two builds, each with these classes: (group, {port: misses})."""
     listed = [{'group': group, 'pages': {address(port): n for port, n in pages.items()}} for group, pages in classes]
     return {'readings': [{'build': build, 'reading': 'devtools-linux', 'classes': listed} for build in (A, B)], 'secondary': list(secondary)}
+
+
+class AKeptRound(Made):
+    """A11-1238: a round whose files stay on the host: `--only` takes its port, and a BEFORE that never read it shows it as not compared."""
+    def setUp(self):
+        super().setUp()
+        self.make_round('kept', [KEPT])
+        shared = os.path.join(self.root, 'home', '.local', 'share', 'a11ign')
+        for name in (r2.ARCHIVE, r2.MANIFEST, r2.JOBS):
+            os.makedirs(os.path.join(shared, 'x', 'results'), exist_ok=True)
+            shutil.move(os.path.join(self.root, 'kept', name), os.path.join(shared, 'x', 'results', name))
+        for name in ('frozen-pages.json', 'accepted.json'):
+            write(os.path.join(shared, 'x', name), {'sample': [{'url': address(KEPT), 'address': address(KEPT), 'live': 'https://kept.example.test/'}]})
+        shutil.rmtree(os.path.join(self.root, 'kept'))
+        with open(op.ROUNDS, 'a') as f: f.write(f"{os.path.join(self.root, 'kept')} secondary asked snapshots=x kept=x/results\n")
+
+    def test_its_page_is_scored_after_and_is_not_compared_where_the_pass_before_never_read_it(self):
+        before = self.a_pass()
+        self.rounds['kept'] = [KEPT]
+        with mock.patch.dict(os.environ):
+            os.environ.pop(r2.COMMITTED_ONLY, None)
+            _, _, result = self.score(str(KEPT), before, self.readings('after'))
+        found = result['asked'][0]['builds'][A]
+        self.assertEqual((found['before'], found['after']['units']), ({'not': 'not read'}, 4))
+        self.assertEqual(op.pages_on([ONE, KEPT])[KEPT], address(KEPT))
 
 
 class BeforeAndAfter(Made):

@@ -255,7 +255,7 @@ class AReadingOfABorrowedServer(ShellSteps):
                 f'measure_walk_starts() {{ {measure}; }}\n'      # A11-1173: its browser is stubbed too
                 'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
                 f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
-                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('ran_in_build') + self.function('keep_repeated') + self.function('keep_build') + ''.join(map(self.function, ('use_build', 'use_queue', 'open_build', 'finish_build', 'read_queue'))) + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+                + self.function('hold_homes') + self.function('holding') + self.function('serve_extra_homes') + self.function('served_identity') + self.function('ran_in_build') + self.function('keep_repeated') + self.function('keep_build') + ''.join(map(self.function, ('use_build', 'use_queue', 'open_build', 'finish_build', 'read_queue'))) + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
         result = self.shell(code)
         kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
         return result, kept
@@ -294,7 +294,7 @@ class TheShellsOwnSteps(ShellSteps):
     def run_shell(self, **env):
         os.makedirs(os.path.join(self.root, 'out'), exist_ok=True)
         return self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0\n'
-                          + self.function('give_way') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n', **env)
+                          + self.function('give_way') + self.function('hold_homes') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n', **env)
 
     def test_a_port_held_by_a_server_of_the_same_snapshots_is_shared_and_left_running(self):
         other = self.serve()
@@ -368,7 +368,7 @@ class StandingServer(ShellSteps):
         listeners = lambda: [page_ports.listener_pid(BIND, port) for port in (self.port, self.port + 1, self.other_port)]
         self.assertEqual(listeners(), [server.pid] * 3)
         os.makedirs(os.path.join(self.root, 'out'))
-        result = self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"\n' + self.function('give_way') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n',
+        result = self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"\n' + self.function('give_way') + self.function('hold_homes') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n',
                             EXTRA_HOMES=f'{FOLDER} {self.OTHER}')
         self.assertEqual((result.returncode, result.stdout), (0, 'served\n'), result.stderr)
         self.assertIn(f'{FOLDER} is borrowed, and left running', result.stderr)
@@ -389,5 +389,63 @@ class StandingServer(ShellSteps):
                                                               'pages': [{'address': a, 'port': self.port + i} for i, a in enumerate(self.live)]})
         with self.assertRaisesRegex(page_ports.Refused, 'differently'): self.serve_home()
 
+
+
+class ARemovedPage(unittest.TestCase):
+    """A11-1238: a home of five recorded pages of which the 2nd and 4th snapshots were removed."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
+        self.home = os.path.join(self.root, '.local', 'share', 'a11ign', 'wide', 'a')
+        self.live = [f'{fixtures.PAGE}?page={i}' for i in range(5)]
+        for i, address in enumerate(self.live):
+            if i in (1, 3): continue
+            archive = os.path.join(self.root, f'page-{i:03}.har')
+            fp.write_json(archive, fixtures.har())
+            fp.build(archive, os.path.join(self.home, 'snapshots', f'page-{i:03}'), address)
+        self.port = held_ports.block(self, len(self.live))
+        self.entries = [{'address': a, 'port': self.port + i, 'path': '/', 'served': 'before'} for i, a in enumerate(self.live)]
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'bind': BIND, 'pages': self.entries})
+        self.said = io.StringIO()
+
+    def pages_file(self, *which):
+        path = os.path.join(self.root, 'pages.json')
+        fp.write_json(path, {'sample': [{'url': f'http://capture-host:{self.port + i}/', 'address': f'http://capture-host:{self.port + i}/', 'live': self.live[i]} for i in which]})
+        return path
+
+    def test_the_others_are_served_on_their_recorded_ports_and_no_port_is_lost(self):
+        self.addCleanup(subprocess.run, ['sh', page_ports.SCRIPT, 'serve-stop', '--own'], env={**os.environ, 'FROZEN_HOME': self.home}, capture_output=True)
+        with contextlib.redirect_stderr(self.said):
+            state, _ = page_ports.serve_home(self.home, self.pages_file(0, 2, 4), BIND, os.path.join(self.root, 'log'), wait=30, look=0.2)
+        self.assertEqual(state, 'own')
+        self.assertEqual([page_ports.is_held(BIND, self.port + i) for i in range(5)], [True, False, True, False, True])
+        kept = fp.load(os.path.join(self.home, 'serve.json'))['pages']
+        self.assertEqual([(page['address'], page['port']) for page in kept], [(page['address'], page['port']) for page in self.entries])
+        self.assertEqual([page['served'] == 'before' for page in kept], [False, True, False, True, False])
+
+    def test_a_pass_finds_each_page_by_its_recorded_port(self):
+        needed = page_ports.needed_pages(self.home, self.pages_file(2, 4), [self.port + i for i in range(5)])
+        self.assertEqual({port: os.path.basename(folder) for port, folder in needed.items()}, {self.port + 2: 'page-002', self.port + 4: 'page-004'})
+
+    def test_a_page_whose_snapshot_is_gone_is_refused(self):
+        with self.assertRaisesRegex(page_ports.Refused, 'has no snapshot'): page_ports.needed_pages(self.home, self.pages_file(1), [self.port + i for i in range(5)])
+
+    def test_a_snapshot_that_is_not_recorded_is_refused(self):
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'bind': BIND, 'pages': self.entries[1:]})
+        with self.assertRaisesRegex(ValueError, 'records no port for the snapshot page-000'): fp.recorded_servers(self.home, os.path.join(self.home, 'snapshots'), BIND)
+
+    def test_the_standing_server_still_refuses_the_home(self):
+        with self.assertRaisesRegex(ValueError, 'records other pages or ports'): fp.recorded_base_port(self.home, os.path.join(self.home, 'snapshots'))
+
+
+class HeldHomes(ShellSteps):
+    """A11-1238: one process holds the readers lock of every home of a pass, however many."""
+    def test_five_homes_are_held_until_the_pass_ends(self):
+        names = [f'wide/{n}' for n in range(5)]
+        for name in names: os.makedirs(os.path.join(self.root, '.local', 'share', 'a11ign', name))
+        look = ('python3 -c \'import fcntl, sys\nfor path in sys.argv[1:]:\n    try: fcntl.flock(open(path, "a"), fcntl.LOCK_EX | fcntl.LOCK_NB); print("free")\n    except BlockingIOError: print("held")\' '
+                + ' '.join(f'"$HOME/.local/share/a11ign/{name}/readers.lock"' for name in names))
+        result = self.shell('set -eu\nOUT="$ROOT"\n' + self.function('hold_homes') + self.function('holding') + f'hold_homes\nholding && echo holding\n{look}\nkill "$HOLDER"; wait "$HOLDER" || true\nholding || echo gone\n',
+                            EXTRA_HOMES=' '.join(names))
+        self.assertEqual(result.stdout.split(), ['holding', *['held'] * 5, 'gone'], result.stderr)
 
 if __name__ == '__main__': unittest.main()

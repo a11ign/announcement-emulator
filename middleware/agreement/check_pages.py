@@ -20,9 +20,9 @@ def development_pages(rounds_file):
     """[(port, path, live address)] of the saved pages of every round, each port and path once. A round without a pages file is of live pages, unless its line names a home of saved ones."""
     middleware = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(rounds_file))))
     found = {}
-    for round_dir, folder in snapshot_homes.rounds(rounds_file):
-        path = os.path.join(middleware, round_dir, PAGES)
-        if folder is None and not os.path.exists(path): continue
+    for round_ in snapshot_homes.rounds(rounds_file):
+        path = os.path.join(middleware, round_.dir, PAGES)
+        if round_.asked or (round_.snapshots is None and not os.path.exists(path)): continue      # no server of an `asked` round runs between passes
         with open(path, encoding='utf-8') as f: sample = json.load(f)['sample']
         for page in sample:
             url = urllib.parse.urlsplit(page['url'])

@@ -3,7 +3,7 @@
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
 #     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>] [--wait <seconds>]
-#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--since <commit>] [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
+#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--since <commit>] [--record] [--primary-only] [--also <set>] [--no-build] [--pass <n>] [--wait <seconds>]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # A pass (--full, after a batch of fixes; the reason is written into pass.json): it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
@@ -25,7 +25,8 @@
 # (`foresay-reading`), so that a reading that waits holds nothing (reading_turn.py). Never start it under `atomaut budget run` or a `flock` of your own: inside a lease it does not wait, and ends at once while another reads.
 # At its end a pass tidies the passes before it (A11-904, `dev_loop.py tidy`; results/dev-loop/README.md), and before it reads it says where the drive is low.
 #
-# The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
+# The rounds are the lines of middleware/results/dev-loop/rounds.txt, chosen by host_rounds.py. A line with `kept=` is a round whose files stay on this host (A11-1238); one marked `asked` is read only with --also <set> or where
+# --only asks for a page of it. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Without shards, Playwright's own workers are the copies: the corpus project is fullyParallel and reads one worker to each COPY_MIB (budget.sh) of the run's share (2 to 8; under `atomaut budget run` no more copies than
 # the cores leased carry, at COPY_CORES_PERCENT each (A11-1090), the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read by default in min(8, the copies the lease carries) SHARDS (the opening line of each build says how many and why); SHARDS=<n> (up to 16; more than 8 reads alone) overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. With shards each copy takes a page at a time from the queues of every build, the slowest first, and each page is a run of its own (A11-1150, A11-1194, page_queue.py); without, the builds are read in turn and the pages are read DEV_LOOP_BATCH (five to a worker) to a run. Each run has a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 # The scope runs under pass_scope.py (A11-874): however the pass ends, nothing it started is left running. It works in <out dir>.unfinished, moved into <out dir> once it is finished, and reads into readings/unfinished/,
@@ -37,13 +38,13 @@ forms() {
 dev_loop.sh: name the pages, or say why the whole set is read:
   dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--wait <seconds>]
       after a fix: the pages it is for, before and after
-  dev_loop.sh <out> --full "<why>" [--tickets <file>] [--record] [--primary-only] [--wait <seconds>]
+  dev_loop.sh <out> --full "<why>" [--tickets <file>] [--record] [--primary-only] [--also <set>] [--wait <seconds>]
       after a batch of fixes: the whole set, by the Owner or by a ticket that says so
 FORMS
   exit 2
 }
 # the arguments are read and checked before the run takes a scope, the lock or a build, so that a wrong command costs nothing. In a function: its `shift` leaves the script's own arguments for the run in the scope
-OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""; TICKETS=""; SINCE=""
+OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""; TICKETS=""; SINCE=""; ALSO=""
 read_arguments() {
   OUT="${1:?the output directory}"; shift
   while [ $# -gt 0 ]; do
@@ -60,6 +61,7 @@ read_arguments() {
         case "$2" in --*) refused "--full takes the reason the whole set is read, and $2 is an option" ;; esac
         FULL="$2"; FULL_ASKED=1; shift 2 ;;
       --tickets) TICKETS="${2:?the file of open tickets}"; shift 2 ;;
+      --also) ALSO="$ALSO --also ${2:?the set to read beside the others, e.g. wide-set-1}"; shift 2 ;;
       --since) SINCE="${2:?the commit of the last full pass}"; shift 2 ;;
       --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
       *) refused "unknown option $1" ;;
@@ -76,6 +78,7 @@ read_arguments "$@"
 [ -n "$ONLY$FULL_ASKED$SCORE_ONLY" ] || forms
 [ -z "$TICKETS" ] || [ -n "$FULL_ASKED" ] || refused "--tickets is for --full: the misses of the whole set are grouped"
 [ -z "$TICKETS" ] || [ -f "$TICKETS" ] || refused "--tickets: there is no file $TICKETS"
+[ -z "$ALSO" ] || [ -n "$FULL_ASKED" ] || refused "--also is for --full: --only reads any saved page by its port"
 [ -z "$SINCE" ] || [ -n "$FULL_ASKED" ] || refused "--since is for --full: it is the last full pass the batch is counted from"
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
@@ -156,25 +159,24 @@ ROUND_DIRS=""
 PRIMARY_DIRS=""        # the rounds that judge a fix: their fleet records give the step plans a reading walks the budget lists under (A11-809)
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
 SET_ARGS=""            # a round served from a home of its own (`snapshots=<folder>`, A11-761's retired exam) is also summed under that folder's name, beside the combined figure
-EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each, served on the ports its serve.json names
+EXTRA_HOMES=""         # those homes, one folder (or one in a folder) under ~/.local/share/a11ign each, served on the ports its serve.json names
 ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
-while read -r dir rest; do
-  case "$dir" in ''|'#'*) continue ;; esac
-  # a saved page is served on this host alone, so no other machine has read it: of its readings the live rounds are all there is, and they are summed as the figure
-  if [ -n "$ELSEWHERE" ] && [ -f "$MW/$dir/frozen-pages.json" ]; then continue; fi
-  case " $rest " in
-    *" secondary "*)
-      [ -z "$PRIMARY_ONLY" ] || continue
-      [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")" ;;
-  esac
-  snapshots="$(python3 "$HERE/dev_loop.py" snapshots "$MW/results/dev-loop/rounds.txt" "$MW/$dir")" || exit 2
-  if [ -n "$snapshots" ]; then
-    SET_ARGS="$SET_ARGS --set $(basename "$dir")=$snapshots"
+# which rounds, and the folder of each: host_rounds.py says, and refuses here, before a turn, a lease or a build, a round kept on this host whose files are not there
+held_readings=""; [ -z "$SCORE_ONLY" ] || [ -n "$ELSEWHERE" ] || held_readings="$SCORE_ONLY"
+# shellcheck disable=SC2086
+chosen="$(python3 "$HERE/host_rounds.py" choose "$MW/results/dev-loop/rounds.txt" --out "$OUT" ${PRIMARY_ONLY:+--primary-only} $ALSO ${ONLY:+--only "$ASKED${GUARD:+,$GUARD}"} ${ELSEWHERE:+--elsewhere} ${held_readings:+--readings "$held_readings"})" || exit 2
+while read -r round_dir judged label snapshots; do
+  [ -n "$round_dir" ] || continue
+  [ "$judged" != secondary ] || [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$round_dir")"
+  if [ "$snapshots" != - ]; then
+    SET_ARGS="$SET_ARGS --set $(basename "$round_dir")=$label"
     case " $EXTRA_HOMES " in *" $snapshots "*) ;; *) EXTRA_HOMES="$EXTRA_HOMES $snapshots" ;; esac
   fi
-  ROUND_DIRS="$ROUND_DIRS $MW/$dir"
-  case " $rest " in *" secondary "*) ;; *) PRIMARY_DIRS="$PRIMARY_DIRS $MW/$dir" ;; esac
-done < "$MW/results/dev-loop/rounds.txt"
+  ROUND_DIRS="$ROUND_DIRS $round_dir"
+  [ "$judged" = secondary ] || PRIMARY_DIRS="$PRIMARY_DIRS $round_dir"
+done <<ROUNDS
+$chosen
+ROUNDS
 [ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
 
 . "$HERE/reading_turn.sh"
@@ -213,6 +215,8 @@ fi
 rm -rf "${OUT:?}"
 mkdir -p "$OUT"
 [ -z "$ELSEWHERE" ] || cp -a "$RESULTS/." "$OUT"      # `/.`: an out dir that is a symlink is copied, not linked to
+# shellcheck disable=SC2086
+python3 "$HERE/host_rounds.py" make "$MW/results/dev-loop/rounds.txt" $ROUND_DIRS || exit 2
 rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"      # of the copy: an earlier --only run's must not stand for this one
 
 # ---- however the pass ends: what it serves is stopped and it says where an unfinished one left its files. What else it started, pass_scope.py kills
@@ -221,6 +225,7 @@ on_exit() {
   [ -z "${PROMOTER:-}" ] || kill "$PROMOTER" 2>/dev/null || true
   [ -z "$MIRROR" ] || kill "$MIRROR" 2>/dev/null || true
   [ -z "$SERVERS_UP" ] || stop_frozen
+  [ -z "${HOLDER:-}" ] || kill "$HOLDER" 2>/dev/null || true
   # the folder is gone once the pass's files are moved, also where a signal ends the script before it has said so
   [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || echo "dev_loop.sh: not finished: what it wrote is in $OUT, and $RESULTS holds no new result" >&2
   [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || [ -z "$FINISHED_READINGS" ] || [ ! -d "$READINGS" ] || echo "dev_loop.sh: its readings are in $READINGS" >&2
@@ -233,7 +238,7 @@ finish() {
   if [ -n "$SERVERS_UP" ]; then stop_frozen; SERVERS_UP=""; fi      # before the move: it takes this host's address out of the logs
   borrowed=borrowed-servers.jsonl; [ -z "$SCORE_ONLY" ] || borrowed=""      # a pass that only scores borrowed nothing: the reading pass's record stays
   # shellcheck disable=SC2086
-  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units $borrowed
+  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units rounds $borrowed
   OUT="$RESULTS"
 }
 
@@ -425,16 +430,33 @@ serve_frozen() {
 BORROWED=""
 serve_extra_homes() {
   BORROWED="$OUT/borrowed-servers.jsonl"; rm -f "${BORROWED:?}"
-  fd=3
+  hold_homes      # before any port is looked at
   for folder in ${EXTRA_HOMES:-}; do
     home="$HOME/.local/share/a11ign/$folder"
-    [ "$fd" -le 5 ] || { echo "dev_loop.sh: more than 3 homes of saved pages beside the shared one" >&2; exit 1; }
-    if [ -d "$home" ]; then eval "exec $fd>> \"\$home/readers.lock\""; flock -s "$fd"; fd=$((fd + 1)); fi      # held until this pass ends, however it does
     status=0
-    python3 "$HERE/page_ports.py" serve "$home" "$PAGES" "$BIND" "$BORROWED" "$OUT/serve-$folder.log" 3>&- 4>&- 5>&- 7>&- 8>&- 9>&- > /dev/null || status=$?
+    python3 "$HERE/page_ports.py" serve "$home" "$PAGES" "$BIND" "$BORROWED" "$OUT/serve-$(echo "$folder" | tr / -).log" 7>&- 8>&- 9>&- > /dev/null || status=$?
     [ "$status" -ne 3 ] || give_way      # page_ports.py's DIFFERS
     [ "$status" -eq 0 ] || exit 1
   done
+}
+
+# A11-1238: one process holds the shared readers lock of every home of this pass, however many (a shell has file descriptors for a few), and lives until the pass ends
+HOLDER=""
+hold_homes() {
+  [ -n "${EXTRA_HOMES:-}" ] || return 0
+  homes=""; for folder in $EXTRA_HOMES; do homes="$homes $HOME/.local/share/a11ign/$folder"; done
+  said="$OUT/homes.held"; rm -f "${said:?}"; mkfifo "$said"
+  # shellcheck disable=SC2086
+  python3 "$HERE/page_ports.py" hold $$ $homes 7>&- 8>&- 9>&- > "$said" &
+  HOLDER=$!
+  word=""; read -r word < "$said" || true      # a holder that died closes the pipe
+  rm -f "${said:?}"
+  [ "$word" = held ] || { echo "dev_loop.sh: the homes of saved pages could not be held" >&2; exit 1; }
+  echo "dev_loop.sh: holding the homes of saved pages until this pass ends:$(printf ' %s' $EXTRA_HOMES)" >&2
+}
+# a dead child stays a zombie until the shell waits for it, which `kill -0` takes for alive
+holding() {
+  [ -z "${HOLDER:-}" ] || grep -qs '^State:[[:space:]]*[RSD]' "/proc/$HOLDER/status"
 }
 
 # the server another reading started answers differently from this tree: the lease is given back and the wait goes on (reading_turn.py)
@@ -769,6 +791,7 @@ finish_build() {
   [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
   [ -n "$read_ok" ] || { status=1; return 0; }      # a batch that left nothing: the batches before it are not the reading
   finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  holding || { echo "dev_loop.sh: the process that held the homes of saved pages is gone: another run may have stopped their servers, so the pass ends" >&2; exit 1; }
   if ! ran_in_build "$project/test-results/announcement-emulator/run.json"; then
     echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; return 0
   fi

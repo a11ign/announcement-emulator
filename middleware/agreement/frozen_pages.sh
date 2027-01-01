@@ -79,17 +79,23 @@ serve_running() { pid_running || serving; }
 check_own() {
   ! service_home_is_this || refuse "--own needs a FROZEN_HOME of its own: $HOME_DIR is the shared server's"
   [ "$#" -gt 0 ] || return 0
-  pages="$(find "$HOME_DIR/snapshots" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"; [ "$pages" -ge 1 ] || pages=1
-  last=$(( $1 + pages - 1 ))
+  last="${2:-}"
+  if [ -z "$last" ]; then
+    pages="$(find "$HOME_DIR/snapshots" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"; [ "$pages" -ge 1 ] || pages=1
+    last=$(( $1 + pages - 1 ))
+  fi
   [ "$1" -gt "$RESERVED_LAST" ] || [ "$last" -lt "$RESERVED_FIRST" ] || refuse "--own cannot serve ports $1-$last: $RESERVED_FIRST-$RESERVED_LAST belong to the shared server; take a port from $((RESERVED_LAST + 1))"
 }
 
 serve_start() {
   own=0; [ "${1:-}" != --own ] || { own=1; shift; }
-  bind="${1:?the address to bind}"; port="${2:-18100}"
-  if [ "$own" = 1 ]; then check_own "$port"; else ! service_active || refuse "$SERVICE_REFUSAL"; fi
+  recorded=0; [ "${1:-}" != --recorded ] || { recorded=1; shift; }      # A11-1238: each page on the port serve.json records of it
+  bind="${1:?the address to bind}"; port="${2:-18100}"; last_port=""
+  # the recorded ports are not one block from `port`: the last of them is what the reserved block is held against
+  [ "$recorded" = 0 ] || last_port="$(python3 -c 'import json, sys; print(max(p["port"] for p in json.load(open(sys.argv[1]))["pages"]))' "$HOME_DIR/serve.json")" || die "no recorded ports in $HOME_DIR/serve.json"
+  if [ "$own" = 1 ]; then check_own "$port" $last_port; else ! service_active || refuse "$SERVICE_REFUSAL"; fi
   ! pid_running || die "a server is already running (PID $(cat "$HOME_DIR/serve.pid"))"
-  nohup python3 "$HERE/frozen_pages.py" serve "$HOME_DIR/snapshots" --bind "$bind" --base-port "$port" --out "$HOME_DIR/serve.json" > "$HOME_DIR/serve.log" 2> "$HOME_DIR/serve.requests" < /dev/null &
+  nohup python3 "$HERE/frozen_pages.py" serve "$HOME_DIR/snapshots" --bind "$bind" $([ "$recorded" = 1 ] && echo --recorded || echo "--base-port $port") --out "$HOME_DIR/serve.json" > "$HOME_DIR/serve.log" 2> "$HOME_DIR/serve.requests" < /dev/null &
   echo $! > "$HOME_DIR/serve.pid"
   for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do
     if grep -q '^ready ' "$HOME_DIR/serve.log"; then cat "$HOME_DIR/serve.log"; return 0; fi

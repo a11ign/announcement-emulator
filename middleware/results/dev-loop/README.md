@@ -4,11 +4,31 @@ Every figure on this page is a DEVELOPMENT figure on SEEN pages (the frozen copi
 
 One run fixes, measures, and fixes again, against the fleet captures already committed (`../frozen-pages/`, `../agreement-round-4/`, `../agreement-round-2/`, `../agreement-round-3/`), instead of one ticket and one fresh round for each batch of fixes.
 
-**Primary and secondary.** The frozen pages (`../frozen-pages/`, A11-630) are the development pages saved once and served as the same bytes to the fleet and to Foresay: nothing drifts, so they are what a fix is judged on, and their figure is told first. The live pages of rounds 4, 2 and 3 are reported beside it and never keep or drop a fix (the ticket's Decisions, A11-627): round 4's captures were the primary set until the frozen pages landed, and rounds 2 and 3 were hours old when the loop first read them. A line of `rounds.txt` that ends in `secondary` is such a round.
+**Primary and secondary.** The frozen pages (`../frozen-pages/`, A11-630) are the development pages saved once and served as the same bytes to the fleet and to Foresay: nothing drifts, so they are what a fix is judged on, and their figure is told first. The live pages of rounds 4, 2 and 3 are reported beside it and never keep or drop a fix (the ticket's Decisions, A11-627): round 4's captures were the primary set until the frozen pages landed, and rounds 2 and 3 were hours old when the loop first read them. A line of `rounds.txt` with the word `secondary` is such a round.
+
+## Rounds kept on this host (A11-1238)
+
+Exam 8's 44 pages and the 386 learning pages of `wide-set-1` are secondary rounds whose files are not committed. Each set has a figure of its own in `dev-figure.txt` (`production-exam-8`, `wide-set-1`) and neither judges a fix. The words of a `rounds.txt` line:
+
+* `secondary`: reported apart.
+* `asked`: read only where `--also <set>` names its set, or `--only` asks for one of its pages. A set is the first name of `snapshots=`.
+* `snapshots=<folder>`: the home of its saved pages under `~/.local/share/a11ign`, one name or two (`wide-set-1/a`).
+* `kept=<folder>`: the folder there that holds its records archive, and its manifest and job notes where the round has none committed. A round with no committed `frozen-pages.json` reads its home's, which must list the pages and ports of the `accepted.json` beside it.
+
+| command | primary | exam 8 | rounds 2 to 4, live | wide set |
+| --- | --- | --- | --- | --- |
+| `--full` | yes | yes | yes | no |
+| `--full --primary-only` (what the compute server passes) | yes | no | no | no |
+| either, with `--also wide-set-1` | as above | as above | as above | yes |
+| `--only <ports>` | pages asked for and guards | pages asked for | no | pages asked for |
+
+`--also production-exam-8` works beside `--primary-only` too. A kept round whose files are missing ends the pass before it takes a turn, naming the round and the file; where `AE_COMMITTED_RECORDS_ONLY` is set (CI) it is left out and that is said. A pass that only scores, and a replay, score a kept round only where the readings hold its pages.
+
+Each page of these homes keeps the port its `serve.json` records (`frozen_pages.py serve --recorded`): a removed page's port stays unused. The standing server serves exam 8's home and none of the `asked` ones, whose servers a pass starts and stops itself. One process holds the `readers.lock` of every home of a pass until it ends.
 
 ## Page servers and ports (A11-873)
 
-**Leave these ports alone: 18500-18541 (exam 4, `production-exam-4-a11-765`) and 18600-18719 (exam 5, `production-exam-5`).** The shared service serves them all the time, beside its own home (A11-1059: every home `rounds.txt` names with `snapshots=`), so a pass borrows it and starts no server. `sh middleware/agreement/frozen_pages.sh check-pages` says of every development page whether it answers, and exits 1 where one does not. A run that serves those homes for work of its own takes ports from 19000-19999 (19500 and 19600, say) and passes `frozen_pages.py serve` an `--out` file of its own, so that the home's `serve.json` keeps the recorded ports. Above 32768 is where the kernel gives ports from, and `dev_loop.sh` takes its download mirror's port there.
+**Leave these ports alone: 18500-18541 (exam 4, `production-exam-4-a11-765`), 18600-18719 (exam 5, `production-exam-5`) and 19040-20299 (exam 8, `production-exam-8`, and the four homes of `wide-set-1`, A11-1238).** The shared service serves them all the time, beside its own home (A11-1059: every home `rounds.txt` names with `snapshots=`), so a pass borrows it and starts no server. `sh middleware/agreement/frozen_pages.sh check-pages` says of every development page whether it answers, and exits 1 where one does not. A run that serves those homes for work of its own takes ports from 21000-29999 (21500 and 21600, say) and passes `frozen_pages.py serve` an `--out` file of its own, so that the home's `serve.json` keeps the recorded ports. Above 32768 is where the kernel gives ports from, and `dev_loop.sh` takes its download mirror's port there.
 
 Where the service does not serve a home, a pass starts its own server, as below. The service is borrowed even where it answers differently from the pass's working tree, and the pass names the first such request: it is read as it runs from `main`, as the first home always was (A11-722). A pass that finds a port of these held does not fail at once. A server that answers every recorded request of the pages the pass reads as the pass's working tree would (status, content type, content security policy, body) is borrowed, named, and left running: the browser gets the same bytes from the same address, so the figure is not changed. Anything else is waited for, 10 minutes for each home (`DEV_LOOP_PORT_WAIT`, in seconds), with its PID, command and systemd unit named; then the pass ends with exit 1 before any reading. A reading during which a borrowed server was replaced or stopped is not kept.
 
@@ -253,7 +273,7 @@ The measurement's own processor time is read, once a second, from the control gr
 ## A full pass
 
 ```sh
-middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--pass <n>] [--no-build] [--primary-only] [--record] [--wait <seconds>]
+middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--pass <n>] [--no-build] [--primary-only] [--also <set>] [--record] [--wait <seconds>]
 ```
 
 The reason is written into `pass.json` (`"full"`, with the `"commit"`). Without `--only`, `--full` or `--score-only` the script prints the two forms and ends before it builds or reads anything.

@@ -143,14 +143,8 @@ class SnapshotHomes(unittest.TestCase):
             self.assertEqual((dl.snapshot_home(path, '/repo/middleware/results/production-exam'), dl.snapshot_home(path, '/repo/middleware/results/exam')), (None, 'home'))
 
     def test_a_folder_that_is_a_path_is_refused(self):
-        for token in ('snapshots=../x', 'snapshots=a/b', 'snapshots=', 'snapshots=..'):
+        for token in ('snapshots=../x', 'snapshots=a/b/c', 'snapshots=a//b', 'snapshots=/a', 'snapshots=', 'snapshots=..'):
             with tempfile.TemporaryDirectory() as d, self.assertRaises(ValueError, msg=token): dl.snapshot_home(self.rounds(d, f'results/x {token}\n'), '/r/results/x')
-
-    def test_the_command_prints_the_folder_or_nothing(self):
-        with tempfile.TemporaryDirectory() as d:
-            path = self.rounds(d, 'results/a snapshots=home-a\nresults/b\n')
-            out = [subprocess.run([sys.executable, os.path.join(os.path.dirname(SCRIPT), 'dev_loop.py'), 'snapshots', path, f'/r/results/{r}'], capture_output=True, text=True).stdout for r in 'ab']
-        self.assertEqual(out, ['home-a\n', '\n'])
 
     ROUNDS = os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt')
 
@@ -271,7 +265,7 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = lambda n: json.dumps([{'address': f'{a}{n or ""}'} for a in pages_to_a_batch])      # each file's pages are its own
         batches = '; '.join(f"printf '%s' '{listed(n)}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ copies|*/reading_turn.py\\ mine|*/page_queue.py\\ *|*/page_times.py\\ *|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|*/host_rounds.py\\ *|-c\\ *) exec "{sys.executable}" "$@" ;;'
         # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
         stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) echo "$EMU_DOWNLOADS" >> {d}/scored-by; shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
@@ -980,7 +974,7 @@ class SpoiledReading(unittest.TestCase):
             env = kernel_says(d)
             write_fake(d, 'node', 'exit 0')
             write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+            write_fake(d, 'python3', f'case "$1" in */host_rounds.py) exec "{sys.executable}" "$@" ;; esac\n' 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
             for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
             done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
         self.assertNotEqual(done.returncode, 0)
@@ -991,7 +985,7 @@ class SpoiledReading(unittest.TestCase):
     def test_a_spoiled_reading_made_elsewhere_is_not_scored_either(self):
         with tempfile.TemporaryDirectory() as d:
             env = kernel_says(d)
-            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac')
+            write_fake(d, 'python3', f'case "$1" in */host_rounds.py) exec "{sys.executable}" "$@" ;; esac\n' 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac')
             write_fake(d, 'node', 'exit 0')
             for build in (A, B):
                 os.makedirs(os.path.join(d, 'readings', build))
@@ -1012,7 +1006,7 @@ class RecordedPass(unittest.TestCase):
                              'echo "[]" > test-results/announcement-emulator/records-0.json; [ -z "$AE_RECORD" ] || echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
         listed = json.dumps([{'address': 'a'}])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in (0, 1))
-        write_fake(d, 'python3', f'case "$1 $2" in */copy_limit.py\\ run) WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo 0; exit 0 ;; esac\n'
+        write_fake(d, 'python3', f'case "$1 $2" in */copy_limit.py\\ run) WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo 0; exit 0 ;; */host_rounds.py\\ *) exec "{sys.executable}" "$@" ;; esac\n'
                                  f'case "$2" in pages-file) echo /dev/null ;; batches) {batches} ;; meta) echo "{{\\"commit\\":\\"abc\\"}}" ;; index) echo "$3 $5 $6" > {d}/indexed; echo {{}} > "$3/recordings.json" ;; '
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
