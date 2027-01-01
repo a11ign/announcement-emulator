@@ -34,11 +34,11 @@ async function closed({ session, output }: Opened, watcher: Watcher): Promise<vo
 
 /** Navigates, waits for what ends the session of `opened` (what `watcher` finds, or the end of `printed`), and ends it. */
 async function untilEnded(opened: Opened, watcher: Watcher, printed: Promise<Ending>): Promise<number> {
-  const { session, asked, stop } = opened;
-  const ending = await Promise.race([asStopped(stop), noPages(watcher), navigation(session, asked.url, stop), printed]);
+  const { stop } = opened;
+  const ending = await Promise.race([asStopped(stop), noPages(watcher), navigation(opened), printed]);
   const missing = await end(opened, ending);
   await Promise.race([printed, sleep(DRAIN_MS, undefined, { ref: false })]);
-  if (missing) await tell(opened, missing);
+  if (missing) await Promise.race([tell(opened, missing), sleep(DRAIN_MS, undefined, { ref: false })]);
   return exitCode(opened, ending);
 }
 
@@ -91,13 +91,18 @@ function asStopped({ first }: Stop): Promise<Ending> {
   });
 }
 
+const STILL_LOADING = "foresay: the page has not finished loading; what is predicted for it is printed as it comes";
+
 /**
- * Opens `url` in `session`, cancelled by `stop`. It resolves only for a navigation that failed of itself: one cut by the end of the session, or by the
- * closing of its page, is told by that.
+ * Opens the address that `opened` was asked for. It resolves only for a navigation that failed of itself: one cut by the end of the session, or of the browser,
+ * or by the closing of its page, is told by that, and a load that is slow to finish goes on.
  */
-async function navigation(session: Session, url: string, stop: Stop): Promise<Ending> {
-  const failed = await failureOf(session, url, stop);
-  return failed ? { how: "failed", error: failed } : new Promise(() => {});
+async function navigation(opened: Opened): Promise<Ending> {
+  const { session, asked, stop, output } = opened;
+  const failed = await failureOf(session, asked.url, stop);
+  if (failed?.code === "navigation-timeout") output.say(STILL_LOADING);
+  else if (failed) return { how: "failed", error: failed };
+  return new Promise(() => {});
 }
 
 async function failureOf(session: Session, url: string, { first }: Stop): Promise<ForesayError | null> {
@@ -110,7 +115,8 @@ async function failureOf(session: Session, url: string, { first }: Stop): Promis
 }
 
 function isOfItself(session: Session, { code }: ForesayError): boolean {
-  return code !== "closed" && code !== "cancelled" && session.pages().some((page) => page.managed);
+  const isOfTheEnd = code === "closed" || code === "browser-closed" || code === "cancelled";
+  return !isOfTheEnd && session.pages().some((page) => page.managed);
 }
 
 /** Drains `session` where `ending` leaves something to tell, unless `stop` skips it, closes it, and gives the line that says what is missing, if anything is. */

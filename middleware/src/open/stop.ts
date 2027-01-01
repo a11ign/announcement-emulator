@@ -1,6 +1,9 @@
 /** What ends the command from outside: a signal, or a reader of stdout that has gone. */
 import type { Ask, Release, Stop } from "./open.types.ts";
 
+/** How soon after a signal the same one again is taken for the same press: `npm` passes a Ctrl+C on to the command that the terminal has already sent it to. */
+const SAME_PRESS_MS = 500;
+
 /** The exit code of each signal, as a shell reads it. */
 const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
 
@@ -21,7 +24,18 @@ export function listenForStop(): Stop {
 
 /** Calls `ask` with the exit code of each signal that comes, until what is returned is called. */
 function listening(ask: Ask): Release {
-  const heard = Object.entries(SIGNALS).map(([signal, code]) => ({ signal, listener: () => ask(code) }));
+  const heard = Object.entries(SIGNALS).map(([signal, code]) => ({ signal, listener: oncePerPress(() => ask(code)) }));
   for (const { signal, listener } of heard) process.on(signal, listener);
   return () => { for (const { signal, listener } of heard) process.off(signal, listener); };
+}
+
+/** What calls `pressed` for a signal, but not for one that repeats the last at once. */
+function oncePerPress(pressed: Release): Release {
+  let last = -Infinity;
+  return () => {
+    const now = performance.now();
+    if (now - last < SAME_PRESS_MS) return;
+    last = now;
+    pressed();
+  };
 }

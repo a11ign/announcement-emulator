@@ -14,7 +14,8 @@ const REMEDIES: [string, string][] = [
 ];
 
 export function failure(output: Output, error: ForesayError): number {
-  const remedy = REMEDIES.find(([code]) => error.code.startsWith(code))?.[1] ?? DOCTOR;
+  const { code: thrown = "" } = error;
+  const remedy = REMEDIES.find(([code]) => thrown.startsWith(code))?.[1] ?? DOCTOR;
   return failed(output, error.message, remedy);
 }
 

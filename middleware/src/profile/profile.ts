@@ -89,6 +89,11 @@ function startInProc(pid: number): string | null {
 }
 
 function startByPs(pid: number): string | null {
-  const said = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8" });
+  const said = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8", env: sameForEveryCaller() });
   return said.status === 0 && said.stdout.trim() ? said.stdout.trim() : null;
+}
+
+/** The environment in which `ps` writes a time the same for every caller, whatever their zone and language. */
+function sameForEveryCaller(): NodeJS.ProcessEnv {
+  return { ...process.env, TZ: "UTC", LC_ALL: "C" };
 }

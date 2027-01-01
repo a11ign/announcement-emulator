@@ -148,7 +148,7 @@ async function ending(name, end, args = ["--jsonl"]) {
   got[name] = { ...(await leftBy(run, started, client.port)), out: run.out, err: run.err };
   clearTimeout(stuck);
 }
-await ending("twice", async (run) => { run.child.kill("SIGINT"); await pause(20); run.child.kill("SIGINT"); });
+await ending("twice", async (run) => { run.child.kill("SIGINT"); await pause(20); run.child.kill("SIGTERM"); });
 await ending("terminated", (run) => run.child.kill("SIGTERM"));
 await ending("hungUp", (run) => run.child.kill("SIGHUP"));
 await ending("browserClosed", (run, client) => { client.send("Browser.close"); });

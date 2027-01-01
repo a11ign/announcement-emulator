@@ -36,3 +36,13 @@ test("no page left is told after two looks that find none, also where the pages 
   watcher.stop();
   assert.equal(isTold, true);
 });
+
+test("a move to another place in a document that was heard is no new load", async () => {
+  const pages = [page(0, "http://a/#part")];
+  const silent: string[] = [];
+  const watcher = watchPages({ pages: () => pages }, { everyMs: 10, silentMs: 30, onSilent: (url) => { silent.push(url); } });
+  watcher.heard({ page: { id: 0, url: "http://a/" } } as SessionEvent);
+  await sleep(100);
+  watcher.stop();
+  assert.deepEqual(silent, []);
+});

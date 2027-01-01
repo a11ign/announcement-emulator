@@ -6,7 +6,7 @@ import { basename, join } from "node:path";
 import { test } from "node:test";
 
 import { makeProfile, OWNER_FILE, PROFILE_PREFIX, removeDeadProfiles } from "./profile.ts";
-import type { ProfileOwner } from "./profile.types.ts";
+import type { ProfileOwner, Work } from "./profile.types.ts";
 
 /** A profile folder called `name` under `folder` whose owner file says `owner`, or that has none. */
 function profile(folder: string, name: string, owner?: unknown): string {
@@ -52,3 +52,29 @@ test("a start removes the profiles whose owner is gone, and only those", () => {
   assert.deepEqual([gone, reused].filter((path) => existsSync(path)), []);
   assert.deepEqual([...kept, other, link].filter((path) => !existsSync(path)), []);
 });
+
+test("without /proc, an owner in another time zone is still the process that runs", { skip: process.platform === "win32" }, () => {
+  asOnAMacInItsZone(() => {
+    process.env.TZ = "UTC";
+    const made = makeProfile();
+    process.env.TZ = "Pacific/Auckland";
+    removeDeadProfiles();
+    assert.ok(existsSync(made), "a profile of a process that runs stays");
+  });
+});
+
+/** What `work` does where there is no `/proc` to read and the zone is its own to set; both are put back. */
+function asOnAMacInItsZone(work: Work): void {
+  const restore = asMac();
+  try { work(); } finally { restore(); }
+}
+
+function asMac(): Work {
+  const { platform } = process, zone = process.env.TZ;
+  Object.defineProperty(process, "platform", { value: "darwin" });
+  return () => {
+    Object.defineProperty(process, "platform", { value: platform });
+    if (zone === undefined) Reflect.deleteProperty(process.env, "TZ");
+    else process.env.TZ = zone;
+  };
+}

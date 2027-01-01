@@ -108,7 +108,7 @@ async function interrupted(run: CommandRun, words: string, ...signals: NodeJS.Si
 
 async function send(run: CommandRun, signal: NodeJS.Signals): Promise<void> {
   run.child.kill(signal);
-  await sleep(100);
+  await sleep(700);
 }
 
 /** Waits until `holds` does of `run`, and fails with what it wrote where it does not. */
@@ -286,4 +286,29 @@ test("a last drain that loses something says so as the session ends", async () =
   const run = command(given, [`${PAGE}browser-goes`]);
   assert.equal(await run.ended, 0);
   assert.deepEqual(timeless(run.out), ["! not all was told: some lists were not read"]);
+});
+
+test("a close while the last drain of a closed browser runs leaves the browser as why it ended", async () => {
+  const given = standIns({ engine: { neverDrains: true } });
+  const run = command(given, [`${PAGE}browser-goes`, "--jsonl"]);
+  await until(run, () => run.out.includes('"page-ready"'));
+  await sleep(500);
+  assert.equal(await interrupted(run, "", "SIGINT", "SIGINT"), 130);
+  const closed = eventsIn(run.out).at(-1);
+  assert.deepEqual(closed?.kind === "status" && [closed.status, closed.reason], ["closed", "browser-closed"]);
+});
+
+test("a reader that takes nothing does not keep two Ctrl+C from ending the command", async () => {
+  const given = standIns({ engine: { afterReady: Array.from({ length: 2000 }, () => speech("long ".repeat(200))) } });
+  const run = command(given, [PAGE]);
+  run.child.stdout.pause();
+  await until(run, () => run.err.includes("press Ctrl+C"));
+  await sleep(1000);
+  const exited = once(run.child, "exit");
+  await send(run, "SIGINT");
+  await send(run, "SIGINT");
+  const [code] = (await Promise.race([exited, sleep(20_000, ["still running"], { ref: false })])) as [number | string];
+  run.child.kill("SIGKILL");
+  assert.equal(code, 130);
+  assertNothingLeft(given, run);
 });

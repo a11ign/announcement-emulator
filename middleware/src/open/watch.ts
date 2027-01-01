@@ -8,7 +8,8 @@ import type { Notify, Watched, Watcher, WatchOptions } from "./open.types.ts";
 /** How many looks in a row find no page before there is none (a session is launched with one): a page that takes another's place is listed only once the engine listens in it. */
 const LOOKS_WITH_NONE = 2;
 
-const key = (id: number, url: string | null): string => `${id} ${url}`;
+/** One load of the page `id` at `url`: a move to another place in the same document is none. */
+const key = (id: number, url: string | null): string => `${id} ${url?.split("#", 1)[0]}`;
 
 class PageWatch implements Watcher {
   readonly noPagesLeft: Promise<void>;

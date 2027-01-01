@@ -31,6 +31,7 @@ export class LiveSession implements Session {
   private draining: Promise<DrainResult> | null = null;
   private closing: Promise<void> | null = null;
   private reason: EndReason | null = null;
+  private isBrowserGone = false;
   private readonly hearers = new Set<Hearer>();
   /** Aborted as the session ends: what waits on the browser is not waited for any longer. */
   private readonly ending = new AbortController();
@@ -62,6 +63,7 @@ export class LiveSession implements Session {
   private async watchBrowser(): Promise<void> {
     await this.parts.chromium.exited;
     if (this.closing) return;
+    this.isBrowserGone = true;
     const { incomplete } = await this.drain({ timeoutMs: LAST_DRAIN_MS });
     await this.end("browser-closed", incomplete);
   }
@@ -168,10 +170,10 @@ export class LiveSession implements Session {
   /** Ends the iterators, then the engine, then the browser and its profile, as `reason` says why, with what a last drain found `incomplete`. It begins after the caller holds `closing`, so a listener of the end may close too. */
   private async shutDown(reason: EndReason, incomplete: IncompleteReason[] = []): Promise<void> {
     const { engine, chromium, stream, timeouts } = this.parts;
-    this.reason = reason;
+    this.reason = reason === "closed" && this.isBrowserGone ? "browser-closed" : reason;
     await setImmediate();
     this.ending.abort();
-    stream.emit({ kind: "status", status: "closed", reason, ...(incomplete.length > 0 && { incomplete }) });
+    stream.emit({ kind: "status", status: "closed", reason: this.reason, ...(incomplete.length > 0 && { incomplete }) });
     stream.endIterators();
     await engine.stop(timeouts.close);
     await chromium.close(timeouts.close);
