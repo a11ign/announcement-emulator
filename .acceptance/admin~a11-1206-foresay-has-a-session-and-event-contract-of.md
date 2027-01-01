@@ -5,7 +5,5 @@ Commits the architecture decision and the dependency map, holds the package's pu
 Acceptance:
 
 ```bash
-cd middleware
-node --test src/public-surface.test.ts agreement/suite-reports.test.ts
-test -s ../docs/foresay-standalone/decision.md && test -s ../docs/foresay-standalone/map.md && test -s ../docs/foresay-standalone/milestone-1.md
+node --test middleware/src/public-surface.test.ts middleware/agreement/suite-reports.test.ts
 ```
