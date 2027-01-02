@@ -85,7 +85,7 @@ DONE = ['exhausted', 'exhausted']
 
 class TheListOfAFinishedKind(unittest.TestCase):
     def listed(self, link_stops, starts={'link': 1}):
-        planned = a_walk({'graphic': DONE, 'link': link_stops, 'frame': DONE}, {'graphic': ['At the age'], 'link': ['Cut'], 'frame': ['Frame at the age']})
+        planned = a_walk({'graphic': DONE, 'link': link_stops, 'frame': DONE}, {'graphic': ['At the age', 'Also'], 'link': ['Cut'], 'frame': ['Frame at the age']})
         second = a_walk({'graphic': DONE, 'link': DONE, 'frame': DONE}, {'graphic': ['Later'], 'link': ['Whole', 'Both'], 'frame': ['Frame later']})
         plan = {'caps': {}, 'starts': starts}
         with mock.patch.object(lists_as_scrolled, 'plan_of', lambda url: plan), mock.patch.object(lists_as_scrolled, 'one_walk', lambda snap, modules, ask, held, **kw: planned if held else second):
@@ -94,7 +94,7 @@ class TheListOfAFinishedKind(unittest.TestCase):
     def test_it_is_the_planned_walks_and_a_cut_kind_is_the_second_walks(self):
         for stop in ('budget', 'cap'):
             found = self.listed([stop, 'exhausted'])
-            self.assertEqual(found['lists'], {'graphics': ['At the age'], 'links': ['Whole', 'Both'], 'frames': ['Frame at the age']}, stop)
+            self.assertEqual(found['lists'], {'graphics': ['At the age', 'Also'], 'links': ['Whole', 'Both'], 'frames': ['Frame at the age']}, stop)
 
     def test_a_kind_the_clock_ended_is_not_taken_from_the_planned_walk(self):
         planned = a_walk({'graphic': ['deadline', 'exhausted'], 'link': ['budget', 'exhausted'], 'frame': DONE}, {'graphic': ['Half'], 'link': ['Cut'], 'frame': []})
@@ -112,7 +112,7 @@ class TheListOfAFinishedKind(unittest.TestCase):
 
     def test_its_count_and_stops_go_with_it(self):
         found = self.listed(['budget', 'exhausted'])
-        self.assertEqual((found['counts'], found['stops']), ({'graphics': 1, 'links': 2, 'frames': 1}, {'graphic': DONE, 'link': DONE, 'frame': DONE}))
+        self.assertEqual((found['counts'], found['stops']), ({'graphics': 2, 'links': 2, 'frames': 1}, {'graphic': DONE, 'link': DONE, 'frame': DONE}))
 
     def test_a_late_count_names_the_kinds_still_taken_from_the_second_walk(self):
         walks = {'graphic': {'prevStop': 'exhausted', 'nextStop': 'exhausted'}, 'link': {'prevStop': 'budget', 'nextStop': 'exhausted'}}
