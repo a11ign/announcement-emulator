@@ -12,7 +12,9 @@ class Resolution:
     (a page stopped in an alert, a socket that dropped) leave the event as the page sent it. Every answer is handled on the thread that reads the socket; the timers are the only others.
 
     The browser is given WAIT seconds, and longer while it is busy with the page: a read of the page's tree holds the page's main thread, on which the question is answered. While a read is in flight or wanted when WAIT
-    ends, the move goes on waiting, until WAIT after the reads have ended and LIMIT seconds from the question at most. A move whose element has been named waits for nothing more once WAIT is over."""
+    ends, the move goes on waiting, until WAIT after the reads have ended and LIMIT seconds from the question at most. It waits the same way, to WAIT after the latest answer, while the browser is answering the questions
+    asked of the page: Tabs faster than it answers leave them queued, and one that waits its turn is not one the browser will not answer (A11-1233: 500 Tabs 40 ms apart, answers up to 8 seconds, and every move given up at
+    WAIT was lost as `unanswered`). A move whose element has been named waits for nothing more once WAIT is over."""
     WAIT = 1.5
     LIMIT = 20      # seconds, as long as any call to the browser is given (devtools.py `call_many`)
 
@@ -48,12 +50,13 @@ class Resolution:
         """How many seconds more the move is waited for, none or fewer where it is over. Called with the lock held."""
         now = time.monotonic(); left = self.began + self.LIMIT - now
         if self.identified: return 0      # the element is named: all that could still come is its focus tree, which is too late (`add_focus_tree`)
-        with self.cdp.wake: busy = self.page in self.cdp.serving or self.cdp._due(self.page); ended = self.cdp.read_ended.get(self.page)
+        with self.cdp.wake: busy = self.page in self.cdp.serving or self.cdp._due(self.page); ended = self.cdp.read_ended.get(self.page); by, answered = self.cdp.focus_answered.get(self.page, (self, None))
         if busy:
             self.waited_for_a_read = True
             return min(self.WAIT, left)
-        if not self.waited_for_a_read or ended is None: return 0
-        return min(ended + self.WAIT - now, left)
+        ahead = by is not self and by.began <= self.began      # its own answers, and those of a move asked after it, say nothing of a queue before it
+        latest = [at for at in (ended if self.waited_for_a_read else None, answered if ahead else None) if at is not None]
+        return min(max(latest) + self.WAIT - now, left) if latest else 0
 
     def ask(self, method, params, then, optional=False):
         try: self.cdp._post(method, params, self.session, then)
@@ -64,7 +67,12 @@ class Resolution:
         """Notes when a stage answered, in milliseconds from `start()`: `resolveMs` of the event says which answers came before it was told. Called with the lock held."""
         if not self.told and stage not in self.answered_at: self.answered_at[stage] = round((time.monotonic() - self.began) * 1000, 1)
 
+    def heard_from_browser(self):
+        """Notes that the browser has just answered a question of this move: the moves queued behind it are waited for (`seconds_more`)."""
+        with self.cdp.wake: self.cdp.focus_answered[self.page] = self, time.monotonic()
+
     def on_element(self, message):
+        self.heard_from_browser()
         with self.lock: self.stamp('element')
         self.held = ((message.get('result') or {}).get('result') or {}).get('objectId')
         if not self.held: return self.tell(self.ended_without(message, 'no-element'))
@@ -96,6 +104,7 @@ class Resolution:
 
     def on_answer(self, name, reply):
         """An answer that comes after the event was told changes nothing of it (it has been handed on, and what the predictor and the recording saw would depend on timing); it still lets the browser's objects go."""
+        if 'error' not in reply: self.heard_from_browser()      # an error can be the socket's own, as the browser goes
         try:
             with self.lock:
                 self.answers[name] = reply.get('result'); self.stamp(name)

@@ -90,6 +90,29 @@ class ABusyBrowser(unittest.TestCase):
         self.focus(); self.until_told()
         self.assertEqual(self.told[0]['resolution'], 'timeout'); self.assertAlmostEqual(self.told_after(), WAIT)
 
+    def test_a_move_queued_behind_moves_the_browser_is_still_answering_is_waited_for(self):
+        """A11-1233: Tabs faster than the browser answers, and no read in flight when WAIT ends."""
+        self.focus(1); self.focus(2)
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.clock.passes(0.2)
+        self.assertEqual(len(self.told), 1)
+        self.element(2); self.named(2)
+        self.assertEqual([(e['resolution'], e['backendNodeId']) for e in self.told], [('node', 41), ('node', 42)])
+
+    def test_a_queued_move_ends_one_wait_after_the_browser_last_answered(self):
+        self.focus(1); self.focus(2); asked = self.began
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.until_told(2)
+        self.assertEqual(self.told[1]['resolution'], 'timeout')
+        self.assertAlmostEqual(self.told_at[1] - asked, WAIT - 0.1 + WAIT, places=6)
+
+    def test_answers_for_another_page_hold_nothing(self):
+        self.c.target_of['other'] = 'u'; self.c.url_of['u'] = 'http://y/'
+        self.focus(1, session='other'); self.focus(2); asked = self.began
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.until_told(2)
+        self.assertAlmostEqual(self.told_at[[e['seq'] for e in self.told].index(2)] - asked, WAIT, places=6)
+
     def test_a_read_of_another_page_holds_nothing(self):
         self.c.serving.add('other'); self.focus(); self.until_told()
         self.assertAlmostEqual(self.told_after(), WAIT)
