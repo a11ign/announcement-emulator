@@ -54,7 +54,7 @@ class WhatAScrollMoves(unittest.TestCase):
             with self.subTest(label): self.assertIsNotNone(changes(before, after))
 
     def test_another_address_of_the_document_is_a_change(self):
-        """A link is "same page" or not by the address of the document as the sweeper's tree has it (predictor/nvda.py `dump`)."""
+        """A link is "same page" or not by the address of the document as the sweeper's tree has it (predictor/nvda.py `dump`): the root node holds it (`docUrl`), so a move of the address alone is sent."""
         self.assertIsNotNone(changes(tree(), tree(url='https://made.example/#part')))
 
 
