@@ -21,7 +21,7 @@ import { controlHomeBeforeField, holdKeysFromThePage, startAtDocumentStart } fro
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import * as walkFile from "./walk.ts";
 import type { Walk } from "./walk.types.ts";
-import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainWhereTheWalkLeft, scrollToWalkStart, SETTLE_MS, walkedAsSwept } from "./walk-start.ts";
+import { LOAD_AGAIN_CAP_MS, loadAgainAsTheBoxDid, loadAgainForTheReadThrough, loadAgainWhereTheWalkLeft, scrollToWalkStart, SETTLE_MS, walkedAsSwept } from "./walk-start.ts";
 
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("pages.json", import.meta.url), "utf8")) as Page[] | Listed;
 const pages = Array.isArray(listed) ? listed : listed.sample;
@@ -36,8 +36,9 @@ test.beforeEach(async ({ page }, info) => {
 const momentsOf = new Map(pages.map((p) => [p.address, p.moments]));
 /** production_exam.sh reads its old-walk side with an earlier walk.ts, which waits for nothing before a press: it has no `MAX_STOPS` either, and that side keeps no ages. */
 const maxStops = "MAX_STOPS" in walkFile ? walkFile.MAX_STOPS : undefined;
-const walking = { pace: new Pace() };
+const walking = { pace: new Pace(), hasMovedStrips: false };
 test.beforeEach(({}, info) => {
+  walking.hasMovedStrips = false;
   walking.pace = new Pace(maxStops === undefined ? undefined : momentsOf.get(info.title.replace("keyboard walk of ", "")));
   const { moments } = walking.pace;
   if (!isPacedRun || !moments || !maxStops) return;
@@ -81,7 +82,7 @@ test.beforeEach(({ context }) => holdKeysFromThePage(context));
 /** what passes between the read-through and the lists, for the load to go quiet */
 const LOAD_SETTLE_MS = 2500;
 const readSideways = async (page: BrowserPage) => {
-  await readThrough(page);
+  walking.hasMovedStrips = (await readThrough(page)) > 0;
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
   await waitForTurning(page, { capMs: walking.pace.turningCapMs(TURNING_CAP_MS, LOAD_SETTLE_MS) });
@@ -92,6 +93,16 @@ const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkSta
 // A page the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991, A11-1188). Above the constants too: the structure and large projects load theirs once.
 // Where the box sweeps, a reading with `scrollAsNvda` on also reads the lists from the live page (`readListsAsNvda`, which does nothing with the option off; A11-1127): before the page is loaded again, on the page the box swept.
 const LISTS_CAP_MS = 1_800_000;      // two walks under a step plan, each within the runtime's own limit of 900 s
+/**
+ * The page that holds `address` for the reading of the live page: `page` itself, or, where a paced walk moved a strip of it ahead of the lists (read-through.ts), one loaded again that has the age at which the box
+ * began its read-through. The reading's own read-through then moves the strips, from where they stand after a load (A11-1267).
+ */
+const loadForTheReadThrough = async (page: BrowserPage, address: string) => {
+  if (!isPacedRun || !walking.hasMovedStrips) return page;
+  const loaded = await loadAgainForTheReadThrough(page, address);
+  await walking.pace.reach(loaded, "reads");
+  return loaded;
+};
 /** The second load of the page at `address`, where the box loaded it again before its walk, with the wait after it that the walk's pace leaves. */
 const secondLoadOf = (address: string) => {
   const walkStart = process.platform === "linux" ? walkStarts.get(address) : undefined;
@@ -99,14 +110,16 @@ const secondLoadOf = (address: string) => {
 };
 const loadAgain = async (page: BrowserPage, address: string) => {
   await walking.pace.reach(page, "lists");
+  let read = page;
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
     const { readListsAsNvda } = await import("@a11ign/foresay-playwright");      // only where it is used: a copy of the suite under another config need not resolve the package
     const isLeaveScrolled = walkedAsSwept(walkStarts.get(address));
-    await during(page, readListsAsNvda(page, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
+    read = await loadForTheReadThrough(page, address);
+    await during(read, readListsAsNvda(read, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
-  return loadAgainAsTheBoxDid(page, address, secondLoadOf(address));
+  return loadAgainAsTheBoxDid(read, address, secondLoadOf(address));
 };
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */

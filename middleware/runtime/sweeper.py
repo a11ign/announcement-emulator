@@ -175,14 +175,17 @@ def walk_mark(mark):
     return {k: mark.get(k) for k in ('forward', 'head', 'anchored', 'prevStop', 'nextStop', 'prevStopPhrase', 'nextStopPhrase', 'silentRecovery') if mark.get(k) is not None}
 
 
-def read_through_of(snap, modules, time_for_the_reading, session=None):
+def read_through_of(snap, modules, time_for_the_reading, session=None, before_line=None):
     """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`).
-    `session` is that of a walk whose scrolls reach the page (lists_as_scrolled.py)."""
+    `session` is that of a walk whose scrolls reach the page (lists_as_scrolled.py), from the first key of the reading on. `before_line(doc, step)` is called ahead of each line's key."""
     start_from()      # NVDA's own, whichever tree was read before
+    is_live = session is not None
     session = session or SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+    doc.scroll_browser = is_live
     walker = modules.sweep.Walker(doc, modules.driver)
-    return session, doc, walker, go_where_the_read_through_ends(walker, modules.sweep, time.time() + time_for_the_reading)
+    before = (lambda step: before_line(doc, step)) if before_line else None
+    return session, doc, walker, go_where_the_read_through_ends(walker, modules.sweep, time.time() + time_for_the_reading, before)
 
 
 def with_top_links_shown(snap):
@@ -235,13 +238,13 @@ def with_hidden_line_breaks(snap):
     return with_parts(snap, parts)
 
 
-def go_where_the_read_through_ends(walker, sweep, deadline):
+def go_where_the_read_through_ends(walker, sweep, deadline, before=None):
     """The worker reads the page from the top, a line at a time, and its sweeps begin where that reading ended: a sweep goes back from there first and then on, so the order of its list follows from the
     place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom. It answers `{stop, steps}`: why the
     reading ended (q3/sweep.py `read_through`) and the keys it pressed."""
     sweep.anchor_to_top(walker)
     anchored = walker.actions
-    _, reason = sweep.read_through(walker, deadline=deadline)
+    _, reason = sweep.read_through(walker, deadline=deadline, **({'before': before} if before else {}))      # a walk of one tree has nothing to wait for
     reading = {'stop': reason, 'steps': walker.actions - anchored}
     if reason in ('deadline', 'stepError'): walker.perform('control+end')
     return reading

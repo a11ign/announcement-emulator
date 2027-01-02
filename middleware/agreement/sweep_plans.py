@@ -74,6 +74,19 @@ def start_ages(record):
     return {kind: round(at - max(before[kind])) for kind, at in starts.items() if before[kind]}
 
 
+def read_ages(record):
+    """`[ms]`: the page's age, since its latest load, at which the box pressed each Down arrow of its read-through, in order (A11-1267): the keys between the last attempt's `documentReady` and its `readThrough` mark.
+    [] where the record holds no times for its keys, as guidepup's do not."""
+    from two_readers import moments      # here and not above: it reads measure, which reads this
+    marks = [mark for mark in last_attempt(diagnostics_of(record)) if isinstance(mark, dict)]
+    begun = next((mark.get('atMs') for mark in marks if mark.get('event') == 'documentReady'), None)
+    ended = next((mark.get('atMs') for mark in marks if mark.get('event') == 'readThrough'), None)
+    if begun is None or ended is None: return []
+    loads = moments.loads(record['capture'])
+    keys = [at for at, key, _ in moments.key_records(record['capture']) if key.lower() == 'downarrow' and begun <= at <= ended]
+    return [round(at - max(load for load in loads if load <= at)) for at in keys if any(load <= at for load in loads)]
+
+
 def census_of(census, label):
     """The page's count of a type as the worker's walks read it (`censusCountOf`), or None: it has none for form fields."""
     count = census.get(label)
@@ -89,14 +102,16 @@ def walks_forward(plan, channel, stops):
 
 def plans_for(pages, records_of, environ=os.environ):
     """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order. For a run that holds the page's clock
-    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230): by the real clock the waits would cost minutes. `starts` is no part of `step_plan`, which measure.py compares."""
+    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230), and its `reads`, at which the walk's read-through comes to each line (A11-1267): by the real clock the waits
+    would cost minutes. Neither is part of `step_plan`, which measure.py compares."""
     found = {}
     for page in pages['sample']:
         records = records_of(page)
         plans = [plan for plan in map(step_plan, records) if plan]
         if not plans: continue
-        starts = start_ages(records[0]) if environ.get('AE_PAGE_CLOCK') == '1' else {}
-        found[page.get('url') or page['address']] = {**plans[0], **({'starts': starts} if starts else {})}
+        is_held = environ.get('AE_PAGE_CLOCK') == '1'
+        ages = {'starts': start_ages(records[0]), 'reads': read_ages(records[0])} if is_held else {}
+        found[page.get('url') or page['address']] = {**plans[0], **{name: at for name, at in ages.items() if at}}
     return found
 
 

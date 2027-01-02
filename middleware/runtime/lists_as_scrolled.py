@@ -2,10 +2,12 @@
 
 NVDA says a target from the buffer as it stands, then scrolls it into view (browseMode.py `_quickNavScript`: `item.report()`, `item.moveTo()`, whose `_set_selection` calls `obj.scrollIntoView()`), and looks for
 the next in what the page has become. So NVDA's own walk (q3/sweep.py) goes over a session whose `scroll` asks the runtime to have the page scrolled, and the tree it goes on over is the one read after that.
-The walk asks `{ask: 'scroll', uids, fresh}`, the page being scrolled to each node in turn, and is answered once, after the last: `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it
-stood before it is scrolled, and the whole tree is told. A jump's list is of one node; the read-through's scrolls, which each of its caret moves asked for, go in one list before the first jump (A11-1199).
+The walk asks `{ask: 'scroll', uids, fresh}`, the page being scrolled to the node, and is answered: `{tree: <what changed> | null}` or `{stop: why}`. `fresh`: the page is put back where it
+stood before it is scrolled, and the whole tree is told. Each question is of one node, and is asked at the caret move
+that scrolls: a jump's, and each of the read-through's, which goes on over the page as its own scrolls left it (A11-1267).
 Where the page's plan has `starts` (the page's age at which the box began each kind, agreement/sweep_plans.py; A11-1230), the walk also asks `{ask: 'wait', kind, atAge, uid}` before each kind, and is answered when the
 page has that age, with the tree as it then is; for a kind whose age has passed, at once, and with none. `uid` is the node last scrolled to, which is in view: nothing is scrolled to. Only the walk under the plan waits.
+Where the plan has `reads`, the read-through asks the same ahead of each line, with the `kind` `line` (A11-1267). Its answer holds a tree only where the page has changed since the walk last heard of it.
 
 None of the rules that guess what a scroll changed is applied (predictor/scrolling.py): the page says what it changed.
 """
@@ -16,6 +18,7 @@ from sweeper import SWEEP_GUARD, as_walked, census_of, plan_of, read_through_of,
 
 SAID_BY_NO_KEY = ('location', 'unclippedLocation', 'clippedBy', 'clippedShut', 'offscreen')      # what a scroll moves and no quick-navigation key says: a box, what cuts it off (read for a focus move alone) and whether it is in the window (rules.md `sweep-scroll`)
 WAIT_ALLOWED = 4      # seconds of the computer's clock that one second waited for on the page's is allowed: a held clock moves in drawn steps (moments.ts `ALLOWED_PER_PAGE_MS`)
+LINE = 'line'      # the `kind` of a wait ahead of a line of the read-through (A11-1267), which reads the page only where it has changed (predictor/asked.py)
 CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
 
 
@@ -66,16 +69,11 @@ class LiveSession(SweepSession):
 
     def scroll(self, ix):
         """Whether the page, scrolled to the node `ix`, gave a tree to go on over."""
-        return self.scroll_through([ix])
-
-    def scroll_through(self, ixs):
-        """Whether the page, scrolled to each of the nodes `ixs` in turn, gave a tree to go on over."""
         if not self.live: return self._refuse('scroll')
-        if self.stopped or not ixs: return False
-        self.asked += len(ixs)
-        uids = [self.uids[ix] for ix in ixs]
-        self.last_uid = uids[-1]
-        answer = self.ask({'ask': 'scroll', 'uids': uids, 'fresh': self.fresh})
+        if self.stopped: return False
+        self.asked += 1
+        self.last_uid = self.uids[ix]
+        answer = self.ask({'ask': 'scroll', 'uids': [self.last_uid], 'fresh': self.fresh})
         self.fresh = False
         return self._take(answer)
 
@@ -100,7 +98,7 @@ def walk_as_scrolled(snap, modules, ask):
     held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {}), **{k: dict(plan[k]) for k in ('head', 'meet') if k in plan}} if plan else None
     planned = None
     if held:
-        planned = one_walk(snap, modules, ask, held, fresh=False, starts=plan.get('starts'))
+        planned = one_walk(snap, modules, ask, held, fresh=False, starts=plan.get('starts'), reads=plan.get('reads'))
         if 'stopped' in planned: return planned
     if planned and not any(stop in CUT_SHORT for stops in planned['stops'].values() for stop in stops): whole = planned
     else:
@@ -111,14 +109,17 @@ def walk_as_scrolled(snap, modules, ask):
     return {**whole, **told, 'ms': round((time.perf_counter() - started) * 1000)}
 
 
-def one_walk(snap, modules, ask, plan, fresh, starts=None):
-    """The read-through over `snap`, whose scrolls reach the page when it has ended, and then the sweeps over the page as it is scrolled. A tree read `fresh` is one the page was put back for.
-    `starts` are the page's ages at which the kinds begin (`wait_until`)."""
-    deadline = time.time() + SWEEP_GUARD + WAIT_ALLOWED * max(starts.values(), default=0) / 1000 if starts else time.time() + SWEEP_GUARD
+def one_walk(snap, modules, ask, plan, fresh, starts=None, reads=None):
+    """The read-through over `snap` and then the sweeps, both over the page as they scroll it. A tree read `fresh` is one the page was put back for, which the first scroll of the read-through asks.
+    `starts` are the page's ages at which the kinds begin, and `reads` those at which the read-through comes to each line (`wait_until`)."""
+    latest = max([*(starts or {}).values(), *(reads or ())], default=0)      # the last age that is waited for
+    deadline = time.time() + SWEEP_GUARD + WAIT_ALLOWED * latest / 1000
     session = LiveSession(snap, ask)
-    _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session)
     session.live, session.fresh = True, fresh
-    doc.go_live()
+    def wait_for_line(doc, step):
+        if step < len(reads) and session.wait_until(LINE, reads[step]): doc.refresh_in_place()
+    _, doc, walker, reading = read_through_of(snap, modules, deadline - time.time(), session=session, **({'before_line': wait_for_line} if reads else {}))
+    if session.stopped: return {'stopped': session.stopped}
     def wait_for(kind):
         if kind in starts and session.wait_until(kind, starts[kind]): doc.refresh_in_place()
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}), **({'before': wait_for} if starts else {}))
