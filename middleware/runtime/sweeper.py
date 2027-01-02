@@ -177,10 +177,12 @@ def walk_mark(mark):
 
 def read_through_of(snap, modules, time_for_the_reading, session=None):
     """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`).
-    `session` is that of a walk whose scrolls reach the page (lists_as_scrolled.py)."""
+    `session` is that of a walk whose scrolls reach the page (lists_as_scrolled.py), from the first key of the reading on."""
     start_from()      # NVDA's own, whichever tree was read before
+    is_live = session is not None
     session = session or SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+    doc.scroll_browser = is_live
     walker = modules.sweep.Walker(doc, modules.driver)
     return session, doc, walker, go_where_the_read_through_ends(walker, modules.sweep, time.time() + time_for_the_reading)
 

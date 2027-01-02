@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A carousel that draws its cards as it is scrolled, and stops turning at a scroll it did not make</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } #strip { width: 300px; overflow-x: auto; display: flex; gap: 20px; } #strip a { flex: 0 0 280px; } .room { height: 1400px; }</style></head>
+<body>
+<h1>Offers</h1>
+<button id="turn">Pause carousel</button>
+<div id="strip"></div>
+<div class="room"></div>
+<button>Subscribe</button>
+<script>
+// Seven cards, four of them in the document at a time. Once the third of the four is in front, the first is dropped, the next drawn, and the strip put back by a card, as a looping strip does. It goes on only: card 7 ends it.
+const CARDS = ["the first offer", "the second offer", "the third offer", "the fourth offer", "the fifth offer", "the sixth offer", "the seventh offer"];
+const SHOWN = 4, SLOT = 300;
+const strip = document.getElementById("strip"), turn = document.getElementById("turn");
+const draw = (card) => { const link = document.createElement("a"); link.href = "#card-" + card; link.textContent = "Read about " + CARDS[card]; strip.append(link); };
+let first = 0, own = 0;
+for (let card = 0; card < SHOWN; card += 1) draw(card);
+const moveTo = (left) => { own = left; strip.scrollLeft = left; };
+let timer = setInterval(() => moveTo(strip.scrollLeft + SLOT), 60000);
+strip.addEventListener("scroll", () => {
+  if (Math.abs(strip.scrollLeft - own) > 1 && timer) { clearInterval(timer); timer = 0; turn.textContent = "Play carousel"; }
+  while (strip.scrollLeft >= 2 * SLOT - 1 && first + SHOWN < CARDS.length) {
+    strip.firstElementChild.remove();
+    draw(first + SHOWN);
+    first += 1;
+    moveTo(strip.scrollLeft - SLOT);
+  }
+});
+</script>
+</body></html>
