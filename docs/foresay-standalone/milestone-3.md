@@ -49,6 +49,13 @@ On a real browser, two runs before and one after, 144 passed and 3 skipped in ea
 - `misses/open-dialog`: the dialog's sweep came before the load's in 2 of 22 runs after, and in none of 23 before.
 - Single sentences of speech in `fields`, `dialog`, `focus-invisible` and `placeholder-cleared-late` appeared or were missing in a few runs of tests whose speech differs between runs of one commit.
 
+## A killed Playwright leaves no engine
+
+Both on 2027-01-02, Linux x64, with the full layout of this branch.
+
+- `middleware/runtime/test_a11_871_runtime_ends.py`, the test of a killed run (A11-871), with `EMU_DOWNLOADS` at the layout: 11 of 11 pass, none skipped. It runs the real runtime, its sweeper and its readers, and stands in for the parent and the browser.
+- The real run of A11-871, from the packed package: the sample suite's `fixtures` project on 2 workers, `kill -9` of Playwright's main process in the middle. Before: 2 runtimes, 2 sweepers, 4 readers. 5 s after: none.
+
 ## Not run
 
 macOS and Windows. Linux arm64.

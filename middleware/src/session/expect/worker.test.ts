@@ -9,6 +9,7 @@ import { rs } from "@rstest/core";
 
 import { foresay } from "../../core.ts";
 import { EVENT_KINDS } from "../events.ts";
+import { LiveSession } from "../session.ts";
 import type { SessionEvent } from "../session.types.ts";
 import type { Behaviour, Invocation, Restore, Unnamed } from "../stand-ins.types.ts";
 import type { Said, Timed } from "./worker.test.types.ts";
@@ -89,6 +90,18 @@ test("the session is handed out before the engine has booted, and its records ar
   assert.deepEqual([session.bootMs, session.failure], [1, null]);
   assert.deepEqual(recordsOf(events), lines.map((said) => (JSON.parse(said) as Said).rec));
   assert.deepEqual(events.filter((event) => event.kind === "session").map((event) => event.browser), ["Chrome/161.0.1.2", "Chrome/162.0.0.1"]);
+  await session.close();
+});
+
+test("the session keeps no history of what it hears: the reporter holds the records, and nothing holds them twice", async () => {
+  const heard = rs.spyOn(LiveSession.prototype, "watch");
+  const session = worker(standIn({ afterReady: [line("start", { what: "tree-source" }), line("speech", { page: 1, text: "one" })] }).bundle);
+  const events = everyEvent(session);
+  await session.drain();
+  const [kept] = heard.mock.contexts as LiveSession[];
+  assert.equal(recordsOf(events).length, 2);
+  assert.deepEqual(kept?.history(), []);
+  heard.mockRestore();
   await session.close();
 });
 
