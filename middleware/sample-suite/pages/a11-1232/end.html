@@ -36,7 +36,7 @@
     ['late-empty-block', () => addEventListener('load', () => setTimeout(() => after(make('div', node => { node.id = 'late'; })), 300))],
   ]);
   const chosen = CASES.get(new URLSearchParams(location.search).get('case'));
-  if (chosen) chosen();
+  if (typeof chosen === 'function') chosen();
 </script>
 </body>
 </html>
