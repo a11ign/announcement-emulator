@@ -32,7 +32,7 @@ const HOSTILE: Record<string, [Lines, RegExp]> = {
   "another format": [header({ format: "zip" }), /not a Foresay recording/],
   "a later version": [header({ v: 2 }), /later format version/],
   "a header of the wrong type": [header({ options: "all" }), /not the header/],
-  "no masking": [header({ typedTextMasking: false }), /not the header/],
+  "no masking": [header({ typedTextMasked: false }), /not the header/],
   "an evidence field in the header": [header({ transcript: [] }), /evidence field/],
   "an evidence field in an event": [event({ source: { structure: {} } }), /evidence field/],
   "an evidence field in the end": [end({ diagnostics: 1 }), /evidence field/],

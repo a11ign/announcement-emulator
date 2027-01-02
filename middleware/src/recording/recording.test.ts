@@ -31,7 +31,7 @@ test("a recording is readable by its owner alone, holds the events under its hea
   assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.ok(!existsSync(`${path}.part`));
   const { header, events, end } = await readRecording(path);
-  assert.deepEqual([header.level, header.engine, header.nvda, header.browserBuild, header.typedTextMasking], ["events", "c0ffee", "release-1", "161.0.1.2", true]);
+  assert.deepEqual([header.level, header.engine, header.nvda, header.browserBuild, header.typedTextMasked], ["events", "c0ffee", "release-1", "161.0.1.2", true]);
   assert.deepEqual([end.complete, end.incomplete, end.fullyMasked, end.ended, end.input], [true, [], true, "closed", 0]);
   assert.equal(events.length, end.events);
   assert.ok(events.some((event) => event.kind === "speech" && event.page?.url?.startsWith("http://site/shop?token=")));

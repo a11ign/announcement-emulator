@@ -24,8 +24,8 @@ export interface RecordingHeader {
   level: "events" | "events+input";
   /** The version of the engine's rows, where it holds them. */
   inputVersion: number | null;
-  /** The engine masked what was typed. Whether it could mask all of it, the end says. */
-  typedTextMasking: true;
+  /** The engine ran with its mask of typed text on. It does not say that all was masked: `fullyMasked` of the end line does. */
+  typedTextMasked: true;
   label: string;
 }
 

@@ -49,7 +49,7 @@ function executable(path: string, script: string): string {
 
 export const HEADER = {
   format: "foresay-recording", v: 1, eventSchema: 1, package: "0.0.0", engine: "c0ffee", nvda: "release-1", browserBuild: "161.0.1.2", viewport: null,
-  options: { sweeps: true, headless: true }, level: "events", inputVersion: null, typedTextMasking: true, label: "advisory",
+  options: { sweeps: true, headless: true }, level: "events", inputVersion: null, typedTextMasked: true, label: "advisory",
 };
 
 export const EVENT = { v: 1, session: "s", seq: 1, t: 1000, clock: "page", page: { id: 0, url: "http://site/" }, prediction: "predicted", browser: null, kind: "speech", text: "Buy, button", utterances: ["Buy, button"], cause: "focus" };

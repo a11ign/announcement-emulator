@@ -88,7 +88,7 @@ In the file, not on the screen, an address also loses its user name and password
 - **A field in a closed shadow root** cannot be read, so what is typed into it may not be masked. Where Foresay can tell, the recording says so and the command warns you.
 - **Text the page showed before you typed it** is not masked.
 
-To look through a file before you give it to anybody: `gunzip -c checkout.foresay | less`. It is gzip over lines of JSON.
+To look through a file before you give it to anybody: `gunzip -c checkout.foresay | less`. It is gzip over lines of JSON. In the first line, `typedTextMasked` says that the mask was on; whether every typed field could be read is `fullyMasked` in the last line.
 
 ## Keeping and deleting
 

@@ -23,7 +23,7 @@ const shaped = (checks: Checks): Check => (value) => isObject(value) && Object.e
 const isHeader = shaped({
   format: oneOf(FORMAT), v: oneOf(FORMAT_VERSION), eventSchema: isCount, package: isText, engine: orNull(isText), nvda: orNull(isText), browserBuild: orNull(isText),
   viewport: orNull(shaped({ width: isCount, height: isCount, measured: isFlag })), options: shaped({ sweeps: isFlag, headless: isFlag }),
-  level: oneOf("events", "events+input"), inputVersion: orNull(isCount), typedTextMasking: oneOf(true), label: isText,
+  level: oneOf("events", "events+input"), inputVersion: orNull(isCount), typedTextMasked: oneOf(true), label: isText,
 });
 
 const isPage = shaped({ id: isCount, url: orNull(isText) });

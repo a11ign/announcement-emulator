@@ -88,7 +88,7 @@ export class Recorder {
     const { sweeps, headless, recording } = this.settings;
     const level = recording.withInput ? { level: "events+input" as const, inputVersion: INPUT_VERSION } : { level: "events" as const, inputVersion: null };
     const made = { format: FORMAT, v: FORMAT_VERSION, eventSchema: EVENT_SCHEMA_VERSION, package: version, engine, nvda, browserBuild, viewport } as const;
-    return { ...made, options: { sweeps, headless }, ...level, typedTextMasking: true, label: LABEL };
+    return { ...made, options: { sweeps, headless }, ...level, typedTextMasked: true, label: LABEL };
   }
 
   private write(event: SessionEvent): void {
