@@ -7,6 +7,9 @@ What is masked:
   * the value of an element a person can type in becomes bullets of the same length, in UTF-16 units as the page counts them, with the text below it and the word starts that are made of it;
   * what the page repeats: a whole word that holds what was typed, or a field's value that is no longer the one first seen, `SHORTEST` characters or more of either, becomes bullets wherever it stands.
 
+All of it is done with what is known as each thing is taken, so what the browser's side tells is held until what was typed before it has been heard, and where that cannot be known every text of it is bullets
+(typed_order.py, A11-1301).
+
 What was typed is kept in memory only. Keys do not say it all (a paste, a caret moved into a password), and a tree is read after the page has repeated what it was given: so with this option the page says what a field
 holds as the person changes it (`typed`, page_script.py), which is kept here and goes no further.
 
@@ -24,6 +27,8 @@ NOT_ENDING_A_RUN = ('Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', '
 COMPOSING = ('Dead', 'Process')      # keys of an input method: their name is kept, and their `code`, which spells what is composed, is not
 NAMED_KEY = re.compile(r'[A-Z][A-Za-z0-9]+')      # what a key that types nothing is called; one that types is called what it types, which can be more than one character
 CUT_NAME = 190      # page_script.py cuts the text an element's name may be made of at 200: a name this long can be the start of a longer value
+HEARD = 'heardAlready'      # on an event whose copy the mask has learned from (typed_order.py): it is not counted twice, and the mark goes no further
+ALL_HIDDEN = 'allHidden'      # on a tree or an event that may repeat what the engine has not heard was typed (typed_order.py): all its texts are written as bullets
 UNREAD = 'a field that was typed into could not be read (in a closed shadow root), so what it holds may not be masked'
 # What the engine's own words are under these names, never the page's or the person's: a person who types "search" does not lose the role `searchBox`
 STRUCTURE = frozenset('''e kind type what where role tag htmlTag inputType why ended display key politeness waitedFor doc target state frame nameFrom descriptionFrom defaultActionVerb language hasPopup standardActions
@@ -149,13 +154,15 @@ class TypedMask:
 
     def incoming(self, kind, body, arrived):
         """The items to be done for this one, in order: itself, masked, or none where it is for the mask alone."""
+        if kind == 'heard': return self.heard(body, arrived)
         if kind == 'page':
             if body.get('e') == 'typed': return self.typed_value(body, arrived)
             if body.get('e') == 'closed': self.trees.pop(body.get('page'), None)
-            return [(kind, self.event(body), arrived)]
-        if kind == 'snap': return [(kind, self.tree(body), arrived)]
+            return [(kind, self.masked(body, self.event, self.blanked), arrived)]
+        if kind == 'snap': return [(kind, self.masked(body, self.tree, self.blanked_tree), arrived)]
         if kind == 'verify': return [(kind, {k: v for k, v in body.items() if k not in ('diff', 'ax')}, arrived)]      # the differences are nodes of a tree, with no field about them to tell by
-        if kind in ('facts', 'followed', 'scope', 'listening', 'error', 'failed'): return [(kind, self.hidden(body), arrived)]
+        if kind == 'failed': return []      # for AE_DUMP alone, which is not written; masked, what it decides of an address would stay
+        if kind in ('facts', 'followed', 'scope', 'listening', 'error'): return [(kind, self.masked(body, self.hidden, self.blanked), arrived)]
         return [(kind, body, arrived)]
 
     # ---- events
@@ -171,13 +178,23 @@ class TypedMask:
             self.secrets.put(('typed', page, event.get('doc'), event.get('inFrame'), event.get('field')), value)
         return []
 
+    def heard(self, event, arrived):
+        """A page's event as the browser's side hears it, ahead of the event itself (typed_order.py): what it says was typed is learned, and it goes no further."""
+        if event.get('e') == 'typed': return self.typed_value(event, arrived)
+        self.learn_key(event)
+        return []
+
+    def learn_key(self, event):
+        """What a `keydown` adds to the run of characters typed, and the run's end at a focus move."""
+        if event.get('e') == 'focusin': self.end_run(event.get('page'))
+        if event.get('e') == 'keydown': self.typed_key(event.get('page'), event)
+
     def event(self, event):
         """A page's event: its key without its character, a field's value as bullets, and the rest without what was typed."""
         name, page = event.get('e'), event.get('page')
-        if name == 'focusin': self.end_run(page)
-        if name == 'keydown':
-            self.typed_key(page, event)
-            event = masked_key(event)
+        if event.get(HEARD): event = {k: v for k, v in event.items() if k != HEARD}
+        else: self.learn_key(event)
+        if name == 'keydown': event = masked_key(event)
         if isinstance(event.get('focusTree'), dict): event = {**event, 'focusTree': {**event['focusTree'], 'nodes': self.part(page, event['focusTree']['nodes'])}}
         if isinstance(event.get('control'), dict): event = {**event, 'control': self.control(page, event['control'])}
         if isinstance(event.get('names'), list): event = {**event, 'names': [self.name(page, name) for name in event['names']]}
@@ -321,6 +338,32 @@ class TypedMask:
             if node.get('role') == 'staticText':
                 for child in [c for c in node.get('childrenIx', ()) if out[c].get('role') == 'inlineTextBox'][:-1]: lines.append(lines[-1] + len(out[child].get('name', '')))
             out[ix] = {**node, 'wordStarts': starts, 'wordEnds': ends, 'sentenceStarts': sentence_starts(text), 'sentenceEnds': [], 'lineStartOffsets': lines}
+
+    # ---- in doubt
+
+    def masked(self, body, mask_it, blank):
+        """`body` masked by `mask_it`, which also learns from it; one marked `ALL_HIDDEN` is blanked after. What was decided for an address of that one is undone: it was not sent, and what is typed in it may be heard yet."""
+        if not body.get(ALL_HIDDEN): return mask_it(body)
+        decided = dict(self.secrets.addresses)
+        masked = mask_it(body)
+        self.secrets.addresses = decided
+        return blank(masked, set(decided.values()))
+
+    def blanked_tree(self, snap, sent):
+        """A masked tree with every text as bullets: its nodes, roles and order stay."""
+        nodes = snap['nodes']
+        out = [self.blanked(node, sent) for node in nodes]
+        self.remade_marks(nodes, out)
+        return {**self.blanked({k: v for k, v in snap.items() if k != 'nodes'}, sent), 'nodes': out}
+
+    def blanked(self, value, sent):
+        """A value with every string in it as bullets, but for the engine's own words. Of an address, the part before its query stays where it was `sent` before, so that the page is not at another address."""
+        if isinstance(value, dict): return {k: v if k in STRUCTURE else self.blanked(v, sent) for k, v in value.items()}
+        if isinstance(value, list): return [self.blanked(v, sent) for v in value]
+        if not isinstance(value, str): return value
+        if not ADDRESS.fullmatch(value): return bullets(value)
+        head = re.match(r'[^?#]*', value).group()
+        return head + bullets(value[len(head):]) if head in sent else bullets(value)
 
     # ---- strings
 
