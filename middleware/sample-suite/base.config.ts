@@ -20,13 +20,16 @@ const origin = `http://127.0.0.1:${port}`;
  * Read on a11y-worker-14, Edge 156.0.4314.42, Windows 26300.9711, 2026-12-26, fleet job fj-20261226T180906Z-33a53f, of pages/a11-1009/media-values.html. The values of the setting: hover none = 1; pointer none = 1.
  */
 const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=1,availablePointerTypes=1";
-/** All three are a Linux reading's: a macOS one, which has Arial, is read as it was. */
-function boxesLaunch(commandLine: string[]) {
+/**
+ * All of it is a Linux reading's: a macOS one, which has Arial, is read as it was.
+ * A box's Edge places letters at fractions of a pixel, and a Linux browser's hinting rounds each letter's width to a whole one: a 14 px fixed-width web font is 8.4 px a letter there and 8 hinted, so a line broke later here (18149, A11-1283).
+ */
+export function boxesLaunch(commandLine: string[]) {
   if (process.platform !== "linux") return { args: commandLine };
   const boxes = { args: withOneBlinkSettings([...commandLine, NO_MOUSE]), ignoreDefaultArgs: ["--hide-scrollbars"] };
   if (!process.env.CORPUS_PAGES) return boxes;
   process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
-  return { ...boxes, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
+  return { ...boxes, args: [...boxes.args, "--font-render-hinting=none"], env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
 }
 
 /**
