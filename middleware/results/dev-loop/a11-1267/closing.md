@@ -58,3 +58,12 @@ The captures of the box are `fj-20261230T085759Z-096915` (with a page timeline, 
 | 18516 | 126/126 / 126/126 | 124/126 / 126/126 |
 
 18104 (149 or 150 of 150) and 18634 (one place either way) move between passes with the option off too.
+
+All 129 pages (`a11-1267-all`, the commit of change4), places agreed of 28005:
+
+| Chromium | option off | option on |
+|---|---|---|
+| 160 | 27963 | 27985 |
+| 159 | 27964 | 27986 |
+
+No page scores lower with the option on than off. 18170 is 77 of 77, and 18516 is 126 of 126 in this reading. Against `batch-jan1b` (an older `main`, `3bb39d6459`) two pages lose a place, neither by this change: 18114 by default, which reads the same on the base `60885b6c`; and 18511, which moves by one between readings with the default lists (225 or 226 of 227).
