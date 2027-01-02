@@ -1,11 +1,20 @@
 """The predictor (predictor.py): answering a page's event from a tree."""
-from .trees import focus_node, node_of_element
+from .trees import by_uid, focus_node, node_of_element
 from .keys import read_as_it_happened, next_focus_move, focus_has_left
 from .off_screen import waits_for_scroll
 from .matching import unanswered, match_focus, acts_on_the_focus, of_another_document, held_before, focused_within, grafted_focus
 from .page import NEXT_MOVE, SCROLLING
 from .focus_moves import PASSED_OVER_IN_BROWSE_MODE
 from .tabs import takes_no_focus
+
+
+DATE_AND_TIME_FIELDS = ('date', 'dateTime', 'inputTime')      # typed into, and Chromium's tree does not call them editable
+
+
+def is_on_a_field(page):
+    """Whether the focus the page was last told to have is on a field that is typed into."""
+    node = by_uid(page.last).get(page.focus_uid)
+    return bool(node and (node.get('state', {}).get('editable') or node.get('role') in DATE_AND_TIME_FIELDS))
 
 
 class Answers:
@@ -114,6 +123,9 @@ class Answers:
             if (event.get('at') or {}).get('editable'): self.record_lost(event, 'unanswered')      # typed into a field NVDA was never brought to
             return
         self.document_for(page, page.last)      # a sweep may have used the buffer since the last event
-        if not (event.get('at') or {}).get('editable') or not self.doc.b.passThrough: return
+        if not (event.get('at') or {}).get('editable'): return      # a command key: NVDA does not echo it either
+        if not self.doc.b.passThrough:
+            if is_on_a_field(page): self.record_lost(event, 'not-echoed')
+            return
         import speech.speech
         self.speak('typed', event['t'], page, self.node_info(focus_node(page.last)), lambda: speech.speech.speakTypedCharacters(event['key']))

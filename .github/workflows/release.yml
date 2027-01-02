@@ -6,7 +6,7 @@
 # package either: two guards behind one field, which a person drops when the first real release is to be cut (docs/release-decisions.md, "What these decisions leave undone"). The rehearsal of a release that does run is
 # release-dry-run.yml, on pull requests and nightly; it holds neither `id-token: write` nor `contents: write`.
 #
-# THE FILE NAME IS THE ONE npm'S TRUSTED-PUBLISHER ENTRY NAMES: the OIDC token names the CALLING file. The entry for `@a11ign/foresay` is repository `a11ign/announcement-emulator` (the repository's name until it is renamed),
+# THE FILE NAME IS THE ONE npm'S TRUSTED-PUBLISHER ENTRY NAMES: the OIDC token names the CALLING file. The entry for `@a11ign/foresay` is repository `a11ign/foresay`,
 # workflow `release.yml`, environment `npm-publish` (limited to `main`). Renaming this file breaks the publish. The environment itself is on the publishing job of the called file: GitHub refuses `environment:` on a job
 # that calls a reusable workflow.
 #

@@ -21,7 +21,7 @@ Made by the chairman on 2026-10-27 and recorded in A11-233's Decisions, in three
 
 ### What these decisions leave undone
 
-- **Renaming the repository** from `a11ign/announcement-emulator` to `a11ign/foresay` is an outward step and is not done. The package's `repository` URL, the runtime bundle's file names (`announcement-emulator-bundle-<platform>`), its cache directory and the `ANNOUNCEMENT_EMULATOR_*` variables keep the repository's name until it is renamed.
+- **Some names keep the earlier word.** The repository was renamed from `announcement-emulator` to `a11ign/foresay` on 1 January 2027 (A11-1229). Among them, the runtime bundle's file names (`announcement-emulator-bundle-<platform>`), its cache directory and the `ANNOUNCEMENT_EMULATOR_*` variables keep the earlier word; GitHub is not asked for the repository by them.
 - **Nothing is published or reserved.** `middleware/package.json` keeps `"private": true`: the org's release workflow never publishes a private package, and dropping it is what lets a release be published, which is for a person to do. `@a11ign/foresay` is not reserved on npm, and no trademark register was searched (§5 suggests one before the name has a following).
 - **Preview publishing is built in part (A11-232).** `.github/workflows/release.yml` publishes under the dist-tag `preview` and never `latest`, and a test holds it. The `-preview.N` version suffix is not built: the org's release workflow (`a11ign/toolchain` `release-per-merge.yml`) refuses a version that is not plain `MAJOR.MINOR.PATCH`, so the first versions are plain `0.x.y` under the `preview` tag, until a toolchain change allows the suffix.
 - **The message to NV Access** is not drafted and is not due until the first release published as `latest`.
