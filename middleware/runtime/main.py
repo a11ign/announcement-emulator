@@ -1,6 +1,6 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py (--browser-mark <mark> (--profiles <folder> | --profile <dir>) | --cdp <the browser's DevTools port> | --address <ws address> --target <id>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda] [--tell-pages]
+    python -I main.py (--browser-mark <mark> (--profiles <folder> | --profile <dir>) | --cdp <the browser's DevTools port> | --address <ws address> --target <id>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus] [--follow-nvda-focus] [--scroll-as-nvda] [--tell-pages] [--mask-typed]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "protocol": 1, "bootMs": n}               once NVDA is up (and the collector is listening, where there is one)
@@ -13,6 +13,7 @@ The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags; it can be asked for again, and tells nothing twice), {"cmd": "quit"}. A command that comes while a drain waits is done after
 its answer. A line that holds no command the engine knows gets an `error` record (`where: command`).
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
+With `--mask-typed` what is typed into a page is masked before the predictor, the sweeper and the recording have it, and in all that is sent (typed_mask.py); the files of `AE_DUMP` and its like are then not written.
 With `--address` and `--target` one page of a browser that was open already is read and nothing else of it (scoped.py), and it is left as it was when the runtime is told to end.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
@@ -341,13 +342,20 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--address', help='the WebSocket address of a browser that is open, one page of which is read: with --target'); ap.add_argument('--target', help='the DevTools target of that page'); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--profile', help='the one profile folder of the browser, where its launcher made it'); ap.add_argument('--tell-pages', action='store_true', help='say, in a `page` message, which number each page of the browser has once its listener is in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--address', help='the WebSocket address of a browser that is open, one page of which is read: with --target'); ap.add_argument('--target', help='the DevTools target of that page'); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--profile', help='the one profile folder of the browser, where its launcher made it'); ap.add_argument('--tell-pages', action='store_true', help='say, in a `page` message, which number each page of the browser has once its listener is in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--mask-typed', action='store_true', help='mask what is typed into the page, in all that is predicted, sent and recorded (typed_mask.py)'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure'); ap.add_argument('--scroll-as-nvda', action='store_true', help='answer a test that calls `readListsAsNvda` by reading the lists from its live page, scrolled as NVDA scrolls it (the option `scrollAsNvda`)'); ap.add_argument('--follow-nvda-focus', action='store_true', help='where NVDA\'s Tab goes to another element than the browser\'s would, move the test\'s focus there (the option `followNvdaFocus`)')
     args = ap.parse_args()
     refusal = scope_refusal(args)
     if refusal: ap.error(refusal)
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
+    mask = None
+    if args.mask_typed:      # before any process is started and before cdp.py reads its settings: none of them is to have these
+        import typed_mask
+        for name in typed_mask.UNMASKED_FILES: os.environ.pop(name, None)
+        typed_mask.quiet_stderr()
+        mask = typed_mask.TypedMask()
     writing = threading.Lock()      # the thread that leaves an attached page writes too
     def send(message):
+        if mask: message = mask.hidden(message)
         with writing: protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
     leaving = threading.Event()      # the runtime is to end: an attached page is left from then on (scoped.py)
     inbox = queue.Queue()
@@ -410,9 +418,17 @@ def main():
         dump.write(json.dumps(row) + '\n')
 
     later = []      # the commands that came while a drain waited: each is done after it is answered
+    def as_masked(kind, body, arrived):
+        """What is to be done for one thing that came: itself, or with --mask-typed what the mask gives for it (none while it waits)."""
+        return mask.incoming(kind, body, arrived) if mask else [(kind, body, arrived)]
+
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
         if kind == 'clock': body(); return
+        for item in as_masked(kind, body, arrived):
+            if take_masked(*item) is False: return False
+
+    def take_masked(kind, body, arrived):
         note(kind, body, arrived, draining=True)
         if kind == 'cmd': return defer(later, kind, body, arrived)
         feed.take(kind, body, arrived)
@@ -437,20 +453,23 @@ def main():
             continue
         if kind == 'clock': held_clock.append(body); continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
-        note(kind, body, arrived)
-        if kind == 'cmd':
-            if body['cmd'] == 'quit': break
-            if body['cmd'] == 'drain':
-                drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
-                take_the_rest(inbox, take, cdp)
-                if record: record.step('drained', id=body.get('id'))
-                stats = feed.drained()
-                if cdp: stats['treeReads'] = cdp.reads
-                if record: record.flush()
-                send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
-        else:
-            feed.arrive(kind, body, arrived)
-            if record and kind == 'swept': record.answered(taken=feed.taken)
+        items = as_masked(kind, body, arrived)
+        if any(kind == 'cmd' and body['cmd'] == 'quit' for kind, body, _ in items): break
+        for kind, body, arrived in items:
+            note(kind, body, arrived)
+            if kind == 'cmd':
+                if body['cmd'] == 'drain':
+                    drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
+                    take_the_rest(inbox, take, cdp)
+                    for item in (mask.release() if mask else ()): take_masked(*item)
+                    if record: record.step('drained', id=body.get('id'))
+                    stats = feed.drained()
+                    if cdp: stats['treeReads'] = cdp.reads
+                    if record: record.flush()
+                    send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
+            else:
+                feed.arrive(kind, body, arrived)
+                if record and kind == 'swept': record.answered(taken=feed.taken)
     if record: record.close()
     if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
