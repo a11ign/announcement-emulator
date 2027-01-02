@@ -19,6 +19,7 @@ export type WithInclude = { include: Row[]; };
 export type BuildsOfResult = { platform: string; job: string; };
 
 export type WithShard = { shard: number[]; };
+export type Expressed = { shard: string; };
 
 export type Narrowed = { if: string; needs: string[]; };
 

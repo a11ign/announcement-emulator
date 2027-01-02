@@ -50,5 +50,10 @@ class Figures(unittest.TestCase):
         jobs = {1: [job('python', 'failure')], 2: [job('python', 'failure'), job('runtime-browser (1)', 'failure'), job('gate', 'failure')]}
         self.assertEqual(figures.found_by_the_queue_alone(runs, lambda made: jobs[made['id']]), ['runtime-browser (1)'])
 
+    def test_a_failure_in_either_shard_of_python_is_the_one_the_pull_request_found(self):
+        runs = [run('pull_request', 'topic', number=1), run('merge_group', 'q', number=2)]
+        jobs = {1: [job('python (1)', 'failure')], 2: [job('python (2)', 'failure')]}
+        self.assertEqual(figures.found_by_the_queue_alone(runs, lambda made: jobs[made['id']]), [])
+
 
 if __name__ == '__main__': unittest.main()
