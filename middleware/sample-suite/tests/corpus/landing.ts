@@ -1,7 +1,7 @@
 import type { ElementHandle, Page } from "@playwright/test";
 
 import { now, STEP_MS } from "./clock/page-clock.ts";
-import type { Landed, PageSeen, Standing } from "./landing.types.ts";
+import type { Landed, PageSeen, Standing } from "./field.types.ts";
 
 /** The walk's two frames, one a step of its clock, which is also what the fleet's edit-field key takes before the next is sent (100 ms on 18114). */
 export const ASKED_AFTER_MS = 2 * STEP_MS;

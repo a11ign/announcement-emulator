@@ -8,3 +8,12 @@ export type Scrolled = { page: Page; isAgreement: boolean; };
 
 /** `isAtLimit`: the page was still changing when the wait before the focus reached its limit (landing.ts). */
 export type FieldReach = { reached: "none" | "focused" | "unfocused"; isAtLimit?: boolean; };
+
+/** What a page is between the scroll to a field and its focus (landing.ts). */
+export type PageSeen = { markup: string; isLoading: boolean; };
+
+/** A page as it has been since the time `since`. */
+export type Standing = { seen: PageSeen; since: number; };
+
+/** The wait before the focus: true where the page was still changing at its limit. */
+export type Landed = () => Promise<boolean>;
