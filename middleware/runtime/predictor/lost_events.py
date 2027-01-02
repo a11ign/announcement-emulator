@@ -71,7 +71,7 @@ class LostEvents:
             if tells_something(e): self.record_lost(e, cause)
 
     def record_lost(self, e, cause):
-        """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), `replaced` (a reload took the move's document), `unanswered` (the browser never said which element took the focus) and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
+        """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), `replaced` (a reload took the move's document), `unanswered` (the browser never said which element took the focus), `not-echoed` (a key typed into the field that has the focus while its document is in browse mode, `hear_key`) and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
         self.stats['lostEvents'] += 1
         self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'key': lost_key(e)} if e['e'] == 'keydown' else {}), **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
 

@@ -76,9 +76,12 @@ const LOSS_REASONS: Record<string, string> = {
   "same-node": "the element that took the focus was the one that already had it",
   unanswered: "the browser was too busy to say which element took the focus",
   unheard: "the test pressed the keys, and the page never told Foresay of them",
+  "not-echoed": "the keys were typed into a field where Foresay has NVDA in browse mode, so it predicts no echo of them",
 };
 /** The causes that name one focus move that is no stop of the predicted walk: what came after it was told. */
 const ONE_MOVE_CAUSES = new Set(["silent", "same-node", "unanswered"]);
+/** The causes that take one key's echo and nothing else: what came after it was told. */
+const NO_ECHO_CAUSES = new Set(["not-echoed"]);
 const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
 };
@@ -312,7 +315,14 @@ function lossLine(cause: string, losses: Loss[]): string {
   const count = losses.reduce((sum, l) => sum + l.count, 0);
   const [events, them] = count === 1 ? ["1 event of this test was", "it"] : [`${count} events of this test were`, "them"];
   const reasons = distinct(losses.flatMap((l) => l.reasons ?? []));
-  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length > 0 ? ` (${reasons.join(", ")})` : ""}${focusFacts(losses)}. ${ONE_MOVE_CAUSES.has(cause) ? `${count === 1 ? "It is" : "They are"} not among the predicted stops.` : `The predicted speech above is missing what came after ${them}.`}`;
+  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length > 0 ? ` (${reasons.join(", ")})` : ""}${focusFacts(losses)}. ${consequence(cause, count, them)}`;
+}
+
+/** What the loss of `count` events of `cause`, called `them` in the sentence, takes from the predicted speech above. */
+function consequence(cause: string, count: number, them: string): string {
+  if (ONE_MOVE_CAUSES.has(cause)) return `${count === 1 ? "It is" : "They are"} not among the predicted stops.`;
+  if (NO_ECHO_CAUSES.has(cause)) return `The predicted speech above has no echo of ${them}.`;
+  return `The predicted speech above is missing what came after ${them}.`;
 }
 
 /** ` (the browser's answer: timeout 2; elements: `a#x "Y"`)` for lost focus moves that say it, else nothing. */
