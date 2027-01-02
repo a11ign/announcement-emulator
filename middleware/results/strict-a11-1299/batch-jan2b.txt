@@ -1,5 +1,6 @@
 Strict agreement of the full pass batch-jan2b (commit 40e72215), A11-1299 step 1. Counts only.
 Scored again from the pass's kept readings with this change's measure; no page was read. The rows of every reading are the ones the pass was scored with.
+The words not expected come from two such scorings of the same readings, one counting every phrase of Foresay's and one only where NVDA was asked; the words not asked are the difference.
 Primary rounds only: the pass read no secondary round. Development figures on SEEN pages, never the production figure.
 
 Real pages
@@ -10,7 +11,7 @@ Real pages
     pages with no miss: 49 of 64 (49 with everything compared)
     walks with no miss: 428 of 446 (422 with everything compared)
     words missing: 70 (20 phrases)
-    words not expected: 1419 (189 phrases)
+    words not expected: 17342 (2239 phrases), 15923 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
   159.0.8154.6 devtools-linux, production-exam-4-a11-765:
@@ -20,7 +21,7 @@ Real pages
     pages with no miss: 24 of 27 (22 with everything compared)
     walks with no miss: 182 of 186 (180 with everything compared)
     words missing: 173 (23 phrases)
-    words not expected: 588 (87 phrases)
+    words not expected: 4699 (720 phrases), 4111 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
   159.0.8154.6 devtools-linux, production-exam-5:
@@ -30,7 +31,7 @@ Real pages
     pages with no miss: 34 of 38 (32 with everything compared)
     walks with no miss: 258 of 265 (256 with everything compared)
     words missing: 36 (8 phrases)
-    words not expected: 467 (82 phrases)
+    words not expected: 8317 (1083 phrases), 7850 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
   160.0.8195.19 devtools-linux, development:
@@ -40,7 +41,7 @@ Real pages
     pages with no miss: 49 of 64 (49 with everything compared)
     walks with no miss: 428 of 446 (422 with everything compared)
     words missing: 70 (20 phrases)
-    words not expected: 1420 (189 phrases)
+    words not expected: 17343 (2239 phrases), 15923 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
   160.0.8195.19 devtools-linux, production-exam-4-a11-765:
@@ -50,7 +51,7 @@ Real pages
     pages with no miss: 24 of 27 (22 with everything compared)
     walks with no miss: 181 of 186 (179 with everything compared)
     words missing: 174 (24 phrases)
-    words not expected: 589 (88 phrases)
+    words not expected: 4700 (721 phrases), 4111 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
   160.0.8195.19 devtools-linux, production-exam-5:
@@ -60,7 +61,7 @@ Real pages
     pages with no miss: 34 of 38 (32 with everything compared)
     walks with no miss: 258 of 265 (256 with everything compared)
     words missing: 37 (9 phrases)
-    words not expected: 464 (83 phrases)
+    words not expected: 8314 (1084 phrases), 7850 of the words where NVDA was not asked
     NVDA against itself: not known yet: measured in step 2 of A11-1299
     Foresay against itself: not known yet: measured in step 2 of A11-1299
 Made-up pages: none read yet

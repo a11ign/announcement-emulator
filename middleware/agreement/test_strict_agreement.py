@@ -5,10 +5,12 @@ import contextlib, io, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring          # noqa: E402,F401
 import dev_loop                  # noqa: E402
 import lost_pages                # noqa: E402
 import measure                   # noqa: E402
 import strict_agreement as strict      # noqa: E402
+from test_measure import HAVE      # noqa: E402
 
 EXAM_8 = os.path.join(HERE, '..', 'results', 'production-exam-8')
 BUILD, LINUX = '160.0.8195.19', 'devtools-linux'
@@ -94,6 +96,7 @@ class Lines(unittest.TestCase):
         self.assertIn('words missing: 4 (2 phrases)', out)
         self.assertIn('words not expected: 1 (1 phrases)', out)
 
+    @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
     def test_a_stand_in_that_a_moved_stop_is_paired_with_is_not_counted_against_a_second_unit(self):
         rows = measure.compare('stops', ['q, link', 'm, link', 'b, link'], ['b, link', 'm, link', 'z, link'])
         self.assertEqual([r.get('order') for r in rows], [None, None, 0])
@@ -114,9 +117,10 @@ class Lines(unittest.TestCase):
 
     def test_extra_speech_is_words_not_expected_and_changes_no_share(self):
         rows = [unit()]
-        quiet, loud = reading(rows), reading(rows, {page(1): compared(extra={'links': {'words': 4, 'phrases': 2}})})
-        self.assertIn('words not expected: 4 (2 phrases)', text(loud))
-        self.assertEqual(text(loud).replace('words not expected: 4 (2 phrases)', 'words not expected: 0 (0 phrases)'), text(quiet))
+        quiet, loud = reading(rows), reading(rows, {page(1): compared(extra={'links': {'words': 4, 'phrases': 2, 'wordsUnasked': 3, 'phrasesUnasked': 1}})})
+        line = 'words not expected: 4 (2 phrases), 3 of the words where NVDA was not asked'
+        self.assertIn(line, text(loud))
+        self.assertEqual(text(loud).replace(line, 'words not expected: 0 (0 phrases), 0 of the words where NVDA was not asked'), text(quiet))
 
     def test_what_a_pass_scored_before_this_lacks_is_not_recorded(self):
         old = reading([unit()], {page(1): {'status': lost_pages.COMPARED}, page(2): {'status': 'no passive reading'}})

@@ -21,7 +21,7 @@ SHARE_OF_A_CLASS = re.compile(r'class|^\s+over \d|^\s+\d+\s+\d+\.\d%  ')      # 
 MACOS = 'devtools-macos'      # the reading of an exam's macOS side (production_exam.sh `MACOS`)
 MISSING = (*lost_pages.LOST, lost_pages.NO_FLEET_READING, measure.SERVED_DIFFERENTLY)
 SUMS = ('units', 'compared', 'matched', 'disputed', 'unitsNotRead', 'unknownPages', 'pages', 'pagesNoMiss', 'pagesNoMissWhole', 'walks', 'walksNoMiss', 'walksNoMissWhole',
-        'wordsMissing', 'phrasesMissing', 'wordsNotExpected', 'phrasesNotExpected')
+        'wordsMissing', 'phrasesMissing', 'wordsNotExpected', 'phrasesNotExpected', 'wordsUnasked')
 
 
 # ---- words
@@ -67,11 +67,12 @@ def not_read(status, key):
 
 
 def with_extra(words, status):
-    """`words` with the phrases of Foresay's that stand against no unit added to what was not expected; not recorded where a compared page does not list them."""
+    """`words` with the phrases of Foresay's that stand against no unit added to what was not expected, and how many of those words the capture pressed no key for; not recorded where a compared page does not list them."""
     compared = [s for s in status.values() if s['status'] in (lost_pages.COMPARED, measure.banner_state.OTHER_PAGE_STATE)]
-    if any('extra' not in s for s in compared): return {**words, 'wordsNotExpected': None, 'phrasesNotExpected': None}
+    if any('extra' not in s for s in compared): return {**words, 'wordsNotExpected': None, 'phrasesNotExpected': None, 'wordsUnasked': None}
     extra = [of_list for s in compared for of_list in s['extra'].values()]
-    return {**words, 'wordsNotExpected': words['wordsNotExpected'] + sum(e['words'] for e in extra), 'phrasesNotExpected': words['phrasesNotExpected'] + sum(e['phrases'] for e in extra)}
+    return {**words, 'wordsNotExpected': words['wordsNotExpected'] + sum(e['words'] for e in extra), 'phrasesNotExpected': words['phrasesNotExpected'] + sum(e['phrases'] for e in extra),
+            'wordsUnasked': sum(e['wordsUnasked'] for e in extra)}
 
 
 def without_miss(rows, key):
@@ -156,6 +157,12 @@ def of_total(part, whole, incomplete, at_most=False):
 def words_text(words, phrases): return NOT_RECORDED if words is None else f'{words} ({phrases} phrases)'
 
 
+def not_expected_text(counts):
+    """The words not expected, and of them those the capture pressed no key for, which say nothing of what NVDA would have said."""
+    text = words_text(counts['wordsNotExpected'], counts['phrasesNotExpected'])
+    return text if counts['wordsNotExpected'] is None else f"{text}, {counts['wordsUnasked']} of the words where NVDA was not asked"
+
+
 def figure_lines(counts, incomplete):
     c = counts
     at_most = bool(c['unknownPages'])      # a page with no fleet reading has units nobody knows
@@ -169,7 +176,7 @@ def figure_lines(counts, incomplete):
              f"pages with no miss: {without('pagesNoMiss', 'pages')}",
              f"walks with no miss: {without('walksNoMiss', 'walks')}",
              f"words missing: {words_text(c['wordsMissing'], c['phrasesMissing'])}",
-             f"words not expected: {words_text(c['wordsNotExpected'], c['phrasesNotExpected'])}",
+             f"words not expected: {not_expected_text(c)}",
              f'NVDA against itself: {NOT_KNOWN_YET}',
              f'Foresay against itself: {NOT_KNOWN_YET}']
     return ['    ' + ('INCOMPLETE ' if incomplete else '') + line for line in lines]

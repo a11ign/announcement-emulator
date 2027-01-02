@@ -620,7 +620,7 @@ def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), lo
 
 
 def asked_of_nvda(channel, record, walk, rows, predicted):
-    """The part of Foresay's list that NVDA was asked for too (A11-1299): what it said past that stands against nothing because no key was pressed, not because NVDA said nothing. No `field` or `typed` where the capture typed
+    """The part of Foresay's list that NVDA was asked for too (A11-1299): what Foresay said past that has no key of the capture's to answer it. No `field` or `typed` where the capture typed
     nothing. Of the Tab walk, unless the capture's came round (a second lap, or the browser's own controls), no stop after the last one a row names."""
     if channel in TYPED_AFTER_THE_WALK: return predicted if ((record['capture'].get('interaction') or {}).get('typedFeedback') or {}).get('typed') else []
     if channel != 'stops' or walk.second_lap or walk.outside: return predicted
@@ -628,6 +628,15 @@ def asked_of_nvda(channel, record, walk, rows, predicted):
     for at, phrase in enumerate(predicted):
         if named[phrase]: named[phrase] -= 1; end = at + 1
     return predicted[:end]
+
+
+def extra_speech(channel, record, walk, rows, predicted):
+    """{words, phrases, wordsUnasked, phrasesUnasked} of every phrase of Foresay's that stands against no unit (A11-1299), or None where every one does. The `Unasked` counts are those of them that the capture pressed no key
+    for (`asked_of_nvda`), and are among the others, not added to them."""
+    every = said_against_none(channel, rows, predicted)
+    if not every: return None
+    asked = said_against_none(channel, rows, asked_of_nvda(channel, record, walk, rows, predicted)) or {'words': 0, 'phrases': 0}
+    return {**every, 'wordsUnasked': every['words'] - asked['words'], 'phrasesUnasked': every['phrases'] - asked['phrases']}
 
 
 def said_against_none(channel, rows, predicted):
@@ -743,9 +752,10 @@ def rows_not_read(address, first, second, kind):
     return rows
 
 
-def not_read_counts(rows):
-    """What the status of a page with no rows says of the rows it would have had (A11-1299): strict agreement counts its units, and its walks (`channel`s but title, field and typed) among the walks."""
-    return {'unitsNotRead': len(rows), 'walksNotRead': len({r['channel'] for r in rows} & {'stops', *LISTS})}
+def not_read_counts(first):
+    """What the status of a page with no rows says of the fleet's first capture of it (A11-1299): strict agreement counts its units, and among the walks its Tab walk and lists that have any. Counted from the capture's lists,
+    not from the rows of `rows_not_read`: a row needs its shape, and that needs NVDA's source, which a page with no rows has never needed."""
+    return {'unitsNotRead': sum(len(first[ch]) for ch in CHANNELS), 'walksNotRead': sum(bool(first[ch]) for ch in ('stops', *LISTS))}
 
 
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False, served=None, over_limit=None):
@@ -766,7 +776,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             status[address] = {'status': lost_pages.OVER_MEMORY, 'limitMb': over_limit[address].get('mb'), 'bannerState': banner}
             rows += rows_not_read(address, c1, c2, 'over-memory')
             continue
-        unread = lambda: not_read_counts(rows_not_read(address, c1, c2, ''))
+        unread = lambda: not_read_counts(c1)
         if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner, **unread()}; continue
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner, **unread()}; continue
         identity = served_status(address, (f1, f2), served or {})
@@ -830,7 +840,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if second and not aside and not left_alone else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
             against_passive = compare(ch, c1[ch], p1[ch])
-            if not (aside or left_alone) and (said := said_against_none(ch, against_passive, asked_of_nvda(ch, f1, walk, against_passive, p1[ch]))): status[address]['extra'][ch] = said
+            if not (aside or left_alone) and (said := extra_speech(ch, f1, walk, against_passive, p1[ch])): status[address]['extra'][ch] = said
             for r in renumbered(against_passive): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished, probe_failed), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
             if aside or left_alone: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
