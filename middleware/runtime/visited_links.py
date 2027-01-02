@@ -32,6 +32,11 @@ def origin_of(address):
     return f'{parts.scheme}://{parts.netloc}'
 
 
+def address_of(frame):
+    """The address of a `Frame` of the protocol, with the fragment."""
+    return frame['url'] + frame.get('urlFragment', '')
+
+
 class Account:
     """The entries of one browser context, each with its place in the order they were made."""
     def __init__(self): self.entries = {}; self.live = set(); self.made = 0; self.held_back = {}      # `live`: the entries that open documents know too;  `held_back`: (page, address) -> the origins of a history call that waits for its entry to be loaded again
@@ -92,6 +97,18 @@ class VisitedLinks:
                 self.blank.discard(opener)
                 self.documents[page] = Document(page, 'about:blank', by.origin, 0)
 
+    def already_holds(self, page, tree):
+        """`tree`: the `frameTree` that `Page.getFrameTree` answered as `page`, or a frame of another site in it, was attached (A11-1269). Each of its frames holds a document that knows the entries made so far; what
+        happened in it before the attach is not known, so none is made. A frame whose commit was heard is left alone: that is newer than the answer. A blank document is not taken: `attached` and the commits say what
+        a window with no address is."""
+        with self.lock:
+            account, below = self._account(page), [tree]
+            for held in below:      # grows as it is walked: parents ahead of their frames
+                below += held.get('childFrames', [])
+                frame = held['frame']
+                if frame['url'] in ('', 'about:blank') or frame['id'] in self.documents: continue      # '': a popup or a frame that is still held
+                self.documents[frame['id']] = self._document(page, frame, account.made)
+
     def opening(self, page, address):
         """`Page.windowOpen`, which comes before the new page does."""
         with self.lock:
@@ -135,7 +152,7 @@ class VisitedLinks:
     def committed(self, page, frame):
         """`Page.frameNavigated`: `frame` holds a new document. Its entries are made here, and not when the navigation was asked for, so that a download or a cancelled one makes none. Returns None, or what to give `referred`
         where who asked is not known: the entries then take the place of the commit, not of the answer."""
-        ident, address = frame['id'], frame['url'] + frame.get('urlFragment', '')
+        ident, address = frame['id'], address_of(frame)
         with self.lock:
             self._settle(ident)      # the document that was asked is gone
             account, question = self._account(page), None
@@ -147,8 +164,14 @@ class VisitedLinks:
                 if kind in LOADED_AGAIN: self._loaded_again(account, page, address)
             if ident == page: self.acted_at.pop(page, None)      # a gesture is the document's it was given to, not the next one's
             self.documents.pop(ident, None)      # the latest is last
-            self.documents[ident] = Document(page, address, frame.get('securityOrigin') or origin_of(address), account.made)
+            self.documents[ident] = self._document(page, frame, account.made)
             return question
+
+    @staticmethod
+    def _document(page, frame, upto):
+        """The Document of a `Frame` as the protocol tells one."""
+        address = address_of(frame)
+        return Document(page, address, frame.get('securityOrigin') or origin_of(address), upto)
 
     def _hold_for_referrer(self, account, frame, asked, address):
         """The question of who asked, with what is known without its answer entered."""

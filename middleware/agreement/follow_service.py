@@ -95,9 +95,31 @@ def homes(o):
     return [first, *extra]
 
 
-def homes_of_the_unit(o):
-    """The homes the unit as it is written asks the server for: a unit from before A11-1059 passes no rounds file, and serves the service's own home alone."""
-    return homes(o) if '--rounds ' in (read_or_none(o.unit) or '') else homes(o)[:1]
+# run on another commit's code, which may read rounds.txt by another rule (A11-1271). Followers of other commits call `extra_homes(rounds_file, first)`, so its name and its two arguments are an interface
+ASK_HOMES = """import json, sys
+sys.path.insert(0, sys.argv[1])      # before the working directory, which is the running code's
+try:
+    import snapshot_homes
+    answer = [snapshot_homes.extra_homes(sys.argv[2], sys.argv[3]), None]
+except Exception as e: answer = [[], f'{type(e).__name__}: {e}']
+print(json.dumps(answer))"""
+
+
+def homes_named_by(copy, first):
+    """(the homes the code in `copy` names beside `first`, None), or ([], why that code cannot read its rounds.txt). A commit from before A11-1059 names none."""
+    folder, rounds = os.path.join(copy, 'middleware', 'agreement'), rounds_file(copy)
+    if not (os.path.exists(os.path.join(folder, 'snapshot_homes.py')) and os.path.exists(rounds)): return [], None
+    try: said = run(sys.executable, '-c', ASK_HOMES, folder, rounds, first, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}).splitlines()
+    except Failed as e: return [], str(e)
+    if not said: return [], 'its code ended without an answer'
+    try: homes, unread = json.loads(said[-1])      # the last line: its module may print as it is loaded
+    except (ValueError, TypeError): return [], f'its code did not answer as asked: {said[-1][:200]}'
+    return homes, unread
+
+
+def homes_of_the_unit(o, named):
+    """Those of `named` the unit as it is written asks the server for: a unit from before A11-1059 passes no rounds file, and serves the service's own home alone."""
+    return named if '--rounds ' in (read_or_none(o.unit) or '') else named[:1]
 
 
 def served_in(home): return served_by.load_if_there(os.path.join(home, 'serve.json'), {})
@@ -196,20 +218,20 @@ def wait_for(o, current, target, found):
 
 # ---- the move
 
-def why_refused(o, target):
-    """Builds every page's answers with the code of `target`, from a copy of it, so that a repair that no longer fits its snapshot fails before anything stops. Why that code cannot serve them, or None. Failed where no copy can
-    be made, which says nothing of the code."""
+def check_target(o, target):
+    """Builds every page's answers with the code of `target`, from a copy of it, so that a repair that no longer fits its snapshot fails before anything stops. (why that code cannot serve them, None), or (None, the homes it names).
+    Failed where no copy can be made, which says nothing of the code."""
+    first = service_env(o)['FROZEN_HOME']
     checked = homes_up(o) or homes(o)[:1]      # a home that is already down does not hold the service back
     with tempfile.TemporaryDirectory() as copy:
         run('git', 'clone', '--quiet', '--shared', '--no-checkout', o.checkout, copy)
         run('git', '-C', copy, 'checkout', '--quiet', '--detach', target)
-        try: snapshot_homes.rounds(rounds_file(copy))
-        except FileNotFoundError: pass
-        except ValueError as e: return f'its rounds.txt cannot be read: {e}'
+        extra, unread = homes_named_by(copy, first)
+        if unread: return f'its rounds.txt cannot be read: {unread}', None
         try:
             for home in checked: run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
-        except Failed as e: return str(e)
-    return None
+        except Failed as e: return str(e), None
+    return None, [first, *extra]
 
 
 def answers(url):
@@ -233,14 +255,15 @@ def wait_until_serving(o, commit, started_before, expected):
         time.sleep(0.5)
 
 
-def restart_on(o, commit, up_before):
-    """The checkout at `commit`, its unit, and the server restarted and answering from every home of `up_before` that the commit still names and its unit still asks for."""
+def restart_on(o, commit, up_before, commit_homes):
+    """The checkout at `commit`, its unit, and the server restarted and answering from every home of `up_before` that is in `commit_homes` and that its unit still asks for. The commit's rounds.txt is not read here:
+    the code in memory may not be the commit's."""
     started_before = (served_now(o).get('server') or {}).get('startedAt')
     git(o, 'checkout', '--quiet', '--detach', commit)
     write_units(o, os.path.join(o.checkout, os.path.relpath(HERE, CHECKOUT)))
     systemctl('daemon-reload')
     systemctl('restart', os.path.basename(o.unit))
-    named = homes_of_the_unit(o)
+    named = homes_of_the_unit(o, commit_homes)
     wait_until_serving(o, commit, started_before, [home for home in up_before if home in named] or named[:1])
 
 
@@ -251,16 +274,16 @@ def record_failure(o, target, why):
 
 
 def move(o, current, target):
-    refused = why_refused(o, target)
+    refused, target_homes = check_target(o, target)
     if refused: return record_failure(o, target, f'its code does not serve the snapshots, and nothing was stopped: {refused}')
     with reading_turn.every_slot(o.lock) as taken:
         if not taken: return wait_for(o, current, target, ['a reading holds the reading lock'])
         found = uses(o, OUTSIDE)      # again: the checks of the new code take a while
         if found: return wait_for(o, current, target, found)
-        up_before = homes_up(o)
-        try: restart_on(o, target, up_before)
+        up_before, current_homes = homes_up(o), homes(o)      # read while the checkout is the running code's
+        try: restart_on(o, target, up_before, target_homes)
         except Failed as e:
-            try: restart_on(o, current, up_before)
+            try: restart_on(o, current, up_before, current_homes)
             except Failed as back: return record_failure(o, target, f'{e}; going back to {current[:8]} failed too: {back}')
             return record_failure(o, target, f'{e}; went back to {current[:8]}')
     write_state(o, {})
