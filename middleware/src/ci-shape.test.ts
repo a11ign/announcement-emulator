@@ -508,7 +508,6 @@ test("A11-1263: the job that runs the emulator's gate tests has the whole histor
   assert.deepEqual(runs.map(([name, job]) => [name, stepsOf(job)[0]?.with?.["fetch-depth"]]), [["middleware", 0]]);
 });
 
-/** `python`'s matrix is made by an expression, and is one job on a pull request, as the test of its shards says. */
 test("A11-1263: a pull request starts no more jobs than its place allows", () => {
   const changed = reached("pull_request", ["middleware/runtime/predictor/predictor.py"]);
   assert.match(changed, /^sample-suite-parts=\[\]$/m, "the sample suite is not reached");
