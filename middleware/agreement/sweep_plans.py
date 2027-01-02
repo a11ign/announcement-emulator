@@ -74,6 +74,30 @@ def start_ages(record):
     return {kind: round(at - max(before[kind])) for kind, at in starts.items() if before[kind]}
 
 
+ANCHORED = ('list', 'frame')      # the kinds the worker begins from the top, with Escape and Control+Home (screenreader-worker `anchorFirst`, sweep.structure_sweep)
+ANCHOR_KEYS = ['escape', 'control+home']
+
+
+def anchor_ages(record):
+    """`{type: ms}`: the page's age, since its latest load, at which the box pressed the Escape ahead of each walk of `ANCHORED` (A11-1252): of the last attempt's keys since its `documentReady`, the anchor keys
+    that are the last two before that walk began (`kind_starts`). A kind is left out where the record holds no such keys, as guidepup's hold no times at all, or no load before them."""
+    starts = kind_starts(record)
+    marks = [mark for mark in last_attempt(diagnostics_of(record)) if isinstance(mark, dict)]
+    begun = next((mark.get('atMs') for mark in marks if mark.get('event') == 'documentReady'), 0)
+    if not starts: return {}
+    from two_readers import moments      # here and not above: it reads measure, which reads this
+    loads = moments.loads(record['capture'])
+    keys = [(at, key.lower()) for at, key, _ in moments.key_records(record['capture']) if at >= begun]
+    found = {}
+    for kind in (kind for kind in ANCHORED if kind in starts):
+        pressed = [press for press in keys if press[0] <= starts[kind]][-len(ANCHOR_KEYS):]
+        if [key for _, key in pressed] != ANCHOR_KEYS: continue
+        at = pressed[0][0]
+        before = [load for load in loads if load <= at]
+        if before: found[kind] = round(at - max(before))
+    return found
+
+
 def read_ages(record):
     """`[ms]`: the page's age, since its latest load, at which the box pressed each Down arrow of its read-through, in order (A11-1267): the keys between the last attempt's `documentReady` and its `readThrough` mark.
     [] where the record holds no times for its keys, as guidepup's do not."""
@@ -102,7 +126,7 @@ def walks_forward(plan, channel, stops):
 
 def plans_for(pages, records_of, environ=os.environ):
     """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order. For a run that holds the page's clock
-    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230), and its `reads`, at which the walk's read-through comes to each line (A11-1267): by the real clock the waits
+    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230), its `anchors`, at which it presses the anchor keys of a kind that has them (A11-1252), and its `reads`, at which the walk's read-through comes to each line (A11-1267): by the real clock the waits
     would cost minutes. Neither is part of `step_plan`, which measure.py compares."""
     found = {}
     for page in pages['sample']:
@@ -110,7 +134,7 @@ def plans_for(pages, records_of, environ=os.environ):
         plans = [plan for plan in map(step_plan, records) if plan]
         if not plans: continue
         is_held = environ.get('AE_PAGE_CLOCK') == '1'
-        ages = {'starts': start_ages(records[0]), 'reads': read_ages(records[0])} if is_held else {}
+        ages = {'starts': start_ages(records[0]), 'anchors': anchor_ages(records[0]), 'reads': read_ages(records[0])} if is_held else {}
         found[page.get('url') or page['address']] = {**plans[0], **{name: at for name, at in ages.items() if at}}
     return found
 

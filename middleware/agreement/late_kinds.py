@@ -3,11 +3,10 @@
 A report's tests attach their sweeps (`predicted-nvda-speech.json`); an `asked` sweep that was walked at the box's ages says for each kind the box's age and the page's own when it began (`planned.kindAges`,
 middleware/runtime/predictor/asked.py). Where the step plan was cut short, a second walk was made that waits for no age (`planned.listedAgain`): a kind whose list is taken from it has no age, and is said as such beside
 the late ones (the ticket's Decision of 1 January 2027). No page's text is read."""
-import measure
 import silent_readings
 
+UNFINISHED = ('budget', 'cap', 'deadline')      # lists_as_scrolled.py `UNFINISHED`
 LATE_MS = 100      # a kind begun this long or longer after its age is late: less is the step the held clock is moved by
-LIST_OF = {'heading': 'headings', 'landmark': 'landmarks', 'formField': 'formFields', 'graphic': 'graphics', 'link': 'links', 'list': 'lists', 'frame': 'frames'}      # measure.py's name of the list each walk makes
 
 
 def asked_sweeps(report):
@@ -29,13 +28,9 @@ def late_of(report):
 
 
 def from_second_walk(planned):
-    """The kinds whose list is taken from the second walk. measure.py takes the walk made under the plan for a list that ended `budget` and for a container walked after one that did (`followed_lists`, `moved_walks`)."""
+    """The kinds whose list a person is given from the second walk: those the walk under the plan did not finish (lists_as_scrolled.py `with_finished_kinds`, A11-1252)."""
     if not planned.get('listedAgain'): return []
-    walked = planned.get('walks') or {}
-    cut = [LIST_OF[kind] for kind, mark in walked.items() if measure.BUDGET in (mark.get('prevStop'), mark.get('nextStop'))]
-    def of_the_plan(name):
-        return name in cut or name in measure.CONTAINER_LISTS and any(measure.LISTS.index(earlier) < measure.LISTS.index(name) for earlier in cut)
-    return [kind for kind in walked if not of_the_plan(LIST_OF[kind])]
+    return [kind for kind, mark in (planned.get('walks') or {}).items() if {mark.get('prevStop'), mark.get('nextStop')} & set(UNFINISHED)]
 
 
 def said(report):

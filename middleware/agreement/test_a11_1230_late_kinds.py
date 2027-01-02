@@ -19,14 +19,14 @@ class Late(unittest.TestCase):
                           '  18100: heading 30.4 -> 51.1 s, link 60.0 -> 60.1 s'])
 
     def test_the_kinds_taken_from_a_second_walk_are_named_beside_the_late_ones(self):
-        """The headings ended on their steps, so their list and the containers walked after them are the plan's walk's."""
-        walks = {'heading': {'prevStop': 'budget', 'nextStop': 'end'}, **{kind: {'prevStop': 'end', 'nextStop': 'end'} for kind in ('landmark', 'link', 'graphic', 'list')}}
+        """The headings and the links ended on their steps, so those two lists alone are the second walk's (A11-1252)."""
+        walks = {'heading': {'prevStop': 'budget', 'nextStop': 'end'}, 'link': {'prevStop': 'end', 'nextStop': 'cap'}, **{kind: {'prevStop': 'end', 'nextStop': 'end'} for kind in ('landmark', 'graphic', 'list')}}
         said = late_kinds.said(report({'heading': [30_400, 51_100]}, listedAgain=True, walks=walks))
         self.assertEqual(said.splitlines(), ["lists begun late: 1 of 1 kinds, on 1 pages (the box's age -> the walk's); no age: second walk, 2 kinds on 1 pages",
-                                             '  18100: heading 30.4 -> 51.1 s; no age: second walk, 2 kinds (link, graphic)'])
+                                             '  18100: heading 30.4 -> 51.1 s; no age: second walk, 2 kinds (heading, link)'])
 
     def test_a_page_with_no_late_kind_still_says_its_second_walk(self):
-        said = late_kinds.said(report({'link': [60_000, 60_000]}, listedAgain=True, walks={'link': {'prevStop': 'end', 'nextStop': 'end'}}))
+        said = late_kinds.said(report({'link': [60_000, 60_000]}, listedAgain=True, walks={'link': {'prevStop': 'budget', 'nextStop': 'end'}}))
         self.assertEqual(said.splitlines()[-1], '  18100: no age: second walk, 1 kinds (link)')
 
     def test_an_only_readings_output_counts_each_builds(self):

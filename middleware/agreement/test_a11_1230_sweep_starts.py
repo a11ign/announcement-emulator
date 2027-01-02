@@ -50,10 +50,10 @@ class Starts(unittest.TestCase):
     def test_a_replay_walks_with_the_starts_the_recording_was_walked_with(self):
         with tempfile.TemporaryDirectory() as folder:
             made, recorded = os.path.join(folder, 'made.json'), os.path.join(folder, 'recorded.json')
-            for path, plans in ((made, {'a': {'caps': {'link': 2}}, 'b': {'caps': {}, 'starts': {'link': 0}}}), (recorded, {'a': {'caps': {'link': 1}, 'starts': {'link': 5}}, 'b': {'caps': {}}})):
+            for path, plans in ((made, {'a': {'caps': {'link': 2}}, 'b': {'caps': {}, 'starts': {'link': 0}}}), (recorded, {'a': {'caps': {'link': 1}, 'starts': {'link': 5}, 'anchors': {'list': 4}}, 'b': {'caps': {}}})):
                 with open(path, 'w') as f: json.dump(plans, f)
             replay_pass.keep_recorded_starts(made, recorded)
-            with open(made) as f: self.assertEqual(json.load(f), {'a': {'caps': {'link': 2}, 'starts': {'link': 5}}, 'b': {'caps': {}}})
+            with open(made) as f: self.assertEqual(json.load(f), {'a': {'caps': {'link': 2}, 'starts': {'link': 5}, 'anchors': {'list': 4}}, 'b': {'caps': {}}})
 
     def test_a_record_with_no_times_gives_none(self):
         self.assertNotIn('starts', plan([record({'event': 'sweep', 'type': 'heading'})], {'AE_PAGE_CLOCK': '1'}))

@@ -206,12 +206,13 @@ def bundle_of(home, build):
 
 
 def keep_recorded_starts(plans, recorded):
-    """Gives each page of the file `plans` the `starts` of the file `recorded`, or none (A11-1230): a walk that waited for them asked the page at each, and a replay answers what it asks from the recording, in order.
+    """Gives each page of the file `plans` the `starts` and `anchors` of the file `recorded`, or none (A11-1230, A11-1252): a walk that waited for them asked the page at each, and a replay answers what it asks from the recording, in order.
     They are no part of what this working tree may read differently from the records: they are what the recorded run did."""
     if not (plans and os.path.exists(plans) and os.path.exists(recorded)): return
     with open(plans, encoding='utf-8') as f: made = json.load(f)
     with open(recorded, encoding='utf-8') as f: walked = json.load(f)
-    kept = {url: {**{k: v for k, v in plan.items() if k != 'starts'}, **({'starts': walked[url]['starts']} if 'starts' in walked.get(url, {}) else {})} for url, plan in made.items()}
+    waited = ('starts', 'anchors')
+    kept = {url: {**{k: v for k, v in plan.items() if k not in waited}, **{k: v for k, v in walked.get(url, {}).items() if k in waited}} for url, plan in made.items()}
     with open(plans, 'w', encoding='utf-8') as f: json.dump(kept, f, ensure_ascii=False)
 
 

@@ -36,7 +36,7 @@ def plan_of(url, environ=os.environ):
     except (OSError, ValueError): return None
     if not isinstance(plans, dict): return None
     plan = plans.get(url) or plans.get(url.partition('#')[0])
-    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet', 'starts')) else None
+    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet', 'starts', 'anchors')) else None
 
 
 def census_of(doc):
