@@ -234,6 +234,6 @@ async function failedStart() {
 function testSaysWhatToInstall() {
   const done = spawnSync(process.execPath, [CLI, "test"], { encoding: "utf8" });
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, /@playwright\/test is not installed here.*npm i -D @playwright\/test/);
+  assert.match(done.stderr, /@a11ign\/foresay-playwright is not installed here.*npm i -D @a11ign\/foresay-playwright @playwright\/test/);
   console.log("core-check: foresay test says what to install");
 }

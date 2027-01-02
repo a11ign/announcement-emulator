@@ -5,15 +5,15 @@
   "description": "Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access. A preview, on its own or in Playwright tests: the prediction is advisory, never evidence.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/a11ign/announcement-emulator.git",
+    "url": "git+https://github.com/a11ign/foresay.git",
     "directory": "middleware"
   },
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.mjs"
     },
     "./core": {
       "types": "./dist/core.d.ts",
@@ -22,10 +22,6 @@
     "./integration": {
       "types": "./dist/integration.d.ts",
       "default": "./dist/integration.mjs"
-    },
-    "./reporter": {
-      "types": "./dist/reporter.d.ts",
-      "default": "./dist/reporter.mjs"
     },
     "./package.json": "./package.json"
   },
@@ -68,14 +64,6 @@
     "typescript": "^7.1.2",
     "typescript-eslint": "8.76.0",
     "yaml": "2.9.1"
-  },
-  "peerDependencies": {
-    "@playwright/test": ">=1.40"
-  },
-  "peerDependenciesMeta": {
-    "@playwright/test": {
-      "optional": true
-    }
   },
   "packageManager": "pnpm@10.34.5",
   "engines": {

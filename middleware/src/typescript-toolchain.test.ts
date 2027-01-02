@@ -38,7 +38,7 @@ test("typescript-eslint and every @typescript-eslint package resolve their own T
 });
 
 test("lint reads TypeScript with the typescript-eslint recommended rules", async () => {
-  const [result] = await new ESLint({ cwd: PACKAGE }).lintText("export const value: any = 1;\n", { filePath: join(PACKAGE, "src", "index.ts") });
+  const [result] = await new ESLint({ cwd: PACKAGE }).lintText("export const value: any = 1;\n", { filePath: join(PACKAGE, "src", "core.ts") });
   assert.ok(result!.messages.some((message) => message.ruleId === "@typescript-eslint/no-explicit-any"), JSON.stringify(result!.messages));
 });
 

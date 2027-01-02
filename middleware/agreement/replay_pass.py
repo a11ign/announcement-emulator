@@ -59,9 +59,12 @@ def files_under(root, base):
     return found
 
 
+ADD_ON_SOURCE = os.path.join('..', 'foresay-playwright', 'src')      # the package's Playwright add-on, beside it (A11-1208): it drives the walk's scrolls and its lists
+
+
 def capture_files(root=MW):
     """The capture side of a working tree, as paths relative to `root`: what a reading runs that decides what the predictor is told. The runtime but its predictor (`PREDICTOR_SIDE`, of which `CAPTURE_IN_PREDICTOR` is run by the capture side too), the package, the sample suite, the
-    bundle and its pins, and the rounds the loop reads. Anything in doubt is here: a pass called predictor-only wrongly would judge a fix on recordings that are stale."""
+    bundle and its pins, the Playwright add-on, and the rounds the loop reads. Anything in doubt is here: a pass called predictor-only wrongly would judge a fix on recordings that are stale."""
     runtime = [os.path.join('runtime', n) for n in sorted(os.listdir(os.path.join(root, 'runtime'))) if os.path.isfile(os.path.join(root, 'runtime', n)) and n not in PREDICTOR_SIDE and not is_test(n) and not n.endswith('.pyc')]
     if os.path.exists(os.path.join(root, CAPTURE_IN_PREDICTOR)): runtime.append(CAPTURE_IN_PREDICTOR)
     rounds = []
@@ -72,7 +75,7 @@ def capture_files(root=MW):
             pages = loop.round_pages_file(os.path.join(root, found.dir))
             if found.kept and not os.path.exists(pages): continue      # A11-1238: its pages are listed on the host alone
             rounds.append(os.path.relpath(pages, root))
-    return sorted({*runtime, *files_under(root, 'src'), *files_under(root, 'sample-suite'), *files_under(root, 'bundle'), 'pins.json', os.path.join('results', 'dev-loop', 'rounds.txt'), *rounds})
+    return sorted({*runtime, *files_under(root, 'src'), *files_under(root, ADD_ON_SOURCE), *files_under(root, 'sample-suite'), *files_under(root, 'bundle'), 'pins.json', os.path.join('results', 'dev-loop', 'rounds.txt'), *rounds})
 
 
 def fingerprint(root=MW):

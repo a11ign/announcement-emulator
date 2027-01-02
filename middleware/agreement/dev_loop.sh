@@ -293,7 +293,7 @@ build_and_install() {
   stamp "package"
   (cd "$MW" && trap 'git checkout -- pins.json' EXIT && trap 'exit 130' INT TERM      # a signal ends the subshell through its EXIT trap, so pins.json is restored then too
    node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$HOME_DIR"/bundle/pin-*.json > "$HOME_DIR/pins.json.new" && cp "$HOME_DIR/pins.json.new" pins.json
-   pnpm install --frozen-lockfile >> "$OUT/build.log" 2>&1 && pnpm run build >> "$OUT/build.log" 2>&1 && npm pack --pack-destination "$HOME_DIR/pack" >> "$OUT/build.log" 2>&1)
+   pnpm install --frozen-lockfile >> "$OUT/build.log" 2>&1 && sh release/pack.sh "$HOME_DIR/pack" >> "$OUT/build.log" 2>&1)
   version="$(node -p "require('$MW/package.json').version")"
   mkdir -p "$HOME_DIR/mirror"; ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"      # a mirror lays a Release out as <host>/v<version>/<file>
   : > "$HOME_DIR/mirror.log"

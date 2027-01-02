@@ -7,7 +7,7 @@
 # TWO JOBS (HEY-680): `sweep` runs the script, which decides, and names the runs to end; `cancel` alone holds `actions: write` and checks out nothing, so that token never reaches the repository's code.
 #
 # Each sweep looks at every unfinished run, not only at those of the pull request that started it, and ends nothing it is in doubt about: middleware/src/end-stale-runs.ts. The script is the default branch's, never
-# the pull request's. Try it against the live repository, ending nothing: GITHUB_REPOSITORY=a11ign/announcement-emulator GITHUB_TOKEN=$(gh auth token) node middleware/src/end-stale-runs.ts --dry-run
+# the pull request's. Try it against the live repository, ending nothing: GITHUB_REPOSITORY=a11ign/foresay GITHUB_TOKEN=$(gh auth token) node middleware/src/end-stale-runs.ts --dry-run
 name: end-stale-runs
 
 on:

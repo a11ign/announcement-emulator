@@ -151,6 +151,19 @@ class Sides(unittest.TestCase):
             with self.assertRaises(sides.Failed): browser.probed(folder, side)
 
 
+class Packages(unittest.TestCase):
+    def test_a_side_with_the_add_on_is_measured_through_it_and_one_from_before_through_foresay(self):
+        for folders, measured in ((('middleware', browser.ADD_ON), browser.ADD_ON), (('middleware',), 'middleware')):
+            with self.subTest(folders), tempfile.TemporaryDirectory() as made:
+                root = pathlib.Path(made)
+                for folder in folders: (root / 'tree' / folder / 'src').mkdir(parents=True)
+                (root / 'checkout' / 'node_modules' / '@a11ign').mkdir(parents=True)
+                side = mock.Mock(spec=str(root / 'tree'))
+                side.spec = str(root / 'tree')
+                with mock.patch.object(browser, 'MIDDLEWARE', str(root / 'checkout')), mock.patch.object(browser, 'build', lambda side, package, modules: package):
+                    self.assertEqual(browser.package_of(side, str(root / 'into')), str(root / 'into' / measured))
+
+
 class Proposal(unittest.TestCase):
     def result(self):
         figures = [each for each in browser.figures_of(pairs(run(1.0), run(1.0, parts={part: 1.0 for part in browser.PARTS})))[0]]

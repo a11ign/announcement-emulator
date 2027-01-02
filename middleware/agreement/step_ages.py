@@ -19,7 +19,7 @@ TOLERANCE_MS = 100
 RECORD = re.compile(r'capture-host-(\d+)-.*\.f(\d+)\.json')      # capture_fleet.py file_name of a saved page: its port is the page's number
 KINDS = {f'{label} list': label for label in ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')}      # in the order the lists are walked
 STEPS = {'lists': 'lists', **KINDS, 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
-REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (src/format.ts)
+REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (foresay-playwright/src/format.ts)
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
 AGAIN = 'Pages whose paced walk ran out of its step plan (the ages are of that walk; lists outside the plan are of a second one, which waits for none)'
 
@@ -72,14 +72,19 @@ def box_cell(moments, kind, press):
     return moments.get(STEPS[kind])
 
 
+def box_press(made):
+    """The box's press that a step of a walk is: the walk's own number, unless the walk found that it started elsewhere than the box's (moments.ts `Pace.landed`, A11-1234)."""
+    return made.get('box', made.get('press', 0))
+
+
 def age_at(ages, kind, press):
-    """One walk's age at `kind`, or at its press `press` of Tab; None where it made no such step."""
-    return next((a['age'] for a in ages if a['step'] == STEPS[kind] and a.get('press', 0) == press), None)
+    """One walk's age at `kind`, or at the box's press `press` of Tab; None where it made no such step."""
+    return next((a['age'] for a in ages if a['step'] == STEPS[kind] and box_press(a) == press), None)
 
 
 def worst_press(ages, box):
     """The press after the first at which one walk is furthest from the box's; the second where it pressed none the box did."""
-    off = {a['press']: abs(a['age'] - box_cell(box, 'later Tabs', a['press'])) for a in ages if a['step'] == 'tab' and a['press'] > 0 and box_cell(box, 'later Tabs', a['press']) is not None}
+    off = {p: abs(a['age'] - box_cell(box, 'later Tabs', p)) for a in ages if a['step'] == 'tab' and (p := box_press(a)) > 0 and box_cell(box, 'later Tabs', p) is not None}
     return max(off, key=off.get) if off else 1
 
 

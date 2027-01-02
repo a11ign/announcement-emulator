@@ -26,6 +26,14 @@ a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and 
           -> core.ts: foresay.expectBrowser  -> session/ -> the engine   (the caller launches and owns the browser)
 ```
 
+## The two packages (A11-1208)
+
+```
+files of @a11ign/foresay-playwright (foresay-playwright/)  -- `@a11ign/foresay` and `@a11ign/foresay/integration` -->  @a11ign/foresay (middleware/)
+```
+
+Core imports nothing of the add-on and nothing of Playwright (`session/core.test.ts`), and the add-on names core by those two entries alone (`core-boundary.test.ts`). The commands `foresay test` and `foresay doctor` look for the installed add-on, and `test` starts the add-on's command as a program.
+
 ## Ownership today
 
 | What | Made by | Ended by |
@@ -49,17 +57,17 @@ a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and 
 
 | Where | At run time | In exported declarations |
 |---|---|---|
-| `config.ts`, `config.types.ts` | no import of it, but it only means something in a Playwright run | yes: the root exports `Options` and `withAnnouncements` |
-| `reporter.ts`, `reporter.types.ts` | loaded by Playwright | yes: `./reporter` |
-| `lists-as-nvda.ts`, `scroll-as-nvda.ts` | drives the test's `Page` | yes: the root exports `readListsAsNvda(page)` |
-| `cli.ts` `test` | resolves and runs `@playwright/test/cli` | no |
-| `playwright-chromium.ts`, `doctor.ts` | reads the team's `browsers.json` | no |
+| `config.ts`, `config.types.ts` (add-on) | no import of it, but it only means something in a Playwright run | yes: the add-on's root exports `Options` and `withAnnouncements` |
+| `reporter.ts`, `reporter.types.ts` (add-on) | loaded by Playwright | yes: the add-on's `./reporter` |
+| `lists-as-nvda.ts`, `scroll-as-nvda.ts` (add-on) | drives the test's `Page` | yes: the add-on's root exports `readListsAsNvda(page)` |
+| `commands/test.ts` (add-on) | resolves and runs `@playwright/test/cli` | no |
+| `playwright-chromium.ts`, `playwright-doctor.ts` (add-on) | reads the team's `browsers.json` | no |
 | `runtime/own_browser.py` | looks only in folders with Playwright's profile name | not applicable |
 
-- **Packaging:** `@playwright/test` is a required peer (`>=1.40`), so installing the package installs it. `bundle/trace.sh` runs the sample suite to list the files the bundle keeps.
+- **Packaging:** `@playwright/test` is a peer of the add-on (`>=1.40`), and of nothing else. `release/pack.sh` packs both packages. `bundle/trace.sh` runs the sample suite to list the files the bundle keeps.
 - **Tests:** the sample suite, and the unit tests of the reporter, the config, the wrapper, the commands and the lists.
 
-A project without Playwright cannot type-check against the root: `config.types.ts` and `lists-as-nvda.ts` name its types.
+A project without Playwright type-checks against core, whose declarations name none of its types (`core-package.test.ts`).
 
 ## What is held against change
 

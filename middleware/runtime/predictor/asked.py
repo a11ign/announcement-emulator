@@ -23,7 +23,7 @@ class Asked:
     def __init__(self, page, ident, t, since, age=None):
         self.page, self.page_uid, self.url, self.ident, self.t, self.since = page, page.uid, page.url, ident, t, since
         self.root = page.root_uid      # the document the call was made in
-        self.requests = []; self.snap = self.tree = self.start = None      # `tree` is the walk's last, `start` the one it began from
+        self.requests = []; self.snap = self.tree = self.held = self.start = None      # `tree` is the last one read for the walk, `held` the last the sweeper was sent, `start` the one it began from
         self.number = None      # the number the sweeper was sent it under
         self.question = None      # the scroll the page has been asked for and not answered
         self.ahead, self.moved = [], False      # the nodes of the walk's question still to be scrolled to, and whether a scroll of it has moved the page or put it back
@@ -103,7 +103,7 @@ class AskedLists:
         self.sweep_at_rest(page, page.last)      # the load as it rests before the walk scrolls it: the walk's end keeps the first key from making this sweep, which the lists without the option hold (A11-935)
         walk.root = page.root_uid
         dialog = self.dialog_read_from(page, page.last)
-        walk.snap = walk.tree = walk.start = dict(page.last, **({'rootedAt': dialog} if dialog is not None else {}))
+        walk.snap = walk.tree = walk.held = walk.start = dict(page.last, **({'rootedAt': dialog} if dialog is not None else {}))
         walk.url = page.url
         walk.requests = [Request('asked', walk.t, page.last['t'])]
         self.pending_sweeps.insert(0, walk)
@@ -118,7 +118,7 @@ class AskedLists:
         """The walk asks for the page to be scrolled to nodes of its tree, one after another, or for a wait."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
         if question['ask'] == 'wait': return self.begin_wait(walk, question)
-        if question['fresh']: walk.began, walk.tree = clock.time.time(), walk.start      # the second walk holds the tree the first began from, and what changed is told against it
+        if question['fresh']: walk.began, walk.tree, walk.held = clock.time.time(), walk.start, walk.start      # the second walk holds the tree the first began from, and what changed is told against it
         walk.ahead, walk.moved = list(question['uids']), False
         self.scroll_next(walk, fresh=bool(question['fresh']))
 
@@ -194,8 +194,9 @@ class AskedLists:
         index_children(walk.tree)
         keep_read_actions(walk.tree, snap); keep_read_words(walk.tree, snap)      # the walk's tree is NVDA's buffer
         if 'rootedAt' in walk.tree: snap = dict(snap, rootedAt=walk.tree['rootedAt'])
-        changed = changes(walk.tree, snap)
-        if changed: walk.tree = snap
+        changed = changes(walk.held, snap)
+        walk.tree = snap      # what the next read is compared with, and where its scroll is asked for, sent or not
+        if changed: walk.held = snap
         self.answer_walk(walk, changed)
         return True
 
