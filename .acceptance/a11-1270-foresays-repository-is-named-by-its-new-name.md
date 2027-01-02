@@ -5,7 +5,7 @@ The documents, scripts and tests of step 1 name `a11ign/foresay`. What the searc
 Acceptance:
 
 ```bash
-(cd middleware && npx rstest run src/user-docs.test.ts src/install.test.ts src/nightly-report.test.ts src/dependabot-workspace.test.ts)
+pnpm --dir middleware exec rstest run src/user-docs.test.ts src/install.test.ts src/nightly-report.test.ts src/dependabot-workspace.test.ts
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_macos_shards.py
 python3 -B -m unittest discover -s middleware/bundle -t middleware/bundle -p test_bundle.py
 git grep -I -l 'a11ign/announcement-emulator' -- ':!middleware/results' ':!.acceptance' ':!docs/rename-to-foresay'
