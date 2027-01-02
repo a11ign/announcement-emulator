@@ -54,7 +54,7 @@ python3 "$HERE/compare_bundles.py" replay "$FULL" --trace "$TRACES/replay.txt"
 
 # 2. the sample suite's offline project, live: the package as a team installs it, Playwright's own Chromium, the full layout as the bundle
 if [ -n "$LIVE" ]; then
-  ( cd "$REPO/middleware" && pnpm install --frozen-lockfile && pnpm run build && npm pack --pack-destination "$W" ) >/dev/null
+  ( cd "$REPO/middleware" && pnpm install --frozen-lockfile && sh release/pack.sh "$W" ) >/dev/null
   cp -R "$REPO/middleware/sample-suite" "$W/project"
   ( cd "$W/project" && npm i -D --silent "$W"/a11ign-foresay-*.tgz "@playwright/test@$(node -p "require('$REPO/middleware/package.json').devDependencies['@playwright/test']")" && npx playwright install ${PLAYWRIGHT_DEPS:-} chromium )      # PLAYWRIGHT_DEPS=--with-deps on a runner that lacks the browser's system libraries
   ( cd "$W/project" && rm -rf test-results && ANNOUNCEMENT_EMULATOR_BUNDLE="$FULL" ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1 ANNOUNCEMENT_EMULATOR_IMPORT_TRACE="$TRACES/live.txt" \

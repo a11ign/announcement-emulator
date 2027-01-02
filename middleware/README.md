@@ -42,7 +42,7 @@ The terminal then shows one line for each announcement. `--jsonl` writes events 
 mkdir foresay-demo && cd foresay-demo
 npm init -y
 npm pkg set type=module
-npm i -D @playwright/test @a11ign/foresay@preview
+npm i -D @playwright/test @a11ign/foresay@preview @a11ign/foresay-playwright@preview
 ```
 
 **2. Install Chromium.**
@@ -64,7 +64,7 @@ It fetches the runtime for your platform (about 10 MB to download, about 40 MB u
 
 ```ts
 import { defineConfig } from "@playwright/test";
-import { withAnnouncements } from "@a11ign/foresay";
+import { withAnnouncements } from "@a11ign/foresay-playwright";
 
 export default defineConfig(withAnnouncements({
   testDir: "./tests",
@@ -138,7 +138,7 @@ How to read it:
 - `invalid entry, m` and the address already in the field are there because the test typed faster than a person, before the page was read. NVDA reading at a person's pace would hear an empty field.
 - The header of the attachment also names "Chromium 155 mapping tables". That is where Foresay's rules for Chromium's accessibility information came from, not the browser your test ran in.
 
-If something is missing or wrong, run `npx foresay doctor`, then see [Troubleshooting](#troubleshooting).
+If something is missing or wrong, run `npx foresay-playwright doctor`, then see [Troubleshooting](#troubleshooting).
 
 ## Window size
 

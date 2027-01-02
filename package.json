@@ -1,7 +1,7 @@
 {
   "name": "announcement-emulator-workspace",
   "private": true,
-  "description": "The root of the repository, for releases only (A11-232): it holds @changesets/cli and names the one package it releases, middleware/. The emulator itself is Python and has no package here.",
+  "description": "The root of the repository, for releases only (A11-232): it holds @changesets/cli and the workspace names the two packages it releases, middleware/ and foresay-playwright/. The emulator itself is Python and has no package here.",
   "packageManager": "pnpm@10.34.5",
   "devDependencies": {
     "@changesets/cli": "3.2.0"

@@ -1,3 +1,4 @@
-# The one package the repository releases. sample-suite stays out: the demo jobs install it from a packed tarball.
+# The two packages the repository releases: Foresay, and its add-on for Playwright. sample-suite stays out: the demo jobs install it from packed tarballs.
 packages:
   - middleware
+  - foresay-playwright

@@ -8,8 +8,8 @@ A record made before A11-816 has no `readThrough`. Of those the sweeps of OLD_LI
 import base64, json, re, sys
 
 OLD_LIMIT = 60      # seconds the reading before a sweep had until A11-816
-ATTACHMENT = 'predicted-nvda-speech.json'      # src/format.ts `attachments`
-RAN_OUT = "the sweep's time ran out"      # src/format.ts `CUT_SHORT_STOPS`
+ATTACHMENT = 'predicted-nvda-speech.json'      # foresay-playwright/src/format.ts `attachments`
+RAN_OUT = "the sweep's time ran out"      # foresay-playwright/src/format.ts `CUT_SHORT_STOPS`
 GIVEN_UP = 'the sweeper gave no result within'      # predictor/sweeps.py `sweeps_late`
 PORT = re.compile(r':(\d+)/')
 HEADINGS = {'list on deadline': 'lists ended on `deadline`', 'reading on deadline': 'readings ended on `deadline`', 'given up': 'given up on by the drain',
