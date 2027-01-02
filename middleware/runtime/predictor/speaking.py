@@ -83,7 +83,7 @@ class Speaking:
         if f is not None and f['role'] != 'rootWebArea':
             self.muted(lambda: (self.doc.set_focus(self.doc.obj(f['ix'])), self.doc.b.event_gainFocus(self.doc.obj(f['ix']), lambda: None)))      # focus mode if the focus is in a field, as NVDA decides on the event
         elif page.spoke_load: self.muted(lambda: self.load_speech(self.doc))
-        if page.top_said and not self.doc.b.passThrough: self.say_the_top_again(page, snap)      # after the focus: it was there before the key
+        if page.top_said: self.say_the_top_again(page, snap)      # after the focus: it was there before the key
         return self.doc
 
     def say_the_top_again(self, page, snap):
