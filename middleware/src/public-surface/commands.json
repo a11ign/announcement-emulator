@@ -6,6 +6,7 @@
     "replay <file> [--recompute] [--lists] [--jsonl]",
     "diff <before> <after>",
     "report <file> [--format html] [--force]",
+    "mcp [--browser <path>] [--no-sandbox] [--max-sessions <n>] [--idle-minutes <n>] [--max-minutes <n>]",
     "test [--viewport <width>x<height>|none] [playwright test args]",
     "doctor"
   ],
@@ -13,6 +14,7 @@
     "diff",
     "doctor",
     "install",
+    "mcp",
     "open",
     "record",
     "replay",
