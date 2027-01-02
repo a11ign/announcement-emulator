@@ -172,6 +172,14 @@ test("a page that leaves while it is waited for has its new document's field foc
   expect(reached).toBe("focused");
 });
 
+test("a look that fails partway through the wait ends the wait, and the field is focused", async ({ page }) => {
+  await show(page, `<div style="height: 3000px"></div><input><div style="height: 3000px"></div><script>let looks = 0; onscroll = () => document.body.append("."); Object.defineProperty(document.documentElement, "outerHTML", { get() { if (++looks === 3) throw new Error("gone"); return this.innerHTML; } });</script>`);
+
+  const { reached } = await reach(page);
+
+  expect(reached).toBe("focused");
+});
+
 test("a field that no scroll brings into the window stays outside it", async ({ page }) => {
   const { reached } = await land(page, "fixed-above");
 
