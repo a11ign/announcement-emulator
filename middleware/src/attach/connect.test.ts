@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -10,19 +8,14 @@ import { ForesayError } from "../session/errors.ts";
 import type { ForesayErrorCode } from "../session/errors.types.ts";
 import { parseEvent } from "../session/events.ts";
 import type { EventKind, EventOf, SessionEvent } from "../session/session.types.ts";
-import type { Invocation } from "../session/stand-ins.types.ts";
 import { loadSupported } from "../supported.ts";
 import type { Script } from "./connect.test.types.ts";
 import { connect } from "./connect.ts";
 import { limitationsOf } from "./limitations.ts";
+import { ALL_FLAGS, numbered, record, scope, standIn, WATCHED, watching } from "./stand-in-bundle.ts";
 import { browserAt, endpoint } from "./stand-in-endpoint.ts";
 
-const ALL_FLAGS = ["--force-renderer-accessibility", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", KEEPS_WHITESPACE_ALT_IMAGES];
-const scope = (state: string, more: object = {}) => ({ type: "scope", state, ...more });
-const watching = (url = "https://one.example/") => scope("watching", { url, width: 800, height: 600, build: "161.0.1.2", flags: ALL_FLAGS });
-const numbered = (number: number) => ({ type: "page", target: "AA11", page: number });
 const FIRST_CLOSED = { type: "page", page: 0, closed: true };
-const WATCHED = [watching(), numbered(0)];
 
 const ofKind = <K extends EventKind>(events: SessionEvent[], kind: K): EventOf<K>[] => events.filter((event): event is EventOf<K> => event.kind === kind);
 const told = (events: SessionEvent[]) => events.map((event) => (event.kind === "status" ? event.status : event.kind));
@@ -35,19 +28,6 @@ async function assertRejected(code: ForesayErrorCode, script: Script): Promise<v
   const rejected = connect({ endpoint: given.url, bundle: stand.bundle, ...script.options });
   await assert.rejects(rejected, (error) => error instanceof ForesayError && error.code === code);
   assert.ok(!stand.isStarted() || !isAlive(stand.engine().pid), "the engine is left");
-}
-
-/** A bundle whose Python is the stand-in engine, which says `lines` once it has greeted and otherwise behaves as `behaviour` does. */
-function standIn({ lines = WATCHED, behaviour = {} }: Script = {}) {
-  const bundle = mkdtempSync(join(tmpdir(), "ae-connect-bundle-"));
-  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
-  writeFileSync(join(bundle, "bundle.json"), JSON.stringify({ commit: "c0ffee", nvda: { release: "release-1", commit: "n" } }));
-  writeFileSync(join(bundle, "behaviour.json"), JSON.stringify({ neverReaches: true, neverListens: true, afterReady: lines.map((line) => JSON.stringify(line)), ...behaviour }));
-  const python = join(bundle, "python", "bin", "python3");
-  writeFileSync(python, `#!${process.execPath}\nimport(${JSON.stringify(new URL("../session/stand-in-engine.mjs", import.meta.url).href)});\n`);
-  chmodSync(python, 0o755);
-  const record = join(bundle, "engine.json");
-  return { bundle, isStarted: () => existsSync(record), engine: () => JSON.parse(readFileSync(record, "utf8")) as Invocation };
 }
 
 const reasonOf = (event: SessionEvent | undefined) => (event?.kind === "status" ? event.reason : undefined);
@@ -91,8 +71,6 @@ test("the page is not Foresay's to open or navigate, and a close is the only eve
   assert.ok(!("incomplete" in (seen[0] ?? {})), "a close with no drain names nothing incomplete");
   assert.deepEqual([whereOf(session.history()), isAlive(stand.engine().pid)], [[], false]);
 });
-
-const record = (kind: string, more: object = {}) => ({ type: "record", rec: { kind, t: Date.now(), ...more } });
 
 test("the browser's build is named on what comes before the page is watched, and stays on what names none", async () => {
   const lines = [record("start", { what: "devtools", browser: "161.0.1.2" }), watching(), numbered(0), record("speech", { page: 0, cause: "focus", text: "Buy", utterances: ["Buy"] })];

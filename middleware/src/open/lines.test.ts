@@ -39,6 +39,6 @@ test("a list with nothing in it is said and is no prediction", () => {
 });
 
 test("the lines of the command's own say what is not known", () => {
-  assert.equal(silentLine(`http://a/${BELL}`, 10), "nothing predicted for http://a/\\u0007 in the 10 s since it loaded. That is not proof that NVDA would say nothing.");
+  assert.equal(silentLine(`http://a/${BELL}`, 10, "it loaded"), "nothing predicted for http://a/\\u0007 in the 10 s since it loaded. That is not proof that NVDA would say nothing.");
   assert.equal(cutShortLine(["timeout", "sweeps-failed"]), "! not all was told: the engine did not answer in time, so the last speech and the flags may be missing; some lists could not be read");
 });
