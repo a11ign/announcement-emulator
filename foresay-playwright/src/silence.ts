@@ -183,11 +183,14 @@ const isTeamTitled = (step: StepLike) => step.category === "expect" || step.cate
 /** Whether `step` is a call that types. */
 const isTyping = (step: StepLike) => !isTeamTitled(step) && TYPE_TITLE.test(step.title ?? "");
 
+/** What a typing step's title says was typed: `("Ada")` of the older form, `"Ada"` of the newer. */
+const TYPED_IN_TITLE = /\("?(.*?)"?\)$|"(.*)"$/;
+
 /** How many characters the typing step `step` sent as keys. One that failed is not counted: it may have sent none. */
 function keysOfTyping(step: StepLike): number {
   if (step.error) return 0;
   const given = (step.params as WithText | undefined)?.text;
-  const written = /\("?(.*?)"?\)$|"(.*)"$/.exec(step.title ?? "")?.slice(1).find(Boolean) ?? "";
+  const written = TYPED_IN_TITLE.exec(step.title ?? "")?.slice(1).find(Boolean) ?? "";
   return (typeof given === "string" ? given : written).match(SENT_AS_A_KEY)?.length ?? 0;
 }
 
