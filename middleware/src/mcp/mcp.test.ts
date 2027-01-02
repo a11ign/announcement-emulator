@@ -4,6 +4,7 @@ import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { setImmediate as turn, setTimeout as sleep } from "node:timers/promises";
 
+import { evidenceFieldsIn } from "../evidence-fields.ts";
 import { LABEL } from "../label.ts";
 import { LIMITS } from "./limits.ts";
 import type { Hanging, StandIn } from "./mcp.test.types.ts";
@@ -230,6 +231,7 @@ test("no answer holds what may not leave, and what a page wrote is only where it
   assert.ok(server.said.every((line) => !line.includes(SECRET)), server.said.find((line) => line.includes(SECRET)));
   assert.ok(answers.slice(1).some((found) => JSON.stringify(found).includes(INSTRUCTION)));
   for (const found of answers) assert.deepEqual(unmarked(found, INSTRUCTION), []);
+  assert.deepEqual(evidenceFieldsIn(answers), []);
   await server.leave();
 });
 
