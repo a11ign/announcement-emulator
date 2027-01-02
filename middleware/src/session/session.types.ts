@@ -64,7 +64,13 @@ export type EventOf<K extends EventKind> = Extract<SessionEvent, { kind: K; }>;
 /** What a part of the session hands to its stream of events, which numbers and dates it. */
 export type Draft = EventDetails & Partial<Pick<EventBase, "t" | "clock" | "page" | "trigger" | "prediction" | "source">>;
 
-export interface DrainResult { complete: boolean; incomplete: IncompleteReason[]; counts: DrainCounts; }
+export interface DrainResult {
+  complete: boolean;
+  incomplete: IncompleteReason[];
+  counts: DrainCounts;
+  /** The engine's own totals, unchanged; absent where it did not answer. Like an event's `source`, its fields are the engine's and are not stable between versions. */
+  source?: DrainStats;
+}
 
 export type IncompleteReason = "timeout" | "engine-exited" | "lost-events" | "sweeps-skipped" | "sweeps-failed";
 

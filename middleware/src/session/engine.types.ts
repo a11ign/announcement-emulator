@@ -1,7 +1,10 @@
-import type { DrainStats, RuntimeRecord } from "../runtime.types.ts";
+import type { DrainStats, RuntimeOptions, RuntimeRecord } from "../runtime.types.ts";
 import type { ForesayError } from "./errors.ts";
 
-export interface EngineOptions {
+/** What a test runner asks of its engine beside what a session does. With `log`, all the engine's stderr goes into that file and none of it to this process's. */
+export type RunnerOptions = Pick<RuntimeOptions, "verify" | "followNvdaFocus" | "scrollAsNvda" | "log">;
+
+export interface EngineOptions extends RunnerOptions {
   bundle: string;
   /** How the engine finds its browser: its mark, and its profile folder. */
   browserArgs: string[];
@@ -19,6 +22,10 @@ export interface EngineOptions {
 export interface Engine {
   /** The engine has booted; rejects for one that ends first or speaks another protocol. */
   ready: Promise<void>;
+  /** How long it took to boot, as its greeting said; 0 until then. */
+  readonly bootMs: number;
+  /** Why it is not running, in the words a test report uses; null while it runs, and for one that ended when it was told to. */
+  readonly failure: string | null;
   /** Why it ended, once it has and all it wrote is read. */
   exited: Promise<string>;
   /** The totals of a drain, or null where the engine ended without answering it. */
