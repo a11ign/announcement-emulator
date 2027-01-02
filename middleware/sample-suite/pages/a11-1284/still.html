@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A page that changes nothing</title>
+<style>body { margin: 0 } input { display: block; width: 200px; height: 20px; margin: 0; padding: 0; border: 0 }</style>
+<div style="height: 3000px"></div>
+<label>Email <input id="field"></label>
+<!-- an attribute written with the value it has is no change -->
+<script>setInterval(() => field.setAttribute("id", "field"), 20);</script>
+</html>

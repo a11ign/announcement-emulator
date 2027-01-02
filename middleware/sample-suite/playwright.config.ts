@@ -1,4 +1,4 @@
-import { withAnnouncements } from "@a11ign/foresay";
+import { withAnnouncements } from "@a11ign/foresay-playwright";
 import { defineConfig } from "@playwright/test";
 
 import { config } from "./base.config.ts";

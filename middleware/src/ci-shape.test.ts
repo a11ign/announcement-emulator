@@ -813,8 +813,8 @@ test("A11-909: every agreement module with a test that needs NVDA's source is on
 
 const POLICY_FILE = join(REPOSITORY, ".github", "chainguard", "auto-arm.sts.yaml");
 const policy = parse(readFileSync(POLICY_FILE, "utf8")) as Policy;
-/** The names the repository has on either side of its rename (A11-1229). GitHub puts the current one in both claims, and the ids stay. */
-const REPOSITORY_NAMES = ["announcement-emulator", "foresay"];
+/** The name before the rename (A11-1229). GitHub puts the current name in both claims, so a claim with this one is not this repository's. */
+const EARLIER_NAME = "announcement-emulator";
 const subOf = (name: string): string => `repo:a11ign@320310787/${name}@1423581964`;
 const armWorkflowOf = (name: string): string => `a11ign/${name}/.github/workflows/auto-arm.yml`;
 /** Octo STS matches every pattern against the WHOLE claim (v0.11.2): a policy mints only when the subject and every claim it names match. */
@@ -823,7 +823,7 @@ const mintsFor = (candidate: Policy, claims: Claims): boolean =>
   fullMatch(candidate.subject_pattern, claims.sub) && Object.entries(candidate.claim_pattern).every(([claim, pattern]) => fullMatch(pattern, claims[claim as keyof Claims] ?? ""));
 const mints = (claims: Claims): boolean => mintsFor(policy, claims);
 
-const SELF = "a11ign/announcement-emulator";
+const SELF = "a11ign/foresay";
 const pullRequestEvent = (over: PullRequestEventOver = {}) => ({
   event_name: "pull_request",
   repository: SELF,
@@ -924,9 +924,9 @@ test("A11-536: relay hands over an approving review and a ready pull request, an
     ["a CHANGES_REQUESTED review", reviewEvent({ state: "changes_requested" })],
     ["a COMMENTED review", reviewEvent({ state: "commented" })],
     ["an approving review of a pull request whose base is not main", reviewEvent({ base: "agent/x" })],
-    ["an approving review of a fork's head", reviewEvent({ head: "someone/announcement-emulator" })],
+    ["an approving review of a fork's head", reviewEvent({ head: "someone/foresay" })],
     ["a draft", pullRequestEvent({ draft: true })],
-    ["a fork's pull request", pullRequestEvent({ head: "someone/announcement-emulator" })],
+    ["a fork's pull request", pullRequestEvent({ head: "someone/foresay" })],
     ["edited without a base change (a retitle)", pullRequestEvent({ action: "edited" })],
     ["unlabeled for a label that is not a hold", pullRequestEvent({ action: "unlabeled", labelName: "bug" })],
     ["a push", pushEvent()],
@@ -982,6 +982,8 @@ function refusedClaimsOf(name: string): [string, Claims][] {
     ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
     ["this name with another repository's id", { ...mainsCopy, sub: `repo:a11ign@320310787/${name}@1:ref:refs/heads/main`, event_name: "push" }],
     ["a third name with this repository's id", { ...mainsCopy, sub: `${subOf(`${name}-two`)}:ref:refs/heads/main`, event_name: "push" }],
+    ["the earlier name in the subject", { ...mainsCopy, sub: `${subOf(EARLIER_NAME)}:ref:refs/heads/main` }],
+    ["the earlier name's copy of the workflow", { ...mainsCopy, job_workflow_ref: `${armWorkflowOf(EARLIER_NAME)}@refs/heads/main` }],
     ["a third name's copy of the workflow", { ...mainsCopy, job_workflow_ref: `${armWorkflowOf(`${name}-two`)}@refs/heads/main`, event_name: "push" }],
     ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: `a11ign/${name}/xgithub/workflows/auto-arm.yml@refs/heads/main`, event_name: "push" }],
   ];
@@ -999,8 +1001,8 @@ test("A11-536: the policy admits main's copy on push and workflow_dispatch and r
   assert.deepEqual(policy.permissions, { pull_requests: "write", contents: "write", workflows: "write" });
   assert.deepEqual(Object.keys(policy.claim_pattern).sort(), ["event_name", "job_workflow_ref"], "a deleted claim is a widened policy");
   assert.equal(policy.claim_pattern.event_name, "push|workflow_dispatch");
-  assert.equal(policy.subject_pattern, `${subOf("(announcement-emulator|foresay)")}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
-  for (const name of REPOSITORY_NAMES) assertMintsMainsCopyOnly(name);
+  assert.equal(policy.subject_pattern, `${subOf("foresay")}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
+  assertMintsMainsCopyOnly("foresay");
 });
 
 test("A11-536 POSITIVE CONTROL for the policy matcher: a policy widened to any subject mints for what the real one refuses", () => {

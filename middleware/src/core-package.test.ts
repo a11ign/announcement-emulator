@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import type { Command, Consumer } from "./core-package.test.types.ts";
+import type { Command, Consumer, PackedManifest } from "./core-package.test.types.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 
 /** What is built and packed, copied so that the build does not write over the `dist` other tests read. */
 const SOURCES = ["package.json", "rslib.config.ts", "tsconfig.json", "tsconfig.build.json", "src", "pins.json", "supported-versions.json", "README.md", "LICENSE", "NOTICE"];
 
-/** What the consumer's compiler reads: every export of the core entry, used as a program would. */
-const TYPED = `import { EVENT_SCHEMA_VERSION, foresay, ForesayError, parseEvent } from "@a11ign/foresay/core";
-import type { DrainResult, ExpectedSession, Session, SessionEvent } from "@a11ign/foresay/core";
+/** What the consumer's compiler reads: every export of the root, used as a program would. */
+const TYPED = `import { EVENT_SCHEMA_VERSION, foresay, ForesayError, parseEvent } from "@a11ign/foresay";
+import type { DrainResult, ExpectedSession, Session, SessionEvent } from "@a11ign/foresay";
 import { doctor, evidenceFieldsIn, FLEET_VIEWPORT } from "@a11ign/foresay/integration";
 import type { ProjectCheck, RuntimeRecord } from "@a11ign/foresay/integration";
 
@@ -31,7 +31,7 @@ export async function run(): Promise<[DrainResult, string[], SessionEvent, numbe
 
 const COMPILER = { strict: true, noEmit: true, skipLibCheck: false, module: "nodenext", target: "es2023", types: ["node"], typeRoots: [join(PACKAGE, "node_modules", "@types")] };
 
-const RUN = `import { foresay } from "@a11ign/foresay/core";
+const RUN = `import { foresay } from "@a11ign/foresay";
 await import("@a11ign/foresay/integration");
 const session = await foresay.launch(JSON.parse(process.argv[2]));
 const { complete } = await session.drain();
@@ -39,7 +39,7 @@ await session.close();
 console.log(JSON.stringify({ complete, status: session.history().at(-1).status }));
 `;
 
-/** A project outside the workspace with the packed package installed as npm installs it by default: its Playwright peer is optional, so a consumer gets none. */
+/** A project outside the workspace with the packed package installed as npm installs it by default: it asks for no Playwright, not even as a peer. */
 function installed(): Consumer {
   const build = mkdtempSync(join(tmpdir(), "ae-core-build-")), folder = mkdtempSync(join(tmpdir(), "ae-core-consumer-"));
   for (const name of SOURCES) cpSync(join(PACKAGE, name), join(build, name), { recursive: true });
@@ -76,6 +76,8 @@ test("the packed core is installed, type-checked and run with no Playwright", ()
   const { folder } = installed();
   assert.deepEqual(readdirSync(join(folder, "node_modules")).filter((name) => !name.startsWith(".")), ["@a11ign"]);
   assert.deepEqual(readdirSync(join(folder, "node_modules", "@a11ign")), ["foresay"]);
+  const { peerDependencies } = JSON.parse(readFileSync(join(folder, "node_modules", "@a11ign", "foresay", "package.json"), "utf8")) as PackedManifest;
+  assert.equal(peerDependencies, undefined);
   writeFileSync(join(folder, "consumer.ts"), TYPED);
   writeFileSync(join(folder, "tsconfig.json"), JSON.stringify({ compilerOptions: COMPILER, files: ["consumer.ts"] }));
   ran({ command: join(PACKAGE, "node_modules", ".bin", "tsc"), args: ["-p", "."], folder });

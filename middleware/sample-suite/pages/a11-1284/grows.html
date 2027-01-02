@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A page that grows above the field it is scrolled to</title>
+<style>body { margin: 0 } input { display: block; width: 200px; height: 20px; margin: 0; padding: 0; border: 0 }</style>
+<div id="above" style="height: 3000px"></div>
+<label>Email <input id="field"></label>
+<div style="height: 3000px"></div>
+<script>addEventListener("scroll", () => setTimeout(() => { above.style.height = "4200px"; }, 60), { once: true });</script>
+</html>

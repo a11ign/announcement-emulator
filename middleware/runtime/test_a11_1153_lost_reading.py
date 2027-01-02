@@ -1,7 +1,7 @@
 """A11-1153: a reading that lost part of its page says so by Foresay's own signals, and one of a page where Tab truly moves nothing does not (agreement/own_page.py `lost_part`).
 
 The generated pages of sample-suite/pages/a11-1153, read through the corpus walk (sample-suite/tests/corpus: `openPage`, `tabThrough`, the field's walk) with the runtime and real NVDA on, the report made by
-src/format.ts. A page that "goes away" is answered 404 with an empty body at the address it goes to, as the saved page's server answered 18173. `AE_WRITE_FIXTURES=1` writes what was read into
+foresay-playwright/src/format.ts. A page that "goes away" is answered 404 with an empty body at the address it goes to, as the saved page's server answered 18173. `AE_WRITE_FIXTURES=1` writes what was read into
 agreement/fixtures/a11-1153, which agreement/test_own_page.py checks the rule against with no browser. No live page lost exactly one Tab (a Tab pressed at an address that lasts only as long as the key is answered from
 the tree in hand), so that loss is made through the predictor with a page's events. The live tests skip where node, playwright (`pnpm --dir middleware install`), a Chromium or NVDA is missing."""
 import json, os, pathlib, shutil, subprocess, sys, unittest
@@ -17,6 +17,8 @@ NODE = shutil.which('node')
 # CI's plain Python job runs the runner's own Node, which may not read TypeScript (src/format.ts)
 READS_TYPESCRIPT = bool(NODE) and subprocess.run([NODE, '-p', 'Boolean(process.features.typescript)'], capture_output=True, text=True).stdout.strip() == 'true'
 FIXTURES = RUNTIME.parent / 'agreement' / 'fixtures' / 'a11-1153'
+ADD_ON = RUNTIME.parent.parent / 'foresay-playwright' / 'src'
+FROM_SOURCE = (RUNTIME.parent / 'test-setup' / 'core-from-source.mjs').as_uri()
 # name: (the page, whether its script runs on the first load alone)
 CASES = {
     'goes-away': ('goes-away', False), 'goes-away-once-first': ('goes-away-once', True), 'goes-away-once-second': ('goes-away-once', True), 'goes-away-in-the-walk': ('goes-away-in-the-walk', False),
@@ -40,7 +42,8 @@ const load = (file) => import(pathToFileURL(`${middleware}/${file}`).href);
   const {tabThrough} = await load('sample-suite/tests/corpus/walk.ts');
   const {walkField, reachField, typeInto} = await load('sample-suite/tests/corpus/field.ts');
   const {takeNotes} = await load('sample-suite/tests/corpus/left.ts');
-  const {describe} = await load('src/format.ts');
+  await load('test-setup/core-from-source.mjs');      // format.ts names Foresay by its package's name
+  const {describe} = await load('../foresay-playwright/src/format.ts');
   const port = await freePort();
   let browser;
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }
@@ -107,7 +110,7 @@ class OneLostTab(Predicting):
         self.predictor.on_snapshot(page_tree(1))
         self.hear(key(2000, name='Tab', page=1), key(3000, url='http://x/brief', name='Tab', page=2), key(4000, name='Tab', page=1))
         self.predictor.finish()
-        ran = subprocess.run([NODE, '--input-type=module', '-e', DESCRIBE, (RUNTIME.parent / 'src' / 'format.ts').as_uri()], input=json.dumps(self.records), capture_output=True, text=True, timeout=60, check=True)
+        ran = subprocess.run([NODE, '--import', FROM_SOURCE, '--input-type=module', '-e', DESCRIBE, (ADD_ON / 'format.ts').as_uri()], input=json.dumps(self.records), capture_output=True, text=True, timeout=60, check=True)
         report = {**json.loads(ran.stdout), 'left': []}
         keep('loses-one-tab', report)
         self.assertEqual(own_page.lost_part(report), ['1 Tab press was not heard'])

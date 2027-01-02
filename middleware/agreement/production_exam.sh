@@ -68,6 +68,11 @@ old_walk_project() {
   [ "$(git hash-object "$to/$WALK_FILE")" = "$OLD_WALK_BLOB" ] || die "$to/$WALK_FILE is not the old walk ($OLD_WALK_BLOB)"
 }
 
+# The packed packages of the working tree, which is the current directory, into $HOME_DIR/pack. A tree from before the Playwright add-on (A11-1208) has no pack.sh and one package.
+pack_tree() {
+  if [ -f release/pack.sh ]; then sh release/pack.sh "$HOME_DIR/pack"; else pnpm run build && npm pack --pack-destination "$HOME_DIR/pack"; fi
+}
+
 # ---- the package of the working tree, in one project for each build (dev_loop.sh's build_and_install, under the exam's home)
 build() {
   mkdir -p "$HOME_DIR/bundle" "$HOME_DIR/pack" "$HOME_DIR/projects" "$HOME_DIR/mirror"
@@ -78,7 +83,7 @@ build() {
   stamp "package"
   (cd "$MW" && trap 'git checkout -- pins.json' EXIT && trap 'exit 130' INT TERM
    node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$HOME_DIR"/bundle/pin-*.json > "$HOME_DIR/pins.json.new" && cp "$HOME_DIR/pins.json.new" pins.json
-   pnpm install --frozen-lockfile >> "$HOME_DIR/build.log" 2>&1 && pnpm run build >> "$HOME_DIR/build.log" 2>&1 && npm pack --pack-destination "$HOME_DIR/pack" >> "$HOME_DIR/build.log" 2>&1)
+   pnpm install --frozen-lockfile >> "$HOME_DIR/build.log" 2>&1 && pack_tree >> "$HOME_DIR/build.log" 2>&1)
   version="$(node -p "require('$MW/package.json').version")"
   ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"
   : > "$HOME_DIR/mirror.log"

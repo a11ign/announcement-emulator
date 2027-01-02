@@ -1,0 +1,16 @@
+@a11ign/foresay-playwright
+Copyright 2026 a11ign
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Attaches to Playwright tests what the NVDA screen reader is predicted to say.
+Not affiliated with NV Access.
+
+This package contains no code of NVDA, and none of the runtime that holds it.
+It uses @a11ign/foresay, which starts that runtime as a separate program: a
+separate download (`npx foresay install`), licensed under GPL-3.0-or-later,
+with its licence text, source offer and notices in the bundle it unpacks
+(LICENSE and NOTICES).
+
+"NVDA" is named here only to say what is predicted. This package does not
+use the NVDA logo.

@@ -9,12 +9,12 @@ import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import type { FullConfig, TestCase, TestResult } from "@playwright/test/reporter";
 
+import { withAnnouncements } from "../../foresay-playwright/src/config.ts";
+import AnnouncementsReporter from "../../foresay-playwright/src/reporter.ts";
+import { RUN_ENV } from "../../foresay-playwright/src/run.ts";
 import { COMMANDS } from "./commands/index.ts";
-import { withAnnouncements } from "./config.ts";
 import { OPEN_OPTIONS } from "./open/arguments.ts";
 import type { Annotated, Attached, Manifest, Said, Scenario, Work } from "./public-surface.types.ts";
-import AnnouncementsReporter from "./reporter.ts";
-import { RUN_ENV } from "./run.ts";
 
 /**
  * What a team that uses the package can see of it, held against the files in `public-surface/` (A11-1206). A change of them is then made on purpose, in the file its subject has:
@@ -25,22 +25,33 @@ const readJson = (path: string | URL): unknown => JSON.parse(readFileSync(path, 
 const held = (name: string) => readJson(new URL(`public-surface/${name}`, import.meta.url));
 const source = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
+/** The two packages, by their folders: Foresay, and its add-on for Playwright, which has the reporter, the options and the `test` command (A11-1208). */
+const CORE = new URL("../", import.meta.url);
+const ADD_ON = new URL("../../foresay-playwright/", import.meta.url);
+
 /** No limit on a split: every part. */
 const EVERY = Number.MAX_SAFE_INTEGER;
-const manifest = readJson(new URL("../package.json", import.meta.url)) as Manifest;
-const entrySource = (target: string) => target.replace(/^\.\/dist\//, "").replace(/\.mjs$/, ".ts");
-const entries = Object.entries(manifest.exports).flatMap(([subpath, target]) => (typeof target === "string" ? [] : [[subpath, entrySource(target.default)] as const]));
+const entrySource = (target: string) => target.replace(/^\.\/dist\//, "src/").replace(/\.mjs$/, ".ts");
+const manifestOf = (folder: URL) => readJson(new URL("package.json", folder)) as Manifest;
+/** Each subpath of the package in `folder` that is built, with the source file it is built from. */
+const entriesOf = (folder: URL) => Object.entries(manifestOf(folder).exports).flatMap(([subpath, target]) => (typeof target === "string" ? [] : [[subpath, new URL(entrySource(target.default), folder).href] as const]));
 const distinct = (values: string[]) => [...new Set(values)].toSorted((a, b) => a.localeCompare(b, "en"));
 
-test("the package's subpaths, exported names, options, bins, dependencies and Node range are the ones held", () => {
-  const exported = Object.fromEntries(entries.map(([subpath, entry]) => [subpath, exportedNames(entry)]));
-  const { exports: targets, bin: bins, peerDependencies: peers, peerDependenciesMeta: peerNotes = {}, dependencies = {}, engines } = manifest;
-  const options = found(source("config.types.ts").split("export interface Options {", 2)[1]?.split("\n}", 1)[0] ?? "", /^ {2}(\w+)\?:/gm);
-  assert.deepEqual({ targets, exports: exported, options, bins, peers, peerNotes, dependencies, engines }, held("exports.json"));
+/** What a project can see of the manifest and the entries of the package in `folder`. */
+function surfaceOf(folder: URL) {
+  const exported = Object.fromEntries(entriesOf(folder).map(([subpath, entry]) => [subpath, exportedNames(entry)]));
+  const { exports: targets, bin: bins, peerDependencies: peers = {}, peerDependenciesMeta: peerNotes = {}, dependencies = {}, engines } = manifestOf(folder);
+  return { targets, exports: exported, bins, peers, peerNotes, dependencies, engines };
+}
+
+test("each package's subpaths, exported names, bins, dependencies and Node range are the ones held, and the add-on's options", () => {
+  const options = found(source(new URL("src/config.types.ts", ADD_ON).href).split("export interface Options {", 2)[1]?.split("\n}", 1)[0] ?? "", /^ {2}(\w+)\?:/gm);
+  assert.deepEqual({ ...surfaceOf(CORE), addOn: { ...surfaceOf(ADD_ON), options } }, held("exports.json"));
 });
 
 test("what each entry exports when it is run is what was read from its source", async () => {
-  const loaded = await Promise.all(entries.map(async ([, entry]) => await import(new URL(entry, import.meta.url).href) as object));
+  const entries = [...entriesOf(CORE), ...entriesOf(ADD_ON)];
+  const loaded = await Promise.all(entries.map(async ([, entry]) => await import(entry) as object));
   const values = entries.map(([, entry]) => exportedNames(entry).filter((name) => !name.startsWith("type ")));
   assert.deepEqual(loaded.map((found) => distinct(Object.keys(found))), values);
 });
@@ -68,7 +79,7 @@ const found = (text: string, pattern: RegExp) => distinct(Array.from(text.matchA
 test("the commands of `foresay`, their synopses and the options it reads are the ones held", () => {
   const done = spawnSync(process.execPath, [fileURLToPath(new URL("cli.ts", import.meta.url))], { encoding: "utf8" });
   assert.equal(done.status, 0, done.stderr);
-  const testCommandSource = source("commands/test.ts");
+  const testCommandSource = source(new URL("src/commands/test.ts", ADD_ON).href);
   const synopses = done.stdout.split("\n", EVERY).filter((line) => /^ {2}\S/.test(line)).map((line) => line.trim().split(/ {2,}/, 1)[0]);
   assert.deepEqual({ synopses, dispatched: distinct(COMMANDS.map((command) => command.name)), optionsRead: found(testCommandSource, /"(--?[a-z][a-z-]*)=?"/g), openOptions: Object.keys(OPEN_OPTIONS).map((name) => `--${name}`) }, held("commands.json"));
 });

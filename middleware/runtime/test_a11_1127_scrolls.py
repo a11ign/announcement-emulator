@@ -98,7 +98,7 @@ class TheNamesInThePage(unittest.TestCase):
         """Both run in the page's own world: a name of one that the other has takes its place (`__aeHear` is how the runtime asks whether a frame is heard)."""
         here = pathlib.Path(__file__).resolve().parent
         def names(path): return set(re.findall(r'__ae\w+', path.read_text(encoding='utf-8')))
-        ours = names(here / 'asked_page.py') | names(here.parent / 'src' / 'lists-as-nvda.ts')
+        ours = names(here / 'asked_page.py') | names(here.parent.parent / 'foresay-playwright' / 'src' / 'lists-as-nvda.ts')
         self.assertTrue(ours)
         self.assertEqual(ours & names(here / 'page_script.py'), set())
 
