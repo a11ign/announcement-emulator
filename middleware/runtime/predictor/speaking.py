@@ -93,11 +93,16 @@ class Speaking:
         self.doc.refresh()
 
     def press_control_home(self, page):
-        """NVDA's own Control+Home on the document in use, over the tree in force at the key (`page.top_said`)."""
+        """NVDA's own Control+Home on the document in use, over the tree in force at the key (`page.top_said`), for what it says alone: the caret is put back, as `Tabs.caret_to_top` takes it to the top at the Tab, and a
+        focus move in between to the element that has the focus already would not bring it back (A11-1224)."""
         try:
             self.read_from(page.top_said['tree'])
             self.doc.refresh()
-            self.driver.press(self.doc.b, 'control+home')
+            buffer = self.doc.b
+            selection, moved_by_focus = buffer.selection, buffer._lastCaretMoveWasFocus
+            self.driver.press(buffer, 'control+home')
+            buffer.selection = selection
+            buffer._lastCaretMoveWasFocus = moved_by_focus
         except Exception as error: self.emit({'kind': 'error', 't': page.top_said['t'], 'where': 'top-said', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for
 
     def read_from(self, snap):

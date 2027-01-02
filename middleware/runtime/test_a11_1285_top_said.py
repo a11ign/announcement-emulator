@@ -174,7 +174,7 @@ class ADocumentBuiltAnew(unittest.TestCase):
         def press(b, key): state.lastReportedLanguage = 'fr'
         predictor, done = Speaking(), []
         predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None, press=press)
-        predictor.read_from, predictor.doc = done.append, types.SimpleNamespace(b=None, refresh=lambda: done.append('read'))
+        predictor.read_from, predictor.doc = done.append, types.SimpleNamespace(b=types.SimpleNamespace(selection=None, _lastCaretMoveWasFocus=False), refresh=lambda: done.append('read'))
         with mock.patch.dict(sys.modules, {'speech.speech': types.SimpleNamespace(_speechState=state)}):
             predictor.say_the_top_again(types.SimpleNamespace(top_said={'t': 1, 'tree': 'the keys'}), 'asked for')
         self.assertEqual((state.lastReportedLanguage, done), ('de', ['the keys', 'read', 'asked for', 'read']))
@@ -186,7 +186,7 @@ class TheKeysWords(unittest.TestCase):
         page, read, records, said = types.SimpleNamespace(last={'t': 100, 'ms': 5}, trees=[], caret_top=None, remembered=None, uid=1, url=URL), [], [], ['said before']
         predictor = Tabs()
         predictor.document_for, predictor.read_from, predictor.emit = lambda page, snap: None, read.append, records.append
-        predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=False), refresh=lambda: None)
+        predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=False, selection=None, _lastCaretMoveWasFocus=False), refresh=lambda: None)
         predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=said), _flush=lambda: None, press=lambda b, key: control_home_of_nvda(said))
         for real in (Speaking.press_control_home, Speaking.unrecorded): setattr(predictor, real.__name__, types.MethodType(real, predictor))
         predictor.note_caret_to_top(page, control_home(180))
