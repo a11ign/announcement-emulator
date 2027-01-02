@@ -102,8 +102,10 @@ class TheListOfAFinishedKind(unittest.TestCase):
         self.assertEqual(lists_as_scrolled.with_finished_kinds(second, planned)['lists']['graphics'], ['Whole'])
 
     def test_a_kind_a_failure_ended_is_the_second_walks(self):
+        second = a_walk({'graphic': DONE, 'link': DONE, 'frame': DONE}, {'graphic': [], 'link': ['Whole', 'Both'], 'frame': []})
         for stop in ('error', 'focusModeStuck', 'channelReset', 'deadline'):
-            self.assertEqual(self.listed([stop, 'exhausted'])['lists']['links'], ['Whole', 'Both'], stop)
+            planned = a_walk({'graphic': ['budget', 'exhausted'], 'link': [stop, 'exhausted'], 'frame': DONE}, {'graphic': [], 'link': ['Cut'], 'frame': []})
+            self.assertEqual(lists_as_scrolled.with_finished_kinds(second, planned)['lists']['links'], ['Whole', 'Both'], stop)
 
     def test_a_walk_with_no_ages_lists_every_kind_from_the_second_walk(self):
         self.assertEqual(self.listed(['budget', 'exhausted'], starts=None)['lists']['graphics'], ['Later'])
