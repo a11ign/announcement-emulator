@@ -86,7 +86,8 @@ class LiveDoc:
         IAccessibleHandler.accessibleObjectFromEvent = _aofe
         L.register_tree((HWND, root.ix), nodes)
         changed = None if self.b is None else _only_patched(self._built, nodes)
-        h = L.VBuf_createBuffer(None, HWND, root.ix, 'gecko_ia2') if changed is None else self._patch(changed)
+        if changed is None: h = L.VBuf_createBuffer(None, HWND, root.ix, 'gecko_ia2')
+        else: h = self.b._h; self._patch(changed)
         self._built = nodes
         vh = L.VBufRemote_bufferHandle_t(); vh.value = h
         first = self.b is None
@@ -115,9 +116,9 @@ class LiveDoc:
             field = buffer.by_id.get((HWND, node['ix']))
             if field is None: continue      # a node the buffer has no field for: one below a leaf
             for name, bit in PATCHED_STATES.items():
-                if node.get('state', {}).get(name): field.attrs[f'IAccessible::state_{bit}'] = '1'
-                else: field.attrs.pop(f'IAccessible::state_{bit}', None)
-        return self.b._h
+                attribute = f'IAccessible::state_{bit}'      # as `Builder.fill` names a state
+                if node.get('state', {}).get(name): field.attrs[attribute] = '1'
+                else: field.attrs.pop(attribute, None)
 
     def obj(self, ix):
         pn = self.world.by_ix[ix]

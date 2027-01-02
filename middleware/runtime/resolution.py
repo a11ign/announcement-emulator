@@ -50,12 +50,11 @@ class Resolution:
         """How many seconds more the move is waited for, none or fewer where it is over. Called with the lock held."""
         now = time.monotonic(); left = self.began + self.LIMIT - now
         if self.identified: return 0      # the element is named: all that could still come is its focus tree, which is too late (`add_focus_tree`)
-        with self.cdp.wake: busy = self.page in self.cdp.serving or self.cdp._due(self.page); ended = self.cdp.read_ended.get(self.page); by, answered = self.cdp.focus_answered.get(self.page, (self, None))
+        with self.cdp.wake: busy = self.page in self.cdp.serving or self.cdp._due(self.page); ended = self.cdp.read_ended.get(self.page); answered = self.cdp.focus_answered.get(self.page)
         if busy:
             self.waited_for_a_read = True
             return min(self.WAIT, left)
-        ahead = by is not self and by.began <= self.began      # its own answers, and those of a move asked after it, say nothing of a queue before it
-        latest = [at for at in (ended if self.waited_for_a_read else None, answered if ahead else None) if at is not None]
+        latest = [at for at in (ended if self.waited_for_a_read else None, answered) if at is not None]      # `answered` may be a later move's: this one's second questions wait behind it
         return min(max(latest) + self.WAIT - now, left) if latest else 0
 
     def ask(self, method, params, then, optional=False):
@@ -68,8 +67,8 @@ class Resolution:
         if not self.told and stage not in self.answered_at: self.answered_at[stage] = round((time.monotonic() - self.began) * 1000, 1)
 
     def heard_from_browser(self):
-        """Notes that the browser has just answered a question of this move: the moves queued behind it are waited for (`seconds_more`)."""
-        with self.cdp.wake: self.cdp.focus_answered[self.page] = self, time.monotonic()
+        """Notes that the browser has just answered a question about a focus move of this page: what is queued behind it is waited for (`seconds_more`)."""
+        with self.cdp.wake: self.cdp.focus_answered[self.page] = time.monotonic()
 
     def on_element(self, message):
         self.heard_from_browser()

@@ -99,6 +99,16 @@ class ABusyBrowser(unittest.TestCase):
         self.element(2); self.named(2)
         self.assertEqual([(e['resolution'], e['backendNodeId']) for e in self.told], [('node', 41), ('node', 42)])
 
+    def test_a_move_whose_second_question_waits_behind_later_moves_is_waited_for(self):
+        """The name and the node are asked once the element is answered, so they wait behind what later moves have asked by then."""
+        for seq in (1, 2, 3): self.focus(seq); self.clock.passes(0.04)
+        self.clock.passes(WAIT - 0.22)
+        self.element(1); self.element(2); self.c.wanted.clear()
+        self.clock.passes(0.3)
+        self.assertEqual(self.told, [])
+        self.named(1)
+        self.assertEqual(self.told[0]['backendNodeId'], 41)
+
     def test_a_queued_move_ends_one_wait_after_the_browser_last_answered(self):
         self.focus(1); self.focus(2); asked = self.began
         self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
