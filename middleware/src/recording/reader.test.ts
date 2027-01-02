@@ -151,3 +151,9 @@ test("where a folder takes no hard link the file is copied, readable by its owne
   assert.throws(() => giveName(part, { path }, noHardLink), { code: "EEXIST" });
   assert.deepEqual([readFileSync(path, "utf8"), existsSync(part)], ["whole", true]);
 });
+
+test("a copy that fails is not left under the recording's name", () => {
+  const folder = temporary(), path = join(folder, "made");
+  assert.throws(() => giveName(join(folder, "gone.part"), { path }, noHardLink), { code: "ENOENT" });
+  assert.equal(existsSync(path), false);
+});

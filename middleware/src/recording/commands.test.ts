@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { type ChildProcessByStdio, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -10,9 +11,10 @@ import { fileURLToPath } from "node:url";
 import { LABEL } from "../label.ts";
 import { argumentsOf } from "../open/arguments.ts";
 import { parseEvent } from "../session/events.ts";
-import type { Changes } from "./commands.test.types.ts";
+import type { StandIns } from "../session/stand-ins.types.ts";
+import type { Changes, Heard } from "./commands.test.types.ts";
 import { replayRecording } from "./replay.ts";
-import { END, EVENT, HEADER, recordingOf, standIns, temporary } from "./stand-ins.ts";
+import { END, EVENT, HEADER, recordingOf, speech, standIns, temporary } from "./stand-ins.ts";
 import { NOT_MASKED, NOTHING } from "./told.ts";
 
 const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
@@ -119,6 +121,43 @@ async function gone(pid: number): Promise<void> {
 
 function isAlive(pid: number): boolean {
   try { return process.kill(pid, 0); } catch { return false; }
+}
+
+test("record says a write that failed although more events followed it than the session keeps, and not that the file it did not replace is complete", async () => {
+  const path = join(temporary(), "older.foresay");
+  writeFileSync(path, "older");
+  const large = speech(randomWords()), later = Array.from({ length: 1100 }, () => speech("later, button"));
+  const given = standIns({ engine: { afterReady: [large, speech("written, button")], onDrain: [later] } });
+  const child = recordingOnFullDisk(path, given);
+  const said = heard(child);
+  await said.on("written, button");
+  await sleep(500);
+  child.kill("SIGINT");
+  await once(child, "close");
+  assert.match(said.stderr(), /^foresay: the recording was not written: /m);
+  assert.doesNotMatch(said.stderr(), /is complete|is incomplete/);
+  assert.equal(readFileSync(path, "utf8"), "older");
+});
+
+/** Words that do not pack small. */
+const randomWords = (): string => wordsOf(20_000).join(" ");
+
+const wordsOf = (length: number): string[] => Array.from({ length }, () => Math.random().toString(36).slice(2));
+
+/** `foresay record` over a session of `given`, replacing `path`, where a file takes no more than 64 blocks. */
+function recordingOnFullDisk(path: string, given: StandIns): ChildProcessByStdio<null, Readable, Readable> {
+  const command = [process.execPath, CLI, "record", "http://site/", "--output", path, "--force", "--browser", given.options.executablePath ?? ""];
+  const environment = { ...process.env, ANNOUNCEMENT_EMULATOR_BUNDLE: given.options.bundle };
+  return spawn("sh", ["-c", `trap '' XFSZ; ulimit -f 64; exec "$0" "$@"`, ...command], { env: environment, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/** What `child` writes, and what waits for `words` on its stdout. */
+function heard(child: ChildProcessByStdio<null, Readable, Readable>): Heard {
+  const streams = { out: "", err: "" };
+  child.stdout.setEncoding("utf8").on("data", (data: string) => { streams.out += data; });
+  child.stderr.setEncoding("utf8").on("data", (data: string) => { streams.err += data; });
+  const on = async (words: string) => { while (!streams.out.includes(words)) await sleep(20); };
+  return { on, stderr: () => streams.err };
 }
 
 test("record takes what open takes, a file to write, --with-input and --force, and refuses a line with no file", () => {
