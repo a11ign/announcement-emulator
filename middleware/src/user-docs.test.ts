@@ -87,6 +87,10 @@ test("every link of a user page into the repository names a file that is there, 
   }
 });
 
+test("a link by the repository's earlier name counts as a link into it, as one by its new name does", () => {
+  for (const name of ["announcement-emulator", "foresay"]) assert.match(`https://github.com/a11ign/${name}/blob/main/README.md`, LINK_INTO_REPOSITORY);
+});
+
 test("a user page links to the repository's files at main, which is what the link check reads", () => {
   for (const page of USER_PAGES) {
     const elsewhere = linksIn(page).filter((link) => LINK_INTO_REPOSITORY.test(link) && !link.startsWith(REPOSITORY_FILES));
