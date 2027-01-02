@@ -275,10 +275,13 @@ class Tabs:
 
     def hear_the_top_unsaid(self):
         """NVDA's own script says the line its caret lands on (`cursorManager.py` `_caretMovementScriptHelper`) and remembers the containers said there: a stop inside them does not say them again (A11-1254). The words are
-        no part of the run's speech, and unlike what `muted` runs, what is said here stays remembered: the reader heard it."""
+        no part of the run's speech, and unlike what `muted` runs, what is said here stays remembered: the reader heard it. Only that is kept: the caret goes back, since a focus move heard after the key can be to the
+        element that had the focus, which does not bring the caret there (A11-1224). A Tab from the top moves it there itself (`caret_to_top`)."""
         self.doc.refresh()
+        caret = self.driver.L.buffers[self.doc.b._h].sel[0]
         start = len(self.driver.SPY.sequences)
         self.driver.press(self.doc.b, 'control+home'); self.driver._flush()
+        self.driver.set_caret(self.doc.b, caret)
         del self.driver.SPY.sequences[start:]
 
     def caret_to_top(self, snap):
