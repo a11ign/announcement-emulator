@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { ForesayError } from "../session/errors.ts";
 import type { ForesayErrorCode } from "../session/errors.types.ts";
 import type { Session } from "../session/session.types.ts";
-import { drive } from "./drive.ts";
+import { drive, navigating } from "./drive.ts";
 import { outputTo } from "./output.ts";
 import { listenForStop } from "./stop.ts";
 
@@ -16,8 +16,9 @@ async function driven(code: ForesayErrorCode | undefined): Promise<[number, stri
   let said = "";
   stderr.on("data", (data: Buffer) => { said += data.toString(); });
   const stop = listenForStop();
-  const asked = { url: "http://a/", lists: false, jsonl: false, browsing: {} };
-  const exit = await drive({ session: failing(code), asked, stop, output: outputTo({ stdout, stderr }, stop.readerGone) });
+  const asked = { lists: false, jsonl: false };
+  const manner = { first: navigating("http://a/"), since: "it loaded", keepsBlank: false, last: () => "the session has ended" };
+  const exit = await drive({ session: failing(code), asked, stop, output: outputTo({ stdout, stderr }, stop.readerGone) }, manner);
   stop.release();
   return [exit, said];
 }

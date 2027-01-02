@@ -21,8 +21,8 @@ export function cutShortLine(incomplete: IncompleteReason[]): string {
   return `! not all was told: ${incomplete.map((reason) => INCOMPLETE[reason]).join("; ")}`;
 }
 
-export function silentLine(url: string, seconds: number): string {
-  return `nothing predicted for ${printable(url)} in the ${seconds} s since it loaded. ${NOT_PROOF}`;
+export function silentLine(url: string, seconds: number, since: string): string {
+  return `nothing predicted for ${printable(url)} in the ${seconds} s since ${since}. ${NOT_PROOF}`;
 }
 
 const counted = (counts: Record<string, unknown>): string => Object.entries(counts).filter(([, count]) => Number(count) > 0).map(([kind, count]) => `${Number(count)} ${printable(kind)}`).join(", ");
@@ -49,7 +49,7 @@ const MARKED = new Set<EventKind>(["gap", "error"]);
 
 /**
  * What prints each event, its time counted from the start that `options` give. Status, provenance and observations print nothing, and nor does what the blank
- * page said before the first navigation.
+ * page said before the first navigation, unless `options` keep it.
  */
 export function lines(options: LinesOptions): Lines {
   const newPage = pages();
@@ -75,7 +75,8 @@ function pages(): NewPage {
 
 function ownLines(event: SessionEvent, options: LinesOptions): string[] {
   const line = LINES[event.kind] as LineOf<EventKind> | undefined;
-  return line && !isBlankStart(event, options.start) ? line(event, options) : [];
+  const isLeftOut = !options.keepsBlank && isBlankStart(event, options.start);
+  return line && !isLeftOut ? line(event, options) : [];
 }
 
 /** Whether `event` is what the blank page said before the first navigation, at `start`. */
