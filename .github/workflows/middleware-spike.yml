@@ -8,7 +8,7 @@
 #
 # WHAT RUNS WHEN (A11-260, A11-1263). Every build is paid for in minutes, and the organisation has 20 jobs at once, so the heavy checks run by night and not on every pull request:
 #   * a pull request runs nothing here, unless it changes what decides the keep lists (middleware/bundle/keep_inputs.py: the pins, the lists, the trace tool). Then it runs PR MODE: the three `bundle` jobs and the
-#     three `trace` jobs that ci.yml's `keep-lists`, which `gate` needs, waits for (A11-836). No `transcripts`, `bundle-format` or `demo`. A draft runs nothing: `ready_for_review` runs it.
+#     three `trace` jobs that ci.yml's `gate` waits for (A11-836). No `transcripts`, `bundle-format` or `demo`. A draft runs nothing: `ready_for_review` runs it.
 #   * the nightly run on `main`, `workflow_dispatch` and `workflow_call` (a release) run FULL MODE: every platform, every row. Dispatching this file on a branch is full mode on that branch.
 #     The linux-arm64 bundle (A11-232) is built, replayed and traced on GitHub's free arm runners (the repository is public). It has no `demo` row: the supported Playwright versions are measured on x64 Linux
 #     and on macOS (supported-versions.json), and no agreement has been measured on arm.
@@ -21,7 +21,7 @@
 name: middleware-spike
 
 on:
-  # `paths` is keep_inputs.py's list, so that the run `keep-lists` waits for starts, and no other pull request starts one (middleware/src/ci-shape.test.ts holds the two together).
+  # `paths` is keep_inputs.py's list, so that the run `gate` waits for starts, and no other pull request starts one (middleware/src/ci-shape.test.ts holds the two together).
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
@@ -243,7 +243,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       # A `bundle` row that got no runner, or failed before it wrote its layout, leaves nothing to trace. This job then ends without tracing and not red: its `bundle` row is the red one, and
-      # rerun-no-runner.yml reruns nothing beside a job that really failed. `keep-lists` does not take such a job for a trace, since the comparison below did not run.
+      # rerun-no-runner.yml reruns nothing beside a job that really failed. `gate` does not take such a job for a trace, since the comparison below did not run.
       - continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
@@ -265,7 +265,7 @@ jobs:
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/committed.txt" 2>/dev/null || : > "$RUNNER_TEMP/committed.txt"
           PLAYWRIGHT_DEPS="${{ matrix.deps }}" middleware/bundle/trace.sh ${{ matrix.platform }} --full-dir "$RUNNER_TEMP/full" --traces "$RUNNER_TEMP/traces"
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/keep-${{ matrix.platform }}.txt"
-      # ci.yml's `keep-lists` job tells a stale list from a broken trace by this step's name (middleware/src/wait-for-trace.ts).
+      # ci.yml's `gate` job tells a stale list from a broken trace by this step's name (middleware/src/wait-for-trace.ts).
       - name: The committed list is the one this trace makes
         if: steps.layout.outputs.written == 'true'
         env:

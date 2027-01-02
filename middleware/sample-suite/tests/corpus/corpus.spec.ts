@@ -78,11 +78,13 @@ test.beforeEach(({ context }) => watchTimers(context));
 // The timers a focus sets are noted for its reading to wait for (focus-timers.ts, A11-1128).
 test.beforeEach(({ context }) => noteFocusTimers(context));
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
+/** what passes between the read-through and the lists, for the load to go quiet */
+const LOAD_SETTLE_MS = 2500;
 const readSideways = async (page: BrowserPage) => {
   await readThrough(page);
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
-  await waitForTurning(page);
+  await waitForTurning(page, { capMs: walking.pace.turningCapMs(TURNING_CAP_MS, LOAD_SETTLE_MS) });
 };
 /** Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top. */
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
@@ -157,7 +159,7 @@ for (const { address } of pages) {
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(opened);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await readSideways(opened);
-    await opened.waitForTimeout(2500);
+    await opened.waitForTimeout(LOAD_SETTLE_MS);
     const page = await loadAgain(opened, address);      // where the box did (walk-start.ts, A11-991)
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);

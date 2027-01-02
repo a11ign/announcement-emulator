@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A11-1230: a counter on a timer the walk takes for a page that turns</title>
+<p>Seconds: <output id="count">0</output></p>
+<p><a href="#one" id="one">One</a> <a href="#two" id="two">Two</a> <a href="#three" id="three">Three</a> <a href="#four" id="four">Four</a></p>
+<p><input id="field" aria-label="field"></p>
+<script>
+  // What the page showed, and its age in ms since its load, at each arrival of the focus on a link, at each Escape and at the first character typed: told to the server that gave the page.
+  let born;
+  const age = () => Math.round(performance.now() - born);
+  const note = (step, shown) => fetch(`/note?${new URLSearchParams({ page: location.pathname, step, age: age(), shown })}`, { keepalive: true });
+  const count = document.querySelector("#count");
+  const shown = () => count.textContent;
+  const begin = () => setInterval(() => { count.textContent = String(Math.floor(age() / 1000)); }, 1000);
+  addEventListener("load", () => {
+    born = performance.now();
+    begin();
+  });
+  for (const link of document.querySelectorAll("a")) link.addEventListener("focus", () => note(link.id, shown()), { once: true });
+  addEventListener("keydown", (event) => { if (event.key === "Escape") note("escape", shown()); }, true);
+  // The walk stays in the page, as in one whose dialog keeps the focus: a page the walk leaves is loaded again before Escape whatever the box did.
+  addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey || document.activeElement.id !== "field") return;
+    event.preventDefault();
+    document.querySelector("#one").focus();
+  });
+  // a Tab pressed in the field is a `keydown` of it too, and no typing
+  let isTyped = false;
+  document.querySelector("#field").addEventListener("keydown", (event) => {
+    if (event.key.length !== 1 || isTyped) return;
+    isTyped = true;
+    note("typing", shown());
+  });
+</script>

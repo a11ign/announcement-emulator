@@ -25,7 +25,7 @@ class AWalkAskedForScrolls:
         self.page.asked = self.walk = Asked(self.page, 'call', 0, 0)
         self.walk.start = self.walk.tree = tree(node(0, 'a', children=[1, 2], backendId=1), node(1, 'b', backendId=2), node(2, 'c', backendId=3))
         self.walk.requests = [mock.Mock()]; self.walk.url = 'u'; self.walk.number = 0
-        self.lists.walk_asks(self.walk, {'uids': uids, 'fresh': fresh})
+        self.lists.walk_asks(self.walk, {'ask': 'scroll', 'uids': uids, 'fresh': fresh})
 
     def scrolled(self, moved=True, **event):
         self.lists.walk_scrolled(self.page, {'id': 'call', 'n': self.walk.question['n'], 'uid': self.walk.question['uid'], 'moved': moved, 't': 5, **event})

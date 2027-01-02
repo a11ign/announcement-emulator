@@ -20,6 +20,7 @@ import argparse, collections, glob, json, os, shutil, sys, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_viewport             # noqa: E402
+import late_kinds                   # noqa: E402
 import lost_pages                   # noqa: E402
 import ran_in_build                 # noqa: E402
 from own_page import merge_runs, narrowed      # noqa: E402
@@ -268,6 +269,8 @@ def merge_folders(folders, results):
     reports = [load(d, 'report.json') for d in folders]
     runs = [load(d, 'run.json') for d in folders]
     report, run = merge_runs(reports, [without_idle_workers(report, run) for report, run in zip(reports, runs)])
+    said = late_kinds.said(report)
+    if said: print(said)
     os.makedirs(os.path.join(results, 'announcement-emulator'), exist_ok=True)
     for path, value in (('report.json', report), (os.path.join('announcement-emulator', 'run.json'), run)):
         with open(os.path.join(results, path), 'w', encoding='utf-8') as f: json.dump(value, f)

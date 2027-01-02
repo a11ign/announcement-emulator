@@ -99,7 +99,8 @@ def recorded_moments(record):
         if start is None or end is None: return None
         return age(next((at for at, sent, _ in keys if sent == key and start <= at <= end), None))
 
-    sweep = next((m for m in marks if m.get('event') == 'sweep' and 'prevMs' in m), None)
+    import sweep_plans      # here too: it reads this
+    sweep = next((m for m in sweep_plans.last_attempt(capture['diagnostics']) if isinstance(m, dict) and m.get('event') == 'sweep' and 'prevMs' in m), None)
     presses = moments.tab_presses(capture)
     tabs = [age(at) for at in presses]
     found = {'lists': None if sweep is None else age(sweep['atMs'] - sweep['prevMs'] - sweep.get('nextMs', 0)),

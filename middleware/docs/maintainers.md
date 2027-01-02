@@ -187,7 +187,7 @@ records the files imported or opened, and the imports that failed, which NVDA's 
 made on Linux by `trace.sh --system-tests`). `bundle/lean.py` prunes to it, and `build.sh` refuses to build without it.
 
 **To refresh the three lists: push the change, let `gate` fail, run `middleware/bundle/refresh-keep.sh` and commit.** A pull request that changes what decides the lists (`bundle/keep_inputs.py`: `pins.env`, `bundle/keep/`, the trace tool)
-builds and traces all three platforms, macOS included, and `gate` waits for the traces (`keep-lists` in `ci.yml`). No other pull request runs anything of `middleware-spike.yml`. The script takes the three `keep-<platform>` artifacts of one run (the newest of your commit, or the run id you name), and writes all three lists or none.
+builds and traces all three platforms, macOS included, and `gate` of `ci.yml` waits for the traces. No other pull request runs anything of `middleware-spike.yml`. The script takes the three `keep-<platform>` artifacts of one run (the newest of your commit, or the run id you name), and writes all three lists or none.
 A change to the runtime alone that reads something new is met by the nightly run, on `main`: its `trace` jobs go red and upload all three lists. `keep/nvda-system-tests.txt` is not one of the three: `trace.sh --system-tests` makes it, on Linux.
 
 The nightly run says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
@@ -220,6 +220,7 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 | `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS` | set to anything, the runtime is started with `--report-focus`: each focus move's record also carries what the other focus report would have said (`repeatFocus`, `repeatFocusShape` in the JSON attachment). `bundle/trace.sh` and the `transcripts` job replay with and without it |
 | `ANNOUNCEMENT_EMULATOR_RUN` | not for a person to set: the reporter writes it in Playwright's main process, and the config reads it in each worker (the bundle, the report directory and each worker's ports) |
 | `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`) |
+| `AE_SWEEP_PLANS` | not for a person to set: `dev_loop.sh` names in it the file of the box's step plan of each page (`agreement/sweep_plans.py`). Made under `AE_PAGE_CLOCK=1`, a plan also has `starts`, and `readListsAsNvda` then begins each kind of list at the page's age at which the box did, and at once where that has passed (`runtime/lists_as_scrolled.py`, A11-1230) |
 | `ANNOUNCEMENT_EMULATOR_TREE` | ignored: the DevTools port is the only tree source, on every operating system (A11-229). A run that finds it set prints one line saying so, and goes on |
 
 ## Try a build before the first release
