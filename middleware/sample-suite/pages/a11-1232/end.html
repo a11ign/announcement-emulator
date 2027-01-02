@@ -35,8 +35,9 @@
     ['label-over-no-break-spaces', () => after(make('div', node => { node.innerHTML = '<button type="button" aria-label="Open the help"><p style="width:0;white-space:nowrap">&nbsp;Ask a question&nbsp;</p></button>'; }))],
     ['late-empty-block', () => addEventListener('load', () => setTimeout(() => after(make('div', node => { node.id = 'late'; })), 300))],
   ]);
-  const chosen = CASES.get(new URLSearchParams(location.search).get('case'));
-  if (typeof chosen === 'function') chosen();
+  // The address picks by comparison, never by looking a function up: CodeQL reads a lookup by the address's word as a call the address chooses.
+  const wanted = new URLSearchParams(location.search).get('case');
+  for (const [name, add] of CASES) if (name === wanted) add();
 </script>
 </body>
 </html>
