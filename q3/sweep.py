@@ -388,10 +388,10 @@ OLD_ORDER = ("headings", "landmarks", "formFields", "graphics", "links", "lists"
 
 def structure_sweep(w, deadline, leaf_walks=False, plan=None, before=None):
     """sweepEveryStructuralType + sweepExtraTypes (probeTables is off on real pages, so tableCells is not swept). `leaf_walks`: the heading, form field, graphic and link sweeps walk as the fleet's do from protocol 30 (`walk_sweep`);
-    and in the fleet's order (`WORKER_ORDER`); off, every sweep goes back from where the caret is and then forward, in `OLD_ORDER`, which the q3 tools read the captures of older protocols with. `plan` is the fleet's step plan of the page, `{caps, forward}` by sweep type, which only the leaf walks follow. `before(type)` is called ahead of each kind's walk."""
+    and in the fleet's order (`WORKER_ORDER`), and the form field sweep presses no `collapsed` control, as the fleet's has not since A11-808, so that a finished walk back ends in the tail check; off, every sweep goes back from where the caret is and then forward, in `OLD_ORDER`, which the q3 tools read the captures of older protocols with. `plan` is the fleet's step plan of the page, `{caps, forward}` by sweep type, which only the leaf walks follow. `before(type)` is called ahead of each kind's walk."""
     sweeps = {"headings": ("heading", "shift+h", "h", None, False),
               "landmarks": ("landmark", "shift+d", "d", None, False),
-              "formFields": ("formField", "shift+f", "f", lambda ph: disclosure_probe(w, ph), False),
+              "formFields": ("formField", "shift+f", "f", None if leaf_walks else lambda ph: disclosure_probe(w, ph), False),
               "graphics": ("graphic", "shift+g", "g", None, False),
               "links": ("link", "shift+k", "k", None, False),
               "lists": ("list", "shift+l", "l", None, True),
