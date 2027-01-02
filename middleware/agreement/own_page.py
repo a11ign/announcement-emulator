@@ -17,8 +17,9 @@ scored badly. This module imports neither what reads the fleet's records nor wha
 import argparse, base64, json, os, re, sys, urllib.parse
 import browser_crash      # beside this file, and it reads nothing but a test's own note
 
-# the lists a census counts, by the name of the count (q3/livepage.py `census`): it has none for form fields and lists
-CENSUS_KINDS = {'headings': 'heading', 'links': 'link', 'graphics': 'graphic', 'landmarks': 'landmark'}
+# the lists a sweep's census counts, by the name of the count (middleware/runtime/sweeper.py `census_of`). A report from before A11-1236 has no `formField` or `list`, and is read as it was
+CENSUS_KINDS = {'headings': 'heading', 'links': 'link', 'graphics': 'graphic', 'landmarks': 'landmark', 'formFields': 'formField', 'lists': 'list'}
+TREE_COUNTS = ('heading', 'link', 'graphic', 'landmark')      # the counts a sweep is chosen by: an empty document's are all nothing
 TAB_KEYS = ('Tab', 'Shift+Tab')      # the walk's own steps: one of them not heard is a stop not read
 OLD_KEYS_LOST = 11      # a report of before `byKey` cannot say which keys were lost: more than this many of them holds a Tab (the walk presses 11 other keys at most: 1 Escape and Control+Home before its Tabs, 2 Escapes and 6 characters after)
 
@@ -26,7 +27,7 @@ OLD_KEYS_LOST = 11      # a report of before `byKey` cannot say which keys were 
 def chosen_sweep(prediction):
     """The sweep of a prediction whose lists are the page's: the first `load` sweep that counted something (an empty document's counts nothing), or the last of those made again after the page changed (`late`). None where there is none."""
     swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
-    counted = [s for s in swept if any((s.get('census') or {}).values())]
+    counted = [s for s in swept if any((s.get('census') or {}).get(count) for count in TREE_COUNTS)]
     sweep = (counted or swept or [None])[0]
     again = [s for s in counted if s.get('late') and sweep and (s.get('url'), s.get('atMs')) == (sweep.get('url'), sweep.get('atMs'))]      # the same load, swept again after the page changed (`late`)
     return again[-1] if again else sweep

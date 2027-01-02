@@ -30,7 +30,7 @@ for n in 1 2; do
     w="$(budget_workers)" || exit $?
     ( [ -z "$w" ] || export WORKERS="$w"; CORPUS_PAGES="$PAGES" npx playwright test --project=corpus )      # a test that fails is a reading too: round.py says which did not finish
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    if ! node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"; then
+    if ! python3 "$HERE/ran_in_build.py" test-results "$build"; then
       echo "run_round2_readings.sh: devtools-$n of $build ran in another Chromium build (or none): not kept" >&2
       status=1; rm -rf test-results playwright-report; continue
     fi

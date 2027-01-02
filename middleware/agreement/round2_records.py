@@ -395,7 +395,8 @@ def second_figure(folder):
 
 def reading_bar(round_dir, build, reading, found):
     """One listed reading's bars: the figure against 90%, each class of `found` (`causes`) against 2% of the reading's units in the figure, the pages compared against 20, and the spread between the figure and the second
-    run's. The comparisons are on counts, so a rate that rounds to a bar's number on the page and is under it is not met."""
+    run's over the pages both compared (`spread` in rates.json, round.py; A11-1236). A round made before that says none, and its spread is read on the two figures whole. The comparisons are on counts, so a rate that rounds to a
+    bar's number on the page and is under it is not met."""
     folder = os.path.join(round_dir, 'held-out', build, reading)
     rates = load(os.path.join(folder, 'rates.json'))
     agreed, units = rates['headline']['agreed'], rates['headline']['units']
@@ -403,7 +404,9 @@ def reading_bar(round_dir, build, reading, found):
     label = f'{build} {reading}'
     classes = sorted(({'group': g['group'], 'count': g['byReading'][label]['count'], 'pages': g['byReading'][label]['pages']} for g in found['groups'] if label in g['byReading']), key=lambda c: (-c['count'], c['group']))
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
-    spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None      # None: one of the two has no units
+    shared = rates.get('spread')
+    first, other = [(shared[run]['agreed'], shared[run]['units']) for run in ('first', 'second')] if shared else [(agreed, units), second]
+    spread = abs(scoring.points(first, other)) if first[1] and other[1] else None      # None: one of the two has no units
     with_them = rates.get('headlineWithFleetDiffers')      # a round made before A11-621's rule says none
     return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'withFleetDiffers': with_them, 'fleetDiffers': rates.get('fleetDiffers'),
             'withPressedOpen': rates.get('headlineWithPressedOpen'), 'pressedOpen': rates.get('pressedOpen'),
@@ -411,7 +414,7 @@ def reading_bar(round_dir, build, reading, found):
             'withFailedProbes': rates.get('headlineWithFailedProbes'), 'failedProbes': rates.get('failedProbes'),
             'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
             'figureMet': 100 * agreed >= FIGURE_BAR * units, 'pagesMet': rates['pages'] >= PAGES_BAR, 'classes': classes, 'over': over, 'classMet': not over,
-            'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
+            'sharedPages': shared, 'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
 
 
 def bars(round_dir):
@@ -462,13 +465,37 @@ def with_failed_probes_lines(b):
             " (the figure above is without them; the bar is read on it)"]
 
 
+def spread_lines(b):
+    """The run-to-run spread, and a `finding:` line under one above the bar."""
+    told = f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else None
+    shared = b['sharedPages']
+    lines = shared_pages_spread_lines(shared, told) if shared else whole_figures_spread_lines(b, told)
+    if told and not b['spreadMet']:
+        lines.append(f"  finding: the figure moved by {b['spread']:.1f} points between the two runs of the same build{' on the same pages' if shared else ''}, more than {SPREAD_BAR}")
+    return lines
+
+
+def shared_pages_spread_lines(shared, told):
+    """Both figures, over how many pages, and the pages left out of the spread on each side."""
+    if not told: compared = ['  spread: no page was compared by both runs: not met']
+    else:
+        one, two = (f"{share(run['agreed'], run['units'])} ({run['agreed']} of {run['units']})" for run in (shared['first'], shared['second']))
+        compared = [f"  spread: over the {shared['pages']} pages both runs compared, first run {one}, second run {two}: {told}"]
+    return compared + [f"    left out of the spread, compared by the {which} run alone: {', '.join(shared[key])}" for which, key in (('first', 'onlyFirst'), ('second', 'onlySecond')) if shared[key]]
+
+
+def whole_figures_spread_lines(b, told):
+    """A round made before A11-1236: its two figures, whose pages `rates.json` does not name."""
+    second = b['second']
+    ending = f' (the two page sets were not compared): {told}' if told else ': no second run to compare it with: not met'
+    return [f"  spread: first run {share(b['agreed'], b['units'])}, second run {share(second['agreed'], second['units'])} ({second['agreed']} of {second['units']}){ending}"]
+
+
 def reading_lines(b):
     """The lines of one reading: the figure, the classes, the pages and the spread, each ending `met` or `not met`, and a `finding:` line under a spread above the bar."""
     largest = b['classes'][0] if b['classes'] else None
     named = f"largest class `{largest['group']}`, {largest['count']} units = {share(largest['count'], b['units'])} of the units, on {pages_text(largest['pages'])}" if largest else 'no class: no misses'
-    second = b['second']
-    spread = f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else 'no second run to compare it with: not met'
-    lines = [f"{b['build']} {b['reading']}:",
+    return [f"{b['build']} {b['reading']}:",
              f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}",
              *with_fleet_differs_lines(b),
              *with_pressed_open_lines(b),
@@ -477,9 +504,7 @@ def reading_lines(b):
              f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}",
              *(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over']),
              f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}",
-             f"  spread: first run {share(b['agreed'], b['units'])}, second run {share(second['agreed'], second['units'])} ({second['agreed']} of {second['units']}): {spread}"]
-    if b['spread'] is not None and not b['spreadMet']: lines.append(f"  finding: the figure moved by {b['spread']:.1f} points between the two runs of the same build on the same pages, more than {SPREAD_BAR}")
-    return lines
+             *spread_lines(b)]
 
 
 def summary_line(found):

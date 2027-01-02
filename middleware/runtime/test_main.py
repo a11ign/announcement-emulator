@@ -156,7 +156,13 @@ SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'n
 NOT_FOUND_BY_THE_SWEEP = ('keys', 'walks', 'readThrough')      # how many keys the sweeper pressed, how its reading of the page ended (A11-816), and (A11-738) how each leaf sweep walked, which the golden never held: since A11-627 it reads the page through before it sweeps, one key a line
 
 
-def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN + NOT_FOUND_BY_THE_SWEEP}
+CENSUS_SINCE_THE_GOLDEN = ('formField', 'list')      # the census counts form fields and lists too (A11-1236)
+
+
+def as_before(sweep):
+    kept = {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN + NOT_FOUND_BY_THE_SWEEP}
+    if 'census' in kept: kept['census'] = {k: n for k, n in kept['census'].items() if k not in CENSUS_SINCE_THE_GOLDEN}
+    return kept
 
 
 MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields. Since A11-627 the one heading of the second is told without `main landmark,`: the sweep begins inside it, where the read-through ended

@@ -183,7 +183,7 @@ read_side() {
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$pages" WORKERS="$workers" npx playwright test --project=corpus) > "$HOME_DIR/read-$side-$build.log" 2>&1 || true      # a test that fails is a reading too
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
+    if ! (cd "$project" && python3 "$HERE/ran_in_build.py" test-results "$build"); then
       echo "frozen_pages.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     if [ -n "$host" ]; then      # A11-941: what served the pages, the same before and after, or the reading is of two sets of pages
