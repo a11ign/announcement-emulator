@@ -17,6 +17,8 @@
 * A ticket's acceptance asks for its pages' before and after, not for a new figure.
 * The keep rule (`dev_loop.py keep`) judges the batch's full pass, not each fix.
 * From a merged batch to the next tickets, one command: `middleware/agreement/next_batch.py` (how a run uses it is in the development loop's page, A11-1015).
+* **The whole Python suite is CI's.** Before a push, run the test modules of the files you changed and those that name them (`cd middleware/runtime && python3 -m unittest test_<one> test_<two>`), then push: CI runs every module in about 6 minutes. `unittest discover -p 'test_*.py'` over `middleware/runtime`, or `suite.py nvda`, takes 30 minutes or more on the agents host and up to 10 GB that other tickets wait for. To see one red module of CI again, run that module.
+* A break check names the faults of the lines you changed, each with the test modules that reach them, never the whole suite for each fault.
 
 How the loop works: [middleware/results/dev-loop/README.md](middleware/results/dev-loop/README.md) and [replay.md](middleware/results/dev-loop/replay.md).
 
