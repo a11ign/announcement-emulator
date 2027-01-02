@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the predictor's modules are imported from it
 from predictor.nvda import SweepSession, boot_nvda
 from predictor.speech_state import start_from
-from predictor.trees import with_parts, without_elements, with_a_blank_last_line
+from predictor.trees import with_parts, without_elements, rendered_without_text
 from predictor.walks import OUTSIDE_ROLES
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
@@ -109,7 +109,8 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
     meets them, as does one that goes back down) and those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). And with the banner of `redrawnBanner` in place of its own for a walk that
     meets it (`meets_redrawn_banner`, A11-1010). And without the links of `notDrawnTopLinks` for a walk
     `NOT_DRAWN_BY` names: the links' walk that goes on from the top never meets them, and of the graphics' `tail` walk only the walk back does not, so what the tail alone hears is told after it.
-    The walk back of that `tail` walk also leaves out `shownAfterTheEnd`, and starts from a blank line where `blankLastLine` names the node that has one.
+    The graphics' walk back starts from the page as Control+End finds it, whichever walk follows (A11-1265, 18513): without `shownAfterTheEnd`, and with no text written in the nodes of `renderedWithoutTextAtTop`, which
+    gives the page the blank last line NVDA's has (rules.md `blank-after-reused`). What the walk that follows alone hears is told after it.
     The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
     link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)
@@ -127,17 +128,19 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         unmet = set((snap.get(UNMET_BY.get(forward)) or {}).get(kind, ()))
         redrawn = meets_redrawn_banner(banner, kind, forward)
         not_drawn = set(snap.get('notDrawnTopLinks', ())) if (kind, forward) in NOT_DRAWN_BY else set()
-        if kind == 'graphic' and forward == 'tail': not_drawn |= set(snap.get('shownAfterTheEnd', ()))      # shown once Control+End has scrolled the page (predictor/scrolling.py `shown_after_the_end`)
-        blank = snap.get('blankLastLine') if (kind, forward) == ('graphic', 'tail') else None      # where Control+End lands, by a measurement (predictor/scrolling.py `holder_of_a_blank_line`)
-        if not (unmet or redrawn or not_drawn or blank is not None): continue
+        after_the_end = set(snap.get('shownAfterTheEnd', ())) if kind == 'graphic' else set()      # shown once Control+End has scrolled the page (predictor/scrolling.py `shown_after_the_end`)
+        without_text = snap.get('renderedWithoutTextAtTop', ()) if kind == 'graphic' else ()
+        if not (unmet or redrawn or not_drawn or after_the_end or without_text): continue
         if forward == 'fromTop': unmet |= not_drawn
         met = without_elements(snap, unmet) if unmet else snap
         if redrawn: met = with_banner_redrawn(met, banner)
-        found, again_marks[kind] = walk(with_a_blank_last_line(met, blank) if blank is not None and not not_drawn else met, kind)
-        if not_drawn and forward == 'tail':
-            from_the_end = without_elements(met, not_drawn)
-            back, _ = walk(from_the_end if blank is None else with_a_blank_last_line(from_the_end, blank), kind)
-            found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
+        not_met_going_back = after_the_end | (not_drawn if forward == 'tail' else set())
+        from_the_end = without_elements(met, not_met_going_back) if not_met_going_back else met
+        if without_text: from_the_end = rendered_without_text(from_the_end, without_text)
+        found, again_marks[kind] = walk(met if not_met_going_back else from_the_end, kind)
+        if not_met_going_back:
+            back, _ = walk(from_the_end, kind)
+            found = back + without_the_heard(found, back)      # what the walk back did not hear, the walk that follows hears
         lists[WALK_LISTS[kind]] = found
     if snap.get('hiddenLineBreaks'):
         unrendered, _ = walk(with_hidden_line_breaks(snap), 'landmark', read=at_the_end_of)

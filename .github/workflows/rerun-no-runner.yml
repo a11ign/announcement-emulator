@@ -1,6 +1,6 @@
 # GitHub cancels a macOS job after 15 minutes when it has no runner for it ("The job was not acquired by Runner of type hosted"), and nothing reruns it (A11-837). This reruns the failed jobs of such a run:
 # at once, then 15, 30, 60, 60 and 60 minutes after the last try was given up on, six reruns at most. A run is not rerun when another of its jobs really failed (except when a macOS `bundle` or
-# `trace` row of middleware-spike is the one without a runner: the list it makes is what fixes the failures, A11-836) or was cancelled, when its pull
+# `trace` row of middleware-spike, run by itself or by release.yml, is the one without a runner: the list it makes is what fixes the failures, A11-836) or was cancelled, when its pull
 # request is closed or has a newer head, when it is a merge queue's, or while a later run of its workflow on its branch replaces it or has still to finish. A mixed result, and the last try, are said once on
 # the pull request (in the job summary where there is none).
 #
@@ -13,7 +13,8 @@
 # ONLY THE DEFAULT BRANCH'S CODE RUNS, though the `sweep` job holds write permissions: both triggers use the default branch's copy of this file, the checkout names that branch, and no value of the event is
 # put into a script.
 #
-# `workflows` is every workflow with a macOS job that can start by itself, without release.yml (rerunning it could publish a release hours later). middleware/src/ci-shape.test.ts holds the list.
+# `workflows` is every workflow with a macOS job that can start by itself. release.yml is the night's checks (A11-1263): a rerun of it keeps the run's commit, so what it then releases is what passed, and a later night's run
+# stands in the way of an earlier one's rerun. middleware/src/ci-shape.test.ts holds the list.
 # Try it against the live repository, posting nothing: GITHUB_REPOSITORY=a11ign/foresay GITHUB_TOKEN=$(gh auth token) node middleware/src/rerun-no-runner.ts --dry-run
 name: rerun-no-runner
 
@@ -29,6 +30,7 @@ on:
       - middleware-spike
       - playwright-versions-agreement
       - production-exam
+      - release
       - release-dry-run
       - tab-stops-macos
       - tree-source-agreement

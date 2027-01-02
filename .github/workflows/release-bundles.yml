@@ -1,5 +1,5 @@
 # The runtime bundles of a release (A11-232): each platform's lean bundle built twice and compared, checked for a browser, and gathered into the `release-files` artifact that the release workflow attaches to the GitHub
-# Release and pins in the package (middleware/release/gather.sh says the layout). A reusable workflow, called by release.yml (a release) and by release-dry-run.yml (a rehearsal on a pull request).
+# Release and pins in the package (middleware/release/gather.sh says the layout). A reusable workflow, called by release-dry-run.yml (a rehearsal on a pull request, and in release.yml's nightly run).
 #
 # It holds `contents: read` and no secret, and publishes nothing: it only builds and uploads an artifact of the run.
 #
@@ -70,7 +70,7 @@ jobs:
         run: node middleware/src/nightly-report.ts
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
+          NIGHTLY_JOB: release-bundles ${{ github.job }} (${{ join(matrix.*, ', ') }})
 
   # The legs laid out as the artifact the release workflow takes: assets/ (the bundles and SHA256SUMS), pins/ and report/.
   files:
@@ -100,4 +100,4 @@ jobs:
         run: node middleware/src/nightly-report.ts
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
+          NIGHTLY_JOB: release-bundles ${{ github.job }} (${{ join(matrix.*, ', ') }})

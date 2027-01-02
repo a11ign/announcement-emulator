@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, WithTimeout, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, WithTextEnvironment, WithTimeout, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -109,10 +109,19 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
 });
 
 test("A11-1263: every job of a scheduled workflow ends by saying what failed and what merged since the last green night", () => {
-  const silent = [SPIKE, "release-dry-run.yml", "release-bundles.yml"].flatMap((name) => jobsOf(name)
+  const silent = [SPIKE, "release-dry-run.yml", "release-bundles.yml"].flatMap((name) => ownJobsOf(name)
     .filter(([job, definition]) => !definition.uses && !isEnder(job) && !isReport(stepsOf(definition).at(-1)))
     .map(([job]) => `${name}: ${job}`));
   assert.deepEqual(silent, []);
+});
+
+test("A11-1263: release.yml's own jobs report a failed night too: plan in its last step, and release, which can hold no step, in a job that runs only when it fails", () => {
+  const jobs = Object.fromEntries(jobsOf(RELEASE));
+  assert.ok(isReport(jobsOf(RELEASE).filter(([name]) => name === "plan").flatMap(([, job]) => stepsOf(job)).at(-1)), "plan does not end with the report");
+  const report = jobs["release-report"] ?? assert.fail("release.yml has no job release-report");
+  assert.deepEqual([report.needs, report.if], [["release"], "failure() && needs.release.result == 'failure'"]);
+  const last = stepsOf(report).at(-1) as Step & WithTextEnvironment;
+  assert.deepEqual([last.run, last.env?.NIGHTLY_JOB], ["node middleware/src/nightly-report.ts", "release"]);
 });
 
 /** Whether `step` is the one that reports a failed night. */
@@ -193,8 +202,8 @@ test("a nightly, a dispatch and a release run of the spike and of the dry run ar
   for (const name of [SPIKE, "release-dry-run.yml"]) assert.match(String(workflow(name).concurrency!["cancel-in-progress"]), /github\.event_name == 'pull_request'/, name);
 });
 
-test("a release's call of the spike is in a concurrency group of its own, not the nightly's, so a nightly run cannot drop it as the older pending run", () => {
-  assert.match(workflow(SPIKE).concurrency!.group!, /github\.workflow/);
+test("the night's calls of the spike and of the dry run are in concurrency groups of their own, not a dispatch's, so a dispatch cannot drop one as the older pending run", () => {
+  for (const name of [SPIKE, "release-dry-run.yml"]) assert.match(workflow(name).concurrency!.group!, /github\.workflow/, name);
 });
 
 // ---- 2: macOS runs only for a relevant pull request
@@ -206,21 +215,19 @@ test("a workflow with a macOS job, or one that calls a workflow with one, filter
     const on = workflow(name).on ?? {};
     assert.ok(!("merge_group" in on), `${name}: not on the merge queue`);
     if ("pull_request" in on) assert.ok(on.pull_request?.paths?.length, `${name}: pull_request has no paths`);
-    if ("push" in on && name !== RELEASE) assert.ok(on.push?.paths?.length && on.push.paths.every((path) => path.startsWith("middleware/results/")), `${name}: push is not a stamp file`);
+    if ("push" in on) assert.ok(on.push?.paths?.length && on.push.paths.every((path) => path.startsWith("middleware/results/")), `${name}: push is not a stamp file`);
   }
 });
 
-test("release.yml is the one costly workflow that runs on every push to main, and only because its plan job gates every costly job on the package not being private", () => {
-  const on = workflow(RELEASE).on ?? {};
-  assert.deepEqual(Object.keys(on), ["push"]);
-  assert.equal(on.push?.paths, undefined);
-  const jobs = jobsOf(RELEASE);
-  assert.deepEqual(jobs.filter(([, job]) => job.uses?.startsWith("./.github/workflows/")).map(([name]) => name).sort(), ["bundles", "spike"]);
-  for (const [name, job] of jobs.filter(([name]) => name !== "plan")) {
-    assert.equal(job.if, "needs.plan.outputs.publish == 'true'", name);
-    assert.ok([job.needs ?? []].flat().includes("plan"), `${name} does not need plan`);
-  }
-  assert.ok(!jobs.find(([name]) => name === "plan")![1]["runs-on"]?.startsWith("macos"), "plan is the cheap job");
+test("A11-1263: release.yml is the nightly run of the spike and of the dry run, which have no schedule of their own, and only its release job waits for the package not to be private", () => {
+  assert.deepEqual(Object.keys(workflow(RELEASE).on ?? {}), ["schedule"]);
+  for (const name of [SPIKE, "release-dry-run.yml"]) assert.ok(!("schedule" in (workflow(name).on ?? {})), `${name}: a second run each night, of a commit that may not be the released one`);
+  const jobs = Object.fromEntries(jobsOf(RELEASE));
+  assert.deepEqual(Object.keys(jobs).toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "release", "release-report", "spike"]);
+  const conditions = jobsOf(RELEASE).filter(([name]) => name === "spike" || name === "rehearsal").map(([, job]) => [job.if, job.needs]);
+  assert.deepEqual(conditions, [[undefined, undefined], [undefined, undefined]], "the checks of the night run while the package is private");
+  assert.equal(jobs.release?.if, "needs.plan.outputs.publish == 'true'", "no status function, so a red need skips it");
+  assert.deepEqual([jobs.release?.needs ?? []].flat().toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "spike"]);
 });
 
 test("an ordinary pull request runs nothing in the spike, and one that changes a keep input runs bundle and trace only (A11-1263)", () => {
@@ -230,8 +237,8 @@ test("an ordinary pull request runs nothing in the spike, and one that changes a
   assert.deepEqual(modeOutputs("pull_request").demo?.include, []);
 });
 
-test("the nightly, a dispatch and a release run the spike on every platform, with a bundle and a trace row for each and demo rows for the two that have a measured Playwright list, and the macOS demo rows take the bundle job's bundle", () => {
-  for (const event of ["schedule", "workflow_dispatch", "push"]) {
+test("the nightly and a dispatch run the spike on every platform, with a bundle and a trace row for each and demo rows for the two that have a measured Playwright list, and the macOS demo rows take the bundle job's bundle", () => {
+  for (const event of ["schedule", "workflow_dispatch"]) {
     const modeOut = modeOutputs(event);
     for (const output of ["bundle", "trace"]) assert.deepEqual([...new Set(modeOut[output]!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-arm64", "linux-x64"], `${event}: ${output}`);
     assert.deepEqual([...new Set(modeOut.demo!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-x64"], `${event}: demo`);
@@ -291,7 +298,7 @@ test("the spike does not build the archive twice to compare: that check is relea
   assert.equal(compares(SPIKE), false);
   assert.equal(compares("release-bundles.yml"), true);
   assert.equal(workflow("release-dry-run.yml").jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
-  assert.ok("schedule" in (workflow("release-dry-run.yml").on ?? {}), "the dry run is nightly");
+  assert.equal(new Map(jobsOf(RELEASE)).get("rehearsal")?.uses, "./.github/workflows/release-dry-run.yml", "the dry run is nightly");
 });
 
 /** The name of an artifact with the matrix platform left as a placeholder, so that an upload and a download of one platform's file are the same name. */
@@ -326,11 +333,11 @@ test("every matrix key a job of the spike reads is in every row the mode job mak
   }
 });
 
-// ---- 4: the spike runs on the nightly, on a dispatch and for a release, and nowhere else
+// ---- 4: the spike runs on a dispatch and by release.yml's nightly call, and on a pull request only for a keep input
 
-test("the spike runs for a pull request that changes a keep input, nightly, on dispatch and by call, and not on a push or the merge queue", () => {
+test("the spike runs for a pull request that changes a keep input, on dispatch and by call, and not on a push or the merge queue", () => {
   const on = workflow(SPIKE).on ?? {};
-  assert.deepEqual(Object.keys(on).toSorted((a, b) => a.localeCompare(b)), ["pull_request", "schedule", "workflow_call", "workflow_dispatch"]);
+  assert.deepEqual(Object.keys(on).toSorted((a, b) => a.localeCompare(b)), ["pull_request", "workflow_call", "workflow_dispatch"]);
   assert.deepEqual(on.pull_request?.paths, ["pins.env", "middleware/bundle/keep/**", "middleware/bundle/trace.sh", "middleware/bundle/keep.py", "middleware/bundle/compare_bundles.py", "middleware/runtime/import_trace.py"]);
   assert.ok(on.pull_request?.types?.includes("ready_for_review"), "a draft that is marked ready runs");
 });
@@ -346,10 +353,15 @@ test("a draft pull request runs none of the spike's jobs and none of the dry run
   }
 });
 
-test("the dry run is for a pull request that changes the release machinery, and for the nightly and a dispatch", () => {
+test("the dry run is for a pull request that changes the release machinery, for a dispatch and for release.yml's call", () => {
   const on = workflow("release-dry-run.yml").on ?? {};
-  assert.deepEqual(Object.keys(on).sort(), ["pull_request", "schedule", "workflow_dispatch"]);
+  assert.deepEqual(Object.keys(on).sort(), ["pull_request", "workflow_call", "workflow_dispatch"]);
   assert.deepEqual(on.pull_request!.paths, [".github/workflows/release*.yml", "middleware/release/**", "middleware/bundle/write-pins.mjs", "middleware/pins.json"]);
+});
+
+test("A11-1263: a failed night of release-bundles.yml names its file, as the spike has a `bundle` job too and both run under release.yml", () => {
+  const named = jobsOf("release-bundles.yml").flatMap(([, job]) => stepsOf(job)).map((step) => (step as Step & WithTextEnvironment).env?.NIGHTLY_JOB).filter(Boolean);
+  assert.deepEqual(named.map((name) => String(name).startsWith("release-bundles ${{ github.job }}")), [true, true]);
 });
 
 // ---- 5: the measurements run when somebody asks
@@ -1047,9 +1059,9 @@ test("A11-536: no workflow declares pull_request_target, and the guard reads thi
 
 const RERUN = "rerun-no-runner.yml";
 
-test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that can start by itself, but release.yml", () => {
-  const watched = names.filter((name) => usesMacos(name) && name !== RELEASE && Object.keys(workflow(name).on ?? {}).some((event) => event !== "workflow_call"));
-  assert.ok(watched.includes(SPIKE) && !watched.includes("release-bundles.yml"), watched.join(", "));
+test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that can start by itself", () => {
+  const watched = names.filter((name) => usesMacos(name) && Object.keys(workflow(name).on ?? {}).some((event) => event !== "workflow_call"));
+  assert.ok(watched.includes(SPIKE) && watched.includes(RELEASE) && !watched.includes("release-bundles.yml"), watched.join(", "));
   assert.deepEqual([...(workflow(RERUN).on!.workflow_run!.workflows ?? [])].sort(), watched.map((name) => workflow(name).name!).sort());
 });
 

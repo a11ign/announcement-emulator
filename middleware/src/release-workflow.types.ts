@@ -3,6 +3,8 @@ type Job = { if?: string; uses?: string; with?: Record<string, unknown>; needs?:
 
 export type Workflow = { on?: Record<string, { paths?: string[]; branches?: string[]; } | null>; permissions?: Record<string, string>; jobs?: Record<string, Job>; };
 
+export type WithCron = { cron: string; };
+
 export type WithSha256File = { sha256: string; file: string; };
 
 export type WithBuilds = { builds: { chromium: string; playwright: string[]; }[]; };

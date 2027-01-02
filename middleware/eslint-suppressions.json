@@ -1796,7 +1796,7 @@
   },
   "src/ci-shape.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 113
+      "count": 112
     },
     "clean-code/ai-no-inline-comments": {
       "count": 22
@@ -1832,13 +1832,13 @@
       "count": 1
     },
     "unicorn/no-array-sort": {
-      "count": 17
+      "count": 16
     },
     "unicorn/no-computed-property-existence-check": {
       "count": 1
     },
     "unicorn/no-duplicate-loops": {
-      "count": 5
+      "count": 4
     },
     "unicorn/no-non-function-verb-prefix": {
       "count": 1
@@ -1855,11 +1855,8 @@
     "unicorn/prefer-iterator-to-array": {
       "count": 2
     },
-    "unicorn/prefer-simple-condition-first": {
-      "count": 1
-    },
     "unicorn/require-array-sort-compare": {
-      "count": 17
+      "count": 16
     }
   },
   "src/ci-shape.types.ts": {
@@ -2154,7 +2151,7 @@
       "count": 3
     },
     "clean-code/max-block-statements": {
-      "count": 7
+      "count": 6
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
