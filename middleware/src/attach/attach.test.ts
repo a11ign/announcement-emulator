@@ -154,6 +154,6 @@ test("Ctrl+C while the page is waited for ends with 130, and says where a listen
 });
 
 test("a page that nothing is predicted for is said to be silent since Foresay came to it, not since it loaded", async () => {
-  const { err } = await attached([], {}, /nothing predicted for/);
-  assert.match(err, /nothing predicted for https:\/\/one\.example\/ in the 10 s since Foresay came to it\./);
+  const { out } = await attached([], {}, /nothing predicted for/);
+  assert.match(out, /nothing predicted for https:\/\/one\.example\/ in the 10 s since Foresay came to it\./);
 });

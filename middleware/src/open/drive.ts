@@ -30,11 +30,6 @@ export async function asCommand(streams: Streams, work: Work): Promise<number> {
   }
 }
 
-/** Where the predictions of `session` come from, as it has said it. */
-export function provenanceIn(session: Session): EventOf<"session"> | undefined {
-  return session.history().find((event): event is EventOf<"session"> => event.kind === "session");
-}
-
 /** What the person is told first of `session`, on the stderr of `output`: the command's own lines, `about`, among what every command says, and `toEnd`, how it is ended. */
 export function announce(session: Session, output: Output, { about, toEnd }: Announced): void {
   const provenance = provenanceIn(session);
@@ -43,6 +38,11 @@ export function announce(session: Session, output: Output, { about, toEnd }: Ann
   output.say(`foresay: runtime with NVDA ${provenance?.nvda ?? "unknown"}, engine ${provenance?.engine ?? "unknown"}`);
   output.say(`foresay: ${printable(String(provenance?.agreement))}`);
   output.say(`foresay: ${toEnd}`);
+}
+
+/** Where the predictions of `session` come from, as it has said it. */
+export function provenanceIn(session: Session): EventOf<"session"> | undefined {
+  return session.history().find((event): event is EventOf<"session"> => event.kind === "session");
 }
 
 /** Prints what `opened` predicts until it ends, in the `manner` of its command, then closes it, and gives the exit code. */
