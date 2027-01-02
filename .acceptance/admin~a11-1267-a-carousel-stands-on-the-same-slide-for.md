@@ -5,7 +5,9 @@ With `scrollAsNvda`, each caret move of the read-through scrolls the page when i
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -B -m unittest test_a11_1267_live_read_through test_a11_1199_read_through_scrolls test_a11_1127_scrolls)
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1267_live_read_through.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1199_read_through_scrolls.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1127_scrolls.py'
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1267_read_ages.py'
-(cd middleware/sample-suite && SAMPLE_SUITE_PORT= npx playwright test --config playwright.plain.config.ts tests/fixtures/a11-1267-read-again.spec.ts --project=fixtures --no-deps)
+pnpm --dir middleware/sample-suite exec playwright test --config playwright.plain.config.ts tests/fixtures/a11-1267-read-again.spec.ts --project=fixtures --no-deps
 ```
