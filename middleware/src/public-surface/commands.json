@@ -2,6 +2,8 @@
   "synopses": [
     "install",
     "open <address> [--browser <path>] [--headless] [--viewport <width>x<height>] [--no-sandbox] [--no-sweeps] [--lists] [--jsonl]",
+    "record <address> --output <file> [--with-input] [--force] [the options of open]",
+    "replay <file> [--recompute] [--lists] [--jsonl]",
     "test [--viewport <width>x<height>|none] [playwright test args]",
     "doctor"
   ],
@@ -9,6 +11,8 @@
     "doctor",
     "install",
     "open",
+    "record",
+    "replay",
     "test"
   ],
   "optionsRead": [

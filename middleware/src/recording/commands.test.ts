@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { LABEL } from "../label.ts";
+import { argumentsOf } from "../open/arguments.ts";
+import { parseEvent } from "../session/events.ts";
+import type { Changes } from "./commands.test.types.ts";
+import { replayRecording } from "./replay.ts";
+import { END, EVENT, HEADER, recordingOf, standIns, temporary } from "./stand-ins.ts";
+import { NOT_MASKED, NOTHING } from "./told.ts";
+
+const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
+
+const foresay = (...given: string[]) => spawnSync(process.execPath, [CLI, ...given], { encoding: "utf8" });
+
+/** What a terminal would obey. */
+const ESCAPE = String.fromCodePoint(0x1B), CONTROL = String.fromCodePoint(0x9B);
+
+const words = { ...EVENT, text: `Buy${ESCAPE}[2J, button`, page: { id: 0, url: `http://site/${CONTROL}owned` } };
+const OF_ONE = [HEADER, { row: "event", event: words }, { row: "end", end: END }];
+
+/** A recording with the engine's rows, its header changed by `header` and what is said of how whole it is by `end`. */
+function withInput({ header, end }: Changes = {}): string {
+  const meta = { row: "input", input: { k: "meta", v: 2 } };
+  return recordingOf([{ ...HEADER, level: "events+input", inputVersion: 2, ...header }, { row: "event", event: EVENT }, meta, { row: "end", end: { ...END, input: 1, ...end } }]);
+}
+
+test("replay prints the predictions under their label, says they are stored, and prints what a terminal would obey as text", () => {
+  const ran = foresay("replay", recordingOf(OF_ONE));
+  assert.equal(ran.status, 0, ran.stderr);
+  assert.match(ran.stdout, /focus {3}Buy\\u001b\[2J, button/);
+  assert.deepEqual([ran.stdout.includes(ESCAPE), ran.stdout.includes(CONTROL)], [false, false]);
+  assert.ok(ran.stderr.includes(LABEL));
+  assert.match(ran.stderr, /^foresay: stored predictions$/m);
+  assert.match(ran.stderr, /^foresay: recorded with NVDA release-1, engine c0ffee, browser 161\.0\.1\.2$/m);
+});
+
+test("replay --jsonl writes events and nothing else to stdout", () => {
+  const { stdout, stderr } = foresay("replay", recordingOf(OF_ONE), "--jsonl");
+  assert.deepEqual(stdout.trim().split("\n", Number.MAX_SAFE_INTEGER).map((line) => parseEvent(line).kind), ["speech"]);
+  assert.match(stderr, /stored predictions/);
+});
+
+test("replay warns first of a recording that is incomplete or may not be masked, and says that silence proves nothing", () => {
+  const end = { ...END, events: 0, complete: false, incomplete: ["not-drained"], fullyMasked: false };
+  const { stderr, status } = foresay("replay", recordingOf([HEADER, { row: "end", end }]));
+  const lines = stderr.split("\n", Number.MAX_SAFE_INTEGER);
+  assert.equal(status, 0);
+  assert.match(lines[0] ?? "", /^foresay: ! this recording is incomplete: the session was not drained/);
+  assert.deepEqual([lines[1], lines.includes(`foresay: ${NOTHING}`)], [`foresay: ${NOT_MASKED}`, true]);
+});
+
+test("replay refuses a damaged file with one sentence and 1, and a wrong command line with 2", () => {
+  const damaged = foresay("replay", recordingOf([HEADER]));
+  assert.deepEqual([damaged.status, damaged.stdout, damaged.stderr.trim().split("\n", Number.MAX_SAFE_INTEGER).length], [1, "", 1]);
+  assert.match(damaged.stderr, /is refused: it was cut short/);
+  for (const line of [[], ["a", "b"], ["a", "--speed"]]) assert.equal(foresay("replay", ...line).status, 2, line.join(" "));
+});
+
+test("--recompute says why a file with no input, of other rows or with rows lost cannot be run again", async () => {
+  const cannot = { code: "recording-unsupported" };
+  await assert.rejects(replayRecording(recordingOf(OF_ONE), { recompute: true }), { ...cannot, message: /speech cannot be made from speech\. Record it again with .*--with-input/ });
+  await assert.rejects(replayRecording(withInput({ header: { inputVersion: 1 } }), { recompute: true }), { ...cannot, message: /of version 1, and this package's engine reads version 2/ });
+  await assert.rejects(replayRecording(withInput({ end: { incomplete: ["input-lost"], complete: false } }), { recompute: true }), { ...cannot, message: /not all of what the engine was told/ });
+});
+
+/** A bundle whose engine says `body` when it is run over a recording's rows. */
+function bundleThat(body: string): string {
+  const bundle = standIns().options.bundle ?? "";
+  const python = join(bundle, "python", "bin", "python3");
+  writeFileSync(python, `#!${process.execPath}\n${body}`);
+  chmodSync(python, 0o755);
+  return bundle;
+}
+
+const RECORD = { kind: "speech", t: 2000, page: 0, cause: "focus", text: "Sell, button", utterances: ["Sell, button"] };
+
+test("--recompute gives the new engine's words behind its own provenance, each page with the address it had", async () => {
+  const output = JSON.stringify(JSON.stringify({ records: [RECORD], stats: {} }));
+  const bundle = bundleThat(`require("node:fs").writeFileSync(process.argv.at(-1), ${output});`);
+  const { events, predictions, recomputedWith } = await replayRecording(withInput(), { recompute: true, bundle });
+  assert.deepEqual([predictions, recomputedWith], ["recomputed", "c0ffee"]);
+  assert.deepEqual(events.map((event) => event.kind), ["session", "speech"]);
+  assert.deepEqual([events[1]?.page, events[1]?.session], [EVENT.page, EVENT.session]);
+});
+
+test("an engine that cannot run the rows says so with the last line it wrote", async () => {
+  const bundle = bundleThat(`console.error("first\\nValueError: no drain"); process.exit(1);`);
+  await assert.rejects(replayRecording(withInput(), { recompute: true, bundle }), { code: "engine-failed", message: /\(1\): ValueError: no drain$/ });
+});
+
+test("record takes what open takes, a file to write, --with-input and --force, and refuses a line with no file", () => {
+  const { asked } = argumentsOf(["http://site/", "--output", "made.foresay", "--with-input", "--force", "--headless"], "record");
+  assert.deepEqual([asked?.browsing.recording, asked?.browsing.headless], [{ path: "made.foresay", withInput: true, overwrite: true }, true]);
+  assert.deepEqual(argumentsOf(["http://site/", "--output", "x"], "record").asked?.browsing.recording, { path: "x", withInput: false, overwrite: false });
+  assert.match(argumentsOf(["http://site/"], "record").problem ?? "", /record needs --output/);
+  assert.match(argumentsOf([], "record").problem ?? "", /^record takes one address/);
+  assert.match(argumentsOf(["http://site/", "--output", "x"]).problem ?? "", /--output/);
+});
+
+test("a record that cannot write its file says what to do and starts nothing", () => {
+  const taken = join(temporary(), "taken");
+  writeFileSync(taken, "mine");
+  const given = standIns();
+  const ran = spawnSync(process.execPath, [CLI, "record", "http://site/", "--output", taken, "--browser", given.options.executablePath ?? ""], { encoding: "utf8", env: { ...process.env, ANNOUNCEMENT_EMULATOR_BUNDLE: given.options.bundle } });
+  assert.equal(ran.status, 1, ran.stderr);
+  assert.match(ran.stderr, /is there already, and a recording cannot be made again/);
+  assert.match(ran.stderr, /replace the file with --force/);
+});

@@ -1,3 +1,4 @@
+import type { Recorder } from "../recording/recorder.ts";
 import type { Engine } from "./engine.types.ts";
 import type { EndReason, NavigateOptions, Ownership, Readiness, SessionPage, Timeouts } from "./session.types.ts";
 import type { EventStream } from "./stream.ts";
@@ -25,4 +26,5 @@ export interface SessionParts {
   ready: Readiness;
   stream: EventStream;
   timeouts: Timeouts;
+  recorder?: Pick<Recorder, "drained" | "finish">;
 }
