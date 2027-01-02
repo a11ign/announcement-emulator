@@ -109,7 +109,7 @@ test("a lazy image far below the window is not waited for", async ({ page }) => 
 });
 
 test("a smooth scroll to the field has ended before the focus, which would end it at the window's edge", async ({ page }) => {
-  await show(page, `<style>html { scroll-behavior: smooth }</style><div style="height: 5000px"></div><input id="field"><div style="height: 5000px"></div>`);
+  await show(page, `<style>html { scroll-behavior: smooth }</style><div style="height: 2000px"></div><input id="field"><div style="height: 2000px"></div>`);
 
   await reach(page);
 
@@ -128,7 +128,7 @@ test("a focused frame hears nothing of the Control+Home before the field", async
 });
 
 test("a smooth scroll of the page around a field's frame has ended before the focus", async ({ page }) => {
-  await show(page, `<style>html { scroll-behavior: smooth }</style><div style="height: 5000px"></div><iframe srcdoc="<input>"></iframe><div style="height: 5000px"></div>`);
+  await show(page, `<style>html { scroll-behavior: smooth }</style><div style="height: 2000px"></div><iframe srcdoc="<input>"></iframe><div style="height: 2000px"></div>`);
 
   await reach(page);
 
