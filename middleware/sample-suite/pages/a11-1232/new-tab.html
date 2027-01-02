@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A link opened in a new tab</title></head>
+<body>
+<!-- A11-1232 part 8: a link that a click opens in a new tab, in the document that stays open. The tab is opened by the capture's own activation of the link: the click
+     the focus of "Open the report" makes is refused as a popup, which NVDA says. After the activation the fleet's NVDA says `visited` of the link, in both passes (fleet job fj-20270102T050917Z-1a8f97). -->
+<h1>Reports</h1>
+<p><button type="button" id="open">Open the report</button></p>
+<p><a id="report" href="opened.html" target="_blank">Yearly report</a></p>
+<p><a href="never.html" target="_blank">Monthly report</a></p>
+<p><button type="button">After the links</button></p>
+<script>
+  const report = document.getElementById('report');
+  report.href = 'opened.html?at=' + Date.now();      // an address no earlier run of this browser can hold
+  document.getElementById('open').addEventListener('focus', () => report.click(), { once: true });
+</script>
+</body>
+</html>

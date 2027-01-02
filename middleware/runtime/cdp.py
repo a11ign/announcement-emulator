@@ -213,6 +213,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         frame = self.frames.get(session)
         page = self.target_of.get(frame['page'] if frame else session)
         if page is None: return
+        known = self.visited_links.known_while_open()
         if method == 'Page.windowOpen': self.visited_links.opening(page, params['url'])
         elif method == 'Page.frameDetached':
             if params['reason'] == 'remove': self.visited_links.removed(params['frameId'])      # `swap`: it has moved to a process of its own
@@ -224,6 +225,8 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         else:
             held = self.visited_links.moved_within(page, params['frameId'], params['url'])
             if held: self._ask_gesture(session, page, params['frameId'], held)
+        if self.visited_links.known_while_open() != known:      # read again: the document that opened a tab has changed
+            for held_by in list(self.target_of): self._want(held_by, 'visited')
 
     def _heard_gesture(self, session):
         """A key or a press that gives the page of `session` a user gesture (`gives_gesture`), heard ahead of whatever the page then did with it."""

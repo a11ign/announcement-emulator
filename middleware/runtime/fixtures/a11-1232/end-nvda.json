@@ -1,0 +1,23 @@
+{
+ "box-of-no-size": ["Site link, same page, link"],
+ "empty-block": ["Site link, same page, link"],
+ "empty-block-in-footer": ["Site link, same page, link"],
+ "empty-block-with-id": ["Site link, same page, link"],
+ "empty-frame": ["content info landmark, Site link, same page, link"],
+ "fixed-box-not-drawn": ["Site link, same page, link"],
+ "frame-then-empty-blocks": ["Site link, same page, link"],
+ "frames-not-drawn": ["Site link, same page, link"],
+ "hidden-box-of-style": ["Site link, same page, link"],
+ "hidden-frame": ["Site link, same page, link"],
+ "hidden-presentation-frame": ["Site link, same page, link"],
+ "image-of-no-name": ["Site link, same page, link"],
+ "label-over-no-break-spaces": ["content info landmark, Site link, same page, link"],
+ "late-empty-block": ["Site link, same page, link"],
+ "late-hidden-box": ["Site link, same page, link"],
+ "line-break": ["content info landmark, Site link, same page, link"],
+ "no-break-space": ["content info landmark, Site link, same page, link"],
+ "none": ["Site link, same page, link"],
+ "small-frame": ["content info landmark, Site link, same page, link"],
+ "two-empty-blocks": ["Site link, same page, link"],
+ "white-space": ["Site link, same page, link"]
+}
