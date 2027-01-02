@@ -129,14 +129,14 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         redrawn = meets_redrawn_banner(banner, kind, forward)
         not_drawn = set(snap.get('notDrawnTopLinks', ())) if (kind, forward) in NOT_DRAWN_BY else set()
         after_the_end = set(snap.get('shownAfterTheEnd', ())) if kind == 'graphic' else set()      # shown once Control+End has scrolled the page (predictor/scrolling.py `shown_after_the_end`)
-        blank = snap.get('renderedWithoutTextAtTop', ()) if kind == 'graphic' else ()
-        if not (unmet or redrawn or not_drawn or after_the_end or blank): continue
+        without_text = snap.get('renderedWithoutTextAtTop', ()) if kind == 'graphic' else ()
+        if not (unmet or redrawn or not_drawn or after_the_end or without_text): continue
         if forward == 'fromTop': unmet |= not_drawn
         met = without_elements(snap, unmet) if unmet else snap
         if redrawn: met = with_banner_redrawn(met, banner)
         not_met_going_back = after_the_end | (not_drawn if forward == 'tail' else set())
         from_the_end = without_elements(met, not_met_going_back) if not_met_going_back else met
-        if blank: from_the_end = rendered_without_text(from_the_end, blank)
+        if without_text: from_the_end = rendered_without_text(from_the_end, without_text)
         found, again_marks[kind] = walk(met if not_met_going_back else from_the_end, kind)
         if not_met_going_back:
             back, _ = walk(from_the_end, kind)

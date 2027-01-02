@@ -59,7 +59,7 @@ class TheTreeThatIsWalked(StandInNvda):
 class TheGraphicsWalk(unittest.TestCase):
     """The walks are stand-ins of NVDA's: Control+End lands on the last thing of the tree they are given, the button where it is there, and the walk back from it hears the graphics before it, the first with the footer's words
     unless the walk starts in the footer. It starts outside it at the button, and on the blank line of a footer's holder that NVDA wrote no text in. The walk that follows hears the button, which the walk back began on."""
-    def graphics(self, forward, kind='graphic', **keys):
+    def listed(self, forward, kind='graphic', **keys):
         def structure_sweep(walker, deadline, leaf_walks=False, plan=None):
             nodes = walker.snap['nodes']
             names = [n['name'] for n in nodes if n['role'] == 'image'][::-1]
@@ -74,22 +74,22 @@ class TheGraphicsWalk(unittest.TestCase):
             return sweeper.sweep_snapshot({**tree, **keys}, modules)['lists'][sweeper.WALK_LISTS[kind]]
 
     def test_starts_at_the_button_where_control_end_meets_it(self):
-        self.assertEqual(self.graphics('tail'), ['content info landmark, Crest', 'Seal', 'Back to top'])
+        self.assertEqual(self.listed('tail'), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
     def test_starts_in_the_footer_where_the_button_is_not_there_yet_whichever_walk_follows(self):
         """18513: the walk that followed started over at the top, and the walk back is made before that is chosen. What the walk that follows alone hears is told last."""
         for forward in ('tail', 'fromTop', 'fromHere'):
-            self.assertEqual(self.graphics(forward, shownAfterTheEnd=[20]), ['Crest', 'Seal', 'Back to top'], forward)
+            self.assertEqual(self.listed(forward, shownAfterTheEnd=[20]), ['Crest', 'Seal', 'Back to top'], forward)
 
     def test_starts_from_the_blank_line_nvda_has_at_the_top_whichever_walk_follows(self):
         for forward in ('tail', 'fromTop', 'fromHere'):
-            self.assertEqual(self.graphics(forward, shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'], forward)
+            self.assertEqual(self.listed(forward, shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'], forward)
 
     def test_starts_from_the_blank_line_where_nothing_is_left_out(self):
-        self.assertEqual(self.graphics('fromTop', renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
+        self.assertEqual(self.listed('fromTop', renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
     def test_of_another_kind_than_the_graphics_is_left_as_it_was(self):
-        self.assertEqual(self.graphics('fromTop', kind='link', shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
+        self.assertEqual(self.listed('fromTop', kind='link', shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
 
 class AfterEverything(unittest.TestCase):

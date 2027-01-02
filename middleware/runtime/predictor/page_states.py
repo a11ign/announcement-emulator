@@ -104,8 +104,8 @@ class PageStates:
         scroll_only = shown_only_by_a_scroll(snap, low, walked)
         after_the_end = shown_after_the_end(snap, walked, scroll_only)
         if after_the_end: walked = dict(walked, shownAfterTheEnd=after_the_end)
-        blank = [node['uid'] for node in snap['nodes'] if node.get(RENDERED_WITHOUT_TEXT)] if scroll_only else []
-        return dict(walked, renderedWithoutTextAtTop=blank) if blank else walked
+        without_text = [node['uid'] for node in snap['nodes'] if node.get(RENDERED_WITHOUT_TEXT)] if scroll_only else []
+        return dict(walked, renderedWithoutTextAtTop=without_text) if without_text else walked
 
     def opened_by_the_keys(self, page, snap):
         """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last

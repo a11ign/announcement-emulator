@@ -1,4 +1,4 @@
-"""The trees of these pages as the runtime reads them, for the fixtures of test_a11_1265_blank_last_line.py: the loaded page, then one after each of its steps. `python3 read.py <chrome> <out dir>`, with Chromium 160.0.8195.19."""
+"""The trees of these pages as the runtime reads them, for the fixtures of test_a11_1265_blank_last_line.py (`PAGES`: the loaded page, then one after each of its steps) and of test_a11_1265_end_of_the_walk.py (`SCROLLED`). `python3 read.py <chrome> <out dir>`, with Chromium 160.0.8195.19."""
 import functools, http.server, importlib.util, pathlib, sys, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
