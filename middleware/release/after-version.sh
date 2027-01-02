@@ -1,5 +1,5 @@
 #!/bin/sh
-# The `after-version` command of the release (A11-232, ADR 0001 of that ticket): a11ign/toolchain's release-per-merge.yml runs it in the `version` job, in the repository root, after `changeset version` has moved
+# The `after-version` command of the release (A11-232, ADR 0001 of that ticket): hey-proxie/toolchain's release-per-merge.yml runs it in the `version` job, in the repository root, after `changeset version` has moved
 # middleware/package.json to the release's version and before the release commit is made. Whatever it writes is in the commit that is tagged and published: so the sums the package pins are the sums of the bundles
 # attached to that version's Release, and the Release's notes (the changelog entry) carry the measured agreement.
 #

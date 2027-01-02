@@ -4,6 +4,8 @@
 #   ci.yml's concurrency group ends its old run, and works while every computer is taken. This sweep is for an entry that left and was not built again.
 # - The runs of a pull request that has merged or closed.
 #
+# TWO JOBS (HEY-680): `sweep` runs the script, which decides, and names the runs to end; `cancel` alone holds `actions: write` and checks out nothing, so that token never reaches the repository's code.
+#
 # Each sweep looks at every unfinished run, not only at those of the pull request that started it, and ends nothing it is in doubt about: middleware/src/end-stale-runs.ts. The script is the default branch's, never
 # the pull request's. Try it against the live repository, ending nothing: GITHUB_REPOSITORY=a11ign/announcement-emulator GITHUB_TOKEN=$(gh auth token) node middleware/src/end-stale-runs.ts --dry-run
 name: end-stale-runs
@@ -26,8 +28,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      runs: ${{ steps.sweep.outputs.runs }}
     permissions:
-      actions: write # cancel a run
+      actions: read # the unfinished runs
       contents: read # check out the script, and read the merge queue
       pull-requests: read # which pull requests are open
     steps:
@@ -44,6 +48,30 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node middleware/src/end-stale-runs.ts
+      - id: sweep
+        run: node middleware/src/end-stale-runs.ts --cancels-to-output
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+  # `!cancelled()`: a sweep that failed on one run still ends the others it named.
+  cancel:
+    needs: sweep
+    if: ${{ !cancelled() && needs.sweep.outputs.runs != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancel a run
+    steps:
+      - name: End each run the sweep named
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUNS: ${{ needs.sweep.outputs.runs }}
+        run: |
+          failed=0
+          for id in $RUNS; do
+            case "$id" in *[!0-9]*) echo "::error::not a run id: $id"; failed=1; continue ;; esac
+            if out=$(gh api -X POST "repos/$REPOSITORY/actions/runs/$id/cancel" 2>&1); then echo "ended: $id"; continue; fi
+            case "$out" in *"HTTP 409"*) echo "had already finished: $id" ;; *) echo "::error::could not end $id: $out"; failed=1 ;; esac
+          done
+          exit "$failed"

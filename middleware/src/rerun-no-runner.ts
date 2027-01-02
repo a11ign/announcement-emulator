@@ -9,7 +9,7 @@
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import type { BadJob, ConsideredResult, Decision, How, SaySaid, SweepResult, WithDryRun, WithMessage, WithWorkflowRuns } from "./rerun-no-runner.types.ts";
+import type { BadJob, ConsideredResult, Decision, How, KeptRuns, SaySaid, SweepResult, WithDryRun, WithMessage, WithWorkflowRuns } from "./rerun-no-runner.types.ts";
 
 /** The wait before each rerun, in minutes from the time the last job without a runner was given up on. Its length is the number of reruns at most. */
 export const WAITS = [0, 15, 30, 60, 60, 60];
@@ -24,6 +24,9 @@ const QUEUE = "gh-readonly-queue/";
 /** The jobs of middleware-spike that make a keep list, by their row's platform (A11-836). */
 export const KEEP_ROW = /^(bundle|trace) \(([\w-]+)[,)]/;
 const SPIKE = ".github/workflows/middleware-spike.yml";
+/** The job that ends a pull request's run at its first failure (HEY-680). Its failure only says that another job failed, so it decides nothing here. */
+const ENDER = /^end-/;
+export const RERUN_PATH = /^\/actions\/runs\/(\d+)\/rerun-failed-jobs$/;
 
 export interface Run {
   id: number; name: string; path: string; status: string; conclusion: string | null; run_attempt: number; html_url: string;
@@ -52,13 +55,30 @@ const openAtHead = (run: Run, pulls: Pull[]) => pulls.find((pull) => pull.state 
 const superseded = (run: Run, pulls: Pull[]) => pulls.length > 0 && !openAtHead(run, pulls);
 
 async function main(argv: string[], environment: NodeJS.ProcessEnv) {
-  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token, GITHUB_STEP_SUMMARY: summary } = environment;
+  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output } = environment;
   if (!repository || !token) throw new Error("GITHUB_REPOSITORY and GITHUB_TOKEN are needed");
-  const { lines, failed } = await sweep(githubApi(repository, token), new Date(), argv.includes("--dry-run"));
+  const direct = githubApi(repository, token);
+  const kept = argv.includes("--reruns-to-output") ? withRunsKept(direct, RERUN_PATH) : undefined;
+  const { lines, failed } = await sweep(kept?.api ?? direct, new Date(), argv.includes("--dry-run"));
+  if (kept && output) appendFileSync(output, `runs=${kept.runs.join(" ")}\n`);
   const report = lines.length > 0 ? lines.join("\n") : "No run of the last day failed or was cancelled.";
   console.log(report);
   if (summary) appendFileSync(summary, `${report}\n`);
   if (failed) process.exitCode = 1;
+}
+
+/**
+ * `api`, but a post whose path `deferred` matches is not made: the id in it (the pattern's first group) is kept in `runs`. A workflow's job that runs one of these scripts may not rerun or cancel (it holds
+ * no `actions: write`, HEY-680), so a job with no checkout does it.
+ */
+export function withRunsKept(api: Api, deferred: RegExp): KeptRuns {
+  const runs: string[] = [];
+  const post: Api["post"] = async (path, body) => {
+    const id = deferred.exec(path)?.[1];
+    if (id === undefined) await api.post(path, body);
+    else runs.push(id);
+  };
+  return { api: { get: api.get, post }, runs };
 }
 
 /** The API of one repository over `fetch`. Any answer but a success is an error that names the request. */
@@ -161,7 +181,7 @@ export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decis
   if (run.head_branch.startsWith(QUEUE)) return { action: "leave", reason: "it is a merge queue's run" };
   if (superseded(run, pulls)) return { action: "leave", reason: "its pull request is closed or has a newer head" };
   const noRunner = bad.filter((job) => job.noRunner);
-  const others = bad.filter((job) => !job.noRunner);
+  const others = bad.filter((job) => !job.noRunner && !ENDER.test(job.name));
   const failed = others.filter((job) => job.conclusion !== "cancelled");
   if (failed.length > 0 && noRunner.every((job) => !makesKeepList(run, job))) return mixed(run, noRunner, failed);
   const cancelled = others.filter((job) => job.conclusion === "cancelled");
