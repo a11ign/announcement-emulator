@@ -7,7 +7,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
     python3 frozen_pages.py set-clock-from-records <snapshots dir> <serve.json> <records dir>  each snapshot's clock: the earliest capturedAt of the fleet's records of its page (A11-765)
     python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder but those ONE_STATE_PAGES sets itself, bodies untouched (A11-764)
-    python3 frozen_pages.py serve     <snapshots dir> --bind <address> (--base-port <port> | --recorded) --out <serve.json> [--rounds <rounds.txt>]     one server for each page, page i on base port + i (`--recorded`: on the port serve.json has for its address, A11-1238), until SIGINT or SIGTERM. With `--rounds`
+    python3 frozen_pages.py serve     <snapshots dir> --bind <address> (--base-port <port> | --recorded) --out <serve.json> [--rounds <rounds.txt>]     one server for each page, page i on base port + i (`--recorded`: on the port serve.json has for its address, A11-1238), until SIGINT or SIGTERM. Without `--rounds`, a base port that would give a recorded port (serve.json beside --out or beside the snapshots folder) to another page ends the run (A11-1241). With `--rounds`
                                                                         (the standing server, A11-1059) the homes that file names with `snapshots=` too, each at the ports its own serve.json records; a home that cannot be served is named and tried again
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
@@ -772,6 +772,24 @@ def check_recorded(home, root, base_port, recorded):
     if now != recorded: raise ValueError(f'{home}/serve.json records other pages or ports than its snapshots would be served on: it is left as it is')
 
 
+def check_if_recorded(home, root, base_port):
+    """Whether `home` records ports. Raises where it does and a server over `root` from `base_port` would not give them; with ephemeral ports (0) there is no address to keep."""
+    recorded = recorded_pages(home)
+    if recorded and base_port: check_recorded(home, root, base_port, recorded)
+    return bool(recorded)
+
+
+def refuse_to_renumber(home):
+    """A11-1241: a server numbered by place must not put another page on a recorded port. The record is held beside `--out`, and beside the snapshots folder where that is another."""
+    if not home.base_port: return
+    folders = dict.fromkeys((home.folder, os.path.dirname(os.path.abspath(home.root))))
+    try: recorded = [check_if_recorded(folder, home.root, home.base_port) for folder in folders]
+    except ValueError as e:
+        raise ValueError(f'{e}. `--recorded` keeps the ports of the serve.json beside `--out`; removing the serve.json named here numbers the home anew') from None
+    if not any(recorded):
+        print(f'no serve.json records these pages: they are numbered by place from port {home.base_port}. A copy of a home keeps its ports only with its serve.json and `--recorded`', file=sys.stderr, flush=True)
+
+
 class Home:
     """One home of saved pages. `base_port` is None for a home rounds.txt names: its own serve.json says it."""
     def __init__(self, root, out, base_port=None, recorded=False):
@@ -784,9 +802,7 @@ class Home:
     def bound(self, bind):
         """The home's servers, bound and not yet serving. Raises where the home cannot be served whole."""
         if self.base_port is None: return servers_for(self.root, bind, recorded_base_port(self.folder, self.root))
-        recorded = recorded_pages(self.folder)
-        # the home on the command line: with nothing recorded yet, or with ephemeral ports, there is no address to keep
-        if recorded and self.base_port: check_recorded(self.folder, self.root, self.base_port, recorded)
+        check_if_recorded(self.folder, self.root, self.base_port)      # the home on the command line: with nothing recorded yet there is no address to keep
         return servers_for(self.root, bind, self.base_port)
 
     def start(self, bind):
@@ -850,7 +866,9 @@ def ready_line(homes):
 def serve_one_home(home, bind, server_facts_of):
     """One home, as a run serves it: whatever stops it ends the program."""
     if home.recorded: home.found, home.unserved = recorded_servers(home.folder, home.root, bind)
-    else: home.found = servers_for(home.root, bind, home.base_port)
+    else:
+        refuse_to_renumber(home)
+        home.found = servers_for(home.root, bind, home.base_port)
     serve_in_background(server for server, _ in home.found)
     publish(home, bind, server_facts_of())
     return [home], []

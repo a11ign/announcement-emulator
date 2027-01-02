@@ -91,21 +91,23 @@ class Pins(unittest.TestCase):
                 except OSError: pass      # the test is over and the server closed
             threading.Thread(target=serve, daemon=True).start()
             env = {**os.environ, 'STALL_SECONDS': '1', 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': f'url.http://127.0.0.1:{server.getsockname()[1]}/.insteadOf', 'GIT_CONFIG_VALUE_0': 'https://github.com/',
-                   'GIT_TERMINAL_PROMPT': '0', 'no_proxy': '127.0.0.1'}
+                   'GIT_TERMINAL_PROMPT': '0', 'no_proxy': '127.0.0.1', 'FETCH_PAUSE_SECONDS': '0'}
             run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out'))], env=env, timeout=30, capture_output=True, text=True)
             for connection in taken: connection.close()
             self.assertNotEqual(run.returncode, 0)
-            self.assertGreater(len(taken), 0, run.stderr)
+            self.assertEqual(len(taken), 5, run.stderr)      # each try ends, and there are no more than five (A11-1241)
 
     def test_every_download_the_build_makes_has_the_limit_and_the_retries(self):
         """build.sh itself, as far as the check of its last download, with a git and a curl that fetch nothing: what curl is started with is noted."""
         with tempfile.TemporaryDirectory() as d:
-            bin_dir, noted = pathlib.Path(d, 'bin'), pathlib.Path(d, 'curls')
+            bin_dir, noted, gits = pathlib.Path(d, 'bin'), pathlib.Path(d, 'curls'), pathlib.Path(d, 'gits')
             bin_dir.mkdir()
             tree = 'source/locale/en copying.txt tests/system/libraries/SystemTestSpy tests/system/nvdaSettingsFiles'
             stubs = {
-                'git': f"""case " $* " in
-  *" clone "*) for last; do :; done; mkdir -p "$last/locale/en"; echo names > "$last/locale/en/cldr.dic" ;;
+                'git': f"""echo "$*" >> "{gits}"
+case " $* " in
+  *" cat-file "*) exit 1 ;;
+  *" checkout "*) mkdir -p "$2/locale/en"; echo names > "$2/locale/en/cldr.dic" ;;
   *" archive "*) t="$(mktemp -d)"; for p in {tree}; do mkdir -p "$t/$p"; done; tar -cf - -C "$t" .; rm -rf "$t" ;;
 esac""",
                 'curl': f"""echo "$*" >> "{noted}"
@@ -117,6 +119,10 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo c291cmNl > "$2"; shift; done""",
             run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out')), '--full-dir', str(pathlib.Path(d, 'full')), '--layout-only'],
                                  env={**os.environ, 'PATH': f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}, timeout=60, capture_output=True, text=True)
             self.assertIn('is not the pinned build', run.stderr)
+            asked = [line.split() for line in gits.read_text().splitlines()]
+            pins = subprocess.run(['sh', '-c', f'. "{ROOT}/pins.env"; echo "$NVDA_REV $CLDR_REV"'], capture_output=True, text=True, check=True).stdout.split()
+            self.assertEqual([line for line in asked if 'clone' in line], [])      # each pinned commit alone, never its history (A11-1241)
+            self.assertEqual([line[2:] for line in asked if 'fetch' in line], [['fetch', '--depth', '1', 'origin', pin] for pin in pins])
             curls = noted.read_text().splitlines()
             self.assertEqual([curl.endswith('?format=TEXT') for curl in curls], [True] * 7 + [False])
             self.assertIn('python-build-standalone', curls[-1])
