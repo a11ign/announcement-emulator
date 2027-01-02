@@ -58,6 +58,29 @@ def not_yet_shut(trees, snap, node, event):
     return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'restriction'})
 
 
+def as_first_still(trees, snap, node, event):
+    """(the tree and the node that tell the focus announcement) of a stop whose reading ended when NVDA+Tab was asked of it, after the page had first been still (`stillFor` ms before the reading, A11-1234). NVDA said
+    the element as it took the focus, and reads it again when asked: the announcement is told from the tree of the focus that was in force when the page was still, and `snap`, the newer one, is left to NVDA+Tab."""
+    reading = event.get('reading') or {}
+    since = [s for s in trees if s['t'] >= event['t']]
+    if 'stillFor' not in reading or not since: return snap, node
+    then = tree_in_force(since, reading['t'] - reading['stillFor']) or since[0]
+    was = node_of(then, node['uid'])
+    return (snap, node) if was is None or then['t'] >= snap['t'] else (then, was)
+
+
+def told_from(trees, snap, node, event, judged):
+    """((tree, node) the focus announcement is told from, (tree, node) NVDA+Tab is told from or None where that is the same). `snap` is the tree that answers for the move, `event` its `focusin` where it had one, and
+    `judged` what `not_yet_shut` judges it by."""
+    def shut(read): return read if judged is None else not_yet_shut(trees, *read, judged)
+    newest = shut((snap, node))
+    if event is None: return newest, None
+    earlier = as_first_still(trees, snap, node, event)
+    told = set_as_at_focus(trees, *(newest if earlier[0] is snap else shut(earlier)), event)
+    if set_grown_by_the_question(trees, newest[1], event): return told, newest
+    return told, None if earlier[0] is snap else set_as_at_focus(trees, *newest, event)
+
+
 def set_grown_by_the_question(trees, node, event):
     """True where the element's set is as large as `node` has it at the page's `reading`, which is NVDA+Tab's moment. NVDA asks the element live then, its cache emptied after every pump (`source/core.py:1036`,
     `invalidateCaches`), so the size it says there is not the one at the focus (A11-1232). The page counts the elements of the element's kind at both moments (`ofKind`), which tells it where no tree had been read

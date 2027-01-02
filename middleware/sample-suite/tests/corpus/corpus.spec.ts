@@ -111,7 +111,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
-  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
+  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }), afterTab: (press) => walking.pace.landed(page, press) });
   stopWatching();
   return walk;
 };
