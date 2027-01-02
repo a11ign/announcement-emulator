@@ -1,0 +1,94 @@
+[
+ {
+  "key": "list:links",
+  "cases": [
+   "case w100 h100 visible inside nofocus",
+   "case w100 h100 visible inside focus",
+   "case w100 h100 scroll inside nofocus",
+   "case w100 h100 hidden edge nofocus",
+   "case w100 h100 hidden inside nofocus",
+   "case w100 h100 scroll outside focus",
+   "case w100 h100 scroll outside nofocus",
+   "case w100 h100 hidden outside focus",
+   "case w100 h100 hidden outside nofocus",
+   "case w100 h100 hidden inside focus",
+   "case w100 h100 scroll edge focus",
+   "case w100 h100 scroll edge nofocus",
+   "case w100 h100 visible outside nofocus",
+   "case w100 h100 hidden edge focus",
+   "case w100 h100 visible edge focus",
+   "case w100 h100 scroll inside focus",
+   "case w100 h100 visible edge nofocus",
+   "case w100 h100 visible outside focus"
+  ]
+ },
+ {
+  "key": "list:graphics",
+  "cases": [
+   "case w100 h100 visible inside nofocus",
+   "case w100 h100 visible inside focus",
+   "case w100 h100 scroll inside nofocus",
+   "case w100 h100 hidden edge nofocus",
+   "case w100 h100 hidden inside nofocus",
+   "case w100 h100 scroll outside focus",
+   "case w100 h100 scroll outside nofocus",
+   "case w100 h100 hidden outside focus",
+   "case w100 h100 hidden outside nofocus",
+   "case w100 h100 hidden inside focus",
+   "case w100 h100 scroll edge focus",
+   "case w100 h100 scroll edge nofocus",
+   "case w100 h100 visible outside nofocus",
+   "case w100 h100 hidden edge focus",
+   "case w100 h100 visible edge focus",
+   "case w100 h100 scroll inside focus",
+   "case w100 h100 visible edge nofocus",
+   "case w100 h100 visible outside focus"
+  ]
+ },
+ {
+  "key": "list:formFields",
+  "cases": [
+   "case w100 h100 visible inside nofocus",
+   "case w100 h100 visible inside focus",
+   "case w100 h100 scroll inside nofocus",
+   "case w100 h100 hidden edge nofocus",
+   "case w100 h100 hidden inside nofocus",
+   "case w100 h100 scroll outside focus",
+   "case w100 h100 scroll outside nofocus",
+   "case w100 h100 hidden outside focus",
+   "case w100 h100 hidden outside nofocus",
+   "case w100 h100 hidden inside focus",
+   "case w100 h100 scroll edge focus",
+   "case w100 h100 scroll edge nofocus",
+   "case w100 h100 visible outside nofocus",
+   "case w100 h100 hidden edge focus",
+   "case w100 h100 visible edge focus",
+   "case w100 h100 scroll inside focus",
+   "case w100 h100 visible edge nofocus",
+   "case w100 h100 visible outside focus"
+  ]
+ },
+ {
+  "key": "walk:tab",
+  "cases": [
+   "case w100 h100 visible inside nofocus",
+   "case w100 h100 visible inside focus",
+   "case w100 h100 scroll inside nofocus",
+   "case w100 h100 hidden edge nofocus",
+   "case w100 h100 hidden inside nofocus",
+   "case w100 h100 scroll outside focus",
+   "case w100 h100 scroll outside nofocus",
+   "case w100 h100 hidden outside focus",
+   "case w100 h100 hidden outside nofocus",
+   "case w100 h100 hidden inside focus",
+   "case w100 h100 scroll edge focus",
+   "case w100 h100 scroll edge nofocus",
+   "case w100 h100 visible outside nofocus",
+   "case w100 h100 hidden edge focus",
+   "case w100 h100 visible edge focus",
+   "case w100 h100 scroll inside focus",
+   "case w100 h100 visible edge nofocus",
+   "case w100 h100 visible outside focus"
+  ]
+ }
+]

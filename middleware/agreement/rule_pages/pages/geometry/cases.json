@@ -1,0 +1,1675 @@
+{
+ "family": "geometry",
+ "seed": 1,
+ "viewport": {
+  "width": 1920,
+  "height": 1009
+ },
+ "pages": [
+  {
+   "page": "w0-h0",
+   "cases": [
+    {
+     "name": "case w0 h0 visible edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 scroll edge focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 scroll edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 hidden outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 scroll outside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 hidden edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 hidden edge focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 scroll outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 scroll inside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 visible inside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 visible edge focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 scroll inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 hidden inside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 visible outside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 visible inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 visible outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h0 hidden outside focus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h0 hidden inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    }
+   ]
+  },
+  {
+   "page": "w0-h1",
+   "cases": [
+    {
+     "name": "case w0 h1 hidden edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 visible outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 hidden outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 visible edge focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 scroll outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 scroll edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 visible inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 hidden inside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 visible edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 hidden outside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 visible outside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 scroll inside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 scroll edge focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 scroll inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 visible inside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 hidden inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h1 scroll outside focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h1 hidden edge focus",
+     "values": {
+      "width": 0,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    }
+   ]
+  },
+  {
+   "page": "w0-h100",
+   "cases": [
+    {
+     "name": "case w0 h100 hidden inside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 visible edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 scroll outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 visible edge focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 visible outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 hidden edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 visible inside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 scroll edge nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 hidden inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 scroll edge focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 hidden outside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 scroll outside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 visible inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 scroll inside nofocus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w0 h100 hidden edge focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 scroll inside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 visible outside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w0 h100 hidden outside focus",
+     "values": {
+      "width": 0,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    }
+   ]
+  },
+  {
+   "page": "w1-h0",
+   "cases": [
+    {
+     "name": "case w1 h0 hidden edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 scroll inside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 visible edge focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 scroll edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 scroll outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 scroll edge focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 visible inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 scroll inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 visible edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 hidden edge focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 hidden inside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 hidden inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 scroll outside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 visible outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 hidden outside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 hidden outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h0 visible inside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h0 visible outside focus",
+     "values": {
+      "width": 1,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    }
+   ]
+  },
+  {
+   "page": "w1-h1",
+   "cases": [
+    {
+     "name": "case w1 h1 hidden outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 visible inside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 visible outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 hidden edge focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 scroll outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 scroll outside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 visible outside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 visible inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 hidden outside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 visible edge focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 scroll edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 scroll edge focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 hidden edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 scroll inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 hidden inside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 scroll inside focus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h1 hidden inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h1 visible edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    }
+   ]
+  },
+  {
+   "page": "w1-h100",
+   "cases": [
+    {
+     "name": "case w1 h100 scroll inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 hidden inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 hidden edge focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 hidden inside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 hidden edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 visible outside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 visible edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 scroll inside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 scroll outside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 scroll edge focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 visible edge focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 visible inside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 scroll edge nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 hidden outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 scroll outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 hidden outside focus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w1 h100 visible inside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w1 h100 visible outside nofocus",
+     "values": {
+      "width": 1,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    }
+   ]
+  },
+  {
+   "page": "w100-h0",
+   "cases": [
+    {
+     "name": "case w100 h0 hidden edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 hidden edge focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 scroll inside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 visible outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 visible edge focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 visible inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 visible outside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 scroll outside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 hidden outside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 scroll outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 visible inside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 scroll edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 hidden outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 visible edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 scroll inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 hidden inside focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h0 hidden inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h0 scroll edge focus",
+     "values": {
+      "width": 100,
+      "height": 0,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    }
+   ]
+  },
+  {
+   "page": "w100-h1",
+   "cases": [
+    {
+     "name": "case w100 h1 scroll inside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 visible edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 hidden outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 visible outside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 visible inside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 scroll edge focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 visible inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 hidden inside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 scroll outside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 scroll outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 visible outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 hidden outside focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 hidden edge focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 scroll inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 visible edge focus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h1 hidden edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 scroll edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h1 hidden inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    }
+   ]
+  },
+  {
+   "page": "w100-h100",
+   "cases": [
+    {
+     "name": "case w100 h100 visible inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 visible inside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 scroll inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 hidden edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 hidden inside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 scroll outside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 scroll outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 hidden outside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 hidden outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 hidden inside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 scroll edge focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 scroll edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 visible outside nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 hidden edge focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "hidden",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 visible edge focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 scroll inside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "scroll",
+      "position": "inside",
+      "focusable": true
+     }
+    },
+    {
+     "name": "case w100 h100 visible edge nofocus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "edge",
+      "focusable": false
+     }
+    },
+    {
+     "name": "case w100 h100 visible outside focus",
+     "values": {
+      "width": 100,
+      "height": 100,
+      "overflow": "visible",
+      "position": "outside",
+      "focusable": true
+     }
+    }
+   ]
+  }
+ ]
+}
