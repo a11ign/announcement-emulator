@@ -46,9 +46,10 @@ class Tab:
         return answer['result'].get('value')
 
     def open(self, path):
-        url = path.resolve().as_uri()
+        """Opens the file `path`, or the address it is where it is one."""
+        url = path if isinstance(path, str) else path.resolve().as_uri()
         self.call('Page.navigate', {'url': url})
-        self.wait_until(lambda: self.evaluate(f"location.href === {json.dumps(url)} && document.readyState === 'complete' && [...document.images].every(image => image.complete)"), f'{path.name} to load')
+        self.wait_until(lambda: self.evaluate(f"location.href === {json.dumps(url)} && document.readyState === 'complete' && [...document.images].every(image => image.complete)"), f'{url} to load')
 
     def press(self, key):
         for kind in ('keyDown', 'keyUp'): self.call('Input.dispatchKeyEvent', {'type': kind, **KEYS[key]})
