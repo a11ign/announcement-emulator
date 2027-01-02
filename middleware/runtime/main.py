@@ -13,7 +13,8 @@ The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags; it can be asked for again, and tells nothing twice), {"cmd": "quit"}. A command that comes while a drain waits is done after
 its answer. A line that holds no command the engine knows gets an `error` record (`where: command`).
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
-With `--mask-typed` what is typed into a page is masked before the predictor, the sweeper and the recording have it, and in all that is sent (typed_mask.py); the files of `AE_DUMP` and its like are then not written.
+With `--mask-typed` what is typed into a page is masked before the predictor, the sweeper and the recording have it, and in all that is sent (typed_mask.py); the files of `AE_DUMP` and its like are then not written,
+and what the browser's side tells waits until what was typed has been heard (typed_order.py).
 With `--address` and `--target` one page of a browser that was open already is read and nothing else of it (scoped.py), and it is left as it was when the runtime is told to end.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
@@ -361,6 +362,7 @@ def main():
     if args.mask_typed:      # before any process is started and before cdp.py reads its settings: none of them is to have these
         import typed_mask
         for name in typed_mask.UNMASKED_FILES: os.environ.pop(name, None)
+        import typed_order      # after the files above are out of the environment, which what it imports may read
         typed_mask.quiet_stderr()
         mask = typed_mask.TypedMask()
     writing = threading.Lock()      # the thread that leaves an attached page writes too
@@ -407,6 +409,9 @@ def main():
                 with contextlib.suppress(OSError, ValueError): send({'type': 'scope', 'state': 'left-behind'})      # at once: the main loop may be past reading
             connect, browser = scoped.ScopedCdp, (args.address, args.target)
             scope = {'leaving': leaving, 'on_scope': lambda body: inbox.put(('scope', body, time.time())), 'on_left_behind': left_behind}
+        if mask:
+            connect = typed_order.ordered(connect)
+            scope['on_heard'] = lambda ev: inbox.put(('heard', ev, time.time()))
         cdp = connect(*browser, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
