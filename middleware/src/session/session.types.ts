@@ -37,6 +37,8 @@ export interface Provenance {
   agreement: string;
   viewport: SessionViewport | null;
   label: string;
+  /** What is limited in what is heard, of a page that was open before the session (`connect`). */
+  limitations?: string[];
 }
 
 /** The size pages are laid out at, and whether it is the size the agreement was measured at. */
@@ -44,9 +46,9 @@ export interface SessionViewport extends Viewport { measured: boolean; }
 
 export type StatusName = "engine-ready" | "browser-ready" | "page-ready" | "browser-reached" | "closed";
 
-export type EndReason = "closed" | "engine-exited" | "browser-closed";
+export type EndReason = "closed" | "engine-exited" | "browser-closed" | "page-closed";
 
-export type GapReason = "lost-event" | "sweep-skipped" | "sweep-failed" | "dropped" | "engine-exited";
+export type GapReason = "lost-event" | "sweep-skipped" | "sweep-failed" | "dropped" | "engine-exited" | "window-opened" | "reconnected";
 
 export type EventDetails =
   | ({ kind: "session" } & Provenance)
