@@ -129,6 +129,7 @@ class TheCommand(unittest.TestCase):
     def run_it(self, page, capture='job', *more):
         """(the exit status, `--json`'s records) of the command on the made page."""
         out = self.root / f'{page}.json'
+        out.unlink(missing_ok=True)      # another test's answer is not this run's
         code = f'import sys, runpy; sys.path.insert(0, {str(AGREEMENT)!r}); runpy.run_module("first_difference", run_name="__main__")'
         ran = subprocess.run([str(PYTHON), '-I', '-c', code, str(self.root / page / capture), str(self.root / page / 'pass'), '--json', str(out), *more], capture_output=True, text=True, env=self.env, timeout=300)
         self.assertTrue(out.exists(), ran.stdout + ran.stderr)
@@ -151,7 +152,7 @@ class TheCommand(unittest.TestCase):
         self.assertEqual({p['name'] for p in miss['places'] if p['status'] == 'equal'}, {'words', 'scorer'})
 
     def test_a_unit_that_agrees_but_has_no_focus_answers_is_not_called_equal_everywhere(self):
-        status, [one] = self.run_it('equal', '--unit', 'links', '0')
+        status, [one] = self.run_it('equal', 'job', '--unit', 'links', '0')
         self.assertEqual((status, one['answer'], {p['status'] for p in one['places'] if p['name'] in ('key', 'buffer', 'words', 'scorer')}), (3, 'too little evidence', {'equal'}))
 
     def test_a_value_the_edit_cannot_reach_or_words_that_cannot_tell_rule_nothing_out(self):
