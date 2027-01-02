@@ -475,10 +475,11 @@ test("a browser that did not answer in time is not said to have stopped, and a s
   await server.leave();
 });
 
-test("the cursor is the last event before the navigation, and a load that ends in time is not said to be loading", async () => {
+test("the cursor is the last event before the navigation, what was said before it is kept, and a load that ends in time is not said to be loading", async () => {
   const server = await client({ launch: saidTwice });
   const answer = await server.call("open_session", { url: SHOP });
-  assert.deepEqual([answer.cursor, answer.loading], [2, false]);
+  const headings = await server.call("list_headings", { session: answer.session });
+  assert.deepEqual([answer.cursor, answer.loading, headings.items[0].name], [2, false, "Before"]);
   await server.leave();
 });
 
@@ -486,6 +487,6 @@ test("the cursor is the last event before the navigation, and a load that ends i
 async function saidTwice(): Promise<StandIn> {
   const session = standIn({ navigate: async () => { await sleep(100); } });
   session.stream.emit({ kind: "status", status: "page-ready" });
-  session.stream.emit({ kind: "status", status: "page-ready" });
+  listed(session, { headings: ["Before"] });
   return session;
 }
