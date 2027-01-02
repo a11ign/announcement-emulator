@@ -168,6 +168,12 @@ class InDoubt(Case):
         engine.reads({**tree(url='http://a/form?step=2'), 'seq': 2}); engine.answer(error={'message': 'no'}); engine.main_loop()
         self.assertEqual(engine.trees()[-1]['url'], 'http://a/form' + B * len('?step=2'))
 
+    def test_an_address_of_a_tree_in_doubt_is_decided_again_once_what_was_typed_is_heard(self):
+        engine, url = Engine(self), f'http://a/search/{SECRET}'
+        engine.reads(tree(url=url)); engine.answer(error={'message': 'no'}); engine.main_loop()
+        engine.hears(typed()); engine.main_loop()
+        self.assertEqual(engine.mask.hidden({'url': url}), {'url': f'http://a/search/{B * 7}'})
+
     def test_a_page_that_closes_while_its_tree_waits(self):
         engine = Engine(self)
         engine.reads(tree())
