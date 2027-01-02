@@ -7,10 +7,8 @@ What is masked:
   * the value of an element a person can type in becomes bullets of the same length, in UTF-16 units as the page counts them, with the text below it and the word starts that are made of it;
   * what the page repeats: a whole word that holds what was typed, or a field's value that is no longer the one first seen, `SHORTEST` characters or more of either, becomes bullets wherever it stands.
 
-What was typed is kept in memory only.
-
-A paste presses no character, and the page can repeat what was pasted before its tree has been read. So the events that carry the page's own words (`WORDS`) are held until a tree of their page that was read after
-them has shown what its fields hold, and are given no later than the next command.
+What was typed is kept in memory only. Keys do not say it all (a paste, a caret moved into a password), and a tree is read after the page has repeated what it was given: so with this option the page says what a field
+holds as the person changes it (`typed`, page_script.py), which is kept here and goes no further.
 """
 import atexit, os, re, sys, threading
 from urllib.parse import quote, quote_plus
@@ -19,12 +17,15 @@ from node_facts import TEXT_FIELDS
 from node_words import sentence_starts, word_bounds
 
 BULLET, STAR, SHORTEST = '\u2022', '*', 4
-WORDS = ('live', 'alert', 'observe')      # the page's events whose words it says of itself, and that no key or focus move waits for
 UNTYPED_INPUTS = ('button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit')
 NOT_ENDING_A_RUN = ('Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Dead', 'Process')
+COMPOSING = ('Dead', 'Process')      # keys of an input method: their name is kept, and their `code`, which spells what is composed, is not
+NAMED_KEY = re.compile(r'[A-Z][A-Za-z0-9]+')      # what a key that types nothing is called; one that types is called what it types, which can be more than one character
+CUT_NAME = 190      # page_script.py cuts the text an element's name may be made of at 200: a name this long can be the start of a longer value
 # What the engine's own words are under these names, never the page's or the person's: a person who types "search" does not lose the role `searchBox`
 STRUCTURE = frozenset('''e kind type what where role tag htmlTag inputType why ended display key politeness waitedFor doc target state frame nameFrom descriptionFrom defaultActionVerb language hasPopup standardActions
-    checked invalidState restriction liveStatus containerLiveStatus liveRelevant containerLiveRelevant sortDirection autoComplete ariaCurrentState authorRole fontFamily axId style attrs reason cause browser'''.split())
+    checked invalidState restriction liveStatus containerLiveStatus liveRelevant containerLiveRelevant sortDirection autoComplete ariaCurrentState authorRole fontFamily axId style attrs reason cause browser
+    axRole axIgnored resolution trigger event flag clock shape repeatFocusShape'''.split())
 ADDRESS = re.compile(r'[a-z][a-z0-9+.-]*://\S*', re.IGNORECASE)
 ADDRESS_ENDS = '/?&=#'
 # Files that `AE_*` writes with what the engine was told before this module has seen it
@@ -36,29 +37,68 @@ def bullets(text):
     return ''.join(c if c == '\n' else BULLET * (2 if ord(c) > 0xffff else 1) for c in text)
 
 
-def as_one_line(text): return ' '.join(text.split())
+def squashed(text):
+    """`text` without its white space: `textContent`, `innerText` and a tree's value part the same words differently."""
+    return ''.join(text.split())
 
 
 class Secrets:
-    """What must not be seen again: the texts, and the one pattern that finds them all. `version` counts its changes, by which a tree that was masked before is masked again."""
+    """What must not be seen again: the texts, and the one pattern that finds them all. `version` counts its changes, by which a tree that was masked before is masked again.
+
+    A text that is still being made (a run of keys, what a field holds) has a slot: as it grows or is taken back it stays one text, the longest it has been, so that `hunt` of `hunter2` does not hide the words
+    of a page that the whole does not. When it becomes another text, the longest is kept too."""
     def __init__(self):
-        self.texts = set(); self.pattern = None; self.version = 0
+        self.kept = set(); self.slots = {}; self.version = 0      # `slots`: slot -> (the longest the text has been, what it is)
+        self.addresses = {}      # an address without its query -> what is sent for it, which stays: a page is not at another address for a word typed on it
+        self.compiled = (0, None)
+
+    @property
+    def texts(self): return self.kept.union(*self.slots.values())
+
+    @staticmethod
+    def worth(text): return len(text) >= SHORTEST and text.strip(BULLET) != ''      # bullets are what a password field gives
 
     def add(self, text):
         text = text.strip()
-        if len(text) < SHORTEST or not text.strip(BULLET) or text in self.texts: return      # bullets are what a password field gives
-        self.texts.add(text)
-        forms = {r'\s+'.join(map(re.escape, each.split())) for each in self.texts}
-        forms |= {re.escape(encode(each)) for each in self.texts for encode in (quote, quote_plus)}      # as an address writes it
-        self.pattern = re.compile('|'.join(sorted(forms, key=len, reverse=True)), re.IGNORECASE)
+        if self.worth(text) and text not in self.kept: self.kept.add(text); self.version += 1
+
+    def put(self, slot, text):
+        text = text.strip()
+        longest, before = self.slots.get(slot, ('', ''))
+        if text == before: return
+        if not longest.startswith(text):
+            if not text.startswith(longest): self.add(longest)
+            longest = text
+        if self.worth(longest): self.slots[slot] = (longest, text if self.worth(text) else longest)
+        else: self.slots.pop(slot, None)
         self.version += 1
 
+    def end(self, slot):
+        """The text of `slot` is made: it is kept."""
+        for text in self.slots.pop(slot, ()): self.add(text)
+
+    def pattern(self):
+        version, pattern = self.compiled      # read once: a thread that sends a message can be here while a key adds a text
+        if version != self.version:
+            version, texts = self.version, self.texts
+            forms = {r'\s+'.join(map(re.escape, text.split())) for text in texts}
+            forms |= {re.escape(encode(text, errors='surrogatepass')) for text in texts for encode in (quote, quote_plus)}      # as an address writes it
+            pattern = re.compile('|'.join(sorted(forms, key=len, reverse=True)), re.IGNORECASE) if forms else None
+            self.compiled = (version, pattern)
+        return pattern
+
     def hide(self, text):
-        """`text` with each word that holds one of them as bullets; in an address, each part of it between the marks that part one."""
-        pattern = self.pattern      # read once: a thread that sends a message can be here while a key adds to it
+        """`text` with each word that holds one of them as bullets. Of an address, each part between the marks that part one; what stands before its query is decided once."""
+        pattern = self.pattern()
+        if not ADDRESS.fullmatch(text): return self.hide_words(pattern, text, '')
+        head = re.match(r'[^?#]*', text).group()
+        if head not in self.addresses: self.addresses[head] = self.hide_words(pattern, head, ADDRESS_ENDS)
+        return self.addresses[head] + self.hide_words(pattern, text[len(head):], ADDRESS_ENDS)
+
+    @staticmethod
+    def hide_words(pattern, text, ends):
         if pattern is None: return text
-        parting = ADDRESS_ENDS if ADDRESS.fullmatch(text) else ''
-        def parts(c): return c.isspace() or c in parting
+        def parts(c): return c.isspace() or c in ends
         out, done, at = [], 0, 0
         while (found := pattern.search(text, at)):
             start, end = found.span()
@@ -69,15 +109,20 @@ class Secrets:
         return ''.join([*out, text[done:]]) if out else text
 
 
+def types(key):
+    """Whether the name of a key is what it types."""
+    return len(key) == 1 or not NAMED_KEY.fullmatch(key) and key != ''
+
+
 def is_shortcut(event): return bool(event.get('ctrl') or event.get('meta')) and not event.get('alt')
 
 
 def masked_key(event):
     """A `keydown` without the character it typed."""
     key = event.get('key')
-    if not isinstance(key, str) or len(key) != 1 or is_shortcut(event): return event
+    if not isinstance(key, str) or is_shortcut(event) or not (types(key) or key in COMPOSING): return event
     if key == ' ' and not (event.get('at') or {}).get('editable'): return event
-    return {**{k: v for k, v in event.items() if k != 'code'}, 'key': STAR}
+    return {**{k: v for k, v in event.items() if k != 'code'}, 'key': STAR if types(key) else key}
 
 
 def is_field(node):
@@ -93,80 +138,76 @@ class TypedMask:
     def __init__(self):
         self.secrets = Secrets()
         self.runs = {}      # by page, the characters typed since the last key that types none and the last focus move
-        self.documents = {}      # by page: (the document, {a field's node: the value first seen}, every value seen in it, as one line)
-        self.trees = {}      # by page, {id of a node of the last tree: (that node, what it was masked with, the node given for it)}, so that a node that did not change is the same object to the predictor
-        self.held = []      # the items that wait for their page's tree
+        self.documents = {}      # by page: (the document, {a field's node: the value first seen}, every value seen in it, `squashed`)
+        self.trees = {}      # by page, {id of a node of the last tree: (the node, what it was masked with, it with its strings masked, and the node given for it)}: one that did not change is the same object to the predictor
 
     # ---- what came
 
     def incoming(self, kind, body, arrived):
-        """The items to be done, in order: the ones that waited and may go now, then this one, masked, unless it has to wait."""
-        item = (kind, body, arrived)
-        if kind == 'cmd' or kind == 'ready': return [*self.release(), item]
+        """The items to be done for this one, in order: itself, masked, or none where it is for the mask alone."""
         if kind == 'page':
-            event = self.event(body)
-            if event.get('e') in WORDS: self.held.append((kind, event, arrived)); return []
-            if event.get('e') != 'closed': return [(kind, event, arrived)]
-            self.trees.pop(event.get('page'), None)
-            return [*self.release(event.get('page')), (kind, event, arrived)]
-        if kind == 'snap':
-            tree = self.tree(body)      # first: it shows what was typed to those that waited for it
-            return [*self.release(body.get('page'), body.get('t')), (kind, tree, arrived)]
-        if kind == 'failed': return [*self.release(body.get('page')), (kind, self.hidden(body), arrived)]
+            if body.get('e') == 'typed':
+                self.typed_value(body)
+                return []
+            if body.get('e') == 'closed': self.trees.pop(body.get('page'), None)
+            return [(kind, self.event(body), arrived)]
+        if kind == 'snap': return [(kind, self.tree(body), arrived)]
         if kind == 'verify': return [(kind, {k: v for k, v in body.items() if k not in ('diff', 'ax')}, arrived)]      # the differences are nodes of a tree, with no field about them to tell by
-        if kind in ('facts', 'followed', 'scope', 'listening', 'error'): return [(kind, self.hidden(body), arrived)]
-        return [item]
-
-    def release(self, page=None, until=None):
-        """Takes the items that waited, masked with what is known now: all of them, or those of `page`, and with `until` those that came by then."""
-        def goes(event): return page is None or (event.get('page') == page and (until is None or not event.get('t', 0) > until))
-        out = [(kind, self.hidden(event), arrived) for kind, event, arrived in self.held if goes(event)]
-        self.held = [item for item in self.held if not goes(item[1])]
-        return out
+        if kind in ('facts', 'followed', 'scope', 'listening', 'error', 'failed'): return [(kind, self.hidden(body), arrived)]
+        return [(kind, body, arrived)]
 
     # ---- events
+
+    def typed_value(self, event):
+        """What a field holds as the person changes it (page_script.py `typed`)."""
+        page, value = event.get('page'), event.get('value')
+        if not isinstance(value, str): return
+        self.seen(page).add(squashed(value))
+        self.secrets.put(('typed', page, event.get('doc'), event.get('inFrame'), event.get('field')), value)
 
     def event(self, event):
         """A page's event: its key without its character, a field's value as bullets, and the rest without what was typed."""
         name, page = event.get('e'), event.get('page')
-        if name == 'focusin': self.runs.pop(page, None)
+        if name == 'focusin': self.end_run(page)
         if name == 'keydown':
-            self.typed(page, event)
+            self.typed_key(page, event)
             event = masked_key(event)
         if isinstance(event.get('focusTree'), dict): event = {**event, 'focusTree': {**event['focusTree'], 'nodes': self.part(page, event['focusTree']['nodes'])}}
         if isinstance(event.get('control'), dict): event = {**event, 'control': self.control(page, event['control'])}
-        if isinstance(event.get('names'), list): event = {**event, 'names': self.names(page, event['names'])}
-        if isinstance(event.get('next'), dict): event = {**event, 'next': {**event['next'], 'names': self.names(page, event['next'].get('names') or [])}}
+        if isinstance(event.get('names'), list): event = {**event, 'names': [self.name(page, name) for name in event['names']]}
+        if isinstance(event.get('pictured'), str): event = {**event, 'pictured': self.name(page, event['pictured'])}
+        if isinstance(event.get('next'), dict): event = {**event, 'next': {**event['next'], 'names': [self.name(page, name) for name in event['next'].get('names') or []]}}
         return self.hidden(event)
 
-    def typed(self, page, event):
+    def typed_key(self, page, event):
         """Keeps what a `keydown` adds to the run of characters typed on its page."""
         key = event.get('key') or ''
         run = self.runs.get(page, '')
-        if len(key) == 1 and not is_shortcut(event):
-            self.runs[page] = self.learn_run(run, run + key)
-        elif key == 'Backspace': self.runs[page] = run[:-1]
-        elif key not in NOT_ENDING_A_RUN: self.runs.pop(page, None)
+        if types(key) and not is_shortcut(event): run += key
+        elif key == 'Backspace': run = run[:-1]
+        elif key in NOT_ENDING_A_RUN or is_shortcut(event) and key != 'v': return
+        else: return self.end_run(page)
+        self.runs[page] = run
+        self.secrets.put(('run', page), run)
 
-    def learn_run(self, before, run):
-        """`run` taken as a secret, in place of `before` where it only goes on from it: `hunt` of `hunter2` would hide the words of a page that the whole does not."""
-        if run.startswith(before) and before.strip() in self.secrets.texts: self.secrets.texts.discard(before.strip())
-        self.secrets.add(run)
-        return run
+    def end_run(self, page):
+        self.runs.pop(page, None)
+        self.secrets.end(('run', page))
 
     def control(self, page, control):
         """A control's note (page_script.py `controlNote`): where it is of a field (`noteField` gives it `readOnly`), its value and the text inside it are bullets."""
         if 'readOnly' not in control: return control
         names = control.get('names') or {}
         for value in (control.get('value'), names.get('text')):
-            if isinstance(value, str) and value: self.seen(page).add(as_one_line(value))
+            if isinstance(value, str) and value: self.seen(page).add(squashed(value))
         return {**control, **({'value': bullets(control['value'])} if isinstance(control.get('value'), str) else {}),
                 'names': {source: bullets(text) if source == 'text' else text for source, text in names.items()}}
 
-    def names(self, page, names):
-        """What an element's name may be made of: a field's own text is among them, and is told by being one of the values seen on its page."""
-        seen = self.seen(page)
-        return [bullets(name) if as_one_line(name) in seen else name for name in names]
+    def name(self, page, name):
+        """One of the texts an element's name may be made of: a field's own text is among them, and is told by being a value seen on its page, or, cut short, the start of one."""
+        if not isinstance(name, str) or not name: return name
+        seen, text = self.seen(page), squashed(name)
+        return bullets(name) if text in seen or len(name) >= CUT_NAME and any(value.startswith(text) for value in seen) else name
 
     def seen(self, page): return self.documents.setdefault(page, (None, {}, set()))[2]
 
@@ -177,6 +218,7 @@ class TypedMask:
         inside = self.inside_a_field(nodes)
         self.learn_fields(page, nodes, inside, None)
         out = [self.node(node, ix in inside, is_field(node)) for ix, node in enumerate(nodes)]
+        self.boxes_follow(nodes, out)
         self.remade_marks(nodes, out)
         return out
 
@@ -188,11 +230,12 @@ class TypedMask:
         before = self.trees.get(page, {})
         how = [(self.secrets.version, ix in inside, is_field(node)) for ix, node in enumerate(nodes)]
         held = [before.get(id(node)) for node in nodes]      # (the node, what it was masked with, its strings masked, and with its word starts)
-        masked = [was[2] if was and was[0] is node and was[1] == with_ else self.node(node, *with_[1:]) for node, with_, was in zip(nodes, how, held)]
+        masked = [was[2] if was and was[0] is node and was[1] == now else self.node(node, *now[1:]) for node, now, was in zip(nodes, how, held)]
         out = list(masked)
+        self.boxes_follow(nodes, out)
         self.remade_marks(nodes, out)
         out = [was[3] if was and was[3] == node else node for node, was in zip(out, held)]      # the same as was given before: the same object
-        self.trees[page] = {id(node): (node, with_, plain, given) for node, with_, plain, given in zip(nodes, how, masked, out)}
+        self.trees[page] = {id(node): (node, now, plain, given) for node, now, plain, given in zip(nodes, how, masked, out)}
         return {**self.hidden({k: v for k, v in snap.items() if k != 'nodes'}), 'nodes': out}
 
     @staticmethod
@@ -213,8 +256,8 @@ class TypedMask:
             if ix in inside or not is_field(node): continue
             value = node.get('value') or self.text_below(nodes, ix)
             key = node.get('backendId', node.get('uid'))
-            if value: seen.add(as_one_line(value))
-            if first.setdefault(key, value) != value: self.secrets.add(value)
+            if value: seen.add(squashed(value))
+            if first.setdefault(key, value) != value: self.secrets.put(('field', page, document, key), value)
 
     @staticmethod
     def text_below(nodes, ix):
@@ -231,10 +274,25 @@ class TypedMask:
         changes = {}
         for name, value in node.items():
             if name in STRUCTURE: continue
-            if isinstance(value, str) and value and (inside and name in ('name', 'value', 'description') or field and name == 'value'): masked = bullets(value)
-            else: masked = self.hidden(value)
+            typed = inside and name in ('name', 'value', 'description') or field and name == 'value'
+            masked = bullets(value) if typed and isinstance(value, str) and value else self.hidden(value)
             if masked is not value: changes[name] = masked
         return {**node, **changes} if changes else node
+
+    @staticmethod
+    def boxes_follow(nodes, out):
+        """A line of a wrapped text holds only its part of what is repeated, and is not found by itself: each `inlineTextBox` is given its part of its masked `staticText`."""
+        for node, masked in zip(nodes, out):
+            whole = node.get('name', '')
+            if node.get('role') != 'staticText' or masked.get('name', '') == whole: continue
+            boxes = [c for c in node.get('childrenIx', ()) if out[c].get('role') == 'inlineTextBox']
+            lines_of_it = ''.join(nodes[c].get('name', '') for c in boxes) == whole
+            at = 0
+            for c in boxes:
+                own = nodes[c].get('name', '')
+                part = masked['name'][at:at + len(own)] if lines_of_it and len(masked['name']) == len(whole) else bullets(own)
+                at += len(own)
+                if part != out[c].get('name'): out[c] = {**out[c], 'name': part}
 
     @staticmethod
     def remade_marks(nodes, out):
@@ -263,8 +321,8 @@ class TypedMask:
     def hidden(self, value):
         """A value with what was typed hidden in every string of it, and the value itself where there is nothing to hide."""
         if isinstance(value, str):
-            hidden = self.secrets.hide(value)
-            return value if hidden == value else hidden
+            masked = self.secrets.hide(value)
+            return value if masked == value else masked
         if isinstance(value, dict):
             out = {k: v if k in STRUCTURE else self.hidden(v) for k, v in value.items()}
             return value if all(out[k] is value[k] for k in value) else out

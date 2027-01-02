@@ -11,9 +11,12 @@ LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are re
 class FrameListening:
     """A part of `Cdp`: putting the script in pages and frames, and hearing from a frame."""
     follow = False      # until `Cdp.__init__` says otherwise
+    mask_typed = False      # likewise
 
     @property
-    def listener(self): return f'window.__aeFollowsNvda = true;\n{LISTENER}' if self.follow else LISTENER
+    def listener(self):
+        asked = [name for name, wanted in (('__aeFollowsNvda', self.follow), ('__aeMasksTyped', self.mask_typed)) if wanted]
+        return ''.join(f'window.{name} = true;\n' for name in asked) + LISTENER
 
     def _enable_holds(self, session):
         if self.follow: self._send('Debugger.enable', {}, session)      # without it the listener's `debugger` statement stops nothing

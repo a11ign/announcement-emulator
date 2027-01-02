@@ -5,11 +5,12 @@ Where typed text, or a hash of it, can be in what the browser's side tells, and 
   a `focusin`                  `names` and `pictured`: a field's own text is among them (a `textarea`'s and an editing host's `textContent`); `focusTree.nodes`, as a tree's node
   `at-focus`, `reading`        `control.value` (`noteField`), `control.names` (`text`), `control.description`, `next.names`
   `live`, `alert`, `observe`   their words (`text`, `dialogs`, `errors`, `shared`)
+  `typed`                      `value`, what a field holds, a password field's too: it stays in the mask
   a tree's node                `value`, and below a field `name`, `value` and `description`; `wordStarts`, `wordEnds`, `sentenceStarts` and `lineStartOffsets`, which are made of them
   a tree                       `title`, `url`, `topLinks`, `hiddenLineBreaks`
   a failed read, `verify`       an address; the nodes that differ, which are left out
 The digest of the fields' values (`formsOf`) stays in the reader's process. The first part needs no browser; the second a Chromium (`AE_CHROME` names another) and NVDA's source in `$EMU_DOWNLOADS`."""
-import gzip, json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
+import gzip, json, os, pathlib, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.request
 
 import typed_mask
 from test_a11_1209_scoped import CHROMIUM, Browser, Site, PAGES
@@ -111,19 +112,41 @@ class TheTrees(unittest.TestCase):
         [(_, second, _)] = mask.incoming('snap', tree('pasted-99', 'You gave pasted-99'), 2)
         self.assertEqual(second['nodes'][3]['name'], f'You gave {B * 9}')
 
-    def test_words_of_the_page_wait_for_a_tree_read_after_them_and_are_given_ahead_of_it(self):
+    def test_what_the_page_says_a_field_holds_is_hidden_and_goes_no_further(self):
         mask = typed_mask.TypedMask()
-        mask.incoming('snap', tree(''), 1)
-        self.assertEqual(mask.incoming('page', {'e': 'live', 'page': 0, 't': 20, 'text': 'Got pasted-99'}, 2), [])
-        self.assertEqual([kind for kind, _, _ in mask.incoming('snap', tree('', t=19), 3)], ['snap'])
-        [(_, event, _), (kind, _, _)] = mask.incoming('snap', tree('pasted-99', t=21), 4)
-        self.assertEqual((event['text'], kind), (f'Got {B * 9}', 'snap'))
+        for value in ('past', 'pasted-99', 'pasted-9'): self.assertEqual(mask.incoming('page', {'e': 'typed', 'page': 0, 'field': 1, 'value': value}, 1), [])
+        self.assertEqual(mask.secrets.texts, {'pasted-99', 'pasted-9'})
+        [(_, event, _)] = mask.incoming('page', {'e': 'live', 'page': 0, 'text': 'Got pasted-99'}, 2)
+        self.assertEqual(event['text'], f'Got {B * 9}')
 
-    def test_a_command_a_closed_page_and_a_failed_read_let_go_of_what_waits(self):
-        for kind, body in (('cmd', {'cmd': 'drain'}), ('ready', {}), ('failed', {'page': 0}), ('page', {'e': 'closed', 'page': 0})):
-            mask = typed_mask.TypedMask()
-            mask.incoming('page', {'e': 'alert', 'page': 0, 't': 5, 'text': 'Wrong'}, 1)
-            self.assertEqual([k for k, _, _ in mask.incoming(kind, body, 2)], ['page', kind], kind)
+    def test_each_line_of_a_wrapped_text_has_its_part_of_what_is_hidden(self):
+        mask = typed_mask.TypedMask()
+        mask.incoming('page', {'e': 'typed', 'page': 0, 'field': 1, 'value': 'meet me at the station'}, 1)
+        given = {'page': 0, 'nodes': [node(0, 'staticText', (1, 2), name='meet me at the station'), node(1, 'inlineTextBox', name='meet me at '), node(2, 'inlineTextBox', name='the station')]}
+        [(_, told, _)] = mask.incoming('snap', given, 2)
+        self.assertEqual([n['name'] for n in told['nodes'][1:]], [f'{B * 4} {B * 2} {B * 2} ', f'{B * 3} {B * 7}'])
+
+    def test_a_name_cut_short_of_a_long_value_is_bullets(self):
+        mask, value = typed_mask.TypedMask(), ' '.join(['word'] * 60)
+        mask.incoming('page', {'e': 'typed', 'page': 0, 'field': 1, 'value': value}, 1)
+        [(_, event, _)] = mask.incoming('page', {'e': 'focusin', 'page': 0, 'names': [value[:200], 'Notes', 7], 'pictured': value[:200]}, 2)
+        self.assertEqual((set(event['names'][0]), event['names'][1:], set(event['pictured'])), ({B}, ['Notes', 7], {B}))
+
+    def test_what_the_path_of_an_address_says_stays_as_it_was_and_its_query_does_not(self):
+        mask = typed_mask.TypedMask()
+        self.assertEqual(mask.hidden({'url': 'http://a/search'}), {'url': 'http://a/search'})
+        mask.incoming('page', {'e': 'typed', 'page': 0, 'field': 1, 'value': 'search'}, 1)
+        self.assertEqual(mask.hidden({'url': 'http://a/search?q=search', 'axRole': 'searchBox', 'trigger': 'search'}), {'url': f'http://a/search?q={B * 6}', 'axRole': 'searchBox', 'trigger': 'search'})
+
+    def test_a_text_learned_elsewhere_is_not_lost_as_a_run_goes_on_from_it(self):
+        mask = typed_mask.TypedMask()
+        for event in (*map(key, 'abcd'), {'e': 'focusin', 'page': 0}, *map(key, 'abcde')): mask.incoming('page', event, 1)
+        self.assertEqual(mask.secrets.texts, {'abcd', 'abcde'})
+
+    def test_a_key_that_types_more_than_one_character_and_a_key_of_an_input_method_tell_nothing(self):
+        for name, told in (('\u0644\u0627', '*'), ('Process', 'Process'), ('Dead', 'Dead')):
+            [(_, event, _)] = typed_mask.TypedMask().incoming('page', key(name), 1)
+            self.assertEqual((event['key'], 'code' in event), (told, False), name)
 
     def test_the_differences_verify_found_are_left_out(self):
         [(_, body, _)] = typed_mask.TypedMask().incoming('verify', {'t': 1, 'ok': False, 'diff': ['value: abc'], 'ax': ['abc']}, 1)
@@ -146,6 +169,7 @@ class Stderr(unittest.TestCase):
 # Each secret, and the characters that come of it: no five of them in a row may be found
 TYPED = {'password': 'Xq7-Vw2zKp9', 'plain': 'tk_9Zq8f3kQwX', 'area': 'Jm4471zGqV', 'editable': 'Bd9926qXnH', 'shown': 'Wf551kVzRt', 'framed': 'Ny73gHxQb2', 'echoed': 'Pz6604cLdM'}
 PASTED, BEFORE = 'Gk880vXjQ3', 'Rd3120mWqZ'
+EDITED, DROPPED = 'Hs5512tNbV', 'Lc4093rDyM'      # typed in two halves, the second first; and pasted into a password field
 
 PAGES['/typed.html'] = f"""<!doctype html><html lang="en"><title>Sign in</title><main><h1>Sign in</h1>
 <label>Pass word <input type="password" id="password"></label>
@@ -158,8 +182,41 @@ PAGES['/typed.html'] = f"""<!doctype html><html lang="en"><title>Sign in</title>
 <label>Held <input id="before" value="{BEFORE}"></label>
 <label>Pasted <input id="paste" oninput="heard.textContent = 'Got ' + this.value"></label>
 <div aria-live="assertive" id="heard"></div>
+<label>Edited <input type="password" id="edited" oninput="shout.textContent = 'Echo ' + this.value"></label><div aria-live="polite" id="shout"></div>
+<label>Dropped <input type="password" id="dropped" oninput="also.textContent = 'Also ' + this.value"></label><div aria-live="polite" id="also"></div>
 <iframe title="Inner" src="/typed-frame.html"></iframe></main>"""
 PAGES['/typed-frame.html'] = '<!doctype html><html lang="en"><title>Inner</title><label>Framed <input id="framed"></label>'
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class AnEngineWithNoBrowser(unittest.TestCase):
+    def engine(self, *args, **env):
+        with socket.socket() as free:
+            free.bind(('127.0.0.1', 0)); port = free.getsockname()[1]
+        engine = subprocess.Popen([str(PYTHON), '-I', str(HERE / 'main.py'), '--port', str(port), *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS), **env})
+        guard = threading.Timer(90, engine.kill); guard.start()
+        self.addCleanup(guard.cancel); self.addCleanup(engine.kill); self.addCleanup(engine.stderr.close); self.addCleanup(engine.stdout.close); self.addCleanup(engine.stdin.close)
+        self.assertIn(b'ready', engine.stdout.readline())
+        return engine, port
+
+    def test_what_the_mask_cannot_take_is_left_out_and_the_engine_goes_on(self):
+        engine, port = self.engine('--mask-typed')
+        urllib.request.urlopen(f'http://127.0.0.1:{port}/page', json.dumps({'e': 'typed', 'page': 0, 'field': {}, 'value': 'Zz81-secret'}).encode(), timeout=30).close()
+        engine.stdin.write(b'{"cmd": "drain", "id": 7}\n'); engine.stdin.flush()
+        sent = []
+        while not sent or '"drained"' not in sent[-1]:
+            sent.append(engine.stdout.readline().decode())
+            self.assertTrue(sent[-1], sent)
+        self.assertIn('TypeError', ''.join(sent))
+        self.assertNotIn('Zz81', ''.join(sent))
+
+    def test_the_command_that_ends_it_is_still_noted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dump = pathlib.Path(folder, 'dump')
+            engine, _ = self.engine(AE_DUMP=str(dump))
+            engine.stdin.write(b'{"cmd": "quit"}\n'); engine.stdin.flush()
+            engine.wait(60)
+            self.assertIn('"cmd": "quit"', dump.read_text())
 
 
 @unittest.skipUnless(CHROMIUM and HAVE, "needs a Chromium, and the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -193,11 +250,16 @@ class AMaskedReading(unittest.TestCase):
                 if browser.value(session, 'document.activeElement.tagName === "IFRAME" ? document.activeElement.contentDocument.activeElement.id : document.activeElement.id') == ident: return
             raise AssertionError(f'Tab did not reach {ident}')
 
-        for ident in ('password', 'plain', 'area', 'editable', 'shown', 'echoed', 'before', 'paste', 'framed'):
+        for ident in ('password', 'plain', 'area', 'editable', 'shown', 'echoed', 'before', 'paste', 'edited', 'dropped', 'framed'):
             reach(ident)
             for char in TYPED.get(ident, ''): press(char); time.sleep(0.03)
             if ident == 'plain': press('\u20ac', modifiers=3)
             if ident == 'paste': browser.send('Input.insertText', {'text': PASTED}, session)
+            if ident == 'dropped': browser.send('Input.insertText', {'text': DROPPED}, session)
+            if ident == 'edited':
+                for char in EDITED[5:]: press(char)
+                for _ in EDITED[5:]: browser.key(session, 'ArrowLeft', 'ArrowLeft', 37)
+                for char in EDITED[:5]: press(char)
             time.sleep(1)
         cls.values = browser.value(session, '[...document.querySelectorAll("input, textarea")].map(e => e.value).concat(document.querySelector("#editable").textContent, document.querySelector("iframe").contentDocument.querySelector("input").value)')
         engine.stdin.write(b'{"cmd": "drain", "id": 1}\n{"cmd": "quit"}\n'); engine.stdin.flush()
@@ -210,11 +272,11 @@ class AMaskedReading(unittest.TestCase):
         cls.dumped = dump.exists()
 
     def test_the_page_took_every_secret(self):
-        for secret in (*TYPED.values(), PASTED, BEFORE): self.assertTrue(any(secret in value for value in self.values), (secret, self.values))
+        for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED): self.assertTrue(any(secret in value for value in self.values), (secret, self.values))
 
     def test_no_secret_is_in_what_is_sent_recorded_or_printed(self):
         for where, text in (('sent', self.sent), ('recorded', self.recorded), ('printed', self.printed)):
-            for secret in (*TYPED.values(), PASTED, BEFORE):
+            for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED):
                 found = [secret[i:i + 5] for i in range(len(secret) - 4) if secret[i:i + 5].lower() in text.lower()]
                 self.assertEqual(found, [], (where, secret))
             self.assertNotIn('\u20ac', text.replace('\\u20ac', '\u20ac'), where)
@@ -222,7 +284,7 @@ class AMaskedReading(unittest.TestCase):
     def test_every_character_typed_is_a_star_with_no_code(self):
         keys = [row['body'] for row in self.rows if row['k'] == 'page' and row['body']['e'] == 'keydown']
         self.assertEqual({k['key'] for k in keys if len(k['key']) == 1}, {'*'})
-        self.assertEqual(sum(k['key'] == '*' for k in keys), sum(map(len, TYPED.values())) + 1)
+        self.assertEqual(sum(k['key'] == '*' for k in keys), sum(map(len, TYPED.values())) + len(EDITED) + 1)      # and the AltGr character
         self.assertEqual([k for k in keys if k['key'] == '*' and 'code' in k], [])
 
     def test_a_field_is_told_by_its_name_with_its_value_as_bullets_and_a_key_echoes_as_in_a_protected_field(self):

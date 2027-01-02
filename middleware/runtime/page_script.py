@@ -78,6 +78,19 @@ LISTENER = r"""(() => {
     target.removeEventListener('focus', hear, true);
     return heard || target.getRootNode().activeElement === target;
   };
+  // With `--mask-typed` the runtime is told what a field holds as the person changes it, ahead of what the page then does with it, to keep it out of all that it sends and records (typed_mask.py). A password's
+  // characters are told to that alone.
+  const masksTyped = window.__aeMasksTyped === true, typedFields = new WeakMap(); let typedSeq = 0;
+  const NOT_TYPED = /^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/;
+  const onInput = e => {
+    if (!e.isTrusted) return;
+    let el = e.composedPath()[0];
+    while (el.isContentEditable && el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    const value = el.isContentEditable ? el.innerText : el.localName === 'textarea' || (el.localName === 'input' && !NOT_TYPED.test(el.type)) ? el.value : '';
+    if (!value) return;
+    if (!typedFields.has(el)) typedFields.set(el, ++typedSeq);
+    send({e: 'typed', field: typedFields.get(el), value});
+  };
   const onKeydown = e => {
     if (!e.isTrusted) return;
     endFocusNote('next-key');
@@ -870,6 +883,7 @@ LISTENER = r"""(() => {
   const arm = () => {
     for (const [type, handler] of ticks) on(type, handler, true);
     on('keydown', onKeydown, true);
+    if (masksTyped) on('input', onInput, true);
     on('mouseup', onAct, true);
     on('pointerdown', onPress, true);
     on('pointerup', onPress, true);

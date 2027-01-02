@@ -402,7 +402,7 @@ def main():
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())),
                              on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None,
-                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **scope)
+                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **({'mask_typed': True} if mask else {}), **scope)
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()
@@ -420,7 +420,11 @@ def main():
     later = []      # the commands that came while a drain waited: each is done after it is answered
     def as_masked(kind, body, arrived):
         """What is to be done for one thing that came: itself, or with --mask-typed what the mask gives for it (none while it waits)."""
-        return mask.incoming(kind, body, arrived) if mask else [(kind, body, arrived)]
+        if not mask: return [(kind, body, arrived)]
+        try: return mask.incoming(kind, body, arrived)
+        except Exception as e:      # what cannot be masked is not done at all, and its message can quote it
+            tell_failure(send, 'mask', RuntimeError(type(e).__name__))
+            return []
 
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
@@ -439,6 +443,7 @@ def main():
         if record: record.answered(busy=answer)
         return answer
 
+    quitting = False
     while True:
         try: kind, body, arrived = next_item(later, inbox, wait=0.005 if held_clock else 0.05)
         except queue.Empty:
@@ -454,14 +459,13 @@ def main():
         if kind == 'clock': held_clock.append(body); continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         items = as_masked(kind, body, arrived)
-        if any(kind == 'cmd' and body['cmd'] == 'quit' for kind, body, _ in items): break
         for kind, body, arrived in items:
             note(kind, body, arrived)
             if kind == 'cmd':
-                if body['cmd'] == 'drain':
+                if body['cmd'] == 'quit': quitting = True
+                elif body['cmd'] == 'drain':
                     drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
                     take_the_rest(inbox, take, cdp)
-                    for item in (mask.release() if mask else ()): take_masked(*item)
                     if record: record.step('drained', id=body.get('id'))
                     stats = feed.drained()
                     if cdp: stats['treeReads'] = cdp.reads
@@ -470,6 +474,7 @@ def main():
             else:
                 feed.arrive(kind, body, arrived)
                 if record and kind == 'swept': record.answered(taken=feed.taken)
+        if quitting: break
     if record: record.close()
     if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
