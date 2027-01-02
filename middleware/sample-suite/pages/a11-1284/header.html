@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A field in a sticky header</title>
+<style>body { margin: 0 } input { display: block; width: 200px; height: 20px; margin: 0; padding: 0; border: 0 }</style>
+<!-- what the document starts with scrolls away, as a skip link above a sticky header does: Control+Home has somewhere to go back to -->
+<a href="#none">Skip to content</a>
+<header style="position: sticky; top: 0; background: white"><label>Search <input id="field"></label></header>
+<!-- the field takes text only where it was focused with the page at its top, which is where the box's Control+Home leaves it -->
+<main style="height: 4000px"><p><a href="#none">First</a></p><a id="last" href="#end" style="display: block; margin-top: 3000px">Last</a></main>
+<!-- the last link keeps the Tab, so that the walk ends on it, far down the page -->
+<script>last.addEventListener("keydown", (event) => { if (event.key === "Tab") event.preventDefault(); });
+field.addEventListener("focus", () => { field.maxLength = scrollY > 0 ? 0 : 100; });</script>
+</html>

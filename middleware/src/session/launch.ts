@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 
+import { Recorder } from "../recording/recorder.ts";
 import type { Viewport } from "../viewport.types.ts";
 import { Chromium } from "./chromium.ts";
 import { bounded } from "./deadline.ts";
 import { startEngine } from "./engine.ts";
 import type { Engine, EngineOptions } from "./engine.types.ts";
 import { ForesayError } from "./errors.ts";
-import type { EngineFor, Found, Settings, Stage, Started } from "./launch.types.ts";
+import type { EngineFor, Found, Made, Settings, Stage, Started } from "./launch.types.ts";
 import { ManagedBrowser } from "./managed-browser.ts";
 import { Pages } from "./pages.ts";
 import { provenanceOf } from "./provenance.ts";
@@ -34,16 +35,32 @@ export async function launch(options: LaunchOptions = {}): Promise<Session> {
 
 /** Makes the parts of a session as `settings` say and starts its two processes. Nothing is waited for here. */
 async function start(settings: Settings): Promise<Started> {
-  const { executable, headless, sandbox, limits, timeouts } = settings;
-  const id = randomUUID(), mark = randomUUID(), stream = new EventStream(id, limits);
+  const id = randomUUID(), stream = new EventStream(id, settings.limits);
+  const recorder = recorderOf(settings, stream);
+  try {
+    return await startRecorded(settings, { id, stream, recorder });
+  } catch (error) {
+    recorder?.abandon();
+    throw error;
+  }
+}
+
+/** The recording that the settings ask for (`recording`, by `bundle`, `sweeps` and `headless`), hearing `stream`. It is opened before either process, so that a file that cannot be written starts nothing. */
+function recorderOf({ recording, bundle, sweeps, headless }: Settings, stream: EventStream): Recorder | undefined {
+  return recording && new Recorder({ recording, bundle, sweeps, headless }, stream);
+}
+
+async function startRecorded(settings: Settings, { id, stream, recorder }: Made): Promise<Started> {
+  const { executable, headless, sandbox, timeouts } = settings;
+  const mark = randomUUID();
   const chromium = new Chromium({ executable, mark, headless, sandbox });
   const pages = new Pages(chromium, settings.viewport);
   const reached = new EventTarget();
   const proven = once(reached, "proven");
   const onRecord = hearing(reached, (record) => session.record(record));
-  const engine = await engineOf(settings, { mark, chromium, pages, onReady: telling(stream), onRecord });
-  const session = new LiveSession({ id, engine, browser: new ManagedBrowser(chromium, pages, timeouts), ready: REACHED, stream, timeouts });
-  return { session, engine, chromium, pages, stream, proven };
+  const engine = await engineOf(settings, { mark, chromium, pages, recorder, onReady: telling(stream), onRecord });
+  const session = new LiveSession({ id, engine, browser: new ManagedBrowser(chromium, pages, timeouts), ready: REACHED, stream, timeouts, recorder });
+  return { session, engine, chromium, pages, stream, proven, recorder };
 }
 
 /** Tells on `stream` that the engine has booted. */
@@ -61,11 +78,12 @@ function hearing(reached: EventTarget, tell: EngineOptions["onRecord"]): EngineO
 
 /** The engine of the browser that `wanted` names by its mark, telling of its records and of the pages it listens in, as `settings` say. */
 async function engineOf(settings: Settings, wanted: EngineFor): Promise<Engine> {
-  const { mark, chromium, pages, onReady, onRecord } = wanted;
+  const { mark, chromium, pages, recorder, onReady, onRecord } = wanted;
   const onPage = (target: string, number: number) => pages.numbered(target, number);
   const browserArguments = ["--browser-mark", mark, "--profile", chromium.profile];
   try {
-    return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, browserArgs: browserArguments, onReady, onRecord, onPage });
+    const recording = recorder && { input: recorder.input };
+    return startEngine({ bundle: settings.bundle, sweeps: settings.sweeps, recording, browserArgs: browserArguments, onReady, onRecord, onPage });
   } catch (error) {
     await chromium.close(settings.timeouts.close);
     throw new ForesayError("engine-failed", `the engine could not be started: ${String(error)}`, { cause: error });
@@ -76,9 +94,15 @@ async function readyOrClosed(started: Started, settings: Settings): Promise<void
   try {
     await ready(started, settings);
   } catch (error) {
-    await started.session.close();
+    await abandoned(started);
     throw error;
   }
+}
+
+/** Ends a start that did not get through: its `session` is closed, and its `recorder` keeps nothing. */
+async function abandoned({ recorder, session }: Started): Promise<void> {
+  recorder?.abandon();
+  await session.close();
 }
 
 /** The three stages of the start of `started`, each reported as it is reached, and then where the session came from, within what `settings` give. */

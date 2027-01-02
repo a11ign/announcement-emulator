@@ -9,6 +9,8 @@ export interface EngineOptions extends RunnerOptions {
   /** How the engine finds its browser: its mark, and its profile folder. */
   browserArgs: string[];
   sweeps: boolean;
+  /** The session is recorded: typed text is masked, and with `input` the engine keeps what it is told in that file. */
+  recording?: { input: string | null; };
   onRecord: (record: RuntimeRecord) => void;
   /** It has booted: told as its greeting is read, ahead of any record that came with it. */
   onReady?: () => void;
