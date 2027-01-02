@@ -241,7 +241,7 @@ class Measure(unittest.TestCase):
         for run, census in ({}, (1, 2)), ({a: {'predictedSpeech': [], 'sweeps': []}}, (1, 2)), ({a: prediction()}, (9, 2)):
             unread = [fleet_record(census=census), fleet_record(census=census)]
             rows, status = measure.measure([a], {measure.slug(a): unread}, [run, run])
-            self.assertEqual((rows, status[a]['unitsNotRead']), ([], units))
+            self.assertEqual((rows, status[a]['unitsNotRead'], status[a]['walksNotRead']), ([], units, 1 + len(measure.LISTS)))
 
     def test_with_the_flag_a_page_whose_counts_differ_but_whose_title_is_the_same_is_compared(self):
         a = 'https://x.test/p'

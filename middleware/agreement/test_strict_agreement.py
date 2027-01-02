@@ -33,7 +33,7 @@ def blocks(*agreements, label='development'):
     return strict.blocks_of([(f'round-{n}', label, {BUILD: {LINUX: strict.count_reading(a)}}) for n, a in enumerate(agreements)])
 
 
-def text(*agreements): return strict.report('', blocks(*agreements)) if agreements else ''
+def text(agreement): return strict.report('', blocks(agreement))
 
 
 def load(*parts):
@@ -119,6 +119,16 @@ class Lines(unittest.TestCase):
         found = strict.blocks_of([('new', 'development', counted), ('old', 'development', None)])
         self.assertIn('strict agreement: not recorded', strict.report('', found))
 
+    def test_a_round_with_no_counts_beside_a_missing_page_is_still_said(self):
+        counted = {BUILD: {LINUX: strict.count_reading(reading([unit()], {page(1): compared(), page(2): {'status': 'not comparable', 'unitsNotRead': 1, 'walksNotRead': 1}}))}}
+        out = strict.report('', strict.blocks_of([('new', 'development', counted), ('old', 'development', None)]))
+        self.assertTrue(out.startswith('INCOMPLETE: 1 page missing, 0 cut short of 2\n'), out)
+        self.assertIn('INCOMPLETE strict agreement: not recorded', out)
+
+    def test_the_walks_of_a_page_with_no_rows_are_among_the_walks(self):
+        c = strict.count_reading(reading([unit()], {page(1): compared(), page(2): {'status': 'not comparable', 'unitsNotRead': 9, 'walksNotRead': 5}}))
+        self.assertEqual((c['walks'], c['walksNoMiss']), (6, 1))
+
     def test_the_sets_are_apart(self):
         found = strict.blocks_of([('a', 'development', {BUILD: {LINUX: strict.count_reading(reading([unit()]))}}), ('b', 'learning', {BUILD: {LINUX: strict.count_reading(reading([unit(2, ok=False)]))}})])
         self.assertEqual([(b['set'], b['counts']['matched'], b['counts']['units']) for b in found], [('development', 1, 1), ('learning', 0, 1)])
@@ -148,10 +158,17 @@ class Incomplete(unittest.TestCase):
             if 'agreement:' in line or 'with no miss:' in line or '(1/1)' in line or 'units =' in line: self.assertTrue(line.lstrip().startswith('INCOMPLETE '), line)
 
     def test_a_missing_page_is_said_first_and_no_plain_figure_is_printed(self):
-        out = self.report(status='no passive reading', unitsNotRead=1)
+        out = self.report(status='no passive reading', unitsNotRead=1, walksNotRead=1)
         self.assertEqual(out.split('\n')[:2], ['INCOMPLETE: 1 page missing, 0 cut short of 2', f'  {BUILD} {LINUX}, development: 2 (no passive reading)'])
         self.assertIn('INCOMPLETE strict agreement: 1 of 2 (0 missed, 1 not compared, 0 of them disputed)', out)
         self.assert_no_plain_figure(out)
+
+    def test_every_form_of_a_figure_is_marked_and_the_share_of_a_class_is_not(self):
+        figures = '  figure: 1 of 2 units = 50.0% against 90%: met\n  spread: first run 98.8%, second run 98.9% (1 of 2)\n  counted too: 1 of 2 = 50.0% (without them)'
+        shares = '  class: 0 classes above 2% of 2 units; largest class `x`, 1 units = 0.7% of the units\n    over 1.5%: `x` 1 units = 1.6%, on a\n        7   0.7%  unexplained, on a'
+        marked = strict.mark(f'{figures}\n{shares}')
+        self.assertTrue(all(line.startswith('INCOMPLETE ') and '.' not in line.split('INCOMPLETE ', 1)[1].replace('without them', '') for line in marked.split('\n')[:3]), marked)
+        self.assertTrue(marked.endswith(shares), marked)
 
     def test_a_page_with_no_fleet_reading_has_units_nobody_knows_so_strict_is_at_most(self):
         out = self.report(status='no fleet reading')

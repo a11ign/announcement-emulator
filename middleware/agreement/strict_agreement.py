@@ -17,6 +17,8 @@ WALKS = ('stops',) + measure.LISTS      # a walk is one list, or the Tab walk, o
 NOT_RECORDED = 'not recorded'
 NOT_KNOWN_YET = 'not known yet: measured in step 2 of A11-1299'
 MADE_UP_FIGURE = os.path.join(HERE, 'rule_pages', 'figure.json')      # A11-1298's, for the made-up pages alone
+SHARE_OF_A_CLASS = re.compile(r'class|^\s+over \d|^\s+\d+\s+\d+\.\d%  ')      # the lines of dev_loop.py's and round2_records.py's texts that give a class of misses its share
+MACOS = 'devtools-macos'      # the reading of an exam's macOS side (production_exam.sh `MACOS`)
 MISSING = (*lost_pages.LOST, lost_pages.NO_FLEET_READING, measure.SERVED_DIFFERENTLY)
 SUMS = ('units', 'compared', 'matched', 'disputed', 'unitsNotRead', 'unknownPages', 'pages', 'pagesNoMiss', 'pagesNoMissWhole', 'walks', 'walksNoMiss', 'walksNoMissWhole',
         'wordsMissing', 'phrasesMissing', 'wordsNotExpected', 'phrasesNotExpected')
@@ -58,10 +60,10 @@ def missed_words(rows):
 
 # ---- one reading
 
-def units_not_read(status):
-    """The units of the pages that have no row, or None where a page does not say how many (scored before A11-1299)."""
+def not_read(status, key):
+    """The sum of `key` (`unitsNotRead`, `walksNotRead`) over the pages that have no row, or None where a page does not say (scored before A11-1299)."""
     unscored = [s for s in status.values() if s['status'] in ('no passive reading', 'not comparable', measure.SERVED_DIFFERENTLY)]
-    return sum(s['unitsNotRead'] for s in unscored) if all('unitsNotRead' in s for s in unscored) else None
+    return sum(s[key] for s in unscored) if all(key in s for s in unscored) else None
 
 
 def with_extra(words, status):
@@ -85,14 +87,14 @@ def count_reading(agreement):
     status = agreement['status']
     rows = [r for r in agreement['rows'] if r['kind'] in sweep_plans.UNIT_KINDS]
     compared = [r for r in rows if r['kind'] == sweep_plans.IN_FIGURE]
-    not_read = units_not_read(status)
+    units_left, walks_left = not_read(status, 'unitsNotRead'), not_read(status, 'walksNotRead')
     walked = [r for r in rows if r['channel'] in WALKS]
     pages_clean, pages_whole = without_miss(rows, lambda r: r['address'])
     walks_clean, walks_whole = without_miss(walked, lambda r: (r['address'], r['channel']))
-    return {'units': None if not_read is None else len(rows) + not_read, 'compared': len(compared), 'matched': sum(bool(r['ok']) for r in compared),
-            'disputed': sum(r['kind'] == 'fleet-differs' for r in rows), 'unitsNotRead': not_read, 'unknownPages': sum(s['status'] == lost_pages.NO_FLEET_READING for s in status.values()),
-            'pages': len(status), 'pagesNoMiss': pages_clean, 'pagesNoMissWhole': pages_whole,
-            'walks': len({(r['address'], r['channel']) for r in walked}), 'walksNoMiss': walks_clean, 'walksNoMissWhole': walks_whole,
+    return {'units': None if units_left is None else len(rows) + units_left, 'compared': len(compared), 'matched': sum(bool(r['ok']) for r in compared),
+            'disputed': sum(r['kind'] == 'fleet-differs' for r in rows), 'unitsNotRead': units_left, 'unknownPages': sum(s['status'] == lost_pages.NO_FLEET_READING for s in status.values()),
+            'pages': len(status), 'pagesSeen': len(status), 'pagesNoMiss': pages_clean, 'pagesNoMissWhole': pages_whole,
+            'walks': None if walks_left is None else len({(r['address'], r['channel']) for r in walked}) + walks_left, 'walksNoMiss': walks_clean, 'walksNoMissWhole': walks_whole,
             **with_extra(missed_words(compared + [r for r in rows if r['kind'] == 'fleet-differs']), status),
             'missing': {address: s['status'] for address, s in status.items() if s['status'] in MISSING},
             'cutShort': sorted(address for address, s in status.items() if s.get('finished') is False)}
@@ -101,7 +103,7 @@ def count_reading(agreement):
 def merge(parts):
     """The counts of several rounds as one. A count one part does not record, or a part that is None (a round with no counts), is not recorded for the sum."""
     out = {name: None if any(part is None or part[name] is None for part in parts) else sum(part[name] for part in parts) for name in SUMS}
-    return {**out, 'missing': {a: why for part in parts if part for a, why in part['missing'].items()}, 'cutShort': sorted(a for part in parts if part for a in part['cutShort'])}
+    return {**out, 'pagesSeen': sum(part['pagesSeen'] for part in parts if part), 'missing': {a: why for part in parts if part for a, why in part['missing'].items()}, 'cutShort': sorted(a for part in parts if part for a in part['cutShort'])}
 
 
 # ---- blocks: one for each build, reading and set
@@ -125,7 +127,7 @@ def incomplete_lines(blocks):
     short = {a for b in blocks for a in b['counts']['cutShort']}
     if not missing and not short: return []
     pages = {}
-    for b in blocks: pages[b['build'], b['set']] = b['counts']['pages']
+    for b in blocks: pages[b['build'], b['set']] = b['counts']['pagesSeen']      # `pages` is not recorded for a set with a round that has no counts
     total = sum(max(n for (build, label), n in pages.items() if label == of) for of in {label for _, label in pages})
     lines = [f"INCOMPLETE: {len(missing)} {'page' if len(missing) == 1 else 'pages'} missing, {len(short)} cut short of {total}"]
     for b in blocks:
@@ -135,10 +137,10 @@ def incomplete_lines(blocks):
 
 
 def mark(text):
-    """`text` with no plain percentage of agreement or coverage left: each line that had one begins with INCOMPLETE and keeps its counts."""
+    """`text` with no plain percentage of agreement or coverage left: each line that had one begins with INCOMPLETE and keeps its counts. The share a class of misses has is neither, and stays."""
     lines = []
     for line in text.split('\n'):
-        marked = re.sub(r'(?<== )\d+\.\d%|\d+\.\d%(?= \(\d+/\d+)|(?<=combined )\d+\.\d%', 'INCOMPLETE', line)
+        marked = line if SHARE_OF_A_CLASS.search(line) else re.sub(r'\d+\.\d%', 'INCOMPLETE', line)
         lines.append(line if marked == line else 'INCOMPLETE ' + marked)
     return '\n'.join(lines)
 
@@ -160,12 +162,12 @@ def figure_lines(counts, incomplete):
     not_compared = None if c['units'] is None else c['units'] - c['compared']
     strict = of_total(c['matched'], c['units'], incomplete, at_most)
     if c['units'] is not None: strict += f" ({c['compared'] - c['matched']} missed, {not_compared} not compared, {c['disputed']} of them disputed)"
-    whole = lambda name: NOT_RECORDED if c[name] is None else f"{c[name]} of {c[name.split('No')[0]]} ({c[name + 'Whole']} with everything compared)"
+    def without(clean, of_all): return NOT_RECORDED if c[clean] is None else f"{c[clean]} of {c[of_all]} ({c[clean + 'Whole']} with everything compared)"
     lines = [f"exact agreement: {of_total(c['matched'], c['compared'], incomplete)}",
              f"coverage: {of_total(c['compared'], c['units'], incomplete, at_most)}",
              f'strict agreement: {strict}',
-             f"pages with no miss: {whole('pagesNoMiss')}",
-             f"walks with no miss: {whole('walksNoMiss')}",
+             f"pages with no miss: {without('pagesNoMiss', 'pages')}",
+             f"walks with no miss: {without('walksNoMiss', 'walks')}",
              f"words missing: {words_text(c['wordsMissing'], c['phrasesMissing'])}",
              f"words not expected: {words_text(c['wordsNotExpected'], c['phrasesNotExpected'])}",
              f'NVDA against itself: {NOT_KNOWN_YET}',
@@ -275,7 +277,7 @@ def exam(score, results, name, sides):
     for side in sides:
         counted = {}
         for build, reading, agreement in agreements(os.path.join(score, side, 'work', 'held-out')):
-            if reading == ('devtools-macos' if side == 'macos' else LINUX): counted.setdefault(build, {})[reading] = count_reading(agreement)
+            if reading == (MACOS if side == 'macos' else LINUX): counted.setdefault(build, {})[reading] = count_reading(agreement)
         rounds.append((side, f'{name}, {side} pages', counted or None))
     blocks = blocks_of(rounds)
     text = report('', blocks) + "\nagainst the pass before: none, an exam's pages were in no pass before"

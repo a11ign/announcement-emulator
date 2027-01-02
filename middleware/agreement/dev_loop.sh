@@ -999,5 +999,7 @@ elif [ -n "$FULL" ]; then      # before the tidy, which may remove the table of 
   python3 "$HERE/miss_groups.py" build "$OUT" ${PASS_BEFORE:+--before "$PASS_BEFORE"} ${TICKETS:+--tickets "$TICKETS"} || echo "dev_loop.sh: the misses were not grouped" >&2
 fi
 # A11-1299: what moved since the pass before, from both tables of units, and so after this one's is built and before the tidy
+# A pass scored again names none: the last full one may be later than it
+[ -z "$SCORE_ONLY" ] || LAST_PASS=""
 python3 "$HERE/strict_agreement.py" against "$OUT" ${LAST_PASS:+--before "$LAST_PASS"} || echo "dev_loop.sh: what moved since the pass before was not said" >&2
 [ -n "$SCORE_ONLY" ] || tidy_older_passes

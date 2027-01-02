@@ -743,6 +743,11 @@ def rows_not_read(address, first, second, kind):
     return rows
 
 
+def not_read_counts(rows):
+    """What the status of a page with no rows says of the rows it would have had (A11-1299): strict agreement counts its units, and its walks (`channel`s but title, field and typed) among the walks."""
+    return {'unitsNotRead': len(rows), 'walksNotRead': len({r['channel'] for r in rows} & {'stops', *LISTS})}
+
+
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False, served=None, over_limit=None):
     """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`; `served` what each side was served (`served_status`); `over_limit` the pages that were
     over their memory limit in any run (`over_limit_pages`)."""
@@ -761,7 +766,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             status[address] = {'status': lost_pages.OVER_MEMORY, 'limitMb': over_limit[address].get('mb'), 'bannerState': banner}
             rows += rows_not_read(address, c1, c2, 'over-memory')
             continue
-        unread = lambda: {'unitsNotRead': len(rows_not_read(address, c1, c2, ''))}      # A11-1299: a page with no rows still has its units, which strict agreement counts
+        unread = lambda: not_read_counts(rows_not_read(address, c1, c2, ''))
         if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner, **unread()}; continue
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner, **unread()}; continue
         identity = served_status(address, (f1, f2), served or {})
