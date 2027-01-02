@@ -27,6 +27,14 @@ class States(unittest.TestCase):
         for event in ('walkStartReload', 'pressStartReload'):
             self.assertEqual(ls.load_state(record(mark('pageLoaded'), mark(event, NO_EVENT))), ls.DID_NOT_END, event)
 
+    def test_each_of_the_workers_reload_marks_alone_says_the_load_did_not_end(self):
+        """A11-1236: the seven of screenreader-worker's `RELOAD_MARKS`; `keyboardReturn` holds its reload's record as `reload`."""
+        for event in ('walkStartReload', 'revealStartReload', 'contextStartReload', 'pressStartReload', 'sweepStartReload', 'afterPressReload'):
+            self.assertEqual(ls.load_state(record(mark('pageLoaded'), mark(event, NO_EVENT))), ls.DID_NOT_END, event)
+        returned = {'event': 'keyboardReturn', 'by': 'reload', 'reload': {'reloaded': False, 'error': NO_EVENT}}
+        self.assertEqual(ls.load_state(record(mark('pageLoaded'), returned)), ls.DID_NOT_END)
+        for reload in ({'reloaded': True}, None): self.assertEqual(ls.load_state(record(mark('pageLoaded'), {**returned, 'reload': reload})), ls.ENDED, reload)
+
     def test_a_reload_that_failed_for_another_reason_is_not(self):
         self.assertEqual(ls.load_state(record(mark('pageLoaded'), mark('walkStartReload', 'the page landed on another URL'), mark('pressStartReload'))), ls.ENDED)
 

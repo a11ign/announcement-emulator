@@ -143,6 +143,15 @@ class Passing(unittest.TestCase):
         self.assertEqual(kept, [pages[4], pages[5]])
         self.assertEqual(refused, {'DOM test: too few tab stops or no text field': 1, 'bot check': 1, 'consent wall': 1, 'frozen gate': 2, 'login wall': 1, 'not resolved': 1, 'redirected away': 1})
 
+    def test_a_page_that_did_not_load_for_the_password_check_is_refused_after_the_page_checks_own_reason(self):
+        """A11-1237."""
+        pages = [page(n) for n in range(3)]
+        with tempfile.TemporaryDirectory() as root:
+            home = a_home(root, pages, logins={pages[0]['live']: None, pages[1]['live']: None}, copy={pages[1]['live']: ['a bot check: the title is "x"']})
+            kept, refused = wide_set.passing(home)
+        self.assertEqual(kept, [pages[2]])
+        self.assertEqual(refused, {'bot check': 1, 'password field not checked': 1})
+
     def test_a_page_with_no_check_is_an_error(self):
         with tempfile.TemporaryDirectory() as root:
             home = a_home(root, [page(1)])

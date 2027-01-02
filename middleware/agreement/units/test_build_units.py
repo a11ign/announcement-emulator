@@ -358,6 +358,14 @@ class WhichControl(unittest.TestCase):
         self.assertTrue(self.same(FEES, FEES_OFF))
         self.assertTrue(self.same('visited, link, Fees', 'link, Fees'))
 
+    def test_clickable_wherever_it_is_said_is_the_same_control(self):
+        """A11-1236: said before the role, it was read as part of the name."""
+        for said in ('clickable, Fees, link', 'Fees, clickable, link', 'Fees, link, clickable', 'visited, Fees, clickable, link'):
+            self.assertTrue(self.same(said, 'Fees, link'), said)
+
+    def test_two_names_said_clickable_stay_two_controls(self):
+        self.assertFalse(self.same('Fees, clickable, link', 'Fines, clickable, link'))
+
     def test_two_controls_with_no_name_to_read_off_are_told_apart(self):
         for one, other in (('link, focused', 'button, focused'), ('banner landmark', 'main landmark'), ('visited, link, Fees', 'visited, link, News')):
             self.assertFalse(self.same(one, other), (one, other))

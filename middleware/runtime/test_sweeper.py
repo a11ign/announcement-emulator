@@ -37,8 +37,9 @@ def press(snap):
 def boot_nvda():
     atexit.register(lambda: open(sys.argv[1], 'w').close())
     open(sys.argv[1] + '.booted', 'w').close()
-sys.modules['predictor.nvda'] = types.SimpleNamespace(boot_nvda=boot_nvda, SweepSession=None)      # both before `sweeper` is imported, which reads them as it is
+sys.modules['predictor.nvda'] = types.SimpleNamespace(boot_nvda=boot_nvda, SweepSession=None)      # all three before `sweeper` is imported, which reads them as it is
 sys.modules['predictor.trees'] = types.SimpleNamespace(with_parts=None, without_elements=None, rendered_without_text=None)
+sys.modules['predictor.walks'] = types.SimpleNamespace(OUTSIDE_ROLES=None)
 import sweeper
 sweeper.sweep_snapshot = lambda snap, modules: press(snap)
 sweeper.main()

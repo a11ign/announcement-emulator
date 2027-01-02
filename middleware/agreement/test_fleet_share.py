@@ -38,6 +38,13 @@ class Lines(unittest.TestCase):
         first = record(stops=['a, link'], headings=['one, heading'], left_open=['Menu, button, expanded'])
         self.assertEqual(self.units(counted(first, first)), {share.LEFT_OPEN: 1, share.COMPARABLE: 1})
 
+    def test_links_swept_before_the_form_fields_were_not_read_after_a_press(self):
+        """A11-1236: as measure.py compares them."""
+        first = record(stops=['a, link'], headings=['one, heading'], left_open=['Menu, button, expanded'])
+        first['capture']['structure']['links'] = ['b, link']
+        first['capture']['diagnostics'] = [{'event': 'sweep', 'type': label} for label in ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')]
+        self.assertEqual(self.units(counted(first, first)), {share.LEFT_OPEN: 1, share.COMPARABLE: 2})
+
     def test_a_list_whose_sweep_gave_up_is_not_finished(self):
         first = record(headings=['one, heading'], stop={'next': 'cap'})
         self.assertEqual(self.units(counted(first, first)), {share.UNFINISHED: 1})
@@ -88,8 +95,9 @@ class ExamSix(unittest.TestCase):
         with open(os.path.join(EXAM_6, records.PAGES), encoding='utf-8') as f: addresses = [p['url'] for p in json.load(f)['sample']]
         found = share.count(addresses, share.records_in_dir(folder))
         self.assertEqual(found['units'], 8009)
+        # exam 6 was read by a worker that swept the links before the form fields, so from A11-1236 its links are not left open. Its committed fleet-share.json keeps the row it was made with
         self.assertEqual({line: (v['units'], v['pages']) for line, v in found['lines'].items() if v['units']},
-                         {share.COMPARABLE: (3512, 40), share.LEFT_OPEN: (4409, 23), share.UNFINISHED: (56, 2), share.DIFFER: (32, 6)})
+                         {share.COMPARABLE: (4728, 40), share.LEFT_OPEN: (3143, 23), share.UNFINISHED: (56, 2), share.DIFFER: (82, 7)})
 
 
 if __name__ == '__main__': unittest.main()

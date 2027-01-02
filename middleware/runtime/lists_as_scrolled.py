@@ -12,7 +12,7 @@ None of the rules that guess what a scroll changed is applied (predictor/scrolli
 import time
 
 from predictor.nvda import SweepSession
-from sweeper import SWEEP_GUARD, as_walked, plan_of, read_through_of, walk_mark
+from sweeper import SWEEP_GUARD, as_walked, census_of, plan_of, read_through_of, walk_mark
 
 SAID_BY_NO_KEY = ('location', 'offscreen')      # what a scroll moves and no quick-navigation key says (rules.md `sweep-scroll`)
 WAIT_ALLOWED = 4      # seconds of the computer's clock that one second waited for on the page's is allowed: a held clock moves in drawn steps (moments.ts `ALLOWED_PER_PAGE_MS`)
@@ -121,7 +121,7 @@ def one_walk(snap, modules, ask, plan, fresh, starts=None):
     def wait_for(kind):
         if kind in starts and session.wait_until(kind, starts[kind]): doc.refresh_in_place()
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}), **({'before': wait_for} if starts else {}))
-    census = {k: v for k, v in doc.census().items() if k != 'roles'}
+    census = census_of(doc)
     if session.stopped: return {'stopped': session.stopped}
     kept = {key: value for key, value in snap.items() if key == 'nodes' or key in ('focusIx', 'url', 'title', 'viewport', 'sel', 'rootedAt', 'hiddenLineBreaks')}
     structure, marks, errors = as_walked(kept, modules, deadline, structure, marks, walker.errors, plan)      # the landmarks' words are of the tree with its line breaks (A11-1101), which no scroll is part of

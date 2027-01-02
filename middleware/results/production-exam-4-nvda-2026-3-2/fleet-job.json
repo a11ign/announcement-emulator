@@ -126,7 +126,279 @@
    },
    "browser": "Microsoft Edge 156.0.4314.42",
    "windowsBuild": "26300.9711",
-   "windowSize": "1920x1080"
+   "windowSize": "1920x1080",
+   "servedBy": {
+    "http://capture-host:18500/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "13a316e4989668c527e96a6b02eb4687fc9a04bef2448854eb73c39e6a54eb75"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "13a316e4989668c527e96a6b02eb4687fc9a04bef2448854eb73c39e6a54eb75"
+     }
+    },
+    "http://capture-host:18507/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "46fda1220c0f833f705df29c5e075021cd1496029b562a8abb388a5278cdb2d1"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "46fda1220c0f833f705df29c5e075021cd1496029b562a8abb388a5278cdb2d1"
+     }
+    },
+    "http://capture-host:18515/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "1576ac8716e7636b3640b3a12f04c2c7a5be22b00f2dce02fba9d76e29c466fb"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "1576ac8716e7636b3640b3a12f04c2c7a5be22b00f2dce02fba9d76e29c466fb"
+     }
+    },
+    "http://capture-host:18522/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "7e3d4ca800edac9996243171504cfa6691eaa7b85abc794625e2122d9f39b66a"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "7e3d4ca800edac9996243171504cfa6691eaa7b85abc794625e2122d9f39b66a"
+     }
+    },
+    "http://capture-host:18535/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8404fa3290be76f7e0be11cbbc825413af1e36e020a2ed0844819f7e2ee01e75"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8404fa3290be76f7e0be11cbbc825413af1e36e020a2ed0844819f7e2ee01e75"
+     }
+    },
+    "http://capture-host:18501/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "745d19ebdadba3709b2542a97bb9c39f0d27f457074f50bddeeae71d6b541043"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "745d19ebdadba3709b2542a97bb9c39f0d27f457074f50bddeeae71d6b541043"
+     }
+    },
+    "http://capture-host:18509/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "1e9244adde4ad52e3308f46c307e5b4cc23d4df8fa7032f03742a1a19b48f90e"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "1e9244adde4ad52e3308f46c307e5b4cc23d4df8fa7032f03742a1a19b48f90e"
+     }
+    },
+    "http://capture-host:18516/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "473532c7903df6d66c4e2d4e6de1f99c5f0c367e7f0a0b6906a57da80588a606"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "473532c7903df6d66c4e2d4e6de1f99c5f0c367e7f0a0b6906a57da80588a606"
+     }
+    },
+    "http://capture-host:18527/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f9d33201c42b9d6c4945996d4fbce5ed02a61fd2f8d84cc9e8d219c01fa25372"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f9d33201c42b9d6c4945996d4fbce5ed02a61fd2f8d84cc9e8d219c01fa25372"
+     }
+    },
+    "http://capture-host:18536/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "0e13a8250b3d3277f7af7d6aceb85a3db5fc103f96c07d267e174139f1cc7d99"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "0e13a8250b3d3277f7af7d6aceb85a3db5fc103f96c07d267e174139f1cc7d99"
+     }
+    },
+    "http://capture-host:18502/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "78442ce8ca0dcfd7963107af5d4f5475759ac1dbfceb20f860255c02b43af041"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "78442ce8ca0dcfd7963107af5d4f5475759ac1dbfceb20f860255c02b43af041"
+     }
+    },
+    "http://capture-host:18510/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "fb91e4a1051857ed7398e2b1faf28f991a88a07b193dd62878956e937831f06b"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "fb91e4a1051857ed7398e2b1faf28f991a88a07b193dd62878956e937831f06b"
+     }
+    },
+    "http://capture-host:18518/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "104341c4a1ea87607e0d98fd30f111aac462aaf4d163327e3d0f3e654dd9256e"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "104341c4a1ea87607e0d98fd30f111aac462aaf4d163327e3d0f3e654dd9256e"
+     }
+    },
+    "http://capture-host:18503/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f005c5073aeee908898062d042aa9a701ed678c5cccca0b45997696fc9c2ef88"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f005c5073aeee908898062d042aa9a701ed678c5cccca0b45997696fc9c2ef88"
+     }
+    },
+    "http://capture-host:18511/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "b52c74d50c45388ca238982ab830b00916fd6964d335bff876cb4f88ddf311bb"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "b52c74d50c45388ca238982ab830b00916fd6964d335bff876cb4f88ddf311bb"
+     }
+    },
+    "http://capture-host:18519/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8d37e786fa83d4c29370990d00a4fa0b918356a5fbd59fa06108f0192b3c56a1"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8d37e786fa83d4c29370990d00a4fa0b918356a5fbd59fa06108f0192b3c56a1"
+     }
+    },
+    "http://capture-host:18504/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "a7651d6a19a26cb55521b7df030e1198a34554e1647f2f302470d9a10f349003"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "a7651d6a19a26cb55521b7df030e1198a34554e1647f2f302470d9a10f349003"
+     }
+    },
+    "http://capture-host:18512/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "5619a428c02807457353b4b461145c714e999d164b441f93f32f9a51b3de8677"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "5619a428c02807457353b4b461145c714e999d164b441f93f32f9a51b3de8677"
+     }
+    },
+    "http://capture-host:18521/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8746aa75861909f4999282f8616b4126668c4f31f08e391c49633999a694329a"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "8746aa75861909f4999282f8616b4126668c4f31f08e391c49633999a694329a"
+     }
+    },
+    "http://capture-host:18505/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "3203b189448f67999169d74a625dbb3859b0200dd1d39028e27aed0b2e4a015f"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "3203b189448f67999169d74a625dbb3859b0200dd1d39028e27aed0b2e4a015f"
+     }
+    },
+    "http://capture-host:18513/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f3974428ff6d36770b6192532d02673057d384cbf53e64b11cc9a896eaada639"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "f3974428ff6d36770b6192532d02673057d384cbf53e64b11cc9a896eaada639"
+     }
+    },
+    "http://capture-host:18539/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "d6820c5ee11fbe9b38ed7404084541f2598328a80d68fefa36f00693f4c841b1"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "d6820c5ee11fbe9b38ed7404084541f2598328a80d68fefa36f00693f4c841b1"
+     }
+    },
+    "http://capture-host:18506/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "6578430f1d2dde31795f22eb2db8b0abb4848d8a177caac5d2dcee993ec5345b"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "6578430f1d2dde31795f22eb2db8b0abb4848d8a177caac5d2dcee993ec5345b"
+     }
+    },
+    "http://capture-host:18514/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "0ec4aec4316b62dec88dc0806c65a75deaa9ff5437dfe517fe31e8e5ae5d07d0"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "0ec4aec4316b62dec88dc0806c65a75deaa9ff5437dfe517fe31e8e5ae5d07d0"
+     }
+    },
+    "http://capture-host:18540/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "4294e7b9fb12fe523d7a01086e64b07d563312971b6ed58182f7316777768bc7"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "4294e7b9fb12fe523d7a01086e64b07d563312971b6ed58182f7316777768bc7"
+     }
+    },
+    "http://capture-host:18537/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "e60bae3a2c60aa621aa63217c90f90998903add160570436f1b5d7f69b2fcfa2"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "e60bae3a2c60aa621aa63217c90f90998903add160570436f1b5d7f69b2fcfa2"
+     }
+    },
+    "http://capture-host:18538/": {
+     "1": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "adcdc3cb0dec97282a309676e7d44d9ac54d2de705c181fb7c950309a974f76f"
+     },
+     "2": {
+      "commit": "cabfe2437fbdb09d802975304e0dc1367e20eb09",
+      "served": "adcdc3cb0dec97282a309676e7d44d9ac54d2de705c181fb7c950309a974f76f"
+     }
+    }
+   }
   }
  ]
 }

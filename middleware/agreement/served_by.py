@@ -2,6 +2,8 @@
 commit, captures and readings take that identity, and measure.py sets a page with two identities aside by name.
 
     python3 served_by.py identity <out served.json> <serve.json> ...     what the servers behind these serve.json files serve now, by page address
+    python3 served_by.py fill <round dir> <served-log.jsonl> ...         write into the round's fleet-job.json what served each capture it says nothing of (A11-1236): the fleet does not know the page server, and a job
+                                                                        packed without `frozen_pages.py collect --served-log` records none
 
 A `served` hash covers the answer to every request the snapshot recorded and every one its repairs add: status, content type, content security policy and body. No address of this host goes into it."""
 import datetime, hashlib, json, os, subprocess, sys
@@ -155,8 +157,44 @@ def compare_sides(captures, reading, equal):
     return ('judged equal' if pairs else 'same'), []
 
 
+# ---- filling a round's captures from the servers' logs
+
+def answer_of(logs, page, captured_at):
+    """What served `page` at that moment by these logs, each read alone, as each is one server home's: None where none covers it, and `served` is `unknown` where two do and differ."""
+    from frozen_pages import served_to      # here: frozen_pages imports this module
+    answers = [answer for events in logs if (answer := served_to(events, page, captured_at))]
+    if not answers: return None
+    return answers[0] if len({answer['served'] for answer in answers}) == 1 else {**answers[0], 'served': UNKNOWN}
+
+
+def fill(round_dir, log_paths):
+    """(captures filled, captures no log covers, captures that had an identity). An identity that is there is never replaced. Of the jobs that name a capture, the last is the one whose record the round holds (`captured_identities`)."""
+    import round2_records      # here: round2_records imports measure, which imports this module
+    missing = [path for path in log_paths if not os.path.isfile(path)]
+    if missing: sys.exit(f'served_by.py: there is no {missing[0]}')
+    logs = [read_log(path) for path in log_paths]
+    jobs_file = os.path.join(round_dir, round2_records.JOBS)
+    held, records = load(jobs_file), round2_records.records_in(round_dir)
+    latest = {(page, str(k)): (job, name) for job in held['jobs'] for page, passes in job['names'].items() for k, name in passes.items()}
+    filled = uncovered = there = 0
+    for (page, k), (job, name) in latest.items():
+        if job.get('servedBy', {}).get(page, {}).get(k): there += 1; continue
+        answer = answer_of(logs, page, json.loads(records[name]).get('capturedAt')) if name in records else None
+        if not answer: uncovered += 1; continue
+        job.setdefault('servedBy', {}).setdefault(page, {})[k] = answer
+        filled += 1
+    if filled: round2_records.write_json(jobs_file, held)
+    return filled, uncovered, there
+
+
 def main(argv):
-    command, out, *serve_files = argv
+    command, *rest = argv
+    if command == 'fill':
+        round_dir, *log_paths = rest
+        filled, uncovered, there = fill(round_dir, log_paths)
+        print(f'served_by.py: {filled} captures filled, {uncovered} that no log covers, {there} that had an identity')
+        return 0
+    out, *serve_files = rest
     if command != 'identity': sys.exit(f'served_by.py: unknown command {command}')
     with open(out, 'w', encoding='utf-8') as f: json.dump(identity(serve_files), f, indent=1, sort_keys=True); f.write('\n')
     return 0

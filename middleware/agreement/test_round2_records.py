@@ -429,8 +429,8 @@ class Bars(Base):
         for kind in ('  figure:', '  class:', '  pages:', '  spread:'): self.assertRegex(next(line for line in lines if line.startswith(kind)), r': (met|not met)$')
         self.assertIn('  figure: 800 of 1000 units = 80.0% against 90%: not met', lines)
         self.assertIn('  pages: 19 compared against 20: not met', lines)
-        self.assertIn('  spread: first run 80.0%, second run 90.0% (900 of 1000): 10.0 points against 2: not met', lines)
-        self.assertIn('  finding: the figure moved by 10.0 points between the two runs of the same build on the same pages, more than 2', lines)
+        self.assertIn('  spread: first run 80.0%, second run 90.0% (900 of 1000) (the two page sets were not compared): 10.0 points against 2: not met', lines)
+        self.assertIn('  finding: the figure moved by 10.0 points between the two runs of the same build, more than 2', lines)
         self.assertIn('  class: 1 classes above 2% of 1000 units; largest class `no counterpart, links`, 30 units = 3.0% of the units, on ' + A + ' (30); against 2%: not met', lines)
 
     def test_a_reading_with_no_second_figure_is_not_met_on_its_spread_and_the_others_are_still_told(self):

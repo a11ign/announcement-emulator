@@ -917,6 +917,34 @@ LISTENER = r"""(() => {
 })()"""
 
 
+# What `--mask-typed` adds to LISTENER (typed_mask.py), and nothing else does: without it the script a page is given is LISTENER to the byte
+_TELL_TYPED = r"""  // The runtime is told what a field holds as the person changes it, ahead of what the page then does with it, to keep it out of all that it sends and records. A password's characters are told to that alone.
+  // Of a field that cannot be read (in a closed shadow root, where the event is its host's) it is told that much.
+  const typedFields = new WeakMap(); let typedSeq = 0;
+  const NOT_TYPED = /^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/;
+  const onInput = e => {
+    if (!e.isTrusted) return;
+    let el = e.composedPath()[0];
+    if (!el.isContentEditable && !/^(input|textarea|select)$/.test(el.localName)) {
+      if (!typedFields.has(el)) { typedFields.set(el, ++typedSeq); send({e: 'typed', unread: true}); }
+      return;
+    }
+    while (el.isContentEditable && el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    const value = el.isContentEditable ? el.innerText : el.localName === 'textarea' || (el.localName === 'input' && !NOT_TYPED.test(el.type)) ? el.value : '';
+    if (!value) return;
+    if (!typedFields.has(el)) typedFields.set(el, ++typedSeq);
+    send({e: 'typed', field: typedFields.get(el), value});
+  };
+"""
+
+
+def _added(script, before, lines):
+    assert script.count(before) == 1, before
+    return script.replace(before, lines + before)
+
+
+MASKING_LISTENER = _added(_added(LISTENER, '  const onKeydown = e => {\n', _TELL_TYPED), "    on('keydown', onKeydown, true);\n", "    on('input', onInput, true);\n")
+
 # What the table of units says of a page (A11-645), asked after a document's first loaded tree and only where the runtime measures agreement: a user's run asks its page nothing more. A consent platform is told by the
 # container its own script adds, as its documentation names it, so one that is added after it is asked, or is themed out of those names, reads as none. The
 # viewport takes `html`'s scroll behaviour in every document: in quirks mode the scrolling element is `body`, whose own is not passed on to it.
