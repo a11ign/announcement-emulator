@@ -2,7 +2,7 @@
  "job": "fj-20270101T204103Z-17e7ce",
  "nvda": "2026.3.2",
  "edge": "156.0.4314.42",
- "note": "What the fleet's NVDA said of sample-suite/pages/a11-1265/<page>.html, 1 pass: `pages.<page>` its lists, `controlEnd.<page>` what it said at Control+End, `plans.<page>` the step plan its walks were made under, where one decides the words. `walked.<page>` the graphics alone, of the pages of the walk back (test_a11_1265_end_of_the_walk.py): `icon` from the job above, `many` from fj-20270102T020933Z-2fcb77, and `end-<name>` A11-1222's <name>.html from fj-20270101T035156Z-28be0c (visibility), fj-20270101T040120Z-36fa43 (before, wrapped, never) and fj-20270101T041427Z-088285 (ignored).",
+ "note": "What the fleet's NVDA said of sample-suite/pages/a11-1265/<page>.html, 1 pass: `pages.<page>` its lists, `controlEnd.<page>` what it said at Control+End, `plans.<page>` the step plan its walks were made under, where one decides the words. `walked.<page>` the graphics alone (`walkedPlans.<page>` the step plan where one decides them), of the pages of the walk back (test_a11_1265_end_of_the_walk.py): `icon` from the job above, `many` from fj-20270102T020933Z-2fcb77, and `end-<name>` A11-1222's <name>.html from fj-20270101T035156Z-28be0c (visibility), fj-20270101T040120Z-36fa43 (before, wrapped, never) and fj-20270101T041427Z-088285 (ignored).",
  "pages": {
   "boxes": {
    "links": [
@@ -208,17 +208,6 @@
    },
    "meet": {
     "link": 60
-   }
-  },
-  "many": {
-   "caps": {
-    "graphic": 78
-   },
-   "forward": {
-    "graphic": "fromTop"
-   },
-   "head": {
-    "graphic": true
    }
   }
  },
@@ -465,5 +454,18 @@
    "Footer picture, graphic, same page, link",
    "main landmark, Main picture, graphic"
   ]
+ },
+ "walkedPlans": {
+  "many": {
+   "caps": {
+    "graphic": 78
+   },
+   "forward": {
+    "graphic": "fromTop"
+   },
+   "head": {
+    "graphic": true
+   }
+  }
  }
 }

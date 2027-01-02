@@ -70,7 +70,7 @@ class TheMadePages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:      # `many` is swept under the step plan the box made for it, which ends its walk back before the first picture
             plans = pathlib.Path(folder) / 'plans.json'
             with gzip.open(FIXTURES / 'many.json.gz', 'rt') as f: url = json.load(f)[0]['page']['url']
-            plans.write_text(json.dumps({url: nvda['plans']['many']}))
+            plans.write_text(json.dumps({url: nvda['walkedPlans']['many']}))
             with mock.patch.dict(os.environ, {'AE_SWEEP_PLANS': str(plans)}):
                 out = subprocess.run([str(PYTHON), '-I', '-c', WALK, HERE, str(FIXTURES), *cls.nvda], cwd=HERE, capture_output=True, text=True, timeout=900, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         if out.returncode: raise RuntimeError(out.stderr[-2000:])
