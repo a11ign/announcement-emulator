@@ -37,7 +37,7 @@ function pressedNames(steps: readonly StepLike[] | undefined): string[] {
 
 /** The key the press step `step` names, as the test wrote it, or null where it is no press. */
 function pressedKey(step: StepLike): string | null {
-  const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
+  const written = typeof step.title === "string" && !isTeamTitled(step) ? PRESS_KEY.exec(step.title) : null;
   if (!written) return null;
   const given = (step.params as WithKey | undefined)?.key;
   return typeof given === "string" ? given : written[1] ?? written[2]!;
@@ -177,8 +177,11 @@ function charactersTyped(steps: readonly StepLike[] = []): number {
   return count;
 }
 
-/** Whether `step` is a call that types: an `expect` or a `test.step` is titled by the team. */
-const isTyping = (step: StepLike) => step.category !== "expect" && step.category !== "test.step" && TYPE_TITLE.test(step.title ?? "");
+/** Whether the team titled `step`, as it does a `test.step` and an `expect` with a message: its title is then no call's. */
+const isTeamTitled = (step: StepLike) => step.category === "expect" || step.category === "test.step";
+
+/** Whether `step` is a call that types. */
+const isTyping = (step: StepLike) => !isTeamTitled(step) && TYPE_TITLE.test(step.title ?? "");
 
 /** How many characters the typing step `step` sent as keys. One that failed is not counted: it may have sent none. */
 function keysOfTyping(step: StepLike): number {
@@ -226,7 +229,7 @@ export function keysPressed(steps: readonly StepLike[] | undefined): number {
   let count = 0;
   for (const step of steps ?? []) {
     const key = (step.params as WithKey | undefined)?.key;
-    if (typeof step.title === "string" && PRESS_TITLE.test(step.title) && (key === undefined || typeof key === "string")) count += 1;
+    if (typeof step.title === "string" && !isTeamTitled(step) && PRESS_TITLE.test(step.title) && (key === undefined || typeof key === "string")) count += 1;
     else count += keysPressed(step.steps);
   }
   return count;

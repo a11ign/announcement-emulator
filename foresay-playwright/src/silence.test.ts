@@ -284,3 +284,9 @@ test("an expect's message types nothing", () => {
 test("a page that told almost none of its focus moves says that, over the typing it also lost", () => {
   assert.equal(judged({ steps: [typing("Ada")], heard: [{ ...typedHeard(0), focusMoves: 160 }] })?.cause, "untold");
 });
+
+test("an expect's message presses nothing, whatever it starts with (A11-1233)", () => {
+  const message: StepLike = { category: "expect", title: 'Press "Tab"' };
+  assert.equal(keysPressed([message]), 0);
+  assert.deepEqual(namedPresses([message]), {});
+});
