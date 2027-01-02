@@ -13,7 +13,8 @@ Who asked is named by the browser only for a frame in a process of its own. A fr
 page holds documents of other origins than the one taken, the document that the navigation loads (a reload apart) is asked for its referrer (A11-1184): `committed` returns the question and `referred` takes the answer. No referrer (`noreferrer`, a
 `no-referrer` policy, https to http), or one of an origin the page did not hold, leaves the origin that was taken.
 
-A document knows the entries made up to and including the navigation that loaded it, and those a history call made with a gesture. Chromium marks the open documents for every entry; for the others this account does not.
+A document knows the entries made up to and including the navigation that loaded it, those a history call made with a gesture, and those a new tab made.
+Chromium marks the open documents for every entry; for the others this account does not.
 """
 import threading
 import time
@@ -50,6 +51,10 @@ class Account:
         place = place or self.place()
         self._hold((address, top, frame), place)
         self.enter_own(address, place)
+
+    def show_open_documents(self, address, top, frame):
+        """The entry just made for `address` is known by the documents that are open too, as Chromium restyles their links (`visitedlink_reader.cc`)."""
+        self.live |= {(address, top, frame), (address, origin_of(address), origin_of(address))} & self.entries.keys()
 
     def enter_own(self, address, place):
         """`address` as a link of its own site to itself, which every entry is too."""
@@ -197,10 +202,22 @@ class VisitedLinks:
     @staticmethod
     def _enter_followed(account, opened, asked, begun, address):
         """The entries of a navigation that ended at `address`: none where neither an opener nor the page asked for it. Both ends of a redirect are entered: `begun`, what was clicked, and where it led."""
-        if opened:
-            for followed in (begun, address): account.enter(followed, *opened)
+        if opened:      # the opener stays open (A11-1232; the boxes say `visited` on the link that opened the tab)
+            for followed in (begun, address):
+                account.enter(followed, *opened)
+                account.show_open_documents(followed, *opened)
         elif asked:
             for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
+
+    def known_while_open(self):
+        """How many entries the open documents of each browser context have come to know, for `pages_that_learned`."""
+        with self.lock: return {context: len(account.live) for context, account in self.accounts.items()}
+
+    def pages_that_learned(self, known, but_for):
+        """The pages of each context whose open documents know more than when `known_while_open` gave `known`: a tree read of one may lack a mark. Not `but_for`, whose navigation told it: it is read for its own."""
+        with self.lock:
+            grown = {context for context, account in self.accounts.items() if len(account.live) > known.get(context, 0)}
+            return {document.page for document in self.documents.values() if self.context_of.get(document.page) in grown} - {but_for}
 
     def acted(self, page):
         """A key or a press that gives a user gesture was heard from `page`."""
