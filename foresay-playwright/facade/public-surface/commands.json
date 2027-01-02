@@ -1,0 +1,28 @@
+{
+  "synopses": [
+    "install",
+    "open <address> [--browser <path>] [--headless] [--viewport <width>x<height>] [--no-sandbox] [--no-sweeps] [--lists] [--jsonl]",
+    "test [--viewport <width>x<height>|none] [playwright test args]",
+    "doctor"
+  ],
+  "dispatched": [
+    "doctor",
+    "install",
+    "open",
+    "test"
+  ],
+  "optionsRead": [
+    "--config",
+    "--viewport",
+    "-c"
+  ],
+  "openOptions": [
+    "--browser",
+    "--headless",
+    "--viewport",
+    "--no-sandbox",
+    "--no-sweeps",
+    "--lists",
+    "--jsonl"
+  ]
+}

@@ -467,6 +467,7 @@ const NARROWED: Record<string, Narrowed> = {
   middleware: { if: UNLESS_DOCUMENTS, needs: ["changes"] },
   python: { if: UNLESS_DOCUMENTS, needs: ["changes"] },
   "runtime-nvda": { if: UNLESS_DOCUMENTS, needs: ["changes"] },
+  "two-ways": { if: UNLESS_DOCUMENTS, needs: ["changes"] },
   "runtime-browser": { if: "needs.changes.outputs.browser == 'true'", needs: ["changes", "middleware"] },
   "sample-suite": { if: "needs.changes.outputs.sample-suite-parts != '[]'", needs: ["changes", "middleware"] },
 };
@@ -537,8 +538,8 @@ test("A11-1263: changes is the one job that reads the changed files, with the wh
   assert.deepEqual(Object.keys((ciJob("changes") as unknown as WithOutputs).outputs), names);
 });
 
-/** How many jobs an ordinary change to Foresay's runtime starts: `changes`, which the Decision on documents asks for, the others that always run, `keep-lists`, which is not a step of `gate` because `gate` may cancel the run and so checks out nothing (HEY-680), and one for each shard of the browser tests. An `end-<job>` starts only after a failure. A new check replaces one, or argues here for its place. */
-const JOBS_OF_A_RUNTIME_CHANGE = 9;
+/** How many jobs an ordinary change to Foresay's runtime starts: `changes`, which the Decision on documents asks for, the others that always run, `keep-lists`, which is not a step of `gate` because `gate` may cancel the run and so checks out nothing (HEY-680), and one for each shard of the browser tests. An `end-<job>` starts only after a failure. A new check replaces one, or argues here for its place. `two-ways` argues this (A11-1208): it runs the sample suite's fixtures in three projects made from packed packages, which in `runtime-nvda` would pass that job's limit. */
+const JOBS_OF_A_RUNTIME_CHANGE = 10;
 
 test("A11-1263: the job that runs the emulator's gate tests has the whole history, as one of them reads a frozen commit and skips where the clone has none", () => {
   const runs = jobsOf("ci.yml").filter(([, job]) => stepsOf(job).some((step) => step.run?.includes("-s q3/gate")));
@@ -657,7 +658,7 @@ const gateEnvironment = (): Record<string, string> => gateStep().env ?? assert.f
 
 /** The gate's first step, run as Actions runs it over jobs that all succeeded on a pull request whose change reaches every job, but for what `over` says. */
 function gateOver(over: Record<string, string> = {}): number | null {
-  const succeeded = Object.fromEntries(["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"].map((job) => [job, "success"]));
+  const succeeded = Object.fromEntries(["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "TWO_WAYS", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"].map((job) => [job, "success"]));
   const environment = { PATH: process.env.PATH, ...succeeded, EVENT_NAME: "pull_request", DOCUMENTS_ONLY: "false", BROWSER_ASKED: "true", CHANGES: "success", SAMPLE_SUITE_PARTS: '["suite"]', ...over };
   return spawnSync("bash", ["-e", "-c", gateStep().run!], { env: environment }).status;
 }
@@ -668,7 +669,7 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   const read = Object.values(gateEnvironment()).flatMap((value) => [.../needs(?:\.|\[')([\w-]+)(?:'\])?\.result/g[Symbol.matchAll](value)].map((match) => match[1] ?? ""));
   assert.deepEqual(read.toSorted(byName), needs.filter((need) => !isEnder(need)).toSorted(byName), "the gate reads the result of every job it needs, and of no other");
   assert.equal(gateOver(), 0);
-  for (const job of ["CHANGES", "MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"]) for (const result of ["failure", "cancelled", "skipped"]) assert.equal(gateOver({ [job]: result }), 1, `${job} ${result}`);
+  for (const job of ["CHANGES", "MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "TWO_WAYS", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"]) for (const result of ["failure", "cancelled", "skipped"]) assert.equal(gateOver({ [job]: result }), 1, `${job} ${result}`);
   assert.ok(ci.on?.pull_request?.types?.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(ciJob("gate").if, "${{ always() && (!cancelled() || (github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true)) }}");
 });
@@ -683,14 +684,14 @@ const SKIP_CASES = SKIPPABLE.map(([job, unreached]) => [
   { [job]: "skipped", ...unreached, EVENT_NAME: "merge_group" },
 ] as Record<string, string>[]);
 
-const HEAVY = ["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE"];
+const HEAVY = ["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "TWO_WAYS", "RUNTIME_BROWSER", "SAMPLE_SUITE"];
 /** Every heavy job skipped, as `changes` asks for documents alone. */
 const ALL_SKIPPED = { ...Object.fromEntries(HEAVY.map((job) => [job, "skipped"])), DOCUMENTS_ONLY: "true", BROWSER_ASKED: "false", SAMPLE_SUITE_PARTS: "[]" };
 
 test("A11-1263: the gate accepts a skipped browser job on a pull request that changes left it out of, and never in the merge queue", () => {
   assert.deepEqual(SKIP_CASES.map((cases) => cases.map((over) => gateOver(over))), [[0, 1, 1], [0, 1, 1]]);
-  const others = ["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA"];
-  assert.deepEqual(others.map((job) => gateOver({ [job]: "skipped", BROWSER_ASKED: "false" })), [1, 1, 1]);
+  const others = ["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "TWO_WAYS"];
+  assert.deepEqual(others.map((job) => gateOver({ [job]: "skipped", BROWSER_ASKED: "false" })), [1, 1, 1, 1]);
 });
 
 test("A11-1263: the gate accepts every heavy job skipped for documents alone, in both events, and no skip that changes did not ask for", () => {
@@ -720,6 +721,17 @@ test("A11-1207: the gate fails on a core-only that did not succeed, and accepts 
   assert.equal(gateOver({ RUNTIME_NVDA: "skipped" }), 1);
   const check = stepsOf(ciJob("runtime-nvda")).find((step) => step.run?.startsWith("middleware/core-check/")) ?? assert.fail("no step runs the check");
   assert.equal(check.if, "${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}", "the step is skipped on a draft and where the change does not reach it, and nowhere else");
+});
+
+test("A11-1208: the gate holds two-ways, which builds this change's lean bundle and runs old and new ways of use from packed packages, and lets no failure pass", () => {
+  const job = ciJob("two-ways");
+  const runs = stepsOf(job).map((step) => step.run ?? "");
+  assert.ok(runs.includes(`middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/lean"`), "the lean bundle is not built");
+  assert.equal(runs.at(-1), `middleware/core-check/two-ways-check.sh "$RUNNER_TEMP/lean" "$RUNNER_TEMP/two-ways.log"`);
+  for (const part of [job, ...stepsOf(job)]) assert.equal(part["continue-on-error"], undefined);
+  assert.deepEqual([...new Set(stepsOf(job).map((step) => step.if))], ["env.ASKED == 'true'"], "a step is skipped where the change does not reach it, and nowhere else");
+  assert.equal(job.env?.ASKED, "${{ needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}");
+  assert.equal(gateEnvironment()["TWO_WAYS"], "${{ needs['two-ways'].result }}");
 });
 
 /** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */

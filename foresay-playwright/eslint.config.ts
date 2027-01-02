@@ -9,7 +9,7 @@ import type { Linter } from "eslint";
 import tseslint from "typescript-eslint";
 
 const config: Linter.Config[] = [
-  { ignores: ["node_modules/**", "**/dist/**"] },
+  { ignores: ["node_modules/**", "**/dist/**", "facade/**"] },
   { linterOptions: { noInlineConfig: true } },
   ...cleanCode.configs["recommended-type-checked"],
   ...cleanCode.configs.ai,

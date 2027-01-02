@@ -40,10 +40,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: middleware/package.json
+          sparse-checkout: |
+            middleware/package.json
+            foresay-playwright/package.json
           sparse-checkout-cone-mode: false
       - name: Is the package still private
         id: private
+        env:
+          # The folders this workflow publishes: `lone-package-dir` below, which takes one (src/release-workflow.test.ts holds the two together).
+          PUBLISHED_FOLDERS: middleware
         run: |
           # A variable of its own, so that a package.json node cannot read fails the step (bash -e): inside `[ ... ]` the failure would read as "not private" and the run would release.
           private="$(node -p "require('./middleware/package.json').private === true")"
@@ -51,6 +56,13 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "dry run only: middleware/package.json is private, so nothing is versioned and nothing is published; the checks of the night still run" | tee -a "$GITHUB_STEP_SUMMARY"
           else
+            # Foresay must not be released without its add-on (A11-1208): a project that moved to it would have nothing to import `withAnnouncements` from.
+            addOnPrivate="$(node -p "require('./foresay-playwright/package.json').private === true")"
+            case " $PUBLISHED_FOLDERS " in *" foresay-playwright "*) published=true ;; *) published=false ;; esac
+            if [ "$addOnPrivate" = true ] || [ "$published" != true ]; then
+              echo "::error::middleware/package.json is not private, but foresay-playwright cannot be published with it (its package is private: $addOnPrivate; this workflow publishes: $PUBLISHED_FOLDERS). See middleware/docs/maintainers.md, before the first release." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
             echo "publish=true" >> "$GITHUB_OUTPUT"
             echo "middleware/package.json is not private: this run releases" | tee -a "$GITHUB_STEP_SUMMARY"
           fi

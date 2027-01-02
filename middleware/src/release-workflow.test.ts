@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { WithBuilds, WithCron, WithSha256File, Workflow } from "./release-workflow.types.ts";
+import type { PlanInputs, PlanStep, SparseStep, WithBuilds, WithCron, WithSha256File, Workflow } from "./release-workflow.types.ts";
 
 // The release is rehearsed on every pull request that changes it (release-dry-run.yml), and the scripts it runs are tested here on scratch copies with fixture files: no network, no bundle, no browser.
 // The workflows are read as YAML and never as words, so a comment that explains why there is no `id-token: write` cannot satisfy a search for one.
@@ -98,37 +98,60 @@ test("the bundles release.yml attaches are the artifact release-bundles.yml uplo
   assert.equal(workflow("release-dry-run.yml").jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
 });
 
-/** The `plan` job's script, run in a scratch directory whose middleware/package.json is the fixture. */
-function plan(packageJson: string | undefined) {
+/** What the `plan` job's script reads: each manifest, or nothing where there is none, and the folders the workflow publishes. */
+function plan({ core, addOn = '{ "private": true }', published }: PlanInputs) {
   const root = mkdtempSync(join(tmpdir(), "ae-plan-"));
-  if (packageJson !== undefined) { mkdirSync(join(root, "middleware")); writeFileSync(join(root, "middleware/package.json"), packageJson); }
+  for (const [folder, json] of [["middleware", core], ["foresay-playwright", addOn]] as const) if (json !== undefined) { mkdirSync(join(root, folder)); writeFileSync(join(root, folder, "package.json"), json); }
   const output = join(root, "output"), summary = join(root, "summary");
   writeFileSync(output, ""); writeFileSync(summary, "");
-  const step = RELEASE.jobs!.plan!.steps!.find((s) => s.id === "private") ?? assert.fail("plan has no step `private`");
-  const done = spawnSync("bash", ["-eo", "pipefail", "-c", step.run!], { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
+  const step = planStep();
+  const environment = { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary, PUBLISHED_FOLDERS: published ?? step.env!.PUBLISHED_FOLDERS };
+  const done = spawnSync("bash", ["-eo", "pipefail", "-c", step.run!], { cwd: root, encoding: "utf8", env: environment });
   return { done, output: readFileSync(output, "utf8").trim(), summary: readFileSync(summary, "utf8") };
 }
 
+const planStep = () => (RELEASE.jobs!.plan!.steps!.find((s) => s.id === "private") ?? assert.fail("plan has no step `private`")) as PlanStep;
+
+/** Both packages, as the workflow would publish them once it publishes both folders. */
+const BOTH = "middleware foresay-playwright";
+
 test("plan reports a dry run for a private package, and no release follows", () => {
-  const { done, output, summary } = plan('{ "name": "x", "private": true }');
+  const { done, output, summary } = plan({ core: '{ "name": "x", "private": true }' });
   assert.equal(done.status, 0, done.stderr);
   assert.equal(output, "publish=false");
   assert.match(summary, /dry run only: middleware\/package\.json is private/);
   assert.equal(RELEASE.jobs!.plan!.outputs!.publish, "${{ steps.private.outputs.publish }}");
 });
 
-test("plan reports publish for a package that is not private, whether the field is false or gone", () => {
+test("plan reports publish where neither package is private and both folders are published, whether the field is false or gone", () => {
   for (const json of ['{ "name": "x", "private": false }', '{ "name": "x" }']) {
-    const { done, output, summary } = plan(json);
+    const { done, output, summary } = plan({ core: json, addOn: json, published: BOTH });
     assert.equal(done.status, 0, done.stderr);
     assert.equal(output, "publish=true", json);
     assert.match(summary, /is not private: this run releases/);
   }
 });
 
+test("A11-1208: plan fails, and sets no output, where Foresay is not private and its add-on cannot be published with it: the add-on is private, or the workflow publishes one folder", () => {
+  const open = '{ "name": "x" }';
+  for (const inputs of [{ core: open, published: BOTH }, { core: open, addOn: open }]) {
+    const { done, output, summary } = plan(inputs);
+    assert.equal(done.status, 1, done.stdout);
+    assert.equal(output, "");
+    assert.match(summary, /foresay-playwright cannot be published with it/);
+  }
+});
+
+test("A11-1208: the folders plan says are published are the release job's, and it checks out both manifests it reads", () => {
+  assert.equal(planStep().env!.PUBLISHED_FOLDERS, RELEASE.jobs!.release!.with!["lone-package-dir"]);
+  const [checkout] = RELEASE.jobs!.plan!.steps! as unknown as SparseStep[];
+  assert.deepEqual(checkout!.with["sparse-checkout"].trim().split("\n", Number.MAX_SAFE_INTEGER), ["middleware/package.json", "foresay-playwright/package.json"]);
+});
+
 test("plan fails, and sets no output, when the package.json is missing or unreadable, so a release never starts for want of an answer", () => {
-  for (const json of [undefined, "{ not json"]) {
-    const { done, output } = plan(json);
+  const broken = [undefined, "{ not json"];
+  for (const inputs of [...broken.map((core) => ({ core })), ...broken.map((addOn) => ({ core: '{ "name": "x" }', addOn: addOn ?? "", published: BOTH }))]) {
+    const { done, output } = plan(inputs);
     assert.notEqual(done.status, 0);
     assert.equal(output, "");
   }

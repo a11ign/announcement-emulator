@@ -226,6 +226,38 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
         run: middleware/core-check/core-check.sh "$RUNNER_TEMP/lean" "$RUNNER_TEMP/core-check.log"
 
+  # Old and new ways of use, each in a project of its own made from packed packages (A11-1208, middleware/core-check/two-ways-check.sh): the facade with npm and with pnpm, and the add-on. Each runs the sample suite's
+  # `fixtures` project with this change's lean bundle, so it is a job of its own: in `runtime-nvda` it would pass that job's limit. Where the change does not reach the packed packages, and on a draft, the job ends at once.
+  two-ways:
+    needs: changes
+    if: needs.changes.outputs.documents-only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASKED: ${{ needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.ASKED == 'true'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.ASKED == 'true'
+        with: { package_json_file: middleware/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.ASKED == 'true'
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+        if: env.ASKED == 'true'
+        working-directory: middleware
+      - name: Build the lean bundle
+        if: env.ASKED == 'true'
+        run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/lean"
+      - name: Old and new ways of use, from packed packages
+        if: env.ASKED == 'true'
+        env:
+          PLAYWRIGHT_DEPS: --with-deps
+          # 3 workers of the runner's 4 cores, as `sample-suite` runs the suite
+          WORKERS: '3'
+        run: middleware/core-check/two-ways-check.sh "$RUNNER_TEMP/lean" "$RUNNER_TEMP/two-ways.log"
+
   # The runtime tests that need a browser and NVDA's source (A11-1184), which no other job has both of. They are found by what they need (`middleware/runtime-suite/suite.py`), dealt over three shards by the seconds they take,
   # two modules side by side in each, and any skip fails the shard. Three shards: each ends in about 6 minutes. `changes` skips it on a draft, as it does `sample-suite` and for its reason.
   runtime-browser:
@@ -326,7 +358,7 @@ jobs:
   # and fails with the artifacts to commit; any other passes at once, as does a merge-queue entry. A draft that changes them fails, as the spike runs nothing on it. It waits for the other jobs and
   # does not start where one failed. A job of its own, and not a step of `gate`, which holds `actions: write` and so runs none of the repository's code (HEY-680).
   keep-lists:
-    needs: [changes, middleware, python, runtime-nvda, runtime-browser, sample-suite]
+    needs: [changes, middleware, python, runtime-nvda, two-ways, runtime-browser, sample-suite]
     if: ${{ !cancelled() && needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350 # over wait-for-trace.ts's 330, so that it is the script that says what it waited for
@@ -410,6 +442,16 @@ jobs:
       - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
         with: { failed-job: runtime-nvda }
 
+  end-two-ways:
+    needs: two-ways
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.two-ways.result == 'failure' || needs.two-ways.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: two-ways }
+
   end-runtime-browser:
     needs: runtime-browser
     if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.runtime-browser.result == 'failure' || needs.runtime-browser.result == 'cancelled') }}
@@ -444,7 +486,7 @@ jobs:
   # lets an ended run read green. The step after it accepts `success`, and a skip only where `changes` succeeded and asked for it (A11-1263): for documents alone, on a pull request and in the merge queue,
   # and on a pull request for a browser job that the change does not reach or that a draft starts none of. `keep-lists` has no skip to ask for.
   gate:
-    needs: [changes, middleware, python, runtime-nvda, runtime-browser, sample-suite, keep-lists, end-changes, end-middleware, end-python, end-runtime-nvda, end-runtime-browser, end-sample-suite, end-keep-lists]
+    needs: [changes, middleware, python, runtime-nvda, two-ways, runtime-browser, sample-suite, keep-lists, end-changes, end-middleware, end-python, end-runtime-nvda, end-two-ways, end-runtime-browser, end-sample-suite, end-keep-lists]
     if: ${{ always() && (!cancelled() || (github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -461,6 +503,7 @@ jobs:
           MIDDLEWARE: ${{ needs.middleware.result }}
           PYTHON: ${{ needs.python.result }}
           RUNTIME_NVDA: ${{ needs['runtime-nvda'].result }}
+          TWO_WAYS: ${{ needs['two-ways'].result }}
           RUNTIME_BROWSER: ${{ needs['runtime-browser'].result }}
           SAMPLE_SUITE: ${{ needs['sample-suite'].result }}
           KEEP_LISTS: ${{ needs['keep-lists'].result }}
@@ -481,7 +524,7 @@ jobs:
           left_out() {
             if [ "$DOCUMENTS_ONLY" = true ] || { [ "$EVENT_NAME" = pull_request ] && [ "$1" = "$2" ]; }; then echo true; else echo false; fi
           }
-          for job in "middleware $MIDDLEWARE" "python $PYTHON" "runtime-nvda $RUNTIME_NVDA"; do
+          for job in "middleware $MIDDLEWARE" "python $PYTHON" "runtime-nvda $RUNTIME_NVDA" "two-ways $TWO_WAYS"; do
             ran_or_skip_asked "${job% *}" "${job#* }" "$DOCUMENTS_ONLY"
           done
           ran_or_skip_asked runtime-browser "$RUNTIME_BROWSER" "$(left_out "$BROWSER_ASKED" false)"

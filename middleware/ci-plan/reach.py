@@ -26,7 +26,7 @@ EVERYTHING = ('.github/workflows/ci.yml', 'middleware/ci-plan/*', 'pins.env', 'p
 # what the runtime is built from (middleware/bundle/build.sh) and what its tests and the agreement measure share
 EMULATOR = ('emu/*', 'q2/*', 'q3/*', 'LICENSE', 'middleware/runtime/*', 'middleware/bundle/*')
 PACKAGE = ('middleware/src/*', 'middleware/rslib.config.ts', 'middleware/tsconfig*.json', 'middleware/pins.json', 'middleware/supported-versions.json',
-           'foresay-playwright/src/*', 'foresay-playwright/rslib.config.ts', 'foresay-playwright/tsconfig*.json', 'middleware/test-setup/core-from-source.mjs')
+           'foresay-playwright/src/*', 'foresay-playwright/facade/*', 'foresay-playwright/rslib.config.ts', 'foresay-playwright/tsconfig*.json', 'middleware/test-setup/core-from-source.mjs')
 MEASURE = ('middleware/agreement/*', 'middleware/sample-suite/*')
 # what the memory limits' and the readings' tests import beyond the measure itself (measure.py reads q3/shapes.py, and on from there)
 IMPORTED_BY_MEASURE = ('emu/*', 'q3/*', 'middleware/runtime/replay.py')

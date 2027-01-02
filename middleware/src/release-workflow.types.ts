@@ -8,3 +8,9 @@ export type WithCron = { cron: string; };
 export type WithSha256File = { sha256: string; file: string; };
 
 export type WithBuilds = { builds: { chromium: string; playwright: string[]; }[]; };
+
+export interface PlanInputs { core: string | undefined; addOn?: string; published?: string; }
+
+export interface PlanStep { run?: string; env?: Record<"PUBLISHED_FOLDERS", string>; }
+
+export interface SparseStep { with: Record<"sparse-checkout", string>; }
