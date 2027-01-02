@@ -101,7 +101,7 @@ def read(body):
     # A buffer is sent once, so one sent before the first step, or with an utterance of no step, is read from there.
     for utterance in [*(u for step in by_step for u in step), *(own.get('late') or [])]:
         for buffer in (_source(utterance).get('tree') or {}).get('buffers') or []: buffers[buffer['number']] = unpack(buffer['packed'])
-    if not buffers: raise NotRecorded('the capture holds no buffer: the add-on ran with `treeRecording` off')
+    if not buffers: raise NotRecorded('the capture holds no buffer: it was made without `ownTreeRecording`')
     keys = [key for key in (key_of(i, step, said) for i, (step, said) in enumerate(zip(own['steps'], by_step)))]
     return Record(keys=keys, buffers=buffers, costs=costs_of(by_step), address=capture.get('url'), captured_at=capture.get('capturedAt'))
 
