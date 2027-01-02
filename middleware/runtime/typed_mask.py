@@ -158,10 +158,11 @@ class TypedMask:
         if kind == 'page':
             if body.get('e') == 'typed': return self.typed_value(body, arrived)
             if body.get('e') == 'closed': self.trees.pop(body.get('page'), None)
-            return [(kind, self.in_doubt(body, self.event, self.blanked) if body.get(ALL_HIDDEN) else self.event(body), arrived)]
-        if kind == 'snap': return [(kind, self.in_doubt(body, self.tree, self.blanked_tree) if body.get(ALL_HIDDEN) else self.tree(body), arrived)]
+            return [(kind, self.masked(body, self.event, self.blanked), arrived)]
+        if kind == 'snap': return [(kind, self.masked(body, self.tree, self.blanked_tree), arrived)]
         if kind == 'verify': return [(kind, {k: v for k, v in body.items() if k not in ('diff', 'ax')}, arrived)]      # the differences are nodes of a tree, with no field about them to tell by
-        if kind in ('facts', 'followed', 'scope', 'listening', 'error', 'failed'): return [(kind, self.hidden(body), arrived)]
+        if kind == 'failed': return []      # for AE_DUMP alone, which is not written; masked, what it decides of an address would stay
+        if kind in ('facts', 'followed', 'scope', 'listening', 'error'): return [(kind, self.masked(body, self.hidden, self.blanked), arrived)]
         return [(kind, body, arrived)]
 
     # ---- events
@@ -340,8 +341,9 @@ class TypedMask:
 
     # ---- in doubt
 
-    def in_doubt(self, body, mask_it, blank):
-        """`body` masked (`mask_it`, which also learns from it) and then blanked. What was decided for an address while it was masked is undone: it was not sent, and what is typed in it may be heard yet."""
+    def masked(self, body, mask_it, blank):
+        """`body` masked by `mask_it`, which also learns from it; one marked `ALL_HIDDEN` is blanked after. What was decided for an address of that one is undone: it was not sent, and what is typed in it may be heard yet."""
+        if not body.get(ALL_HIDDEN): return mask_it(body)
         decided = dict(self.secrets.addresses)
         masked = mask_it(body)
         self.secrets.addresses = decided

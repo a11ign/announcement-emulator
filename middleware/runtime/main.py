@@ -409,16 +409,15 @@ def main():
                 with contextlib.suppress(OSError, ValueError): send({'type': 'scope', 'state': 'left-behind'})      # at once: the main loop may be past reading
             connect, browser = scoped.ScopedCdp, (args.address, args.target)
             scope = {'leaving': leaving, 'on_scope': lambda body: inbox.put(('scope', body, time.time())), 'on_left_behind': left_behind}
-        if mask:
-            connect = typed_order.ordered(connect)
-            scope['on_heard'] = lambda ev: inbox.put(('heard', ev, time.time()))
+        masking = {}
+        if mask: connect, masking = typed_order.ordered(connect), {'mask_typed': True, 'on_heard': lambda ev: inbox.put(('heard', ev, time.time()))}
         cdp = connect(*browser, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None,
                              follow=args.follow_nvda_focus, on_followed=lambda record: inbox.put(('followed', record, time.time())), on_hold_failed=lambda message: inbox.put(('error', {'t': round(time.time() * 1000), 'where': 'follow-nvda-focus', 'message': message}, time.time())),
                              on_listening=(lambda target, number: inbox.put(('listening', {'target': target, 'page': number}, time.time()))) if args.tell_pages else None,
-                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **({'mask_typed': True} if mask else {}), **scope)
+                             on_page_closed=(lambda number: inbox.put(('listening', {'page': number, 'closed': True}, time.time()))) if args.tell_pages else None, **masking, **scope)
         predictor.release_tab = cdp.decide
         predictor.ask_page, predictor.tell_at_work = cdp.ask_page, cdp.tell_at_work
     def browser_busy(): return cdp is not None and cdp.busy()

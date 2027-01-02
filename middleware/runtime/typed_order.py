@@ -3,8 +3,8 @@ option this module is not loaded.
 
 The mask takes each thing with what it knows at that moment, and a recording's row is written then. So:
   * what was typed is learned when it is heard: a copy of each `typed`, `keydown` and `focusin` goes to `on_heard` at once, past the queue that a `focusin` holds while its element is asked for;
-  * a tree and an event wait until each session that can have heard of a key has answered one question. A binding call is told before the answer to a question asked after it on the same DevTools session, so by then all
-    that was typed before has been heard. An event's own session is in order already, and is not asked;
+  * a tree, an event, a page's facts and a scope message wait until each session that can have heard of a key has answered one question. A binding call is told before the answer to a question asked after it on the
+    same DevTools session, so by then all that was typed before has been heard. An event's own session is in order already, and is not asked, so a `focusin` asks the others once the browser has said what its element is;
   * where an answer cannot be had (the session errs or closes, or does not answer in `LIMIT`), the thing is marked `allHidden`, and the mask writes all its texts as bullets.
 
 Lock order: `on_tree` is called with `wake` held, so the tree's path takes `ordering` under it and never `out`."""
@@ -52,7 +52,7 @@ class TypedOrder:
 
     def __init__(self, *args, on_heard, **kwargs):
         self.on_heard = on_heard
-        self.ordering = threading.Lock(); self.waiting_trees = []      # each tree that waits, in the order they were read: main.py takes a later number for the loss of an earlier one
+        self.ordering = threading.Lock(); self.waiting = []      # what waits that is no event, in the order it was told: main.py takes a later tree's number for the loss of an earlier one
         self.speaking = None      # the session of the message the socket's reader is at
         super().__init__(*args, **kwargs)
 
@@ -62,32 +62,46 @@ class TypedOrder:
 
     def _sessions(self): return [*list(self.target_of), *list(self.frames)]
 
-    # -------------------------------------------------------------------------------------------- trees
+    def _others(self, own): return [session for session in self._sessions() if session != own]
+
+    # -------------------------------------------------------------------------------------------- trees, page facts and what became of a page
+    # `Cdp` and `ScopedCdp` keep the function each of these is told to, and call it: what they are given back holds the thing until it may go
 
     @property
-    def on_tree(self): return self._tree_waits
+    def on_tree(self): return lambda snap: self._wait_to_tell(self._tell_tree, snap, self._sessions())
 
     @on_tree.setter
-    def on_tree(self, hand_on): self._hand_tree_on = hand_on
+    def on_tree(self, tell): self._tell_tree = tell
 
-    def _tree_waits(self, snap):
-        waiting = {'tree': snap, 'heard': None}
-        with self.ordering: self.waiting_trees.append(waiting)
-        sessions = self._sessions()
-        if not sessions: return self._tree_heard(waiting, True)
-        Question(self, sessions, lambda heard: self._tree_heard(waiting, heard)).send()
+    @property
+    def on_facts(self): return self._tell_facts and (lambda facts: self._wait_to_tell(self._tell_facts, facts, self._sessions()))
 
-    def _tree_heard(self, waiting, heard):
+    @on_facts.setter
+    def on_facts(self, tell): self._tell_facts = tell
+
+    @property
+    def on_scope(self): return lambda body: self._wait_to_tell(self._tell_scope, body, list(self.frames))      # the page's own session is in order, and `watching` stays ahead of its number
+
+    @on_scope.setter
+    def on_scope(self, tell): self._tell_scope = tell
+
+    def _wait_to_tell(self, tell, body, sessions):
+        waiting = {'tell': tell, 'body': body, 'heard': None}
+        with self.ordering: self.waiting.append(waiting)
+        if not sessions: return self._heard_for(waiting, True)
+        Question(self, sessions, lambda heard: self._heard_for(waiting, heard)).send()
+
+    def _heard_for(self, waiting, heard):
         with self.ordering:
             if waiting['heard'] is None: waiting['heard'] = heard
-            self._hand_trees_on()
+            self._tell_waiting()
 
-    def _hand_trees_on(self):
-        """Called under `ordering`. A tree leaves the list after it has been handed on, so that `busy` holds until it has."""
-        while self.waiting_trees and self.waiting_trees[0]['heard'] is not None:
-            tree, heard = self.waiting_trees[0]['tree'], self.waiting_trees[0]['heard']
-            self._hand_tree_on(tree if heard else {**tree, typed_mask.ALL_HIDDEN: True})
-            self.waiting_trees.pop(0)
+    def _tell_waiting(self):
+        """Called under `ordering`. A thing leaves the list after it has been told, so that `busy` holds until it has."""
+        while self.waiting and self.waiting[0]['heard'] is not None:
+            tell, body, heard = (self.waiting[0][name] for name in ('tell', 'body', 'heard'))
+            tell(body if heard else {**body, typed_mask.ALL_HIDDEN: True})
+            self.waiting.pop(0)
 
     # -------------------------------------------------------------------------------------------- events
 
@@ -97,37 +111,40 @@ class TypedOrder:
             self.on_heard(dict(event))
             if name == 'typed': return None      # for the mask alone: it has it
             event[typed_mask.HEARD] = True
-        others = [] if name == 'closed' else [session for session in self._sessions() if session != self.speaking]
-        if not others: return super()._deliver(event, pending, then)
-        entry = super()._deliver(event, pending=True, then=then)
-        with self.out: entry.update(unheard=True, resolved=not pending)
-        Question(self, others, lambda heard: self._event_heard(entry, heard)).send()
+        own = self.speaking
+        others = [] if name == 'closed' else self._others(own)
+        entry = super()._deliver(event, pending=pending or bool(others), then=then)
+        if pending or others:
+            with self.out: entry.update(own=own, unheard=bool(others))
+        if others and not pending: self._ask_for_event(entry, others)
         return entry
+
+    def _release(self, entry):
+        """A `focusin` whose element is known is held on until the other sessions have answered. They are asked now, and not when it came: what the browser said of the element is newer than that."""
+        others = self._others(entry['own'])
+        with self.out: entry['unheard'] = bool(others)
+        if not others: return super()._release(entry)
+        self._ask_for_event(entry, others)
+
+    def _ask_for_event(self, entry, others):
+        Question(self, others, lambda heard: self._event_heard(entry, heard)).send()
 
     def _event_heard(self, entry, heard):
         with self.out:
             if not heard: entry['event'][typed_mask.ALL_HIDDEN] = True
             entry['unheard'] = False
-            if not entry['resolved']: return
-        super()._release(entry)
-
-    def _release(self, entry):
-        """A `focusin` goes on once its element is known and the other sessions have answered."""
-        with self.out:
-            entry['resolved'] = True
-            if entry.get('unheard'): return
         super()._release(entry)
 
     # -------------------------------------------------------------------------------------------- what waits
 
-    def busy(self): return super().busy() or bool(self.waiting_trees)
+    def busy(self): return super().busy() or bool(self.waiting)
 
     def undelivered(self):
-        """At a drain's end: what still waits for an answer is written hidden. The trees are handed on, the events are returned."""
+        """At a drain's end: what still waits for an answer is written hidden. Trees, facts and scope are told, the events are returned."""
         with self.ordering:
-            for waiting in self.waiting_trees:
+            for waiting in self.waiting:
                 if waiting['heard'] is None: waiting['heard'] = False
-            self._hand_trees_on()
+            self._tell_waiting()
         with self.out:
             for entry in self.outbox:
                 if entry.get('unheard'): entry['event'][typed_mask.ALL_HIDDEN] = True

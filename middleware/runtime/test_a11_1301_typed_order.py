@@ -53,7 +53,8 @@ class Engine:
         if limit: connection.LIMIT = limit
         put = lambda kind: lambda body: self.inbox.put((kind, body, time.time()))
         with mock.patch.object(cdp.page_reader, 'PageReaders', lambda argv: None):
-            self.cdp = connection(NoBrowser(), put('page'), put('snap'), on_heard=put('heard'), mask_typed=True)
+            self.cdp = connection(NoBrowser(), put('page'), put('snap'), on_heard=put('heard'), on_facts=put('facts'), mask_typed=True)
+        self.cdp.on_scope = put('scope')      # as `ScopedCdp` keeps it
         self.cdp.thread.join(10)
         self.cdp.standing = False      # no tree is read: each is given by the case
         self.cdp.ws, self.cdp.generation = Socket(), 1
@@ -201,6 +202,51 @@ class InDoubt(Case):
         self.assertAllHidden(engine, event)
 
 
+class WhatElseTheBrowserTells(Case):
+    """A page whose address repeats what was typed in a frame of it, which has not been heard yet."""
+    URL = f'http://a/search/{SECRET}'
+
+    def told(self, tell):
+        engine = Engine(self, frame=True)
+        tell(engine.cdp); engine.main_loop()
+        self.assertEqual(engine.handed, [])
+        engine.hears(typed(), 'S2'); engine.answer(); engine.main_loop()
+        [item] = engine.handed
+        self.assertEqual(engine.mask.hidden({'url': self.URL}), {'url': f'http://a/search/{B * 7}'})      # and it was not decided before that
+        return engine, item
+
+    def test_page_facts_wait(self):
+        engine, facts = self.told(lambda cdp_: cdp_.on_facts({'url': self.URL, 'page': 0}))
+        self.assertEqual(facts['url'], f'http://a/search/{B * 7}')
+        self.assertNotRecorded(engine)
+
+    def test_what_became_of_a_page_waits_for_its_frames(self):
+        _, body = self.told(lambda cdp_: cdp_.on_scope({'state': 'navigated', 'url': self.URL}))
+        self.assertEqual(body['state'], 'navigated')
+
+    def test_what_became_of_a_page_with_no_frame_is_told_at_once(self):
+        engine = Engine(self)
+        engine.cdp.on_scope({'state': 'watching', 'url': 'http://a/'})
+        self.assertEqual((engine.questions(), engine.inbox.qsize()), ([], 1))
+
+    def test_facts_and_scope_in_doubt_are_hidden(self):
+        for tell in (lambda cdp_: cdp_.on_facts({'url': self.URL, 'page': 0}), lambda cdp_: cdp_.on_scope({'state': 'navigated', 'url': self.URL})):
+            engine = Engine(self, frame=True)
+            tell(engine.cdp); engine.answer(error={'message': 'no'}); engine.main_loop()
+            [item] = engine.handed
+            self.assertEqual(item['url'], B * len(self.URL))
+
+    def test_a_run_with_no_page_facts_asked_for_has_none_to_hold(self):
+        engine = Engine(self)
+        engine.cdp.on_facts = None
+        self.assertIsNone(engine.cdp.on_facts)
+
+    def test_a_failed_read_goes_no_further_and_decides_nothing_of_its_address(self):
+        mask = typed_mask.TypedMask()
+        self.assertEqual(mask.incoming('failed', {'url': self.URL, 'page': 0, 'error': 'x'}, 1), [])
+        self.assertEqual(mask.secrets.addresses, {})
+
+
 class WhatWaits(Case):
     def test_a_tree_and_an_event_keep_the_browser_s_side_busy_until_they_are_handed_on(self):
         engine = Engine(self, frame=True)
@@ -239,17 +285,19 @@ class WhatWaits(Case):
         self.assertEqual(engine.questions(), [])
         self.assertEqual([kind for kind, _, _ in list(engine.inbox.queue)], ['heard', 'page'])
 
-    def test_a_focus_move_goes_on_when_its_element_and_the_other_session_have_answered(self):
-        for element_first in (True, False):
-            engine = Engine(self, frame=True)
-            engine.hears(FOCUS)
-            [held] = engine.cdp.outbox
-            steps = [lambda: engine.cdp._release(held), engine.answer]
-            if not element_first: steps.reverse()
-            steps[0](); engine.main_loop()
-            self.assertEqual(engine.handed, [], element_first)
-            steps[1](); engine.main_loop()
-            self.assertEqual([item['e'] for item in engine.handed], ['focusin'], element_first)
+    def test_a_focus_move_asks_the_other_session_once_its_element_is_known_and_goes_on_with_its_answer(self):
+        engine = Engine(self, frame=True)
+        engine.hears(FOCUS)
+        self.assertEqual(engine.questions(), [])      # what the browser says of the element is made after this
+        engine.cdp._release(engine.cdp.outbox[0]); engine.main_loop()
+        self.assertEqual(([session for _, session in engine.questions()], engine.handed), (['S2'], []))
+        engine.answer(); engine.main_loop()
+        self.assertEqual([item['e'] for item in engine.handed], ['focusin'])
+
+    def test_a_focus_move_still_unknown_when_a_drain_gives_up_is_hidden_where_there_is_another_session(self):
+        engine = Engine(self, frame=True)
+        engine.hears(FOCUS); engine.drain_ends()
+        self.assertAllHidden(engine, engine.handed[0])
 
     def test_a_key_is_counted_once_and_a_focus_move_ends_a_run_where_it_was_made(self):
         engine = Engine(self)
