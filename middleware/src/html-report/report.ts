@@ -93,7 +93,7 @@ function reportPages(events: SessionEvent[], start: number): ReportPage[] {
 
 const ROWS = new Set(["speech", "list", "flag", "gap", "error"]);
 
-/** What is on a page of the report, and what shows that a page was there. A gap and an error are shown though they name no page. */
+/** Whether `event`, from `start` on, is on a page of the report or shows that a page was there. A gap and an error are shown though they name no page. */
 const isShown = (event: SessionEvent, start: number): boolean => event.kind === "gap" || event.kind === "error" || isOfAPage(event, start);
 
 function section({ url, events }: ReportPage, number: number, start: number): Html {
