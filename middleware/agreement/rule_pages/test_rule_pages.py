@@ -133,6 +133,16 @@ class Layout(Folder):
                          {'case stays s10': 'after Enter the width is 10', 'case stays s20': 'after Enter the width is 20'})
 
 
+@unittest.skipUnless(CHROME, 'needs a Chrome or a Chromium')
+class EndedEarly(Folder):
+    def test_a_check_that_ends_early_leaves_no_older_answer(self):
+        (self.folder / 'made_up.py').write_text(MADE_UP.replace('element.getBoundingClientRect()', 'element.missing.width'))
+        make.make('made_up', 1, self.folder / 'out', self.folder)
+        (self.folder / 'out' / make.LAYOUT).write_text('{}')
+        with self.assertRaisesRegex(RuntimeError, 'TypeError'): check.check(self.folder / 'out', CHROME, self.folder)
+        self.assertFalse((self.folder / 'out' / make.LAYOUT).exists())
+
+
 class Predictor(unittest.TestCase):
     def test_the_runtime_names_no_page_case_or_fixture_of_these(self):
         runtime = HERE.parents[1] / 'runtime'
