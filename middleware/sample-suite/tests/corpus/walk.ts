@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 
 import { tabWalk } from "./memory.ts";
-import { agreementRun, readingEnded } from "./reading.ts";
+import { START_MARGIN } from "./moments.ts";
+import { agreementRun, askReading, readingEnded } from "./reading.ts";
 import type { Walk } from "./walk.types.ts";
 
 /**
@@ -11,11 +12,6 @@ import type { Walk } from "./walk.types.ts";
  * fleet's walk and this one to their first laps (A11-965): stops past the first lap are not counted against the figure, and none of the figure's stops is matched by them.
  */
 const FLEET_CAP = 150;
-/**
- * The fleet's 150 stops begin where its walk begins, which on some pages is one stop after this walk's first (A11-761: 18148, 18173). Its last stop is then this walk's 151st, which a walk of 150 never made, so that stop had no counterpart
- * (stop 149, on 11 development pages in both builds). Stops past what the fleet walked are in no figure (measure.py), so the margin costs nothing where the starts agree.
- */
-export const START_MARGIN = 10;
 export const MAX_STOPS = FLEET_CAP + START_MARGIN;
 const CYCLE = 3;
 /**
@@ -34,9 +30,9 @@ const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.
 
 /**
  * The stops a walk of `page` met, as `tag#id:text` of the element that had the focus after each of its `tabs` presses (`""` where none did), and whether the first three stops came again on the way (`"cycled"`) or had
- * not by the cap (`"cap"`). With `waitForReading` each press waits for the reading of its stop; `beforeTab` is done before each press.
+ * not by the cap (`"cap"`). With `waitForReading` each press waits for the reading of its stop; `beforeTab` is done before each press. `afterTab` gives the ms after which the stop's reading is to end, where it is told; the reading hears it at once, ahead of the pace's wait, in which a still page would have ended it.
  */
-export async function tabThrough(page: Page, { waitForReading = agreementRun, tabs = MAX_STOPS, beforeTab = async (_press: number) => {} } = {}): Promise<Walk> {
+export async function tabThrough(page: Page, { waitForReading = agreementRun, tabs = MAX_STOPS, beforeTab = async (_press: number) => {}, afterTab = async (_press: number): Promise<number | undefined> => undefined } = {}): Promise<Walk> {
   const stops: string[] = [];
   let hasCycled = false;
   let hasLeft = false;
@@ -44,8 +40,10 @@ export async function tabThrough(page: Page, { waitForReading = agreementRun, ta
   for (let i = 0; i < tabs; i += 1) {
     await beforeTab(i);
     await page.keyboard.press("Tab");
+    const askInMs = await afterTab(i);
+    if (askInMs !== undefined) await askReading(page, askInMs);
     await page.waitForTimeout(TAB_PACE_MS);
-    if (waitForReading) await readingEnded(page);
+    if (waitForReading) await readingEnded(page, askInMs);
     const { stop, isHeld } = await page.evaluate(() => { const element = document.activeElement; return { stop: element && element !== document.body ? `${element.tagName}#${element.id}:${(element.textContent ?? "").trim().slice(0, 30)}` : "", isHeld: document.hasFocus() }; });
     stops.push(stop);
     hasLeft ||= !isHeld && i < FLEET_CAP;

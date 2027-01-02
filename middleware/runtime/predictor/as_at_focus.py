@@ -58,6 +58,17 @@ def not_yet_shut(trees, snap, node, event):
     return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'restriction'})
 
 
+def as_first_still(trees, snap, node, event):
+    """(the tree and the node that tell the focus announcement) of a stop whose reading ended when NVDA+Tab was asked of it, after the page had first been still (the reading's `stillAt`, A11-1234). NVDA said the element
+    as it took the focus, and reads it again when asked: the announcement is told from the tree of the focus that was in force when the page was still, and `snap`, the newer one, is left to NVDA+Tab."""
+    still_at = (event.get('reading') or {}).get('stillAt')
+    since = [s for s in trees if s['t'] >= event['t']]
+    if still_at is None or not since: return snap, node
+    then = tree_in_force(since, still_at) or since[0]
+    was = node_of(then, node['uid'])
+    return (snap, node) if was is None or then['t'] >= snap['t'] else (then, was)
+
+
 def set_grown_by_the_question(trees, node, event):
     """True where the element's set is as large as `node` has it at the page's `reading`, which is NVDA+Tab's moment. NVDA asks the element live then, its cache emptied after every pump (`source/core.py:1036`,
     `invalidateCaches`), so the size it says there is not the one at the focus (A11-1232). The page counts the elements of the element's kind at both moments (`ofKind`), which tells it where no tree had been read
