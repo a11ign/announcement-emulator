@@ -5,7 +5,7 @@
 import { parseArgs } from "node:util";
 
 import { foresay } from "../core.ts";
-import { announce, asCommand, drive } from "../open/drive.ts";
+import { announce, asCommand, drive, provenanceIn } from "../open/drive.ts";
 import { failure } from "../open/failures.ts";
 import type { Command, Ending, Manner, Output, Streams } from "../open/open.types.ts";
 import { printable } from "../printable/printable.ts";
@@ -101,14 +101,14 @@ function choices(output: Output, { pages = [] }: ForesayError): number {
 
 /** Says first on `output` which page of `session` is watched, and what is limited in what is heard of it. */
 function announceAttached(session: Session, output: Output): void {
-  const provenance = session.history().find((event): event is EventOf<"session"> => event.kind === "session");
+  const provenance = provenanceIn(session);
   const watched = `watching ${session.pages()[0]?.url ?? "a page"}, in a browser of build ${provenance?.browserBuild ?? "unknown"} that was open already`;
   const limited = (provenance?.limitations ?? []).map((limit) => `limited: ${limit}`);
   announce(session, output, { about: [watched, ...limited], toEnd: "press Ctrl+C to detach; the browser stays open" });
 }
 
 /** `attach` opens nothing: it only waits for the events. */
-const MANNER: Manner = { first: () => new Promise<Ending>(() => {}), since: "Foresay came", keepsBlank: true, last: lastLine };
+const MANNER: Manner = { first: () => new Promise<Ending>(() => {}), since: "Foresay came to it", keepsBlank: true, last: lastLine };
 
 /** The last line of `session`: why it ended, and whether anything of Foresay's may be left in the page. */
 function lastLine(session: Session): string {

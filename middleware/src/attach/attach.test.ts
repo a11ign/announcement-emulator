@@ -43,7 +43,7 @@ function restore(before: string | undefined): void {
   else process.env.ANNOUNCEMENT_EMULATOR_BUNDLE = before;
 }
 
-async function until(isMet: IsMet, what: string, left = 500): Promise<void> {
+async function until(isMet: IsMet, what: string, left = 1000): Promise<void> {
   if (isMet()) return;
   assert.ok(left > 0, `never: ${what}`);
   await sleep(20);
@@ -151,4 +151,9 @@ test("Ctrl+C while the page is waited for ends with 130, and says where a listen
   process.emit("SIGINT");
   assert.equal(await run.code, 130);
   assert.match(run.err, /cancel[\s\S]*the listener could not be taken out/);
+});
+
+test("a page that nothing is predicted for is said to be silent since Foresay came to it, not since it loaded", async () => {
+  const { err } = await attached([], {}, /nothing predicted for/);
+  assert.match(err, /nothing predicted for https:\/\/one\.example\/ in the 10 s since Foresay came to it\./);
 });

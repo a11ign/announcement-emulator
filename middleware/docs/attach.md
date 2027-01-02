@@ -40,7 +40,7 @@ No other host is taken, no redirect is followed and no proxy is used.
 
 No other page is attached to or read. The browser's list of open pages is asked for once, to find yours.
 
-A first line on stderr names the page that is watched. The speech is then printed as `foresay open` prints it, as you use the page.
+A first line on stderr names the page that is watched. Its address is printed whole, query and fragment included, as are the addresses of the pages you then visit: check them before you share the output. The speech is then printed as `foresay open` prints it, as you use the page.
 
 ## What is limited
 
