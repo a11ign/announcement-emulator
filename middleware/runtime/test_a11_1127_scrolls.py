@@ -56,7 +56,7 @@ class TheSecondWalk(unittest.TestCase):
         page.asked = walk = Asked(page, 'call', 0, 0)
         walk.start = tree(node(0, 'a', children=[1]), node(1, 'b'))
         walk.tree = tree(node(0, 'a', children=[1, 2]), node(1, 'b'), node(2, 'added'))
-        replayed.walk_asks(walk, {'uids': ['b'], 'fresh': True})
+        replayed.walk_asks(walk, {'ask': 'scroll', 'uids': ['b'], 'fresh': True})
         self.assertIs(walk.tree, walk.start)
 
 

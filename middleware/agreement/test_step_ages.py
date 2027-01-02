@@ -48,6 +48,26 @@ class Table(unittest.TestCase):
         self.assertIn('| 18100 | 1.2 | Tab 3 | 11.0 | 11.1 | 2.6 | 10.7 | the step was made before its age, with no wait for it |', text)
         self.assertIn('Within 100 ms of the first capture, of 3 rows: before 0, after 1.', text)
 
+    def test_each_kind_of_list_has_its_own_age_where_the_lists_were_walked_kind_by_kind(self):
+        box = record(5000, [11_000])
+        box['capture']['diagnostics'] += [{'event': 'sweep', 'type': 'heading', 'atMs': 5030, 'prevMs': 20, 'nextMs': 10}, {'event': 'sweep', 'type': 'link', 'atMs': 7030, 'prevMs': 20, 'nextMs': 10}]
+        self.assertEqual(step_ages.box_moments(box)['link'], 6000)
+
+        def reported(planned):
+            body = base64.b64encode(json.dumps({'sweeps': [{'trigger': 'load'}, {'trigger': 'asked', 'planned': planned}]}).encode()).decode()
+            return {'attachments': [{'name': step_ages.REPORTED, 'body': body}]}
+
+        ages = step_ages.kind_ages(reported({'kindAges': {'heading': [4000, 4030], 'link': [6000, 6080]}}))
+        self.assertEqual(ages, [{'step': 'heading', 'age': 4030}, {'step': 'link', 'age': 6080}])
+        self.assertEqual(step_ages.kind_ages({'attachments': []}), [])
+        again = step_ages.kind_ages(reported({'listedAgain': True, 'kindAges': {'link': [6000, 6000]}}))
+        walked_twice = step_ages.rows({18100: [{'link': 6000}, None]}, {'after': {(18100, '1.2'): again}})
+        self.assertEqual([(row['reason'], row.get('again')) for row in walked_twice], [('', True)])
+        self.assertIn(f'{step_ages.AGAIN}: 18100.', step_ages.table(walked_twice, ['after']))
+        readings = {'before': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}]}, 'after': {(18100, '1.2'): [{'step': 'lists', 'age': 4000}, {'step': 'link', 'age': 6080}]}}
+        found = step_ages.rows({18100: [{'lists': 4000, 'heading': 4000, 'link': 6000}, None]}, readings)
+        self.assertEqual([(row['kind'], row['ages'], row['reason']) for row in found], [('lists', {'before': 4000, 'after': 4000}, ''), ('link list', {'before': None, 'after': 6080}, '')])
+
     def test_a_page_the_rounds_do_not_hold_makes_no_row(self):
         after = self.report('after', [{'step': 'lists', 'age': 4000}])
         self.assertEqual(step_ages.main(['--round', self.folder, '--reading', f'after={after}', '--ports', '18101', '--out', os.path.join(self.folder, 'table.md')]), 1)
