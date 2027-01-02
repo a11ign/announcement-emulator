@@ -9,6 +9,8 @@
 
 ### Reading, compute server, main fc3e46a7 beside the change
 
+Read twice, at 0186498d and at fe36674e, with the same figures. The commit between them changes the listener script and a test.
+
 | port | units before | units after, each build, `scrollAsNvda` off and on |
 |--|--|--|
 | 18104 | 149 of 150 | 150 of 150 |
