@@ -26,8 +26,8 @@ What is attached is the same. These are not:
 The files are in `foresay-playwright/src/`, and nothing they do changed: the made-up records of `public-surface.test.ts` give the report values held before.
 
 - `withAnnouncements`, `readListsAsNvda` and `./reporter` are the add-on's. Until step 4's facade, `@a11ign/foresay` does not give them: an import of them fails by name.
-- `foresay test` runs the add-on's `test` where the add-on resolves from the working directory, and says what to install where it does not.
-- `foresay doctor` says core's checks alone. Where the add-on is installed a missing browser fails nothing, and the last line names `foresay-playwright doctor`.
+- `foresay test` runs the add-on's `test` where the add-on resolves from the folder of the config it is given or from the working directory, and says what to install where it does not.
+- `foresay doctor` says core's checks alone. Where the add-on and Playwright are installed a missing browser fails nothing, and the last line names `foresay-playwright doctor`.
 
 Rollback: revert step 3's pull request; nothing is published.
 
