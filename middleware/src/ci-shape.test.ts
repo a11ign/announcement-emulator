@@ -189,11 +189,12 @@ test("a workflow with a macOS job, or one that calls a workflow with one, filter
 test("A11-1263: release.yml is the nightly run of the spike and of the dry run, which have no schedule of their own, and only its release job waits for the package not to be private", () => {
   assert.deepEqual(Object.keys(workflow(RELEASE).on ?? {}), ["schedule"]);
   for (const name of [SPIKE, "release-dry-run.yml"]) assert.ok(!("schedule" in (workflow(name).on ?? {})), `${name}: a second run each night, of a commit that may not be the released one`);
-  const jobs = new Map(jobsOf(RELEASE));
-  assert.deepEqual([...jobs.keys()].sort(), ["plan", "rehearsal", "release", "spike"]);
-  assert.deepEqual(["spike", "rehearsal"].map((name) => [jobs.get(name)!.if, jobs.get(name)!.needs]), [[undefined, undefined], [undefined, undefined]], "the checks of the night run while the package is private");
-  assert.equal(jobs.get("release")!.if, "needs.plan.outputs.publish == 'true'", "no status function, so a red need skips it");
-  assert.deepEqual([jobs.get("release")!.needs ?? []].flat().sort(), ["plan", "rehearsal", "spike"]);
+  const jobs = Object.fromEntries(jobsOf(RELEASE));
+  assert.deepEqual(Object.keys(jobs).toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "release", "spike"]);
+  const conditions = jobsOf(RELEASE).filter(([name]) => name === "spike" || name === "rehearsal").map(([, job]) => [job.if, job.needs]);
+  assert.deepEqual(conditions, [[undefined, undefined], [undefined, undefined]], "the checks of the night run while the package is private");
+  assert.equal(jobs.release?.if, "needs.plan.outputs.publish == 'true'", "no status function, so a red need skips it");
+  assert.deepEqual([jobs.release?.needs ?? []].flat().toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "spike"]);
 });
 
 test("an ordinary pull request runs nothing in the spike, and one that changes a keep input runs bundle and trace only (A11-1263)", () => {

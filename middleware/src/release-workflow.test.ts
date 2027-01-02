@@ -67,9 +67,8 @@ const TOOLCHAIN_SHA = /^hey-proxie\/toolchain\/\.github\/workflows\/release-per-
 
 test("A11-1263: release.yml runs once a day on a schedule and no other way: no push, no dispatch, no pull request, no merge queue", () => {
   assert.deepEqual(Object.keys(RELEASE.on ?? {}), ["schedule"]);
-  const crons = (RELEASE.on!.schedule as unknown as WithCron[]).map(({ cron }) => cron);
-  assert.equal(crons.length, 1);
-  assert.match(crons[0]!, /^\d+ \d+ \* \* \*$/, "one minute of one hour, so at most one run a day");
+  const crons = (RELEASE.on?.schedule as unknown as WithCron[]).map(({ cron }) => cron);
+  assert.match(crons.join(" | "), /^\d+ \d+ \* \* \*$/, "one schedule, of one minute of one hour, so at most one run a day");
 });
 
 test("release.yml calls the org's release workflow pinned by a full 40-hex sha, with the lone package, the npm kind, the preview dist-tag, the release files and the after-version command", () => {

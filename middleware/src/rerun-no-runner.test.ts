@@ -190,18 +190,21 @@ test("runs that passed are not looked at", async () => {
   assert.deepEqual(github.writes, []);
 });
 
+/** Run 51062588657 as one of release.yml's nights. */
+const releaseNight = () => {
+  const one = recorded("noRunner");
+  Object.assign(one.run, { path: ".github/workflows/release.yml@refs/heads/main", event: "schedule" });
+  return one;
+};
+
 test("A11-1263: a night's run of release.yml is rerun, unless any later night stands after it, so that an older commit is not released after a newer one", async () => {
-  const night = () => {
-    const one = recorded("noRunner");
-    Object.assign(one.run, { path: ".github/workflows/release.yml@refs/heads/main", event: "schedule" });
-    return one;
-  };
-  const alone = fake([night()]);
+  const alone = fake([releaseNight()]);
   await sweep(alone.api, LATER);
   assert.deepEqual(alone.writes.map((w) => w.path), [RERUN]);
-  const later = { ...night().run, id: night().run.id + 1, head_sha: "a-newer-commit", status: "completed", conclusion: "success" };
-  const passed = fake([night()], { later: [later] });
-  assert.match((await sweep(passed.api, LATER)).lines[0]!, /not rerun: a later run of this workflow/);
+  const { run } = releaseNight();
+  const passed = fake([releaseNight()], { later: [{ ...run, id: run.id + 1, head_sha: "a-newer-commit", conclusion: "success" }] });
+  const { lines } = await sweep(passed.api, LATER);
+  assert.match(lines.join("\n"), /not rerun: a later run of this workflow/);
   assert.deepEqual(passed.writes, []);
 });
 
