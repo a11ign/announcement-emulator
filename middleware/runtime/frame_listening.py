@@ -3,7 +3,7 @@ import sys
 
 import frame_tree
 from devtools import BROWSER_GONE, PAGE_CLOSED
-from page_script import LISTENER
+from page_script import LISTENER, MASKING_LISTENER
 
 LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are replaced as it is run (`Cdp._run_listener`)
 
@@ -11,9 +11,12 @@ LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are re
 class FrameListening:
     """A part of `Cdp`: putting the script in pages and frames, and hearing from a frame."""
     follow = False      # until `Cdp.__init__` says otherwise
+    mask_typed = False      # likewise
 
     @property
-    def listener(self): return f'window.__aeFollowsNvda = true;\n{LISTENER}' if self.follow else LISTENER
+    def listener(self):
+        script = MASKING_LISTENER if self.mask_typed else LISTENER
+        return f'window.__aeFollowsNvda = true;\n{script}' if self.follow else script
 
     def _enable_holds(self, session):
         if self.follow: self._send('Debugger.enable', {}, session)      # without it the listener's `debugger` statement stops nothing
