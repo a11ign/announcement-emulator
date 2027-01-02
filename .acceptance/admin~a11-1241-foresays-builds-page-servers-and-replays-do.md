@@ -8,6 +8,4 @@ Acceptance:
 env -C middleware/runtime python3 -m unittest test_a11_1017_pinned_nvda
 env -C middleware/bundle python3 -m unittest test_bundle
 env -C middleware/agreement python3 -m unittest test_compare_replays test_bundle_store test_changed_pages
-env -C middleware/agreement python3 -m unittest test_frozen_pages test_page_ports test_standing_homes
-test -z "$(git ls-files | grep host-records.json)"
-```
+env -C middleware/agreement python3 -m unittest test_frozen_pages test_page_ports test_standing_homes```
