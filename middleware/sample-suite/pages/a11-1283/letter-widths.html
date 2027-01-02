@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Letter widths</title>
+<!-- A11-1283: a textarea in a 14 px font whose letters are all 8.4 px wide, 390 px across. "Drop your files here, or add more strings to try" is 48 letters: 403.2 px at that width and 384 px at 8 px a letter, so the first line ends at "to" where letters keep their fractions, and at "try" where hinting rounds them to whole pixels. -->
+<!-- The font is the page's own, as 18149's is: an installed family takes the host's rendering settings, which may hint slightly and keep fractions by themselves. The spec serves font.ttf from the boxes' fonts. -->
+<style>
+@font-face { font-family: Own; src: url(font.ttf); }
+textarea { font: 14px Own; width: 390px; padding: 0; border: 0; overflow: hidden; }
+</style>
+<textarea aria-label="Notes" rows="3">Drop your files here, or add more strings to try them out</textarea>
+</html>
