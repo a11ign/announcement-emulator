@@ -104,6 +104,10 @@ class WhatIsAskedAtTheAttach(unittest.TestCase):
         self.assertEqual(list(documents), [PAGE, 'inner'])
         self.assertEqual((documents['inner'].page, documents['inner'].address, documents['inner'].origin), (PAGE, OTHER + '/in#x', OTHER))
 
+    def test_a_document_has_the_origin_the_browser_gives_it_not_that_of_its_address(self):
+        c = attached(); answer(c, asked(c)[0], frame(HOME, PAGE, SITE, frame('about:srcdoc', 'inner', SITE)))
+        self.assertEqual(c.visited_links.documents['inner'].origin, SITE)
+
     def test_the_frame_of_another_site_is_asked_and_held_for_its_page(self):
         c = attached(); c._install_frame('f', 's', 'oopif')
         answer(c, asked(c, 'f')[0], frame(OTHER + '/', 'oopif', OTHER))
