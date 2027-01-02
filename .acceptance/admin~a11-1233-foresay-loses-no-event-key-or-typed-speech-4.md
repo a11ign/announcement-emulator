@@ -6,6 +6,6 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1233_which_move.py'
-(cd foresay-playwright && npx rstest run src/format.test.ts src/reached.test.ts src/silence.test.ts src/reporter.test.ts)
-(cd middleware && npx rstest run src/public-surface.test.ts)
+pnpm --dir foresay-playwright exec rstest run src/format.test.ts src/reached.test.ts src/silence.test.ts src/reporter.test.ts
+pnpm --dir middleware exec rstest run src/public-surface.test.ts
 ```
