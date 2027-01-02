@@ -103,6 +103,46 @@ def ids(snap):
     take(standin.build_platform_tree(snap['nodes']))
     return out
 
+def prices(focus, added=False):
+    before = [node(900, 'paragraph', '', node(901, 'staticText', 'New'))] if added else []
+    def cell(uid, column, kid): return node(uid, 'cell', kid['name'], kid, tableCellRowIndex=1, tableCellColumnIndex=column)
+    def head(uid, column, name): return node(uid, 'columnHeader', name, node(uid + 1, 'staticText', name), tableCellRowIndex=0, tableCellColumnIndex=column)
+    return flat(node(0, 'rootWebArea', 'A page', *before, node(1, 'table', '',
+        node(2, 'row', '', head(10, 0, 'Buy it'), head(12, 1, 'Rent it')),
+        node(3, 'row', '', cell(20, 0, link(30, 'Buy', focus == 'Buy')), cell(21, 1, link(31, 'Rent', focus == 'Rent'))), tableRowCount=2, tableColumnCount=2)))
+
+def titled(added):
+    before = [node(900, 'paragraph', '', node(901, 'staticText', 'New'))] if added else []
+    return flat(node(0, 'rootWebArea', 'A page', *before,
+        node(1, 'group', 'Delivery', node(2, 'heading', 'Delivery', node(9, 'staticText', 'Delivery'), hierarchicalLevel=2), nameFrom='relatedElement', labelledBy=[2])))
+
+def group_name_is_in_its_content(added):
+    nodes = titled(added)['nodes']
+    builder = standin.Builder(standin.build_platform_tree(nodes)); builder.build()
+    return builder._field_of(next(n['ix'] for n in nodes if n['uid'] == 1)).attrs.get('labelledByContent')
+
+def table_ids_of_a_cell_in_a_cell():
+    # the walk carries the table down to its cells only: a cell inside a cell looks its table up
+    def cell(uid, *kids): return node(uid, 'cell', 'Buy', *kids, tableCellRowIndex=0, tableCellColumnIndex=0)
+    nodes = flat(node(0, 'rootWebArea', 'A page', node(900, 'paragraph', '', node(901, 'staticText', 'New')),
+        node(1, 'table', '', node(2, 'row', '', cell(3, cell(4, node(5, 'staticText', 'Buy')))), tableRowCount=1, tableColumnCount=1)))['nodes']
+    builder = standin.Builder(standin.build_platform_tree(nodes)); builder.build()
+    return [builder._field_of(next(n['ix'] for n in nodes if n['uid'] == uid)).attrs.get('table-id') for uid in (3, 4)]
+
+def node_asked_for(uid):
+    # what NVDA asks Windows for by a unique ID, answered from a tree whose indexes are not those of the first read
+    session, doc = start(form(True))
+    wanted = next(n for n in doc.world.by_ix.values() if n.uid == uid)
+    import IAccessibleHandler
+    got = IAccessibleHandler.accessibleObjectFromEvent(nvda.live.HWND, -4, wanted.unique_id)
+    return got and got[0].pn.uid
+
+def same_element_across_reads(uid):
+    import objlayer
+    first, second = (objlayer.World(standin.build_platform_tree(form(added)['nodes'])) for added in (False, True))
+    of = lambda world: world.facade(next(n for n in world.by_ix.values() if n.uid == uid))
+    return [of(first) == of(second), hash(of(first)) == hash(of(second))]
+
 framed = 1 << 40
 def twins(uid_of_second):
     return flat(node(0, 'rootWebArea', 'A page', node(framed + 1, 'paragraph', '', node(framed + 2, 'staticText', 'In a frame')),
@@ -124,6 +164,12 @@ print(json.dumps({
     'formAtOnce': walk(('tab', form(True))),
     'cell': walk(('tab', with_focus(form(), 3)), ('later', with_focus(form(True), 3)), ('tab', with_focus(form(True), 26))),
     'cellUnmoved': walk(('tab', with_focus(form(), 3)), ('tab', with_focus(form(), 26))),
+    'sameRow': walk(('tab', prices('Buy')), ('tab', prices('Rent'))),
+    'sameRowMoved': walk(('tab', prices('Buy')), ('tab', prices('Rent', added=True))),
+    'labelled': [group_name_is_in_its_content(False), group_name_is_in_its_content(True)],
+    'askedFor': node_asked_for(26),
+    'nestedCell': table_ids_of_a_cell_in_a_cell(),
+    'sameElement': same_element_across_reads(26),
     'activated': activated(False),
     'activatedMoved': activated(True),
     'repointed': [value_after_repoint(2), value_after_repoint(9)],
@@ -170,6 +216,21 @@ class SameNode(unittest.TestCase):
     def test_a_cell_says_its_column_header_where_the_indexes_moved(self):
         self.assertIn('Price', self.said['cellUnmoved'][1])
         self.assertEqual(self.said['cell'][2], self.said['cellUnmoved'][1])
+
+    def test_a_table_is_the_same_table_where_the_indexes_moved(self):
+        self.assertIn('column 2', self.said['sameRow'][1])
+        self.assertEqual(self.said['sameRowMoved'][1], self.said['sameRow'][1])
+
+    def test_a_cell_in_a_cell_is_in_the_same_table(self):
+        outer, inner = self.said['nestedCell']
+        self.assertEqual(inner, outer)
+
+    def test_a_group_s_label_is_known_as_its_own_text_where_the_indexes_moved(self):
+        self.assertEqual(self.said['labelled'], ['true', 'true'])
+
+    def test_the_node_asked_for_by_its_id_is_that_node_and_equal_in_every_read(self):
+        self.assertEqual(self.said['askedFor'], 26)
+        self.assertEqual(self.said['sameElement'], [True, True])
 
     def test_enter_asks_the_browser_for_the_node_the_caret_is_on_where_the_indexes_moved(self):
         self.assertEqual(self.said['activated'], [26])
