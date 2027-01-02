@@ -3,7 +3,7 @@
     python3 ran_in_build.py <folder> <chromium build>      exit 0 where it was; the folder is a run's test-results, or one where its run.json was kept beside its report.json
 
 Foresay's reporter starts one runtime for each configured worker, and Playwright gives a worker a browser only when it has a test for it: a run of fewer pages than workers leaves workers that name no build. Such a worker is
-idle: no build, no failure, and no test in the run's report. A worker's place in run.json is the `parallelIndex` of its tests' results (middleware/src/reporter.ts), so this holds within one run and not in a joined one. A worker
+idle: no build, no failure, and no test in the run's report. A worker's place in run.json is the `parallelIndex` of its tests' results (foresay-playwright/src/reporter.ts), so this holds within one run and not in a joined one. A worker
 whose browser crashed before its runtime reached it (browser_crash.py) looks the same in run.json and has a test, so it is not idle."""
 import json, os, sys
 

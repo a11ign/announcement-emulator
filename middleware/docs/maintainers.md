@@ -16,7 +16,7 @@ tree and NVDA's own Python; the write-up (`../../docs/playwright-middleware-spik
 ## Setup
 
 ```sh
-npm i -D @playwright/test @a11ign/foresay@preview   # the preview: no release is on npm yet (the package stays private until a person chooses to publish), and every release is published under the `preview` tag, so a bare `npm i -D @a11ign/foresay` has no `latest` to resolve
+npm i -D @playwright/test @a11ign/foresay@preview @a11ign/foresay-playwright@preview   # the preview: no release is on npm yet (the package stays private until a person chooses to publish), and every release is published under the `preview` tag, so a bare name has no `latest` to resolve
 npx playwright install chromium               # Playwright's own Chromium: the browser your tests, and the middleware, run in. Not `--only-shell`: see below
 npx foresay install             # downloads the pinned, checksummed runtime bundle into a cache, as `npx playwright install` does for browsers
 ```
@@ -30,7 +30,7 @@ Then **one line** in `playwright.config.ts`:
 
 ```ts
 import { defineConfig } from "@playwright/test";
-import { withAnnouncements } from "@a11ign/foresay";
+import { withAnnouncements } from "@a11ign/foresay-playwright";
 
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }));
 ```
@@ -61,7 +61,7 @@ are read like any other page. A team's own `ANNOUNCEMENT_EMULATOR_TREE` setting 
 - **A `channel` or an `executablePath` you chose is yours.** The middleware does not change it.
 - The team's Playwright is looked for from the working directory, then from where this package is installed.
 
-`npx foresay doctor` prints your Playwright version, the Chromium build its `browsers.json` names, which of the full browser and the headless shell are installed, whether that build is on
+`npx foresay-playwright doctor` prints your Playwright version, the Chromium build its `browsers.json` names, which of the full browser and the headless shell are installed, whether that build is on
 the supported list below, and where the tree comes from.
 
 ## Supported Playwright versions
@@ -121,7 +121,7 @@ For each test, two attachments (the HTML, JSON and any other report that is buil
 
 When some of a test's events (keys, focus moves, live-region changes, dialog or error reports) could not be told, the report says so: the text attachment says how many and why, the JSON attachment lists them by cause and address under `lostEvents`, and `run.json` counts them for each worker and in total (a runtime that stops before the end of a run does not count them: its tests' reports say that events may be missing).
 
-**Nearly silent tests (A11-807).** The browser's side cannot vouch for itself: when a page's listener is deaf its own counts are zero, and `lostEvents` counts only events that arrived and could not be told. So the reporter (`src/silence.ts`) sets two independent counts against each other. The press count comes from the test's Playwright steps (`Press "Tab"` or `keyboard.press(Tab)`, nested steps included, a lower bound). The heard count comes from the runtime: `predictor/page_events.py` `hear` counts the `keydown` and `focusin` events of each page as they enter `on_page_event`, with the time of the page's first event or tree, keeps them outside `self.pages` (so `restart` does not drop them) and returns them from `totals()` as `heard: [{page, t, url, keys, focusMoves, byKey}]`. They are in the drain's answer and in no record, so the golden record lists and replays are as they were. A `heard` entry belongs to the test whose window holds its `t`, by the rule and `LAG_MS` of `assign`. The thresholds (3 presses with none heard, 10 with under half, 10 focus moves with under 20% told or lost) are in `silence.ts`; the warning never fails the test, and a test is not judged without `heard`, without contact with the runtime, or when the runtime failed. `agreement/silent_readings.py` lists the same shape in saved reports, for a page reading and not a test. `results/dev-loop/a11-807/survey.md` has what it found. A page that is otherwise heard can still have one frame that is walked and not heard, which neither lists: `agreement/frame_silence.py --page <port> <readings dir>...` counts that over recorded passes (A11-957).
+**Nearly silent tests (A11-807).** The browser's side cannot vouch for itself: when a page's listener is deaf its own counts are zero, and `lostEvents` counts only events that arrived and could not be told. So the reporter (`foresay-playwright/src/silence.ts`) sets two independent counts against each other. The press count comes from the test's Playwright steps (`Press "Tab"` or `keyboard.press(Tab)`, nested steps included, a lower bound). The heard count comes from the runtime: `predictor/page_events.py` `hear` counts the `keydown` and `focusin` events of each page as they enter `on_page_event`, with the time of the page's first event or tree, keeps them outside `self.pages` (so `restart` does not drop them) and returns them from `totals()` as `heard: [{page, t, url, keys, focusMoves, byKey}]`. They are in the drain's answer and in no record, so the golden record lists and replays are as they were. A `heard` entry belongs to the test whose window holds its `t`, by the rule and `LAG_MS` of `assign`. The thresholds (3 presses with none heard, 10 with under half, 10 focus moves with under 20% told or lost) are in `silence.ts`; the warning never fails the test, and a test is not judged without `heard`, without contact with the runtime, or when the runtime failed. `agreement/silent_readings.py` lists the same shape in saved reports, for a page reading and not a test. `results/dev-loop/a11-807/survey.md` has what it found. A page that is otherwise heard can still have one frame that is walked and not heard, which neither lists: `agreement/frame_silence.py --page <port> <readings dir>...` counts that over recorded passes (A11-957).
 
 **A named key that was pressed and not heard (A11-1162).** A test can be heard well and still be short of one press, which neither threshold above sees. Each `heard` entry counts the page's `keydown`s by name too (`byKey`, the names of `lost_events.lost_key`), and `silence.ts` `unheardOf` sets them against the named presses of the test's steps: every press that is short is a `lost` record of cause `unheard`, dated at the test's end, made by the reporter and in no records file (`replay_report.mjs` makes them again from the live report). `heardElsewhere` holds the claim back where a key cannot be laid at one test.
 
@@ -237,7 +237,7 @@ mkdir -p mirror && cp -R release-files/assets "mirror/v$(cat dry-run/version)"
 python3 -m http.server 8099 --bind 127.0.0.1 --directory mirror    # leave it running; use another terminal for the rest
 ```
 
-Then, in your project, follow the README's quick start with two changes: install `dry-run/a11ign-foresay-<version>.tgz` in place of `@a11ign/foresay@preview`, and set `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099` before `npx foresay install`.
+Then, in your project, follow the README's quick start with two changes: install `dry-run/a11ign-foresay-<version>.tgz` and `dry-run/a11ign-foresay-playwright-<version>.tgz` in place of `@a11ign/foresay@preview` and `@a11ign/foresay-playwright@preview`, and set `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099` before `npx foresay install`.
 
 **Check the run's commit first.** The nightly builds what was on `main` when it ran. For a change merged since, build the bundle yourself (`bundle/build.sh <platform> <out>`), write its pin into a scratch copy of the package's `pins.json`
 (`bundle/write-pins.mjs <version> <out>/pin-<platform>.json`), pack that copy, and serve the archive as `<mirror>/v<version>/<file>`.

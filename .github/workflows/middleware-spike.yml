@@ -328,11 +328,11 @@ jobs:
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
       - if: matrix.primary
         run: tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
-      # The package is built here and packed as `npm pack` packs it; the pin it carries is the sha256 of the bundle just built.
+      # The package is built here and packed with its Playwright add-on (release/pack.sh); the pin it carries is the sha256 of the bundle just built.
       - run: |
           node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$RUNNER_TEMP"/bundle/pin-*.json > pins.json
           cat pins.json
-          pnpm install --frozen-lockfile && pnpm run build && npm pack --pack-destination "$RUNNER_TEMP"
+          pnpm install --frozen-lockfile && sh release/pack.sh "$RUNNER_TEMP"
         working-directory: middleware
       # A user's project: the sample suite, a package.json, `npm i -D` of the package and of this row's Playwright, and Playwright's own Chromium (`npx playwright install chromium`). Nothing else is installed:
       # the runtime bundle holds no browser, and the tests run in the one Playwright installed.
@@ -350,6 +350,7 @@ jobs:
           export ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099
           { time npx foresay install; } 2>&1 | tee "$RUNNER_TEMP/install.log"
           npx foresay doctor > "$RUNNER_TEMP/doctor.log" || { cat "$RUNNER_TEMP/doctor.log"; exit 1; }      # a pipe to tee would lose its exit code
+          npx foresay-playwright doctor >> "$RUNNER_TEMP/doctor.log" || { cat "$RUNNER_TEMP/doctor.log"; exit 1; }      # Playwright's lines are the add-on's
           cat "$RUNNER_TEMP/doctor.log"
           grep -q '^Chromium ${{ matrix.chromium }} ' "$RUNNER_TEMP/doctor.log"
           if [ "${{ matrix.agreement }}" = measured ]; then grep -q '^supported: yes, Chromium ${{ matrix.chromium }} is on the list' "$RUNNER_TEMP/doctor.log"; else grep -q '^supported: no\. Chromium ${{ matrix.chromium }} is not on the list' "$RUNNER_TEMP/doctor.log"; fi

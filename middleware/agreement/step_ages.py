@@ -19,7 +19,7 @@ TOLERANCE_MS = 100
 RECORD = re.compile(r'capture-host-(\d+)-.*\.f(\d+)\.json')      # capture_fleet.py file_name of a saved page: its port is the page's number
 KINDS = {f'{label} list': label for label in ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')}      # in the order the lists are walked
 STEPS = {'lists': 'lists', **KINDS, 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
-REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (src/format.ts)
+REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (foresay-playwright/src/format.ts)
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
 AGAIN = 'Pages whose paced walk ran out of its step plan (the ages are of that walk; lists outside the plan are of a second one, which waits for none)'
 

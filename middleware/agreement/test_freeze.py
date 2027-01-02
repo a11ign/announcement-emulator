@@ -60,6 +60,12 @@ class Freeze(unittest.TestCase):
         self.assertEqual(make_freeze.main(['check', path, '--repo', d]), 1)
         self.assertEqual(make_freeze.main(['check', path, '--repo', d, '--head', freeze_commit]), 0)
 
+    def test_a_commit_from_before_the_add_on_is_frozen_without_it(self):
+        d, _ = repo_with({p + ('/x' if '.' not in os.path.basename(p) else ''): p for p in make_freeze.OBJECTS if p != 'foresay-playwright/src'})
+        freeze = make_freeze.name(d, 'HEAD')
+        self.assertEqual(sorted(freeze['objects']), sorted(p for p in make_freeze.OBJECTS if p != 'foresay-playwright/src'))
+        self.assertEqual(make_freeze.moved(freeze, d), [])
+
     def test_also_is_for_naming_only(self):
         with self.assertRaises(SystemExit): make_freeze.main(['check', 'f.json', '--also', 'x'])
 

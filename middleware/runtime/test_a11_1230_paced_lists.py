@@ -30,7 +30,7 @@ const PAGE = '<h1>Count</h1><p><a href="#a" id="link">Link 0</a></p><p><img id="
   + '<script>window.count = () => { const [load] = performance.getEntriesByType("navigation"); setInterval(() => { const n = Math.floor((performance.now() - load.loadEventStart) / 1000); link.textContent = "Link " + n; picture.alt = "Picture " + n; }, 100); }</script>';
 
 (async () => {
-  const {readListsAsNvda} = await import(pathToFileURL(middleware + '/src/lists-as-nvda.ts').href);
+  const {readListsAsNvda} = await import(pathToFileURL(middleware + '/../foresay-playwright/src/lists-as-nvda.ts').href);
   const port = await freePort();
   let browser;
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }

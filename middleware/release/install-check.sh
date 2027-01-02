@@ -41,6 +41,7 @@ export ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST="http://127.0.0.1:$SERVE_PORT" ANNOUN
   echo "mirror: $ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST/v$VERSION/ (Playwright $PLAYWRIGHT)" &&
   npx foresay install &&
   npx foresay doctor &&
+  npx foresay-playwright doctor &&
   npx playwright test --project=fixtures &&
   node check-report.mjs "$EXPECT" "$CHROMIUM"
 } > "$LOG" 2>&1 || { cat "$LOG"; echo "install, doctor or the sample suite failed" >&2; exit 1; }

@@ -1,0 +1,10 @@
+{
+  "extends": "@hey-proxie/toolchain/tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "noEmit": true,
+    "allowJs": false
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}
