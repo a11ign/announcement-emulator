@@ -27,6 +27,7 @@ from own_page import merge_runs, narrowed      # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 import snapshot_homes          # noqa: E402
+import strict_agreement            # noqa: E402
 import sweep_plans                 # noqa: E402
 try: from monitor import events      # A11-1062: what a pass reports, where it does
 except ImportError: events = None
@@ -125,6 +126,7 @@ def plans_of_rounds(pages, round_dirs, bind=None):
 
 ALL_UNITS = 'all-units.json'      # beside a scored round's bars: {build: {reading: units}}
 PAGE_STATUS = 'page-status.json'  # beside them too (A11-945): {build: {reading: {address: status}}}
+STRICT = 'strict.json'      # and (A11-1299): {build: {reading: the counts of strict_agreement.count_reading}}
 LOST_PAGE_EXIT = 3
 
 
@@ -150,6 +152,24 @@ def page_statuses(held_out):
     for build, reading, agreement in agreements(held_out):
         found.setdefault(build, {})[reading] = {address: page['status'] for address, page in agreement['status'].items()}
     return found
+
+
+def strict_counts(held_out):
+    """{build: {reading: counts}}: strict agreement and the lines beside it, of each reading's agreement.json (A11-1299)."""
+    found = {}
+    for build, reading, agreement in agreements(held_out):
+        found.setdefault(build, {})[reading] = strict_agreement.count_reading(agreement)
+    return found
+
+
+def strict_blocks(scored, secondary=(), set_of=None):
+    """The strict lines' blocks of [(round name, scored dir)], by the sets the figure has, a secondary round's apart. A round scored before A11-1299 has no counts, and its set says they are not recorded."""
+    rounds = []
+    for name, path in scored:
+        label = (set_of or {}).get(name, DEVELOPMENT) + (', secondary' if name in secondary else '')
+        counted = os.path.join(path, STRICT)
+        rounds.append((name, label, load(counted) if os.path.exists(counted) else None))
+    return strict_agreement.blocks_of(rounds)
 
 
 def with_all_units(bars, scored_dir):
@@ -474,7 +494,10 @@ def figure_command(out_dir, scored, secondary=(), set_of=None):
     text = text_with_lost(text, judged, reported)
     over = [row for name, found in statuses.items() if found for row in lost_pages.over_memory_in_round(name, found)]
     if over: text = '\n'.join([text, '', f'Pages {lost_pages.OVER_MEMORY} (no unit of them is agreed or missed):', *lost_pages.lines_of(over)])
+    blocks = strict_blocks(scored, secondary, set_of)
+    text = strict_agreement.report(text, blocks)
     os.makedirs(out_dir, exist_ok=True)
+    write_json(os.path.join(out_dir, STRICT), {'blocks': blocks})
     write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings) and not judged, 'lostPages': judged, 'secondaryLostPages': reported, 'overMemoryPages': over})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
@@ -533,6 +556,7 @@ def main(argv):
         print(f"{len(plans)} pages have a step plan in their fleet records: {'the lists of those that stopped on budget are walked as the fleet walked them' if plans else 'no list is walked under a plan'}")
     elif a.command == 'units':
         write_json(a.out, all_units(a.held_out)); write_json(os.path.join(os.path.dirname(a.out), PAGE_STATUS), page_statuses(a.held_out))
+        write_json(os.path.join(os.path.dirname(a.out), STRICT), strict_counts(a.held_out))
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':

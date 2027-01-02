@@ -46,6 +46,8 @@ class Loop(Scoped):
   */only_pages.py\\ score) echo compared > "$3/only-pages.txt"; exit 0 ;;
   */only_pages.py\\ remember) echo "$3" > "{self.home}/remembered"; exit 0 ;;
   */replay_pass.py\\ commit) echo abc123; exit 0 ;;
+  */miss_groups.py\\ previous) echo "{self.home}/owner-19"; exit 0 ;;
+  */strict_agreement.py\\ against) echo "$@" >> "{self.home}/strict"; exit 0 ;;
 esac
 case "$2" in
   pages) printf '%s' '{page}' > "$3" ;;
@@ -116,6 +118,8 @@ class DevLoop(Loop):
         self.assertTrue(os.path.exists(os.path.join(self.readings, B, 'report.json')))
         self.assertEqual(os.readlink(os.path.join(self.loop, 'recordings', 'current')), self.readings)
         self.assertEqual(read(os.path.join(self.home, 'remembered')).strip(), self.out)
+        # A11-1299: what moved since the pass before is said of the results, once the table of units is built
+        self.assertEqual(read(os.path.join(self.home, 'strict')).split()[1:], ['against', self.out, '--before', os.path.join(self.home, 'owner-19')])
         self.assertFalse(os.path.exists(self.out + '.unfinished'))
         self.assertEqual(os.listdir(os.path.join(self.loop, 'readings', 'unfinished')), [])
         self.assertEqual([name for name, text in {**kept, **self.files(self.readings)}.items() if '.unfinished' in text or '/unfinished/' in text], [])
@@ -170,6 +174,7 @@ class DevLoop(Loop):
         self.assertEqual(done.wait(60), 0, self.output())
         kept = self.files(self.out)
         self.assertEqual((kept['linux-readings.txt'].strip(), kept['borrowed-servers.jsonl']), (self.readings, 'of the pass that read'))
+        self.assertEqual(read(os.path.join(self.home, 'strict')).split()[1:], ['against', self.out])      # A11-1299: the last full pass may be later than this one
 
     def test_an_out_dir_that_is_a_symlink_keeps_the_linux_passs_files_through_a_macos_score(self):
         real, elsewhere = os.path.join(self.home, 'real'), os.path.join(self.home, 'elsewhere')
