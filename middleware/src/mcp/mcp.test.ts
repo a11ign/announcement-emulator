@@ -472,3 +472,16 @@ test("a browser that did not answer in time is not said to have stopped, and a s
   assert.ok(LIMITS.loadMs > 30_000 && LIMITS.loadMs < LIMITS.openMs);
   await server.leave();
 });
+
+test("the cursor is the last event before the navigation, and a load that ends in time is not said to be loading", async () => {
+  const launch = async () => {
+    const session = standIn({ navigate: async () => { await sleep(100); } });
+    session.stream.emit({ kind: "status", status: "page-ready" });
+    session.stream.emit({ kind: "status", status: "page-ready" });
+    return session;
+  };
+  const server = await client({ launch });
+  const answer = await server.call("open_session", { url: SHOP });
+  assert.deepEqual([answer.cursor, answer.loading], [2, false]);
+  await server.leave();
+});
