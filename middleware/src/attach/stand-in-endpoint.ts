@@ -30,9 +30,10 @@ export async function listening(server: Server): Promise<number> {
   return portOf(server);
 }
 
-function replyTo({ url = "" }: IncomingMessage, port: number, answers: Answers): Reply {
-  const usual = url === "/json/version" ? version(browserAt(port)) : listOf(ONE);
-  return new Map(Object.entries(answers)).get(url)?.(port) ?? usual;
+/** What the endpoint on `port` answers to the request's `url`, from `answers` where they say: the request picks one of the two questions, and never names what is called. */
+function replyTo({ url }: IncomingMessage, port: number, answers: Answers): Reply {
+  if (url === "/json/version") return answers["/json/version"]?.(port) ?? version(browserAt(port));
+  return answers["/json/list"]?.(port) ?? listOf(ONE);
 }
 
 function reply(response: ServerResponse, { status = 200, headers = {}, body = "", isEndless }: Reply): void {
