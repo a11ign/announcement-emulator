@@ -1,0 +1,94 @@
+[
+ {
+  "key": "list:links",
+  "cases": [
+   "case w0 h0 visible edge nofocus",
+   "case w0 h0 scroll edge focus",
+   "case w0 h0 scroll edge nofocus",
+   "case w0 h0 hidden outside nofocus",
+   "case w0 h0 scroll outside focus",
+   "case w0 h0 hidden edge nofocus",
+   "case w0 h0 hidden edge focus",
+   "case w0 h0 scroll outside nofocus",
+   "case w0 h0 scroll inside focus",
+   "case w0 h0 visible inside focus",
+   "case w0 h0 visible edge focus",
+   "case w0 h0 scroll inside nofocus",
+   "case w0 h0 hidden inside focus",
+   "case w0 h0 visible outside focus",
+   "case w0 h0 visible inside nofocus",
+   "case w0 h0 visible outside nofocus",
+   "case w0 h0 hidden outside focus",
+   "case w0 h0 hidden inside nofocus"
+  ]
+ },
+ {
+  "key": "list:graphics",
+  "cases": [
+   "case w0 h0 visible edge nofocus",
+   "case w0 h0 scroll edge focus",
+   "case w0 h0 scroll edge nofocus",
+   "case w0 h0 hidden outside nofocus",
+   "case w0 h0 scroll outside focus",
+   "case w0 h0 hidden edge nofocus",
+   "case w0 h0 hidden edge focus",
+   "case w0 h0 scroll outside nofocus",
+   "case w0 h0 scroll inside focus",
+   "case w0 h0 visible inside focus",
+   "case w0 h0 visible edge focus",
+   "case w0 h0 scroll inside nofocus",
+   "case w0 h0 hidden inside focus",
+   "case w0 h0 visible outside focus",
+   "case w0 h0 visible inside nofocus",
+   "case w0 h0 visible outside nofocus",
+   "case w0 h0 hidden outside focus",
+   "case w0 h0 hidden inside nofocus"
+  ]
+ },
+ {
+  "key": "list:formFields",
+  "cases": [
+   "case w0 h0 visible edge nofocus",
+   "case w0 h0 scroll edge focus",
+   "case w0 h0 scroll edge nofocus",
+   "case w0 h0 hidden outside nofocus",
+   "case w0 h0 scroll outside focus",
+   "case w0 h0 hidden edge nofocus",
+   "case w0 h0 hidden edge focus",
+   "case w0 h0 scroll outside nofocus",
+   "case w0 h0 scroll inside focus",
+   "case w0 h0 visible inside focus",
+   "case w0 h0 visible edge focus",
+   "case w0 h0 scroll inside nofocus",
+   "case w0 h0 hidden inside focus",
+   "case w0 h0 visible outside focus",
+   "case w0 h0 visible inside nofocus",
+   "case w0 h0 visible outside nofocus",
+   "case w0 h0 hidden outside focus",
+   "case w0 h0 hidden inside nofocus"
+  ]
+ },
+ {
+  "key": "walk:tab",
+  "cases": [
+   "case w0 h0 visible edge nofocus",
+   "case w0 h0 scroll edge focus",
+   "case w0 h0 scroll edge nofocus",
+   "case w0 h0 hidden outside nofocus",
+   "case w0 h0 scroll outside focus",
+   "case w0 h0 hidden edge nofocus",
+   "case w0 h0 hidden edge focus",
+   "case w0 h0 scroll outside nofocus",
+   "case w0 h0 scroll inside focus",
+   "case w0 h0 visible inside focus",
+   "case w0 h0 visible edge focus",
+   "case w0 h0 scroll inside nofocus",
+   "case w0 h0 hidden inside focus",
+   "case w0 h0 visible outside focus",
+   "case w0 h0 visible inside nofocus",
+   "case w0 h0 visible outside nofocus",
+   "case w0 h0 hidden outside focus",
+   "case w0 h0 hidden inside nofocus"
+  ]
+ }
+]

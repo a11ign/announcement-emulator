@@ -1,0 +1,50 @@
+# Rule pages (A11-1298)
+
+Small made-up pages that ask real NVDA about every case of a rule at once, before a real page does. The pages are ours, so their words are in git. Their figure is their own and is never added to a figure of real pages: this
+folder is no round, and no pass reads it. Nothing under `middleware/runtime/` names it or a case of it.
+
+From `middleware/agreement`:
+
+    python3 -m rule_pages make geometry --seed 1 --out rule_pages/pages/geometry
+    python3 -m rule_pages check rule_pages/pages/geometry [--chrome <path>]
+
+`make` writes, for each page, `<page>.html` and `<page>.keys.json`, and `cases.json` for the set. The same family and seed give the same bytes. `check` lays each page out at the boxes' window size (1920 x 1009), writes
+`layout.json`, and lists each case the browser does not show as meant: such a case is not counted.
+
+## Keys
+
+A case is a page and its keys. `<page>.keys.json` is the keys in order, each with the cases it belongs to. A key that begins `list:` or `walk:` asks the whole page (an elements list, the Tab walk) and stands once; any other
+is its case's own. The worker's capture makes these lists and the Tab walk itself; it has no request for a case's own keys yet.
+
+## A family
+
+One file in `families/`, found by its name. The maker and the check know none. It gives:
+
+| name | what it is |
+|---|---|
+| `PROPERTIES` | each property and its values; a case is one value of each |
+| `page_of(case)` | the page the case stands on |
+| `words(case)` | what names the case, after `case `; no two alike |
+| `markup(case, name)` | its HTML, with the element under test marked `data-subject` |
+| `keys(case)` | its keys, in order |
+| `CSS` | its style rules |
+| `MEASURE` | JavaScript, `element => facts`, run in the browser |
+| `laid_out(case, facts)` | `None`, or why the case is not as meant |
+| `laid_out_after(case, facts)` | optional: judged after the element is focused and the case's own keys (`tab`, `enter`, `space`) are pressed |
+
+The maker puts a plain link before and after each case, so that an empty list or a lost place cannot pass as a result.
+
+## How the other behaviours would be written
+
+None of these is made yet: none is built before geometry has run on real NVDA.
+
+* **Behaviour that changes after load:** the markup's script changes the element on an event the reading can see (a key, a focus), never after a time. `keys` holds that key, `laid_out` judges the page before it and `laid_out_after` after it.
+* **Focus:** `keys` holds `tab` or `enter`; `MEASURE` says what `document.activeElement` is.
+* **Updates of the virtual buffer:** as a change after load, with the keys that read the line again after the event.
+* **Accessible names:** the properties are the sources of a name (`alt`, `aria-label`, `aria-labelledby`, `title`, content); each source holds its own word.
+* **Live regions:** the event writes into a region whose politeness, `aria-atomic` and presence at load are the properties; `laid_out_after` checks what was written.
+* **Moving by keyboard:** the case's own keys are the sequence, such as `tab`, `tab`, `enter`.
+
+## Other families
+
+Not made: click listeners added after load, elements replaced while focused, carousels, visited links and new tabs, required and invalid fields, descriptions, live regions, nested scrolling and transforms, frames, quick Tabs.
