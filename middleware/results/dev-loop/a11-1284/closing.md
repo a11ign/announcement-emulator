@@ -11,7 +11,7 @@ In pass `batch-jan2` (main `0521aeaf`) Foresay said "off screen" of the typed fi
 
 ## The rule
 
-The walk's field step (`sample-suite/tests/corpus`) is Escape, Escape, NVDA's Control+Home, the scroll to the field, the worker's wait, the focus. The wait (`landing/landing.ts`, agreement runs only) looks 100 ms of page time after the scroll for a change or an image on its way. If there is one, it waits for 300 ms without one, 1 s at most (`page-caught-up.ts` `CATCH_UP_BOUNDS`, copied), and `test-field.json` says where the limit was reached. It then waits for the field to stand in one place, so that a smooth scroll ends before the focus. The predictor is unchanged.
+The walk's field step (`sample-suite/tests/corpus`) is Escape, Escape, NVDA's Control+Home, the scroll to the field, the worker's wait, the focus. The wait (`landing/landing.ts`, agreement runs only) looks 100 ms of page time after the scroll for a change or an image on its way. If there is one, it waits for 300 ms without one, 1 s at most (`page-caught-up.ts` `CATCH_UP_BOUNDS`, copied), and `test-field.json` says where the limit was reached. It then waits, 5 s at most, for the field to stand in one place, so that a smooth scroll ends before the focus. The readings below were made with that limit at 1 s, which under load cut a scroll of 5,000 px short in `a11-1123`'s smooth-box test (2 of 100 runs; 200 of 200 pass at 5 s). The limit differs only for a field still moving after 1 s. The predictor is unchanged.
 
 ## Readings
 

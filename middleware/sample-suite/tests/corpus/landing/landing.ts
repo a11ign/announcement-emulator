@@ -9,6 +9,8 @@ export const ASKED_AFTER_MS = 2 * STEP_MS;
 export const QUIET_MS = 300;
 /** The worker's `CATCH_UP_BOUNDS.shortCeilingMs`, which is what it gives a `Space`. */
 export const LIMIT_MS = 1000;
+/** How long a field is given to come to rest: a smooth scroll of thousands of pixels takes over a second on a busy host. */
+const REST_LIMIT_MS = 5 * LIMIT_MS;
 
 /**
  * Between the fleet's edit-field key and the NVDA+Space that focuses the field (browseMode.py:744-755, called at :791), the worker asks the page whether it has changed, and holds the key while it does
@@ -37,9 +39,9 @@ async function isStillChanging(page: Page, before: PageSeen | null): Promise<boo
   return isChangingAt(page, { seen, since: now(page) }, until);
 }
 
-/** Waits, `LIMIT_MS` at most, until `field` stands where it stood a step of `page`'s time before. While a smooth scroll is still taking it there, `focus()` would end the scroll and leave the field at the window's edge. */
+/** Waits, `REST_LIMIT_MS` at most, until `field` stands where it stood a step of `page`'s time before. While a smooth scroll is still taking it there, `focus()` would end the scroll and leave the field at the window's edge. */
 async function comeToRest(page: Page, field: ElementHandle<Element>): Promise<void> {
-  const until = now(page) + LIMIT_MS;
+  const until = now(page) + REST_LIMIT_MS;
   let before: string | null = null;
   let at = await placeAfterAStep(page, field);
   while (at !== before && now(page) < until) {
