@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Each line is drawn once the one before it has been in view</title>
+<style>body { margin: 0; font: 16px/1.5 sans-serif; } p { margin: 0 0 1400px; }</style></head>
+<body>
+<h1>Terms</h1>
+<div id="lines"></div>
+<div>The end of the terms.</div>
+<script>
+// No quick-navigation key stops at a paragraph: only the read-through's own Down arrows bring one into view.
+const LINES = ["The first clause of the terms.", "The second clause of the terms.", "The third clause of the terms."];
+const lines = document.getElementById("lines");
+const draw = (place) => {
+  const line = document.createElement(place < LINES.length ? "p" : "button");
+  line.textContent = place < LINES.length ? LINES[place] : "Accept terms";
+  lines.append(line);
+  if (place >= LINES.length) return;
+  new IntersectionObserver((entries, seen) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.disconnect();
+    draw(place + 1);
+  }).observe(line);
+};
+draw(0);
+</script>
+</body></html>
