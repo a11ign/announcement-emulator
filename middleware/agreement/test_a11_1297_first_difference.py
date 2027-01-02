@@ -65,6 +65,9 @@ class ThePlaces(unittest.TestCase):
         judged = places.judge(found, 9)
         self.assertEqual((judged.answer, judged.status), (None, 0))
 
+    def test_a_place_where_nothing_was_compared_is_not_equal(self):
+        self.assertEqual(places.Place(places.BUFFER).status, places.UNRECORDED)
+
     def test_a_side_with_no_value_is_never_equal_and_ends_with_3(self):
         theirs, ours = sides_of(page(link(2, 'Go')), page(link(2, 'Go')), 2)
         theirs.key, theirs.nodes, theirs.target, theirs.lacks = None, None, None, 'the add-on ran with `treeRecording` off'

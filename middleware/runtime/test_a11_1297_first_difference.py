@@ -100,12 +100,20 @@ def put_backs():
     return {'reach': reach, 'words': [swap.words_become_ours('a', None, 'b'), swap.words_become_ours('a', 'a, visited', None),
                                       swap.words_become_ours('a', 'a', 'b'), swap.words_become_ours('a', 'b', 'b')]}
 
+def a_box_buffer_settles():
+    """A key that reads the tree again, on a box buffer: a Tab's walk does (18604's, before the fix, ended in `AttributeError`)."""
+    from box_tree.doc import BoxDoc
+    doc = BoxDoc('http://x:7/')
+    doc.load(markup_of()[0])
+    doc.settle()
+    return True
+
 def element_lost():
     """The walk's test of an element our value takes away, where the next one is said in the same words."""
     return [swap.gone_from_the_walk(['a', 'a', 'a', 'b', 'c'], ['a', 'a', 'b', 'c', 'd']), swap.gone_from_the_walk(['a', 'a', 'a'], ['a', 'a', 'a']), swap.gone_from_the_walk(['a', 'b'], ['a', 'b'])]
 
 print(json.dumps({'visited': fixtures(os.path.join(sys.argv[1], 'visited'), visited=True), 'image': fixtures(os.path.join(sys.argv[1], 'image'), 'graphics', 'g', image=True),
-                  'equal': fixtures(os.path.join(sys.argv[1], 'equal')), 'lost': element_lost(), 'putBacks': put_backs()}))
+                  'equal': fixtures(os.path.join(sys.argv[1], 'equal')), 'lost': element_lost(), 'putBacks': put_backs(), 'settles': a_box_buffer_settles()}))
 '''
 
 
@@ -157,6 +165,9 @@ class TheCommand(unittest.TestCase):
 
     def test_a_value_the_edit_cannot_reach_or_words_that_cannot_tell_rule_nothing_out(self):
         self.assertEqual(self.made['putBacks'], {'reach': [False, False, True, True], 'words': [None, None, False, True]})
+
+    def test_a_box_buffer_can_be_read_again_after_a_key(self):
+        self.assertTrue(self.made['settles'])
 
     def test_a_walk_that_no_longer_finds_the_element_is_told_from_one_that_does(self):
         self.assertEqual(self.made['lost'], [True, False, False])
