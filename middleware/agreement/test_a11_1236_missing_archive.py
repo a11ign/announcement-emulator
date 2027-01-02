@@ -4,6 +4,7 @@ import json, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring                  # noqa: E402,F401
 import capture_viewport as cv            # noqa: E402
 import round2_records as records         # noqa: E402
 
