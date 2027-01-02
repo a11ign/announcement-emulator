@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- A11-1234: a link whose name holds a count that goes from 0 to 1 a quarter of a second after the link has the focus, as the running counts of 18634 do: a still box has its reading before that, and NVDA+Tab asked later says 1. -->
+<html lang="en"><head><title>A running count</title></head><body>
+<h1>A running count</h1>
+<a href="#start">Start</a>
+<a href="#inbox" id="inbox">Inbox <span id="count">0</span> new</a>
+<a href="#onward">Onward</a>
+<script>
+  document.getElementById('inbox').addEventListener('focus', () => setTimeout(() => { document.getElementById('count').textContent = '1'; }, 250), {once: true});
+</script>
+</body></html>

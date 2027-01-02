@@ -16,7 +16,7 @@ tree and NVDA's own Python; the write-up (`../../docs/playwright-middleware-spik
 ## Setup
 
 ```sh
-npm i -D @playwright/test @a11ign/foresay@preview   # the preview: no release is on npm yet (the package stays private until a person chooses to publish), and every release is published under the `preview` tag, so a bare `npm i -D @a11ign/foresay` has no `latest` to resolve
+npm i -D @playwright/test @a11ign/foresay@preview @a11ign/foresay-playwright@preview   # the preview: no release is on npm yet (the package stays private until a person chooses to publish), and every release is published under the `preview` tag, so a bare name has no `latest` to resolve
 npx playwright install chromium               # Playwright's own Chromium: the browser your tests, and the middleware, run in. Not `--only-shell`: see below
 npx foresay install             # downloads the pinned, checksummed runtime bundle into a cache, as `npx playwright install` does for browsers
 ```
@@ -30,7 +30,7 @@ Then **one line** in `playwright.config.ts`:
 
 ```ts
 import { defineConfig } from "@playwright/test";
-import { withAnnouncements } from "@a11ign/foresay";
+import { withAnnouncements } from "@a11ign/foresay-playwright";
 
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }));
 ```
@@ -61,7 +61,7 @@ are read like any other page. A team's own `ANNOUNCEMENT_EMULATOR_TREE` setting 
 - **A `channel` or an `executablePath` you chose is yours.** The middleware does not change it.
 - The team's Playwright is looked for from the working directory, then from where this package is installed.
 
-`npx foresay doctor` prints your Playwright version, the Chromium build its `browsers.json` names, which of the full browser and the headless shell are installed, whether that build is on
+`npx foresay-playwright doctor` prints your Playwright version, the Chromium build its `browsers.json` names, which of the full browser and the headless shell are installed, whether that build is on
 the supported list below, and where the tree comes from.
 
 ## Supported Playwright versions
@@ -121,7 +121,7 @@ For each test, two attachments (the HTML, JSON and any other report that is buil
 
 When some of a test's events (keys, focus moves, live-region changes, dialog or error reports) could not be told, the report says so: the text attachment says how many and why, the JSON attachment lists them by cause and address under `lostEvents`, and `run.json` counts them for each worker and in total (a runtime that stops before the end of a run does not count them: its tests' reports say that events may be missing).
 
-**Nearly silent tests (A11-807).** The browser's side cannot vouch for itself: when a page's listener is deaf its own counts are zero, and `lostEvents` counts only events that arrived and could not be told. So the reporter (`src/silence.ts`) sets two independent counts against each other. The press count comes from the test's Playwright steps (`Press "Tab"` or `keyboard.press(Tab)`, nested steps included, a lower bound). The heard count comes from the runtime: `predictor/page_events.py` `hear` counts the `keydown` and `focusin` events of each page as they enter `on_page_event`, with the time of the page's first event or tree, keeps them outside `self.pages` (so `restart` does not drop them) and returns them from `totals()` as `heard: [{page, t, url, keys, focusMoves, byKey}]`. They are in the drain's answer and in no record, so the golden record lists and replays are as they were. A `heard` entry belongs to the test whose window holds its `t`, by the rule and `LAG_MS` of `assign`. The thresholds (3 presses with none heard, 10 with under half, 10 focus moves with under 20% told or lost) are in `silence.ts`; the warning never fails the test, and a test is not judged without `heard`, without contact with the runtime, or when the runtime failed. `agreement/silent_readings.py` lists the same shape in saved reports, for a page reading and not a test. `results/dev-loop/a11-807/survey.md` has what it found. A page that is otherwise heard can still have one frame that is walked and not heard, which neither lists: `agreement/frame_silence.py --page <port> <readings dir>...` counts that over recorded passes (A11-957).
+**Nearly silent tests (A11-807).** The browser's side cannot vouch for itself: when a page's listener is deaf its own counts are zero, and `lostEvents` counts only events that arrived and could not be told. So the reporter (`foresay-playwright/src/silence.ts`) sets two independent counts against each other. The press count comes from the test's Playwright steps (`Press "Tab"` or `keyboard.press(Tab)`, nested steps included, a lower bound). The heard count comes from the runtime: `predictor/page_events.py` `hear` counts the `keydown` and `focusin` events of each page as they enter `on_page_event`, with the time of the page's first event or tree, keeps them outside `self.pages` (so `restart` does not drop them) and returns them from `totals()` as `heard: [{page, t, url, keys, focusMoves, byKey}]`. They are in the drain's answer and in no record, so the golden record lists and replays are as they were. A `heard` entry belongs to the test whose window holds its `t`, by the rule and `LAG_MS` of `assign`. The thresholds (3 presses with none heard, 10 with under half, 10 focus moves with under 20% told or lost) are in `silence.ts`; the warning never fails the test, and a test is not judged without `heard`, without contact with the runtime, or when the runtime failed. `agreement/silent_readings.py` lists the same shape in saved reports, for a page reading and not a test. `results/dev-loop/a11-807/survey.md` has what it found. A page that is otherwise heard can still have one frame that is walked and not heard, which neither lists: `agreement/frame_silence.py --page <port> <readings dir>...` counts that over recorded passes (A11-957).
 
 **A named key that was pressed and not heard (A11-1162).** A test can be heard well and still be short of one press, which neither threshold above sees. Each `heard` entry counts the page's `keydown`s by name too (`byKey`, the names of `lost_events.lost_key`), and `silence.ts` `unheardOf` sets them against the named presses of the test's steps: every press that is short is a `lost` record of cause `unheard`, dated at the test's end, made by the reporter and in no records file (`replay_report.mjs` makes them again from the live report). `heardElsewhere` holds the claim back where a key cannot be laid at one test.
 
@@ -193,10 +193,12 @@ A change to the runtime alone that reads something new is met by the nightly run
 The nightly run says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
 and the `trace` job fails when a run reads a file the committed list lacks.
 
-**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run, on a dispatch and for a release, and fails unless the outputs
+**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run and on a dispatch, and fails unless the outputs
 are the same bytes (the clock, `ms`, is left out, because two runs of one layout differ in it). `demo` also reports, test by test, where the live suite's predicted speech or flags differ between the lean bundle and the full layout (`compare_live.py`; a report and not a failure, because a live run's timing moves a quick test's last event).
 
-**A night that fails.** Each job of `middleware-spike.yml` and `release-dry-run.yml` ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
+**The nightly run** is `release.yml`, at 03:17 UTC (GitHub often starts a scheduled run hours late): it calls `middleware-spike.yml` and `release-dry-run.yml`, which have no schedule of their own, on one commit of `main`.
+
+**A night that fails.** Each job of `middleware-spike.yml`, `release-dry-run.yml` and `release.yml` itself (`release-report` speaks for its `release` job) ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
 
 **Compression** is measured on every build (`bundle/sizes.py formats`): gzip, xz and zstd, each archive's size and its median unpack time with the host's `tar -xf`. The bundle ships in the smaller of xz and zstd that unpacks
 in 5 s or less on both runners; `bundle-format` fails if `build.sh`'s default is any other. **`install` needs a `tar` that reads xz**: macOS's does, and a GNU tar needs the `xz` program (`xz-utils`), which a minimal container
@@ -219,23 +221,23 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 | `ANNOUNCEMENT_EMULATOR_SWEEPS=0` | no sweeps |
 | `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS` | set to anything, the runtime is started with `--report-focus`: each focus move's record also carries what the other focus report would have said (`repeatFocus`, `repeatFocusShape` in the JSON attachment). `bundle/trace.sh` and the `transcripts` job replay with and without it |
 | `ANNOUNCEMENT_EMULATOR_RUN` | not for a person to set: the reporter writes it in Playwright's main process, and the config reads it in each worker (the bundle, the report directory and each worker's ports) |
-| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`) |
+| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`). Two fields of `moments` are about NVDA+Tab (A11-1234): `asks`, for each press of `tabs` the age at which the box sent it (`null` for none), at which the walk ends that stop's reading; and `starts`, a digest of what each of the box's first presses landed on (`digestOf` of the name its focus log gives), by which the walk finds which of its own presses is the box's first. No command writes either yet |
 | `AE_SWEEP_PLANS` | not for a person to set: `dev_loop.sh` names in it the file of the box's step plan of each page (`agreement/sweep_plans.py`). Made under `AE_PAGE_CLOCK=1`, a plan also has `starts`, and `readListsAsNvda` then begins each kind of list at the page's age at which the box did, and at once where that has passed (`runtime/lists_as_scrolled.py`, A11-1230) |
 | `ANNOUNCEMENT_EMULATOR_TREE` | ignored: the DevTools port is the only tree source, on every operating system (A11-229). A run that finds it set prints one line saying so, and goes on |
 
 ## Try a build before the first release
 
-Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly `release-dry-run` workflow packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
+Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly run (`release.yml`) packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
 
 ```sh
-gh run list -R a11ign/announcement-emulator -w release-dry-run.yml --status success -L 1   # note its ID, date and commit
+gh run list -R a11ign/announcement-emulator -w release.yml --status success -L 1   # note its ID, date and commit
 gh run download <ID> -R a11ign/announcement-emulator -n release-dry-run -D dry-run
 gh run download <ID> -R a11ign/announcement-emulator -n release-files -D release-files
 mkdir -p mirror && cp -R release-files/assets "mirror/v$(cat dry-run/version)"
 python3 -m http.server 8099 --bind 127.0.0.1 --directory mirror    # leave it running; use another terminal for the rest
 ```
 
-Then, in your project, follow the README's quick start with two changes: install `dry-run/a11ign-foresay-<version>.tgz` in place of `@a11ign/foresay@preview`, and set `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099` before `npx foresay install`.
+Then, in your project, follow the README's quick start with two changes: install `dry-run/a11ign-foresay-<version>.tgz` and `dry-run/a11ign-foresay-playwright-<version>.tgz` in place of `@a11ign/foresay@preview` and `@a11ign/foresay-playwright@preview`, and set `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099` before `npx foresay install`.
 
 **Check the run's commit first.** The nightly builds what was on `main` when it ran. For a change merged since, build the bundle yourself (`bundle/build.sh <platform> <out>`), write its pin into a scratch copy of the package's `pins.json`
 (`bundle/write-pins.mjs <version> <out>/pin-<platform>.json`), pack that copy, and serve the archive as `<mirror>/v<version>/<file>`.
@@ -249,16 +251,16 @@ Each version is a GitHub Release `v<version>` of this repository (`middleware/re
 - notes that carry **the measured agreement of that version** (per Chromium build and operating system, with the units, the date and, where the figure has them, the pages and the rate of each announcement shape) and **the Playwright versions it supports**, as `supported-versions.json` lists them.
 
 **Nothing is published yet.** The name, the licence and the NV Access question are decided (`../../docs/release-decisions.md`), and the package stays `"private": true` in `package.json` until a person chooses to publish a first release.
-That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` stops at its `plan` job with a dry-run message while the package is private (no bundle is built, nothing is
-versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and nightly: it builds the bundles,
+That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` skips its `release` job while the package is private (the checks of the night still run, nothing is
+versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and in `release.yml`'s nightly run: it builds the bundles,
 versions this branch's changesets on a scratch copy, packs the package, installs it with its bundle through the mirror variable on each platform and runs the sample suite's `fixtures` project with it (`sample-suite/check-report.mjs` reads the report), and shows every file with its size and sum. The same rehearsal runs on your
 machine with `middleware/release/dry-run.sh <release-files> <out>` (and `install-check.sh`) after `release-bundles.yml`'s legs are gathered by `middleware/release/gather.sh`.
 
-**What a release does, once the field is dropped.** `release.yml` runs on a push to `main` that carries a changeset no tag has consumed (there is no dispatch, on purpose). It builds the bundles (`release-bundles.yml`) and runs the full spike
-(`middleware-spike.yml`: every platform, every row), and when both pass it calls hey-proxie/toolchain's `release-per-merge.yml`: the version is whatever the pending changesets compute, `after-version.sh` writes `pins.json` (the sums of the very
+**What a release does, once the field is dropped.** `release.yml` runs once a night and never on a merge, so there is at most one release a day (there is no dispatch, on purpose). It runs the full spike
+(`middleware-spike.yml`: every platform, every row) and the rehearsal (`release-dry-run.yml`: the bundles, and the packed package installed on each platform). A red night releases nothing. When both pass and that very commit carries a changeset no tag has consumed, it calls hey-proxie/toolchain's `release-per-merge.yml`: the version is whatever the pending changesets compute, `after-version.sh` writes `pins.json` (the sums of the very
 files attached) and the measured agreement into the release commit, the package is published to npm with provenance by **trusted publishing** (OIDC, no stored token) under the dist-tag **`preview`**, never `latest`, and the tag
 `v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`../../docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
-`release.yml`. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
+`release.yml`. **To release by hand**, re-run the failed jobs of that night's run: it keeps its commit, and no other way starts a publish. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
 
 **Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
 (the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.

@@ -5,6 +5,7 @@ from .trees import trees_since
 SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
 LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py holds it that long at most for the browser's answer (`Resolution.WAIT`), and trees read meanwhile can come first
 KEPT_TREES = 16      # the most trees of a document a page keeps for a focus move or for a key, however fast the page changes
+TREES_OF_A_FOCUS = 6      # those kept beside them of a move held for a reading that is due later: the one in force at the focus and the next, in which the page is first still
 
 
 def kept_for_a_key(trees, snap):

@@ -102,7 +102,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
-    const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
+    const { readListsAsNvda } = await import("@a11ign/foresay-playwright");      // only where it is used: a copy of the suite under another config need not resolve the package
     const isLeaveScrolled = walkedAsSwept(walkStarts.get(address));
     await during(page, readListsAsNvda(page, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }
@@ -111,7 +111,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
 
 /** The watch of the page (left.ts) ends at the walk's last Tab. Here and not in walk.ts, which production_exam.sh takes from an earlier commit for its old-walk side; above the constants, as the rest of this is. */
 const tabThrough = async (page: BrowserPage) => {
-  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }) });
+  const walk = await walkFile.tabThrough(page, { beforeTab: (press) => walking.pace.reach(page, { press }), afterTab: (press) => walking.pace.landed(page, press) });
   stopWatching();
   return walk;
 };

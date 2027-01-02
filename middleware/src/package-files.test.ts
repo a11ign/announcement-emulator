@@ -7,14 +7,16 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { playwrightDoctor } from "../../foresay-playwright/src/playwright-doctor.ts";
+import { doctor } from "./doctor.ts";
 import type { Manifest, WithFiles } from "./package-files.types.ts";
-import { playwrightDoctor } from "./playwright-doctor.ts";
 import { observeWorker } from "./session/expect/worker.ts";
 
 // A11-353: the package is Apache-2.0 and holds no file of the GPL-3.0-or-later runtime it starts. The runtime is a separate download (A11-232); this reads what `npm pack` would publish.
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
+const ADD_ON = fileURLToPath(new URL("../../foresay-playwright", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as Manifest;
 
 /** Every file git tracks under `directories`, relative to the repository: not a venv or a capture a development machine has left beside them. */
@@ -24,12 +26,13 @@ function trackedFilesUnder(directories: string[]): string[] {
   return done.stdout.split("\0").filter(Boolean);
 }
 
-const digest = (path: string): string => createHash("sha256").update(readFileSync(join(REPOSITORY, path))).digest("hex");
+const digestAt = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+const digest = (path: string): string => digestAt(join(REPOSITORY, path));
 
-/** The packed files, as `npm pack --dry-run` lists them: nothing is written, nothing is built (`--ignore-scripts`), so a missing `dist` is not a failure here. */
-function packed(): string[] {
+/** The packed files of the package in `folder`, as `npm pack --dry-run` lists them: nothing is written, nothing is built (`--ignore-scripts`), so a missing `dist` is not a failure here. */
+function packed(folder: string = PACKAGE): string[] {
   const cache = mkdtempSync(join(tmpdir(), "ae-pack-"));
-  const done = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: PACKAGE, encoding: "utf8", env: { ...process.env, npm_config_cache: cache } });
+  const done = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: folder, encoding: "utf8", env: { ...process.env, npm_config_cache: cache } });
   assert.equal(done.status, 0, done.stderr);
   return (JSON.parse(done.stdout) as WithFiles[])[0]!.files.map((file) => file.path);
 }
@@ -57,13 +60,21 @@ test("no packed file is a file of the runtime, by path or by content", () => {
   assert.deepEqual(files.filter((file) => runtimePaths.has(file) || RUNTIME_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`)) || /\.(py|pyc)$/.test(file)), []);
   const runtimeDigests = new Set(runtimeFiles.map(digest));
   const packedFromDisk = files.filter((file) => statSync(join(PACKAGE, file), { throwIfNoEntry: false })?.isFile());
-  assert.deepEqual(packedFromDisk.filter((file) => runtimeDigests.has(createHash("sha256").update(readFileSync(join(PACKAGE, file))).digest("hex"))), []);
+  assert.deepEqual(packedFromDisk.filter((file) => runtimeDigests.has(digestAt(join(PACKAGE, file)))), []);
 });
 
-test("A11-1207: Playwright is a peer that npm installs for nobody, and no dependency brings it in", () => {
-  assert.equal(manifest.peerDependenciesMeta?.["@playwright/test"]?.optional, true);
-  const required = [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {}).filter((name) => !manifest.peerDependenciesMeta?.[name]?.optional)];
-  assert.deepEqual(required, []);
+test("the add-on's packed files are its own, and none is the runtime's or the monitoring's", () => {
+  const files = packed(ADD_ON);
+  const allowed = /^(dist\/.+|CHANGELOG\.md|README\.md|LICENSE|NOTICE|package\.json)$/;
+  assert.ok(files.includes("package.json") && files.includes("LICENSE") && files.includes("NOTICE"), files.join(", "));
+  assert.deepEqual(files.filter((file) => !allowed.test(file) || /\.(py|pyc)$|monitor|progress|foresay\.dashboard/.test(file)), []);
+  const foreign = new Set([...runtimeFiles, ...trackedFilesUnder(["middleware/agreement/monitor"]).filter((path) => statSync(join(REPOSITORY, path)).size > 0)].map(digest));
+  const onDisk = files.filter((file) => file !== "LICENSE" && statSync(join(ADD_ON, file), { throwIfNoEntry: false })?.isFile());
+  assert.deepEqual(onDisk.filter((file) => foreign.has(digestAt(join(ADD_ON, file)))), []);
+});
+
+test("A11-1208: Foresay asks for no Playwright, as a peer or a dependency", () => {
+  assert.deepEqual([manifest.dependencies, manifest.peerDependencies, manifest.peerDependenciesMeta], [undefined, undefined, undefined]);
 });
 
 // A11-1062: the sender of figures is a reading tool of this repository, so the package has nothing to switch on: it sends nothing anywhere.
@@ -73,7 +84,7 @@ test("no packed file is a file of the monitoring, by path or by content", () => 
   const files = packed().filter((file) => statSync(join(PACKAGE, file), { throwIfNoEntry: false })?.isFile());
   assert.deepEqual(files.filter((file) => /monitor|progress|foresay\.dashboard/.test(file)), []);
   const digests = new Set(monitor.filter((path) => statSync(join(REPOSITORY, path)).size > 0).map(digest));
-  assert.deepEqual(files.filter((file) => digests.has(createHash("sha256").update(readFileSync(join(PACKAGE, file))).digest("hex"))), []);
+  assert.deepEqual(files.filter((file) => digests.has(digestAt(join(PACKAGE, file)))), []);
 });
 
 test("the package's LICENSE is Apache-2.0 and not the runtime's GPL text, and its NOTICE says where the runtime is", () => {
@@ -83,15 +94,20 @@ test("the package's LICENSE is Apache-2.0 and not the runtime's GPL text, and it
   assert.match(readFileSync(join(PACKAGE, "NOTICE"), "utf8"), /separate download[\s\S]*GPL-3\.0-or-later/);
 });
 
+/** Fails where a file of the source under `root` calls one of Node's copies. */
+function assertCopiesNothing(root: string): void {
+  const sources = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  assert.ok(sources.length > 10, root);
+  for (const file of sources) assert.doesNotMatch(readFileSync(join(root, file), "utf8"), /\b(copyFile|copyFileSync|cp|cpSync)\(/, file);
+}
+
 test("the package's own code copies no file out of the runtime and rewrites none", () => {
-  const sources = readdirSync(join(PACKAGE, "src"), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
-  assert.ok(sources.length > 10);
-  for (const file of sources) assert.doesNotMatch(readFileSync(join(PACKAGE, "src", file), "utf8"), /\b(copyFile|copyFileSync|cp|cpSync)\(/, file);
+  for (const folder of [PACKAGE, ADD_ON]) assertCopiesNothing(join(folder, "src"));
 });
 
 test("the READMEs say what the tool is in the wording of docs/release-decisions.md section 1, and claim no NVDA, endorsement or compatibility", () => {
   const sentence = "Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.";
-  for (const path of ["README.md", "middleware/README.md"]) {
+  for (const path of ["README.md", "middleware/README.md", "foresay-playwright/README.md"]) {
     const text = readFileSync(join(REPOSITORY, path), "utf8");
     assert.ok(text.includes(sentence), path);
     assert.doesNotMatch(text, /NVDA[- ]compatible|endorsed by NV Access|NV Access endorses|\bis NVDA\b|official NVDA/i, path);
@@ -144,7 +160,9 @@ test("running the package against a bundle changes no file of the bundle and lea
   await runtime.ready.engine;
   await runtime.close();
   const lines: string[] = [];
-  playwrightDoctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, playwright: { version: "1.63.0", chromium: { revision: "1", build: "153.0.8010.12" }, headlessShell: { revision: "1", build: "153.0.8010.12" }, executablePath: "/x/chrome", fullInstalled: true, shellInstalled: true }, supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), log: (line) => lines.push(line) });
+  const asked = { env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, supported: { builds: [] }, log: (line: string) => lines.push(line) };
+  doctor(asked);
+  playwrightDoctor(asked);
 
   assert.deepEqual(snapshot(bundle), before, "a file of the bundle was written, rewritten or removed");
   const bundleContents = new Set([...before.values()].map((value) => value.split(" ", 1)[0]));

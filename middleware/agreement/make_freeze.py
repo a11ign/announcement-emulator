@@ -9,8 +9,11 @@ are fixed first, so a figure cannot have been fitted to the pages' misses. Anyth
 A later measurement (A11-229, the tree sources) names what it adds to the figure with `--also`: its own rule, its comparison script, its workflow. The freeze file holds them with the rest, so `check` needs no flag."""
 import argparse, datetime, glob, json, os, subprocess, sys
 
-OBJECTS = ['emu', 'middleware/runtime', 'middleware/src', 'middleware/agreement/measure.py', 'middleware/agreement/banner_state.py', 'middleware/agreement/load_state.py', 'middleware/agreement/host_network.py', 'middleware/agreement/select_pages.py', 'middleware/agreement/not-held-out.json', 'middleware/agreement/capture_fleet.py', 'middleware/agreement/dom_check.mjs',
+OBJECTS = ['emu', 'middleware/runtime', 'middleware/src', 'foresay-playwright/src', 'middleware/agreement/measure.py', 'middleware/agreement/banner_state.py', 'middleware/agreement/load_state.py', 'middleware/agreement/host_network.py', 'middleware/agreement/select_pages.py', 'middleware/agreement/not-held-out.json', 'middleware/agreement/capture_fleet.py', 'middleware/agreement/dom_check.mjs',
            'middleware/sample-suite/tests/corpus', 'middleware/sample-suite/tests/banner', 'middleware/results/agreement/rule.md', 'middleware/results/agreement/pages.json', 'q3/sweep.py', 'q3/livepage.py', 'q3/shapes.py', 'q3/fleet_capture.py', 'pins.env']
+
+
+LATER = ('foresay-playwright/src',)      # a named thing that an older commit does not have (A11-1208): such a commit is frozen without it
 
 
 def git(*args, repo='.'): return subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True, check=True).stdout.strip()
@@ -20,7 +23,7 @@ def name(repo, commit, now=None, extra=()):
     full = git('rev-parse', '--verify', commit + '^{commit}', repo=repo)
     return {'commit': full, 'subject': git('show', '-s', '--format=%s', full, repo=repo), 'committedAt': git('show', '-s', '--format=%cI', full, repo=repo),
             'namedAt': (now or datetime.datetime.now(datetime.timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'objects': {path: git('rev-parse', '--verify', f'{full}:{path}', repo=repo) for path in [*OBJECTS, *(p for p in extra if p not in OBJECTS)]}}
+            'objects': {path: git('rev-parse', '--verify', f'{full}:{path}', repo=repo) for path in [*OBJECTS, *(p for p in extra if p not in OBJECTS)] if path not in LATER or object_at(path, repo, full)}}
 
 
 def object_at(path, repo='.', head='HEAD'):

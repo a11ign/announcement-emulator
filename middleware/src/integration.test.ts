@@ -10,7 +10,7 @@ function httpLoadedBy(entry: string): string {
   return done.stdout.trim();
 }
 
-for (const entry of ["index.ts", "integration.ts"]) {
+for (const entry of ["core.ts", "integration.ts"]) {
   test(`importing ${entry}, as every worker of a run does, loads no HTTP client: only a download needs one`, () => {
     assert.equal(httpLoadedBy(entry), "");
   });
