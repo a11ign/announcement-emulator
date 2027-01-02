@@ -57,19 +57,19 @@ npx foresay replay checkout.foresay --recompute
 npx foresay diff before.foresay after.foresay
 ```
 
-`diff` prints what the second recording predicts differently, page by page: `+` for a line that is added, `-` for one that is left out, and `~` for one that is in both at another place. It exits 0 for no difference, 1 for a difference, and 2 where the two cannot be compared.
+`diff` prints what the second recording predicts differently, page by page: `+` for a line that is added, `-` for one that is left out, and `~` for one that is in both at another place: elsewhere in the order, or with another cause or element. It exits 0 for no difference, 1 for a difference, and 2 where the two cannot be compared.
 
 ```
 page /
   - focus   Save, button
   + focus   Help, link
-  - list    headings: Sign in, heading, level 2
-  ~ list    formFields: Save, button
+  - list    headings (load): Sign in, heading, level 2
+  ~ list    formFields (load): Save, button
 ```
 
-- Pages are matched by their path, in the order they were shown. The host and the port are named above the differences and do not count, so a site served on your machine can be compared with the same site elsewhere. Of a `file:` address the file's name counts.
+- Pages are matched by their path, in the order they were shown. A page that both show, in another order, is named as such and its lines are marked `~`. The host and the port are named above the differences and do not count, so a site served on your machine can be compared with the same site elsewhere. Of a `file:` address the file's name counts.
 - Within a page, the announcements, the flags and each list are compared separately. A line matches one with the same words, the same cause and the same element.
-- Times are not compared.
+- Times are not compared. Lines are taken in the order they were told, as `replay` prints them.
 - Two recordings made with another viewport, one with lists and one with `--no-sweeps`, or of another version of the file format, are refused. Another runtime, NVDA release or browser is allowed, and each is named: comparing them is a use of `diff`.
 - A recording that is not whole is compared, with a warning first. What is missing from it can look like a line that was left out.
 - Each recording codes the query values of an address afresh. Where a page shows its own address as text, that line differs between any two recordings.
@@ -106,9 +106,9 @@ console.log(comparison.added, comparison.omitted, comparison.moved, comparison.p
 const page = htmlReport(await readRecording("checkout.foresay"));   // a string; write it where you keep such files
 ```
 
-`compareRecordings` throws a `ForesayError` with the code `recording-incompatible` where the two cannot be compared.
-
 `recording` takes `path`, `withInput` and `overwrite`. A file that cannot be written refuses the launch before a browser opens. A write that fails later is an `error` event with `where: "recording"`, and the session goes on.
+
+`compareRecordings` throws a `ForesayError` with the code `recording-incompatible` where the two cannot be compared.
 
 ## What is masked
 

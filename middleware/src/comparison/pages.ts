@@ -12,7 +12,7 @@ import type { Keyed, Made } from "./pages.types.ts";
 export function pagesOf(events: SessionEvent[]): PredictedPage[] {
   const start = startOf(events);
   const pages = new Pages<PredictedPage>((key, url) => ({ key, path: pathOf(url), url, lines: [] }));
-  const shown = events.filter((each) => isShown(each, start));
+  const shown = events.filter((each) => isOfAPage(each, start));
   for (const event of shown) pages.of(event).lines.push(...linesOf(event));
   return pages.all;
 }
@@ -60,15 +60,21 @@ export class Pages<P extends Keyed> {
   }
 }
 
-function isShown(event: SessionEvent, start: number): boolean {
-  return (event.kind === "flag" || isPrediction(event)) && !isBlankStart(event, start);
+/** Whether `event` shows that a page was there, from `start` on: a page that nothing is predicted for is a page all the same. */
+export function isOfAPage(event: SessionEvent, start: number): boolean {
+  const url = event.page?.url;
+  if (isBlankStart(event, start)) return false;
+  return (!!url && url !== "about:blank") || event.kind === "speech" || event.kind === "flag" || isPrediction(event);
 }
 
 function linesOf(event: SessionEvent): Line[] {
   if (event.kind === "speech") return [speechLine(event)];
   if (event.kind === "list") return listLines(event);
-  const { flag, detail, trigger = "" } = event as EventOf<"flag">;
-  return [{ sequence: "flag", action: trigger, cause: "flag", text: `${flag}: ${detail}` }];
+  return event.kind === "flag" ? [flagLine(event)] : [];
+}
+
+function flagLine({ flag, detail, trigger = "" }: EventOf<"flag">): Line {
+  return { sequence: "flag", action: trigger, cause: "flag", text: `${flag}: ${detail}` };
 }
 
 /** The line of `speech`. Its element is the engine's own record of it, which another engine may not give. */
@@ -78,6 +84,6 @@ function speechLine(speech: EventOf<"speech">): Line {
 }
 function listLines({ lists, trigger = "" }: EventOf<"list">): Line[] {
   return Object.entries(lists).flatMap(([kind, items]) => (Array.isArray(items) ? items : []).map((item: unknown) => (
-    { sequence: `list ${trigger} ${kind}`, action: trigger, cause: "list", text: `${kind}: ${typeof item === "string" ? item : JSON.stringify(item)}` }
+    { sequence: `list ${trigger} ${kind}`, action: trigger, cause: "list", text: `${kind}${trigger ? ` (${trigger})` : ""}: ${typeof item === "string" ? item : JSON.stringify(item)}` }
   )));
 }

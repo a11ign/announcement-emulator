@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { LABEL } from "../label.ts";
 import type { Recording } from "../recording/recording.types.ts";
 import { END, EVENT, HEADER } from "../recording/stand-ins.ts";
 import type { SessionEvent } from "../session/session.types.ts";
@@ -79,12 +80,12 @@ test("a list is compared item by item, apart from the speech, so that when it wa
   const early = [list(["One", "Two"]), ...speech("A", "B")], late = [...speech("A", "B"), list(["One", "Two"])];
   assert.deepEqual(differences(early, late), []);
   assert.deepEqual(differences([...speech("A"), list(["One", "Two", "Three"])], [...speech("A"), list(["Two", "One", "Four"])]),
-    [["/", "both", ["omitted headings: Three", "moved headings: One", "added headings: Four"]]]);
+    [["/", "both", ["omitted headings (load): Three", "moved headings (load): One", "added headings (load): Four"]]]);
 });
 
 test("a list read after the next page is there joins its own page", () => {
   const pages = pagesOf([...speech("A"), on("second", "B"), list(["One"])]);
-  assert.deepEqual(pages.map((page) => [page.path, page.lines.map((line) => line.text)]), [["/", ["A", "headings: One"]], ["/second", ["B"]]]);
+  assert.deepEqual(pages.map((page) => [page.path, page.lines.map((line) => line.text)]), [["/", ["A", "headings (load): One"]], ["/second", ["B"]]]);
 });
 
 test("a page shown again is a page of its own", () => {
@@ -109,10 +110,30 @@ for (const [what, header] of [
   });
 }
 
+test("a comparison says that it is of predictions", () => {
+  const one = recording(speech("A"));
+  assert.equal(compareRecordings(one, one).label, LABEL);
+});
+
 test("another engine, NVDA, browser or window is compared", () => {
   const other = { engine: "other", nvda: "release-2", browserBuild: "162.0.0.1", options: { sweeps: true, headless: false } };
   const [one, changed] = [recording(speech("A")), recording(speech("A"), other)];
   assert.deepEqual(compareRecordings(one, changed).pages, []);
+});
+
+test("pages shown in another order are told as moved, with each of their lines", () => {
+  const [home, basket, extra] = [on("a", "Home"), on("b", "Basket"), on("a", "Extra")];
+  assert.deepEqual(differences([home, basket], [basket, home]), [["/a", "moved", ["moved Home"]]]);
+  assert.deepEqual(differences([home, basket], [basket, home, extra]), [["/a", "moved", ["added Extra", "moved Home"]]]);
+});
+
+/** An event of a page that nothing is predicted for. */
+const SILENT = { ...EVENT, kind: "status", status: "page-ready", page: { id: 0, url: "http://127.0.0.1:1000/b" } } as unknown as SessionEvent;
+
+test("a page that was shown and said nothing is a page all the same", () => {
+  const [first, second] = [on("a", "A"), on("b", "B")];
+  assert.deepEqual(differences([first, second], [first, SILENT]), [["/b", "both", ["omitted B"]]]);
+  assert.deepEqual(differences([first], [first, SILENT]), [["/b", "after", []]]);
 });
 
 const many = (word: string) => Array.from({ length: Math.ceil(Math.sqrt(MOST_CELLS)) }, () => word);

@@ -3,17 +3,16 @@ import { parseArgs } from "node:util";
 
 import { compareRecordings } from "../comparison/compare.ts";
 import type { ComparedPage, ComparedSide, Comparison, Difference } from "../comparison/comparison.types.ts";
-import { LABEL } from "../label.ts";
 import type { Output } from "../open/open.types.ts";
 import { outputTo } from "../open/output.ts";
 import { printable } from "../printable/printable.ts";
 import { readRecording } from "../recording/reader.ts";
-import { NOTHING, warnings } from "../recording/told.ts";
+import { nothingIn, warnings } from "../recording/told.ts";
 import type { Command } from "./commands.types.ts";
 
 const MARKS: Record<Difference["change"], string> = { added: "+", omitted: "-", moved: "~" };
 
-const ONLY: Record<ComparedPage["in"], string> = { both: "", before: " (only in the first)", after: " (only in the second)" };
+const ONLY: Record<ComparedPage["in"], string> = { both: "", moved: " (shown in another order)", before: " (only in the first)", after: " (only in the second)" };
 
 export const diffCommand: Command = {
   name: "diff",
@@ -73,7 +72,7 @@ function told(comparison: Comparison, [beforePath, afterPath]: [string, string])
   const { before, after, pages } = comparison;
   return [
     ...flagged("first", before), ...flagged("second", after),
-    LABEL,
+    comparison.label,
     madeBy(`first:  ${beforePath}`, before), madeBy(`second: ${afterPath}`, after),
     ...pages.flatMap((page) => [`page ${page.path}${ONLY[page.in]}`, ...page.differences.map((each) => `  ${MARKS[each.change]} ${each.cause.padEnd(6)}  ${each.text}`)]),
     counts(comparison),
@@ -89,9 +88,9 @@ function madeBy(name: string, { header, sites }: ComparedSide): string {
   return `${name} (${[from, ...sites].join(", ")})`;
 }
 
-function counts({ before, after, added, omitted, moved }: Comparison): string {
-  if (before.lines === 0 && after.lines === 0) return NOTHING.replace("this recording", "either recording");
-  if (added + omitted + moved > 0) return `${added} added, ${omitted} left out, ${moved} moved`;
+function counts({ before, after, pages, added, omitted, moved }: Comparison): string {
+  if (before.lines === 0 && after.lines === 0) return nothingIn("either recording");
+  if (pages.length > 0) return `${added} added, ${omitted} left out, ${moved} moved`;
   const whole = before.end.complete && after.end.complete;
   return whole ? "no difference in what is predicted" : "no difference in what the two hold, and not all is in them";
 }

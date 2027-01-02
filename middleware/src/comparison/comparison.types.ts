@@ -27,8 +27,8 @@ export interface Difference { change: "added" | "omitted" | "moved"; cause: stri
 
 export interface ComparedPage {
   path: string;
-  /** Whether both recordings have this load of the page, or one alone. */
-  in: "both" | "before" | "after";
+  /** Whether both recordings have this load of the page, at the same place among the pages or at another, or one alone. */
+  in: "both" | "moved" | "before" | "after";
   differences: Difference[];
 }
 
@@ -39,6 +39,8 @@ export type Trait = [string, (header: RecordingHeader) => string];
 export interface ComparedSide { header: RecordingHeader; end: RecordingEnd; sites: string[]; lines: number; }
 
 export interface Comparison {
+  /** That all in it is predicted, and never evidence. */
+  label: string;
   before: ComparedSide;
   after: ComparedSide;
   /** The pages that differ, in their order. */
@@ -52,7 +54,10 @@ export interface Comparison {
 export type Aligned = [number, null] | [null, number] | [number, number];
 
 /** The same sequence of a page in two recordings. */
-export interface Sequences { before: Line[]; after: Line[]; }
+export interface Sequences { before: Line[]; after: Line[]; /** The page is at another place, so what is in both is moved too. */ isMoved: boolean; }
+
+/** One load of a page in each recording, or in one alone. */
+export interface Loads { before?: PredictedPage; after?: PredictedPage; isMoved?: boolean; }
 
 /** A place in each of two sequences. */
 export type Place = [number, number];

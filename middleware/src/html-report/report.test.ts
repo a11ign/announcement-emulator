@@ -64,6 +64,12 @@ test("warnings come first, and an empty recording says that nothing was predicte
   for (const words of ["! this recording is incomplete", NOT_MASKED, NOTHING]) assert.ok(page.includes(words), words);
 });
 
+test("a page that was shown and predicted nothing is in the report, and says so", () => {
+  const silent = event({ kind: "status", status: "page-ready", page: { id: 0, url: "http://site/quiet" } });
+  const page = htmlReport(recording([event({}), silent]));
+  assert.ok(page.includes("<h2>Page 2: http://site/quiet</h2>\n<p>Nothing was announced for this page."), page);
+});
+
 test("a page with a list and no announcement says that this is no proof of silence", () => {
   const page = htmlReport(recording([event({ kind: "list", trigger: "load", lists: { headings: ["Shop"] }, counts: { headings: 1 } })]));
   assert.ok(page.includes("Nothing was announced for this page. That is not proof that NVDA would say nothing."));

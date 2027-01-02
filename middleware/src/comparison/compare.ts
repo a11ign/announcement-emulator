@@ -2,10 +2,11 @@
  * Two recordings compared: their pages are aligned by path, and within each page the speech, the flags and each list are aligned by what led to a line and by its
  * words. Times are not compared. Two recordings that were not made the same way are refused (`recording-incompatible`).
  */
+import { LABEL } from "../label.ts";
 import type { Recording, RecordingHeader } from "../recording/recording.types.ts";
 import { ForesayError } from "../session/errors.ts";
 import { aligned } from "./align.ts";
-import type { ComparedPage, ComparedSide, Comparison, Difference, Line, PredictedPage, Sequences, Trait } from "./comparison.types.ts";
+import type { Aligned, ComparedPage, ComparedSide, Comparison, Difference, Line, Loads, PredictedPage, Sequences, Trait } from "./comparison.types.ts";
 import { pagesOf } from "./pages.ts";
 
 const sizeOf = ({ viewport }: RecordingHeader): string => (viewport ? `${viewport.width}x${viewport.height}` : "the window's own size");
@@ -22,9 +23,24 @@ export function compareRecordings(before: Recording, after: Recording): Comparis
   mustCompare(before.header, after.header);
   const [first, second] = [pagesOf(before.events), pagesOf(after.events)];
   const steps = aligned({ before: first.map((page) => page.path), after: second.map((page) => page.path) });
-  const pages = steps.map(([left, right]) => comparedPage(first[left ?? -1], second[right ?? -1])).filter((page) => page.differences.length > 0);
+  const pages = loadsOf(first, second, steps).map((loads) => comparedPage(loads)).filter((page) => page.in !== "both" || page.differences.length > 0);
   const count = (change: Difference["change"]): number => pages.reduce((sum, page) => sum + page.differences.filter((each) => each.change === change).length, 0);
-  return { before: sideOf(before, first), after: sideOf(after, second), pages, added: count("added"), omitted: count("omitted"), moved: count("moved") };
+  return { label: LABEL, before: sideOf(before, first), after: sideOf(after, second), pages, added: count("added"), omitted: count("omitted"), moved: count("moved") };
+}
+
+/** The `steps` that align the pages `first` and `second`, as pairs. A page that only one has at a place, and the other at another, is one page that moved. */
+function loadsOf(first: PredictedPage[], second: PredictedPage[], steps: Aligned[]): Loads[] {
+  const left = steps.filter(([, right]) => right === null).map(([at]) => first[at ?? -1] as PredictedPage);
+  const inSecond = steps.filter(([, other]) => other !== null);
+  const loads = inSecond.map(([at, other]) => (at === null ? movedFrom(left, second[other ?? -1] as PredictedPage) : { before: first[at], after: second[other ?? -1] }));
+  return [...left.map((before) => ({ before })), ...loads];
+}
+
+/** The load of `after`, with the first of `left` that is of its path, which is taken out of it. */
+function movedFrom(left: PredictedPage[], after: PredictedPage): Loads {
+  const at = left.findIndex((page) => page.path === after.path);
+  if (at === -1) return { after };
+  return { before: left.splice(at, 1)[0], after, isMoved: true };
 }
 
 function mustCompare(before: RecordingHeader, after: RecordingHeader): void {
@@ -39,16 +55,17 @@ function sideOf({ header, end }: Recording, pages: PredictedPage[]): ComparedSid
   return { header, end, sites: [...new Set(sites)], lines: pages.reduce((sum, page) => sum + page.lines.length, 0) };
 }
 
-/** The differences of one load of a page, `before` and `after`, which one of the two may not have. */
-function comparedPage(before: PredictedPage | undefined, after: PredictedPage | undefined): ComparedPage {
-  const path = before?.path ?? after?.path ?? "";
+/** The differences of one load of a page, as `loads` pairs it. */
+function comparedPage(loads: Loads): ComparedPage {
+  const { before, after, isMoved = false } = loads;
   const one = bySequence(before?.lines ?? []), other = bySequence(after?.lines ?? []);
   const sequences = [...new Set([...one.keys(), ...other.keys()])];
-  return { path, in: sidesOf(before, after), differences: sequences.flatMap((name) => differences({ before: one.get(name) ?? [], after: other.get(name) ?? [] })) };
+  return { path: before?.path ?? after?.path ?? "", in: sidesOf(loads), differences: sequences.flatMap((name) => differences({ before: one.get(name) ?? [], after: other.get(name) ?? [], isMoved })) };
 }
 
-/** Which recordings have the page, of `before` and `after`. */
-function sidesOf(before: PredictedPage | undefined, after: PredictedPage | undefined): ComparedPage["in"] {
+/** Which recordings have the page: `before`, `after`, or both, and whether it `isMoved`. */
+function sidesOf({ before, after, isMoved }: Loads): ComparedPage["in"] {
+  if (isMoved) return "moved";
   if (before && after) return "both";
   return before ? "before" : "after";
 }
@@ -65,8 +82,8 @@ function bySequence(lines: Line[]): Map<string, Line[]> {
 
 const keyOf = ({ action, text }: Line): string => JSON.stringify([action, text]);
 
-/** What differs between one sequence of a page, `before`, and the same one of the other recording, `after`. A line left out at one place and put in at another is one move. */
-function differences({ before, after }: Sequences): Difference[] {
+/** What differs between one sequence of a page, `before`, and the same one of the other recording, `after`; where the page `isMoved`, what is in both is too. A line left out at one place and put in at another is one move. */
+function differences({ before, after, isMoved }: Sequences): Difference[] {
   const steps = aligned({ before: before.map((line) => keyOf(line)), after: after.map((line) => keyOf(line)) });
   const left = steps.filter(([, right]) => right === null).map(([at]) => before[at ?? -1] as Line);
   const put = steps.filter(([at]) => at === null).map(([, right]) => after[right ?? -1] as Line);
@@ -75,7 +92,8 @@ function differences({ before, after }: Sequences): Difference[] {
   const moved = new Map<string, number>();
   const putIn = put.map(({ cause, text }): Difference => ({ change: taken(leftByWords, text) ? counted(moved, text) : "added", cause, text }));
   const leftOut = left.filter(({ text }) => !taken(moved, text)).map(({ cause, text }): Difference => ({ change: "omitted", cause, text }));
-  return [...leftOut, ...putIn];
+  const kept = steps.flatMap(([at, other]) => (isMoved && at !== null && other !== null ? [after[other] as Line] : []));
+  return [...leftOut, ...putIn, ...kept.map(({ cause, text }): Difference => ({ change: "moved", cause, text }))];
 }
 
 /** Takes one of `words` from `counts`, where there is one. */

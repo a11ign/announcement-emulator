@@ -17,7 +17,10 @@ const GAPS: Record<RecordingGap, string> = {
 
 export const NOT_MASKED = "! a field that was typed into could not be read, so what it holds may not be masked in this recording";
 
-export const NOTHING = "nothing was predicted in this recording. That is not proof that NVDA would say nothing.";
+/** That `where` has no prediction, and what that does not mean. */
+export const nothingIn = (where: string): string => `nothing was predicted in ${where}. That is not proof that NVDA would say nothing.`;
+
+export const NOTHING = nothingIn("this recording");
 
 /** What is said of the recording `recording`, at `path`, once it is written. */
 export function written(path: string, recording: Recording): string[] {

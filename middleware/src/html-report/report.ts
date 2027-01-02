@@ -4,9 +4,8 @@
  */
 import { createHash } from "node:crypto";
 
-import { Pages } from "../comparison/pages.ts";
+import { isOfAPage, Pages } from "../comparison/pages.ts";
 import { LABEL } from "../label.ts";
-import { isBlankStart } from "../open/lines.ts";
 import type { Recording, RecordingHeader } from "../recording/recording.types.ts";
 import { silence, startOf, warnings } from "../recording/told.ts";
 import type { EventOf, SessionEvent } from "../session/session.types.ts";
@@ -86,15 +85,13 @@ function facts(header: RecordingHeader): [string, string][] {
 /** The events of each page of `events` from `start`, in the order the pages were first shown, each page's events in time order. */
 function reportPages(events: SessionEvent[], start: number): ReportPage[] {
   const pages = new Pages<ReportPage>((key, url) => ({ key, url: url || "no page", events: [] }));
-  const rows = events.filter((each) => isRow(each, start));
-  for (const event of rows) pages.of(event).events.push(event);
+  const shown = events.filter((each) => isOfAPage(each, start));
+  for (const event of shown) pages.of(event).events.push(...(ROWS.has(event.kind) ? [event] : []));
   for (const page of pages.all) page.events.sort((a, b) => a.t - b.t);
   return pages.all;
 }
 
 const ROWS = new Set(["speech", "list", "flag", "gap", "error"]);
-
-const isRow = (event: SessionEvent, start: number): boolean => ROWS.has(event.kind) && !isBlankStart(event, start);
 
 function section({ url, events }: ReportPage, number: number, start: number): Html {
   const rows = events.filter((event) => event.kind !== "list");
