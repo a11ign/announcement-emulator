@@ -11,10 +11,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BEFORE = [False, ['installed', 'loadComplete'], 1, True]
 CASES = {
     'with load and pageshow': [BEFORE, [True, ['load', 'pageshow'], 1, True]],
-    'with pageshow, after a load tree without it': [BEFORE, [False, ['load'], 1, True], [True, ['pageshow'], 1, True]],
+    'with pageshow alone': [BEFORE, [True, ['pageshow'], 1, True]],
     'there from the first tree': [[True, ['loadComplete'], 1, True], [True, ['load', 'pageshow'], 1, True]],
     'added after the load': [BEFORE, [False, ['load', 'pageshow'], 1, True], [True, ['mutation'], 1, True]],
-    'added by the time a frame loads': [BEFORE, [False, ['load', 'pageshow'], 1, True], [True, ['load', 'pageshow'], 1, True]],
+    'added by the time a frame loads': [BEFORE, [False, ['pageshow'], 1, True], [True, ['load'], 1, True]],
     'after a frame loaded while the page had not': [[False, ['installed'], 1, False], [False, ['load', 'pageshow'], 1, False], BEFORE, [True, ['load', 'pageshow'], 1, True]],
     'in the next document': [[False, ['load', 'pageshow'], 1, True], [False, ['loadComplete'], 2, True], [True, ['load', 'pageshow'], 2, True]],
 }
@@ -57,7 +57,7 @@ class AListenerTheLoadStarts(unittest.TestCase):
         self.assertTrue(self.listed['with load and pageshow'])
 
     def test_is_in_the_buffer_when_it_comes_with_pageshow(self):
-        self.assertTrue(self.listed['with pageshow, after a load tree without it'])
+        self.assertTrue(self.listed['with pageshow alone'])
 
     def test_is_there_where_the_first_tree_had_it(self):
         self.assertTrue(self.listed['there from the first tree'])

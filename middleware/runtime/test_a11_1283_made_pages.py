@@ -1,7 +1,9 @@
 """A11-1283: the pages of sample-suite/pages/a11-1283, read by the runtime in a real Chromium. A click listener that DOM ready or `load` starts is in NVDA's buffer, and one added long after the load is not.
 Skips where node, playwright, a Chromium or NVDA's source is missing."""
-import json, pathlib, unittest
+import json, pathlib, sys, unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import page_script
 from test_replay import HAVE, PYTHON
 from test_a11_1110_typed import NODE, driven
 
@@ -51,6 +53,35 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   console.log(JSON.stringify(clickable));
 })();
 """
+
+
+# What the listener script sends of a page whose `load` starts a change of the page a task later, as a widget that `load` draws does.
+NOTES = r"""
+const {chromium} = require('@playwright/test');
+const [listener] = process.argv.slice(1);
+const PAGE = '<p id="note">a</p><script>addEventListener("load", () => setTimeout(() => { document.getElementById("note").textContent = "b"; }, 0));</script>';
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
+  catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  const page = await browser.newPage(), session = await page.context().newCDPSession(page), told = [];
+  session.on('Runtime.bindingCalled', (event) => { if (event.name === '__ae') told.push(JSON.parse(event.payload)); });
+  await session.send('Runtime.enable'); await session.send('Runtime.addBinding', {name: '__ae'}); await session.send('Page.enable');
+  await session.send('Page.addScriptToEvaluateOnNewDocument', {source: listener});
+  await page.route('https://pages.test/', (route) => route.fulfill({contentType: 'text/html', body: PAGE}));
+  await page.goto('https://pages.test/');
+  await page.waitForTimeout(500);
+  await browser.close();
+  console.log(JSON.stringify({why: told.filter((note) => note.e === 'tick').map((note) => note.why)}));
+})();
+"""
+
+
+@unittest.skipUnless(NODE, 'node is not installed')
+class TheNoteOfTheLoad(unittest.TestCase):
+    def test_is_not_written_over_by_what_the_page_changes_next(self):
+        why = driven(NOTES, page_script.LISTENER)['why']
+        self.assertTrue({'load', 'pageshow'} & set(why), why)
 
 
 @unittest.skipUnless(HAVE and NODE, "needs node, the emulator's virtualenv and NVDA's source (setup.sh)")
