@@ -85,13 +85,16 @@ function facts(header: RecordingHeader): [string, string][] {
 /** The events of each page of `events` from `start`, in the order the pages were first shown, each page's events in time order. */
 function reportPages(events: SessionEvent[], start: number): ReportPage[] {
   const pages = new Pages<ReportPage>((key, url) => ({ key, url: url || "no page", events: [] }));
-  const shown = events.filter((each) => isOfAPage(each, start));
+  const shown = events.filter((each) => isShown(each, start));
   for (const event of shown) pages.of(event).events.push(...(ROWS.has(event.kind) ? [event] : []));
   for (const page of pages.all) page.events.sort((a, b) => a.t - b.t);
   return pages.all;
 }
 
 const ROWS = new Set(["speech", "list", "flag", "gap", "error"]);
+
+/** What is on a page of the report, and what shows that a page was there. A gap and an error are shown though they name no page. */
+const isShown = (event: SessionEvent, start: number): boolean => event.kind === "gap" || event.kind === "error" || isOfAPage(event, start);
 
 function section({ url, events }: ReportPage, number: number, start: number): Html {
   const rows = events.filter((event) => event.kind !== "list");

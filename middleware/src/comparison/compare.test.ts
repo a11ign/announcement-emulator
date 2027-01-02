@@ -143,4 +143,5 @@ test("sequences keep the most they can, and a part too large to align is refused
   assert.throws(() => aligned({ before: many("a"), after: many("b") }), { code: "recording-incompatible", message: /too many lines/ });
   assert.equal(aligned({ before: many("a"), after: many("a") }).length, many("a").length);
   assert.equal(aligned({ before: many("a"), after: [] }).length, many("a").length);
+  assert.equal(aligned({ before: ["x", ...many("a")], after: ["y", ...many("a")] }).length, many("a").length + 2, "what both end with takes no room");
 });

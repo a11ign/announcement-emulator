@@ -33,8 +33,15 @@ test("diff exits 0 for no difference", () => {
   assert.match(ran.stdout, /\nno difference in what is predicted\n$/);
 });
 
+test("diff says unknown for what a recording does not name", () => {
+  const unnamed = saying("Buy", { header: { engine: null, nvda: null, browserBuild: null } });
+  assert.match(foresay("diff", unnamed, unnamed).stdout, /\(NVDA unknown, engine unknown, browser unknown, http:\/\/site\)/);
+});
+
 test("diff warns first of a side that is incomplete, and does not call the two the same", () => {
-  const ran = foresay("diff", saying("Buy"), saying("Buy", { end: { complete: false, incomplete: ["timeout"] } }));
+  const cut = saying("Buy", { end: { complete: false, incomplete: ["timeout"] } });
+  const ran = foresay("diff", saying("Buy"), cut);
+  assert.match(foresay("diff", cut, saying("Buy")).stdout, /^! the first: [\s\S]*not all is in them\n$/);
   assert.equal(ran.status, 0, ran.stderr);
   assert.match(ran.stdout, /^! the second: this recording is incomplete: .*\n/);
   assert.match(ran.stdout, /\nno difference in what the two hold, and not all is in them\n$/);
@@ -55,7 +62,8 @@ test("diff exits 2 with one sentence for a damaged file, for two that cannot be 
   const other = foresay("diff", saying("Buy"), saying("Buy", { header: { options: { sweeps: false, headless: true } } }));
   assert.deepEqual([other.status, other.stdout], [2, ""]);
   assert.match(other.stderr, /cannot be compared: lists is read in the first and not read/);
-  for (const line of [[], ["a"], ["a", "b", "c"], ["a", "b", "--fast"]]) assert.equal(foresay("diff", ...line).status, 2, line.join(" "));
+  const path = saying("Buy");
+  for (const line of [[], ["a"], [path, path, path], ["a", "b", "--fast"]]) assert.match(foresay("diff", ...line).stderr, /takes two recordings/, line.join(" "));
 });
 
 test("report writes the page beside the recording, readable by its owner alone, and prints its path", () => {

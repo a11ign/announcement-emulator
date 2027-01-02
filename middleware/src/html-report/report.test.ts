@@ -55,8 +55,45 @@ test("each page has one table, its announcements in time order, and its lists af
   ]));
   assert.equal(page.match(/<table>/g)?.length, 2);
   assert.ok(page.indexOf("earlier") < page.indexOf("later"));
-  assert.ok(page.indexOf("<h3>Predicted headings list, read at +3.00s (load)</h3>") < page.indexOf("<h2>Page 2: http://site/second</h2>"));
+  assert.ok(page.includes("<h3>Predicted headings list, read at +2.00s (load)</h3>"));
+  assert.ok(page.indexOf("Predicted headings list") < page.indexOf("<h2>Page 2: http://site/second</h2>"));
   assert.ok(!page.includes("Predicted links list"));
+});
+
+const row = (time: string, cause: string, words: string): string => `<tr><td>${time}</td><td>${cause}</td><td dir="auto">${words}</td></tr>`;
+
+test("each row has its time from the first page, what led to it and what it says, a gap and an error in words", () => {
+  const page = htmlReport(recording([
+    event({ t: 1000 }),
+    event({ kind: "flag", flag: "focus-without-name", detail: "a button", t: 2000 }),
+    event({ kind: "gap", reason: "dropped", detail: "queue full", count: 3, t: 3000 }),
+    event({ kind: "gap", reason: "lost-event", t: 4000 }),
+    event({ kind: "error", where: "snapshot", message: "failed", page: null, t: 5000 }),
+  ]));
+  for (const expected of [
+    row("+0.00s", "focus", "Buy, button"), row("+1.00s", "flag", "focus-without-name: a button"), row("+2.00s", "not told", "dropped: queue full: 3 events"),
+    row("+3.00s", "not told", "lost-event"), row("+4.00s", "error", "snapshot: failed"),
+  ]) assert.ok(page.includes(expected), expected);
+  assert.equal(page.match(/<h2>/g)?.length, 1, "an error that names no address is of the page that was spoken of");
+});
+
+test("an engine, NVDA and browser that are not named are said to be unknown", () => {
+  const page = htmlReport(recording([event({})], { header: { engine: null, nvda: null, browserBuild: null } }));
+  assert.equal(page.match(/<dd>unknown<\/dd>/g)?.length, 3);
+});
+
+test("a list with no trigger names none, and what is not a list is not shown as one", () => {
+  const page = htmlReport(recording([event({ t: 1000 }), event({ kind: "list", lists: { headings: ["Shop"], links: "Home" }, counts: { headings: 1 }, t: 1000 })]));
+  assert.ok(page.includes("<h3>Predicted headings list, read at +0.00s</h3>"), page);
+  assert.ok(!page.includes("Predicted links list"));
+});
+
+test("speech that names no page is kept, and the blank page's own status makes no page", () => {
+  const early = event({ text: "before any page", page: null, t: 1 });
+  const blank = event({ kind: "status", status: "page-ready", page: { id: 0, url: "about:blank" }, t: 2000 });
+  const page = htmlReport(recording([early, event({ t: 1000 }), blank]));
+  assert.ok(page.includes("before any page"));
+  assert.ok(!page.includes("about:blank"));
 });
 
 test("warnings come first, and an empty recording says that nothing was predicted and that this proves nothing", () => {
