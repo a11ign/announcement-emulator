@@ -16,9 +16,11 @@ class AskedPage:
     """A part of `Cdp`."""
     def ask_page(self, number, message, backend_node_id=None):
         """Tells the page numbered `number` `message`, with the element of its DOM node `backend_node_id` handed over first. An element that cannot be had is not handed over, and the helper finds none.
-        A question holds the page for its call's walk, where the document that made the call is still the page's, and `done` of that call ends the hold (cdp.py `_due`)."""
+        A question holds the page for its call's walk, where the document that made the call is still the page's, and `done` of that call ends the hold (cdp.py `_due`).
+        A message of `readChanges` tells the page nothing: it says whether a read of the held page was begun for it (`_read_what_changed`)."""
         session = self._session_of(number)
         if session is None: return
+        if message.get('readChanges'): return self._read_what_changed(session)
         if message.get('done'): self._unhold(session, message.get('id'))
         else:
             with self.wake:
@@ -36,6 +38,13 @@ class AskedPage:
 
         try: self._post('DOM.resolveNode', {'backendNodeId': node}, of, then=resolved)
         except (OSError, ConnectionError): pass
+
+    def _read_what_changed(self, session):
+        """Begins a read of a page held for a walk where the page has told of a change since its last read (a timer's turn), which the hold would otherwise keep back (cdp.py `_due`). Whether one was begun."""
+        with self.wake:
+            if not self.wanted.get(session): return False
+        self._want(session, 'asked-scrolled')      # the one reason a held page is read for
+        return True
 
     def tell_at_work(self, number, word):
         """Tells the page that the runtime is still at its call, so that the helper waits on."""

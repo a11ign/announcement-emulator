@@ -356,14 +356,15 @@ def phrase_action(phrase, heard, t):
     return "keep"
 
 
-def read_through(w, steps=600, deadline=None):
+def read_through(w, steps=600, deadline=None, before=None):
     """readPageInOrder with the line strategy (`nvda.next()`: Down arrow, then the logged phrase of that action), ended by the worker's own rules
     (phraseAction): the page bottom (a line three times running), a wrap (four already-heard lines running), silence, or the step cap. The caret
     is left where the read ended, which is where the sweeps start, and on a page whose read-through is cut short that is not the bottom.
-    Returns (lines, stopReason)."""
+    `before(step)` is called ahead of each line's key. Returns (lines, stopReason)."""
     t = {"seen": set(), "previous": None, "repeated": 0, "wrapRun": 0, "silentRun": 0, "silentAtStart": False}
     lines, reason = [], "maxSteps"
-    for _ in range(steps):
+    for step in range(steps):
+        if before: before(step)
         if deadline and time.time() > deadline: reason = "deadline"; break
         try: phrase = w.perform("downArrow").strip()
         except ActionError: reason = "stepError"; break

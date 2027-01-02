@@ -1,9 +1,10 @@
-"""A11-1199: the walk of a live page (`readListsAsNvda`, rules.md `sweep-scroll`) gives the page every scroll of the read-through, in order, before its first quick-navigation key.
+"""A11-1199: the walk of a live page (`readListsAsNvda`, rules.md `sweep-scroll`) gives the page every scroll of the read-through, in order, before its first quick-navigation key. Since A11-1267 each is asked at its own
+caret move (test_a11_1267_live_read_through.py); the runtime still answers a question of several nodes as it did, which the walk no longer asks.
 
 Each caret move of NVDA's ends in `obj.scrollIntoView()` (browseMode.py `_set_selection`, `:1973`), a jump's and each Down arrow's of the read-through (cursorManager.py `script_moveByLine_forward`, `:444`) alike,
 so a page that disables, enables or draws something on a scroll has done it for every place the read-through passed. The last class reads generated pages (sample-suite/pages/a11-1199) with real NVDA through the package's
 own `readListsAsNvda`; it skips as test_a11_1127_lists_as_scrolled.py does. The expected lists are written from that order, not from a run."""
-import json, os, pathlib, subprocess, sys, unittest
+import json, pathlib, sys, unittest
 from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
@@ -12,7 +13,6 @@ from lists_as_scrolled import LiveSession
 from predictor.asked import Asked
 from test_a11_1110_typed import driven
 from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON
-from test_replay import DOWNLOADS
 from test_a11_1127_scrolls import AScrollFromARecording, node, tree
 from test_a11_1155_held_reads import a_cdp, reads, said
 
@@ -76,16 +76,16 @@ class TheSessionsQuestion(unittest.TestCase):
         session.dump(); session.live = True
         return session, asked
 
-    def test_it_names_each_node_and_counts_each_scroll(self):
+    def test_it_names_the_node_and_counts_each_scroll(self):
         session, asked = self.session()
-        session.scroll_through([1, 0])
-        self.assertEqual((asked, session.asked), ([{'ask': 'scroll', 'uids': ['b', 'a'], 'fresh': False}], 2))
+        session.scroll(1); session.scroll(0)
+        self.assertEqual((asked, session.asked, session.last_uid), ([{'ask': 'scroll', 'uids': ['b'], 'fresh': False}, {'ask': 'scroll', 'uids': ['a'], 'fresh': False}], 2, 'a'))
 
-    def test_with_no_node_nothing_is_asked_and_the_next_question_is_still_the_fresh_one(self):
+    def test_a_stopped_walk_asks_nothing(self):
         session, asked = self.session()
-        session.fresh = True
-        self.assertFalse(session.scroll_through([]))
-        self.assertEqual((asked, session.fresh), ([], True))
+        session.stopped = 'the page navigated'
+        self.assertFalse(session.scroll(1))
+        self.assertEqual((asked, session.asked), ([], 0))
 
 
 class TheTreeReads(unittest.TestCase):
@@ -100,35 +100,6 @@ class TheTreeReads(unittest.TestCase):
 
     def test_the_tree_is_read_after_the_last(self):
         self.assertEqual(self.wanted(moved=True), [['asked-scrolled']])
-
-
-PASSED_OVER = r"""
-import json, sys, types
-from predictor import nvda
-modules = nvda.boot_nvda()
-
-def a_node(ix, uid): return types.SimpleNamespace(ix=ix, uid=uid)
-
-got = {}
-doc = modules.livepage.LivePage.__new__(modules.livepage.LivePage)
-doc.world = types.SimpleNamespace(by_ix={ix: a_node(ix, uid) for ix, uid in enumerate(['top', 'strip', 'below', 'never'])})
-asked = []
-doc.s = types.SimpleNamespace(scroll_through=lambda ixs: asked.append(list(ixs)) or False)
-doc.scroll_browser = False; doc._scrolled = False
-for ix in (0, 1, 1, 2, 1): doc._scroll_cb(ix)
-del doc.world.by_ix[2]      # `below` has gone by the time the page is given the scrolls
-doc.go_live()
-doc.go_live()
-print(json.dumps(asked))
-"""
-
-
-@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
-class TheScrollsNvdaAskedFor(unittest.TestCase):
-    def test_they_are_handed_on_in_order_once_each_in_a_row_without_the_nodes_that_have_gone(self):
-        done = subprocess.run([str(PYTHON), '-c', PASSED_OVER], cwd=RUNTIME, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
-        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
-        self.assertEqual(json.loads(done.stdout.splitlines()[-1]), [[0, 1, 1], []])      # not `never`, which the read-through did not come to
 
 
 PAGES = ('strip', 'passed', 'still-strip')
