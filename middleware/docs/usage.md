@@ -172,7 +172,7 @@ Only keys that type nothing are compared (`Tab`, `Enter`, `Escape`, `Home`, `End
 
 ### A test that began before Foresay was listening
 
-Foresay can reach a worker's browser seconds after the worker's first test began, on a busy machine above all. A Chromium test that pressed or typed a key, or loaded a page (`goto`, `setContent`), before then says so, and still passes:
+Foresay can reach a worker's browser seconds after the worker's first test began, on a busy machine above all. A Chromium test that pressed or typed a key, or loaded a page (`goto`, `setContent`, `reload`, back and forward), before then says so, and still passes:
 
 > WARNING: Foresay started listening 1.2 s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.
 

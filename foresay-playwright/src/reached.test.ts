@@ -57,7 +57,7 @@ const listeningAt = (t: number) => ({ kind: "start", what: "devtools", t });
 const lateBy = (tests: Ran[], records: StartRecord[]) => { const late = startedLate(tests, records); return tests.map((r) => late.get(r.result) ?? null); };
 
 test("a test that pressed a key, typed or loaded a page before Foresay was listening is late by the time from the first such step (A11-1233)", () => {
-  for (const title of ['Press "Tab"', 'Type "Ada"', 'Key down "Shift"', "Navigate", "Set content", "keyboard.press(Tab)", "locator.pressSequentially(a)", "keyboard.type(a)", "page.goto(/x)"]) {
+  for (const title of ['Press "Tab"', 'Type "Ada"', 'Key down "Shift"', "Navigate", "Set content", "keyboard.press(Tab)", "locator.pressSequentially(a)", "keyboard.type(a)", "page.goto(/x)", "Reload", "Go back", "Go forward", "page.reload()", "page.goBack()"]) {
     assert.deepEqual(lateBy([stepping(title)], [listeningAt(50)]), [40], title);
   }
 });
@@ -81,4 +81,9 @@ test("each worker process is judged by the first time its own browser was reache
 test("a firefox project is not judged", () => {
   const firefox = ran(0, 0, { use: { browserName: "firefox" }, steps: [at('Press "Tab"', 10)] });
   assert.deepEqual(lateBy([firefox], [listeningAt(50)]), [null]);
+});
+
+test("an expect titled by the team's message as a call is titled is no call", () => {
+  const steps = [at("Type field is empty", 10, "expect"), at('Press "Tab" moved on', 20, "expect")];
+  assert.deepEqual(lateBy([ran(0, 0, { steps })], [listeningAt(50)]), [null]);
 });

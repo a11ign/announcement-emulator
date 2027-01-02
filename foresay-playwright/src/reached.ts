@@ -27,7 +27,7 @@ const calledBrowser = (steps: readonly StepLike[] | undefined): boolean => anySt
  * The steps that are lost to a Foresay that was not listening yet: a key pressed or typed, and a page's content loaded, by Playwright's titles and by the older ones. `Create page` is not one: it loads nothing, and in a
  * run that loses nothing it can come before Foresay listens. `Fill` presses no key.
  */
-const HEARD_TITLE = /^(?:Press\b|Type\b|Key down\b|Navigate\b|Set content\b|(?:keyboard|locator|page|frame|frameLocator)\.(?:press|pressSequentially|type|down|goto|setContent)\()/;
+const HEARD_TITLE = /^(?:Press\b|Type\b|Key down\b|Navigate\b|Set content\b|Reload\b|Go back\b|Go forward\b|(?:keyboard|locator|page|frame|frameLocator)\.(?:press|pressSequentially|type|down|goto|setContent|reload|goBack|goForward)\()/;
 
 /** What one test is judged by: its Playwright worker process, its steps, its project's `use` and when it ran. */
 export interface Ran {
@@ -84,9 +84,9 @@ function firstHeardStep(steps: readonly StepLike[] = []): number {
   return Math.min(Infinity, ...steps.map(heardFrom));
 }
 
-/** When `step` began, where Foresay has to hear it, and else the first inside it that it has to. A `test.step` is titled by the team, so its title says nothing. */
+/** When `step` began, where Foresay has to hear it, and else the first inside it that it has to. Only a call of Playwright's API is judged by its title: the team titles a `test.step`, and an `expect` by its message. */
 function heardFrom(step: StepLike): number {
-  const isHeard = step.category !== "test.step" && HEARD_TITLE.test(step.title ?? "");
+  const isHeard = step.category === "pw:api" && HEARD_TITLE.test(step.title ?? "");
   return isHeard && step.startTime ? step.startTime.getTime() : firstHeardStep(step.steps);
 }
 
@@ -114,6 +114,6 @@ export const browserNotReachedMessage = "Foresay did not reach this test's brows
 
 export const browserNotReachedAnnotation = () => ({ type: ANNOTATION, description: `browser-not-reached: ${browserNotReachedMessage}` });
 
-export const lateStartMessage = (lateByMs: number) => `Foresay started listening ${(lateByMs / 1000).toFixed(1)} s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.`;
+export const lateStartMessage = (lateByMs: number) => `Foresay started listening ${(Math.ceil(lateByMs / 100) / 10).toFixed(1)} s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.`;
 
 export const lateStartAnnotation = (lateByMs: number) => ({ type: ANNOTATION, description: `late-start: ${lateStartMessage(lateByMs)}` });

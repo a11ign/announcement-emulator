@@ -66,15 +66,15 @@ class FocusMoves:
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
         offscreen = judged is not None and off_screen_at_stop(page.trees, node, judged, page.window)
-        geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
+        noted = {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)} if self.report_focus and event is not None else {}      # what the record says beside the words, in agreement mode
         if event is not None and 'atFocus' in event: diagnostics = {**(diagnostics or {}), 'atFocus': event['atFocus'].get('ended')}      # what ended the wait for the note of the focus
-        if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
-        if event is not None and self.report_focus and 'nth' in event: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), 'nth': event['nth']}}      # which move this is, where two are of one millisecond (`focus-passed`)
+        if diagnostics and self.report_focus: noted.update(diagnostics)
+        if event is not None and self.report_focus and 'nth' in event: noted['nth'] = event['nth']      # which move this is, where two are of one millisecond (`focus-passed`)
         (snap, node), asked_live = told_from(page.trees, snap, node, event, judged)
         tree_at = None if snap['t'] == page.last['t'] else snap['t']
         snap, node, before_repeat = self.read_the_focus(snap, node, event, typed_at, name=name, offscreen=offscreen, asked_live=asked_live)
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'before_repeat': before_repeat} if before_repeat else {}), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'before_repeat': before_repeat} if before_repeat else {}), **({'stop_if_silent': True} if silent_is_a_stop else {}), **({'diagnostics': noted} if noted else {}))
         self.read_from(page.last)
         page.window = window_read(event) or page.window
         page.focus_uid, page.focus_name, page.focus_stale_before, page.focus_unknown = node['uid'], name, stale_before, False

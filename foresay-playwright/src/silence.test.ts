@@ -261,3 +261,26 @@ test("characters count as elsewhere only beyond what each test typed or pressed"
 test("the sentence of untyped says how much was typed", () => {
   assert.equal(nearlySilentMessage({ cause: "untyped", charactersTyped: 1, keysPressed: 0, keysHeard: 0, focusMovesHeard: 0, focusMovesPredicted: 0 }), "typed speech is missing here. The test typed 1 character and Foresay heard none of them, so what NVDA would say as they are typed is not predicted. Do not read this as a field that says nothing; run the test again.");
 });
+
+test("a press or key down of any key the runtime calls a character counts as one that may have been sent, so another test's typing is still claimed (A11-1233)", () => {
+  const first: Window = { title: "a", start: 0, end: 1000 };
+  const down: StepLike = { category: "pw:api", title: 'Key down "a"' };
+  const isElsewhere = (steps: StepLike[], characters: number) => heardElsewhere([{ window: first, steps }], [typedHeard(characters, 100)]).has("character");
+  assert.equal(isElsewhere([press("Space"), press("Shift+KeyA"), press("Control++"), down], 4), false);
+  assert.equal(isElsewhere([press("Tab"), press("Shift")], 1), true, "a named key is no character");
+});
+
+test("a text Playwright cut short bounds nothing, and is said as that many or more", () => {
+  const long = typing(`${"a".repeat(200)}…`);
+  const first: Window = { title: "a", start: 0, end: 1000 };
+  assert.equal(heardElsewhere([{ window: first, steps: [long] }], [typedHeard(300, 100)]).has("character"), false);
+  assert.match(nearlySilentMessage({ cause: "untyped", charactersTyped: 200, keysPressed: 0, keysHeard: 0, focusMovesHeard: 0, focusMovesPredicted: 0 }), /typed 200 characters or more and/);
+});
+
+test("an expect's message types nothing", () => {
+  assert.equal(judged({ steps: [{ category: "expect", title: 'Type "Ada" is shown' }], heard: [typedHeard(0)] }), null);
+});
+
+test("a page that told almost none of its focus moves says that, over the typing it also lost", () => {
+  assert.equal(judged({ steps: [typing("Ada")], heard: [{ ...typedHeard(0), focusMoves: 160 }] })?.cause, "untold");
+});

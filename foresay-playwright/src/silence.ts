@@ -78,7 +78,7 @@ export function heardElsewhere(tests: readonly HeardElsewhereTest[], heard: read
   const unowned = byBase(added(all));
   const elsewhere = new Set<string>();
   for (const { window, steps } of tests) {
-    const pressed: Record<string, number> = { ...byBase(namedPresses(steps)), character: charactersTyped(steps) + characterPresses(steps) };
+    const pressed: Record<string, number> = { ...byBase(namedPresses(steps)), character: mostCharacters(steps) };
     for (const [base, n] of Object.entries(byBase(added(namedIn(owned.get(window)!)!)))) {
       unowned[base]! -= n;
       if (n > (pressed[base] ?? 0)) elsewhere.add(base);
@@ -151,7 +151,7 @@ export function judge({ window, steps, records, heard, workerRecords, runtimeFai
   const found = { keysPressed: pressed, keysHeard, focusMovesHeard, focusMovesPredicted: told };
   if ((pressed >= SOME_PRESSES && keysHeard === 0) || (pressed >= MANY_PRESSES && keysHeard < pressed / 2)) return { cause: "unheard", ...found };
   const isUntold = focusMovesHeard >= MANY_FOCUS_MOVES && told + lost < TOLD_SHARE * focusMovesHeard;
-  return lostTyping({ steps, heard, isElsewhere: charactersElsewhere }, found) ?? (isUntold ? { cause: "untold", ...found } : null);
+  return isUntold ? { cause: "untold", ...found } : lostTyping({ steps, heard, isElsewhere: charactersElsewhere }, found);
 }
 
 /** The `untyped` of a test, with what else was `found` of it, where it typed and no character was heard on its pages; null where that cannot be claimed of `steps`: by a runtime that names no key of what was `heard`, or where characters were heard that no test can be said to have typed (`isElsewhere`). */
@@ -163,15 +163,22 @@ function lostTyping({ steps, heard, isElsewhere }: Typing, found: Found): Nearly
 
 /** `Type "Ada"` (`keyboard.type`, `locator.pressSequentially`), and the older forms. */
 const TYPE_TITLE = /^(?:Type\b|(?:keyboard|locator|page|frameLocator)\.(?:type|pressSequentially)\()/;
+/** `Key down "a"` (`keyboard.down`), and the older form. */
+const KEY_DOWN_TITLE = /^(?:Key down "(.+)"$|keyboard\.down\(([^)]+)\))/;
+/** Playwright keeps this many characters of a longer text in a step, and ends it with `…`. */
+const TEXT_KEPT = 200;
 /** A character that `type` sends as a key; any other (an accented letter, an emoji) it inserts with no key, and a line end is `Enter`. */
 const SENT_AS_A_KEY = /[ -~]/g;
 
-/** How many characters a test typed as keys, by its Playwright `steps`. */
+/** How many characters a test typed as keys, by its Playwright `steps`: of a text Playwright cut short, those it kept. */
 function charactersTyped(steps: readonly StepLike[] = []): number {
   let count = 0;
-  for (const step of steps) count += TYPE_TITLE.test(step.title ?? "") ? keysOfTyping(step) : charactersTyped(step.steps);
+  for (const step of steps) count += isTyping(step) ? keysOfTyping(step) : charactersTyped(step.steps);
   return count;
 }
+
+/** Whether `step` is a call that types: an `expect` or a `test.step` is titled by the team. */
+const isTyping = (step: StepLike) => step.category !== "expect" && step.category !== "test.step" && TYPE_TITLE.test(step.title ?? "");
 
 /** How many characters the typing step `step` sent as keys. One that failed is not counted: it may have sent none. */
 function keysOfTyping(step: StepLike): number {
@@ -181,14 +188,34 @@ function keysOfTyping(step: StepLike): number {
   return (typeof given === "string" ? given : written).match(SENT_AS_A_KEY)?.length ?? 0;
 }
 
-/** How many presses of `steps` were of a key that types (`press("a")`): the runtime counts them with what was typed. */
-function characterPresses(steps: readonly StepLike[] = []): number {
-  let count = 0;
-  for (const step of steps) {
-    const key = pressedKey(step);
-    count += key === null ? characterPresses(step.steps) : Number(!step.error && /(?:^|\+).$/.test(key));
-  }
-  return count;
+/**
+ * The most keys that type that a test can have sent by its Playwright `steps`, which is how the runtime counts them all together (`character`): what it typed, and each press or key down of a key that is not one it names
+ * (`press("a")`, `press("Space")`). There is no most where Playwright cut a typed text short.
+ */
+function mostCharacters(steps: readonly StepLike[] = []): number {
+  let most = 0;
+  for (const step of steps) most += isTyping(step) ? mostOfTyping(step) : mostOfKey(step);
+  return most;
+}
+
+/** The most keys that type of the typing step `step`. */
+function mostOfTyping(step: StepLike): number {
+  const given = (step.params as WithText | undefined)?.text;
+  return typeof given === "string" && given.length > TEXT_KEPT ? Infinity : keysOfTyping(step);
+}
+
+/** The most keys that type of `step`: 1 for a press or key down of a key that types, and of any other step those inside it. */
+function mostOfKey(step: StepLike): number {
+  const key = pressedKey(step) ?? keyPutDown(step);
+  if (key === null) return mostCharacters(step.steps);
+  const base = key.split(/(?<=.)\+/).at(-1) ?? "";
+  return Number(!step.error && !NAMED_KEYS.test(base) && !MODIFIERS.includes(base));
+}
+
+/** The key the `keyboard.down` step `step` names, or null where it is none. */
+function keyPutDown(step: StepLike): string | null {
+  const written = KEY_DOWN_TITLE.exec(step.title ?? "");
+  return written ? written[1] ?? written[2] ?? null : null;
 }
 
 /**
@@ -219,7 +246,7 @@ export function withWarning(output: Output, w: Window, message: string, field: R
 
 /** What a reader is told, in the text, the annotation and the terminal: what is missing and what to do, and not that the page has nothing to announce. */
 export function nearlySilentMessage(n: NearlySilent): string {
-  if (n.cause === "untyped") return `typed speech is missing here. The test typed ${count(n.charactersTyped ?? 0, "character", "characters")} and Foresay heard none of them, so what NVDA would say as they are typed is not predicted. Do not read this as a field that says nothing; run the test again.`;
+  if (n.cause === "untyped") return `typed speech is missing here. The test typed ${count(n.charactersTyped ?? 0, "character", "characters")}${(n.charactersTyped ?? 0) >= TEXT_KEPT ? " or more" : ""} and Foresay heard none of them, so what NVDA would say as they are typed is not predicted. Do not read this as a field that says nothing; run the test again.`;
   const middle = n.cause === "unheard"
     ? `The test pressed ${count(n.keysPressed, "key", "keys")} and Foresay heard ${n.keysHeard} of them`
     : `The page reported ${count(n.focusMovesHeard, "focus move", "focus moves")} and Foresay predicted speech for ${n.focusMovesPredicted} of them`;
