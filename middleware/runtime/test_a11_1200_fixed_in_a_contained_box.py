@@ -56,7 +56,7 @@ const {pathToFileURL} = require('node:url');
 const [middleware, cases] = process.argv.slice(1);
 
 (async () => {
-  const {scrollToAsNvda} = await import(pathToFileURL(middleware + '/src/scroll-as-nvda.ts').href);
+  const {scrollToAsNvda} = await import(pathToFileURL(middleware + '/../foresay-playwright/src/scroll-as-nvda.ts').href);
   let browser;
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined}); }
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }

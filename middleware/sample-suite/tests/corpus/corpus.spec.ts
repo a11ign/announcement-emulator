@@ -102,7 +102,7 @@ const loadAgain = async (page: BrowserPage, address: string) => {
   if (process.env.ANNOUNCEMENT_EMULATOR_SCROLL_AS_NVDA === "1") {
     const { timeout } = test.info();      // 0: none, and none is set
     if (timeout) test.setTimeout(timeout + LISTS_CAP_MS);
-    const { readListsAsNvda } = await import("@a11ign/foresay");      // only where it is used: a copy of the suite under another config need not resolve the package
+    const { readListsAsNvda } = await import("@a11ign/foresay-playwright");      // only where it is used: a copy of the suite under another config need not resolve the package
     const isLeaveScrolled = walkedAsSwept(walkStarts.get(address));
     await during(page, readListsAsNvda(page, { leaveScrolled: isLeaveScrolled }));      // the box's sweeps put no strip back before its walk (A11-1149)
   }

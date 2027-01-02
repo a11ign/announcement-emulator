@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
-import type { Window } from "../src/format.types.ts";
+import { annotationsFor, assign, attachments, describe } from "../../foresay-playwright/src/format.ts";
+import type { Window } from "../../foresay-playwright/src/format.types.ts";
 import type { RuntimeRecord } from "../src/runtime.types.ts";
 import type { WithName, WithType } from "./replay_report.types.ts";
 

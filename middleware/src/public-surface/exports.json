@@ -1,8 +1,8 @@
 {
   "targets": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.mjs"
     },
     "./core": {
       "types": "./dist/core.d.ts",
@@ -12,21 +12,56 @@
       "types": "./dist/integration.d.ts",
       "default": "./dist/integration.mjs"
     },
-    "./reporter": {
-      "types": "./dist/reporter.d.ts",
-      "default": "./dist/reporter.mjs"
-    },
     "./package.json": "./package.json"
   },
   "exports": {
     ".": [
+      "EVENT_SCHEMA_VERSION",
       "FLEET_VIEWPORT",
       "foresay",
+      "ForesayError",
       "LABEL",
-      "readListsAsNvda",
-      "type Options",
-      "type Viewport",
-      "withAnnouncements"
+      "parseEvent",
+      "readRecording",
+      "replayRecording",
+      "type DrainCounts",
+      "type DrainOptions",
+      "type DrainResult",
+      "type EndReason",
+      "type EventBase",
+      "type EventDetails",
+      "type EventKind",
+      "type EventListener",
+      "type EventOf",
+      "type EventPage",
+      "type EventsOptions",
+      "type ExpectedSession",
+      "type ExpectOptions",
+      "type ForesayErrorCode",
+      "type GapReason",
+      "type IncompleteReason",
+      "type LaunchOptions",
+      "type Limits",
+      "type NavigateOptions",
+      "type Ownership",
+      "type Provenance",
+      "type Readiness",
+      "type Recording",
+      "type RecordingEnd",
+      "type RecordingGap",
+      "type RecordingHeader",
+      "type RecordingOptions",
+      "type Replayed",
+      "type ReplayOptions",
+      "type Session",
+      "type SessionEvent",
+      "type SessionOptions",
+      "type SessionPage",
+      "type SessionViewport",
+      "type StatusName",
+      "type StopListening",
+      "type Timeouts",
+      "type Viewport"
     ],
     "./core": [
       "EVENT_SCHEMA_VERSION",
@@ -120,32 +155,63 @@
       "type WorkerOptions",
       "type WorkerSession",
       "withListError"
-    ],
-    "./reporter": [
-      "default",
-      "NOTHING_ASKED"
     ]
   },
-  "options": [
-    "followNvdaFocus",
-    "scrollAsNvda",
-    "sweeps",
-    "verify",
-    "viewport"
-  ],
   "bins": {
     "foresay": "./dist/cli.mjs"
   },
-  "peers": {
-    "@playwright/test": ">=1.40"
-  },
-  "peerNotes": {
-    "@playwright/test": {
-      "optional": true
-    }
-  },
+  "peers": {},
+  "peerNotes": {},
   "dependencies": {},
   "engines": {
     "node": ">=20"
+  },
+  "addOn": {
+    "targets": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "./reporter": {
+        "types": "./dist/reporter.d.ts",
+        "default": "./dist/reporter.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "exports": {
+      ".": [
+        "FLEET_VIEWPORT",
+        "foresay",
+        "LABEL",
+        "readListsAsNvda",
+        "type Options",
+        "type Viewport",
+        "withAnnouncements"
+      ],
+      "./reporter": [
+        "default",
+        "NOTHING_ASKED"
+      ]
+    },
+    "bins": {
+      "foresay-playwright": "./dist/cli.mjs"
+    },
+    "peers": {
+      "@playwright/test": ">=1.40"
+    },
+    "peerNotes": {},
+    "dependencies": {
+      "@a11ign/foresay": "workspace:^"
+    },
+    "engines": {
+      "node": ">=20"
+    },
+    "options": [
+      "followNvdaFocus",
+      "scrollAsNvda",
+      "sweeps",
+      "verify",
+      "viewport"
+    ]
   }
 }

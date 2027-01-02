@@ -1,19 +1,21 @@
 // A11-646: the report of one batch of a reading (Playwright's report.json and the runtimes' run.json) made again from the records a replay of its recordings made. Everything of the report stays as the browser's run
 // left it but what the middleware's reporter wrote after the run, from the runtime's records: each test's `predicted NVDA speech` attachments and `predicted NVDA speech flag` annotations. They are made by the package's
-// own `assign`, `describe` and `attachments` (src/format.ts), so that a replayed report is written by the code a live one is.
+// own `assign`, `describe` and `attachments` (foresay-playwright/src/format.ts), so that a replayed report is written by the code a live one is.
 //
 //     node replay_report.mjs <batch dir> <replay dir> <out dir>
 //
 // <batch dir> holds the live batch's report.json and run.json; <replay dir> holds records-<i>.json (and stats-<i>.json, the totals of the replay's `drained`) for each worker i; the new report.json and run.json are
 // written to <out dir>. Given the live records as <replay dir>, the report is the batch's own: that is the check that this makes a report as the reporter does (`replay_pass.py rebuild-check`).
+import "../test-setup/core-from-source.mjs";
+
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
 import { ANNOTATION, ATTACH_JSON } from "../src/label.ts";
-import { unheardRecords } from "../src/silence.ts";
 
+const { annotationsFor, assign, attachments, describe } = await import("../../foresay-playwright/src/format.ts");
+const { unheardRecords } = await import("../../foresay-playwright/src/silence.ts");
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** What of a runtime's totals is the predictor's: the replay's answer replaces them, and what the browser's side counted (`treeReads`, `bootMs`, `startup`) stays. */
 export const PREDICTOR_STATS = ["snapshots", "speechMs", "sweepMs", "keys", "focusEvents", "unresolvedFocus", "earlierTreeFocus", "skippedSweeps", "lostEvents", "failedSweeps", "drawnUnread", "untoldTabs", "lostSnapshots"];
