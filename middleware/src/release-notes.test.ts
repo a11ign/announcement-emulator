@@ -28,7 +28,7 @@ const LIST: SupportedVersions = { builds: [
   { chromium: "153.0.8010.12", playwright: ["1.63.0"], measured: { "devtools-linux": figure(0.85, 1100, "devtools-linux", { figure: "middleware/results/round/153.0.8010.12/devtools-linux/" }) } },
 ] };
 const EDGE: Record<string, string[]> = { "middleware/results/round/156.0.8078.4/devtools-linux/": ["156.0.4314.42"] };
-const input = (list = LIST, edge = EDGE): NotesInput => ({ list, nvda: "release-2026.3.2", edgeOf: (f) => edge[f] ?? [] });
+const input = (list = LIST, edge = EDGE): NotesInput => ({ list, nvda: "release-2026.3.2", edgeOf: (f) => edge[f] ?? [], disputedCountedOf: () => undefined });
 
 test("the notes name every supported Playwright version, with the Chromium build each ships", () => {
   const notes = renderNotes(input());
@@ -38,21 +38,21 @@ test("the notes name every supported Playwright version, with the Chromium build
 
 test("every build's rate is given for each tree source, with its units and its date", () => {
   const notes = renderNotes(input());
-  assert.match(notes, /^\| 156\.0\.8078\.4 \| 1\.64\.0, 1\.64\.1 \| devtools-linux \| 91\.2% \| 1131 \| 2026-10-26 \|/m);
-  assert.match(notes, /^\| 156\.0\.8078\.4 \| 1\.64\.0, 1\.64\.1 \| devtools-macos \| 80\.4% \| 960 \| 2026-10-26 \|/m);
-  assert.match(notes, /^\| 153\.0\.8010\.12 \| 1\.63\.0 \| devtools-linux \| 85\.0% \| 1100 \| 2026-10-26 \|/m);
+  assert.match(notes, /^\| 156\.0\.8078\.4 \| 1\.64\.0, 1\.64\.1 \| devtools-linux \| 91\.2% \| not given \| 1131 \| 2026-10-26 \|/m);
+  assert.match(notes, /^\| 156\.0\.8078\.4 \| 1\.64\.0, 1\.64\.1 \| devtools-macos \| 80\.4% \| not given \| 960 \| 2026-10-26 \|/m);
+  assert.match(notes, /^\| 153\.0\.8010\.12 \| 1\.63\.0 \| devtools-linux \| 85\.0% \| not given \| 1100 \| 2026-10-26 \|/m);
 });
 
 test("a table cell escapes a backslash as well as a pipe, so a value ending in a backslash cannot unescape the pipe after it", () => {
   const list: SupportedVersions = { builds: [{ chromium: "1\\|2", playwright: ["1.64.1"], measured: { "devtools-linux": figure(0.9, 10, "devtools-linux", { date: "a\\b" }) } }] };
   const notes = renderNotes(input(list));
-  assert.match(notes, /^\| 1\\\\\\\|2 \| 1\.64\.1 \| devtools-linux \| 90\.0% \| 10 \| a\\\\b \|/m);
+  assert.match(notes, /^\| 1\\\\\\\|2 \| 1\.64\.1 \| devtools-linux \| 90\.0% \| not given \| 10 \| a\\\\b \|/m);
 });
 
 test("a figure's population and ceiling are given where it has them, and its shapes are a table of the rate per announcement type", () => {
   const notes = renderNotes(input());
-  assert.match(notes, /\| devtools-linux \| 91\.2% \| 1131 \| 2026-10-26 \| 12, held out \| 99\.5% \|/);
-  assert.match(notes, /\| devtools-macos \| 80\.4% \| 960 \| 2026-10-26 \| not given \| not given \|/);
+  assert.match(notes, /\| devtools-linux \| 91\.2% \| not given \| 1131 \| 2026-10-26 \| 12, held out \| 99\.5% \|/);
+  assert.match(notes, /\| devtools-macos \| 80\.4% \| not given \| 960 \| 2026-10-26 \| not given \| not given \|/);
   assert.match(notes, /^##### Chromium 156\.0\.8078\.4, devtools-linux, by announcement shape$/m);
   assert.match(notes, /^\| NAME \+ ROLE \| 95\.0% \| 600 \| {2}\|$/m);
   assert.match(notes, /^\| NAME \| 50\.0% \| 40 \| low confidence \|$/m);
@@ -85,7 +85,7 @@ test("a list with no build, or a figure part this file does not know, is handled
   assert.throws(() => renderNotes(input({ builds: [] })), /names no Chromium build/);
   const extra = { ...figure(0.9, 10, "devtools-linux"), somethingNew: { a: 1 } } as Figure;
   const notes = renderNotes(input({ builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.1"], measured: { "devtools-linux": extra } }] }));
-  assert.match(notes, /\| devtools-linux \| 90\.0% \| 10 \|/);
+  assert.match(notes, /\| devtools-linux \| 90\.0% \| not given \| 10 \|/);
   assert.doesNotMatch(notes, /somethingNew/);
 });
 
@@ -106,14 +106,18 @@ test("pins.env's NVDA release is read, and a name it lacks is an error", () => {
 });
 
 test("this repository's own list renders: every Playwright version it lists is in the notes, with the Edge version its fleet readings recorded", () => {
-  const { list, nvda, edgeOf } = readNotesInput(REPOSITORY);
-  const notes = renderNotes({ list, nvda, edgeOf });
+  const input = readNotesInput(REPOSITORY);
+  const { list, nvda, edgeOf } = input;
+  const notes = renderNotes(input);
   assert.ok(list.builds.length > 0);
   for (const build of list.builds) {
     for (const version of build.playwright) assert.ok(notes.includes(version), version);
     assert.ok(notes.includes(build.chromium), build.chromium);
   }
-  for (const f of list.builds.flatMap((b) => Object.values(b.measured))) for (const edge of edgeOf(f.figure)) assert.ok(notes.includes(edge), `${f.figure}: ${edge}`);
+  for (const { figure: path } of list.builds.flatMap((build) => Object.values(build.measured))) {
+    assert.ok(edgeOf(path).length > 0, `${path} has no Edge version`);
+    for (const edge of edgeOf(path)) assert.ok(notes.includes(edge), `${path}: ${edge}`);
+  }
   assert.ok(notes.includes("156.0.4314.42"), "the fleet's Edge, as middleware/results/playwright-versions/fleet-readings.json records it");
   assert.ok(notes.includes(`NVDA release: ${nvda}`));
 });

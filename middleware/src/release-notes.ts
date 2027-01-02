@@ -11,6 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { withDisputedCounted } from "./disputed-words.ts";
 import type { NotesInput, Reading } from "./release-notes.types.ts";
 import { type Figure, loadSupported, percent, SOURCE_KEYS } from "./supported.ts";
 import type { SupportedBuild, SupportedVersions } from "./supported.types.ts";
@@ -19,7 +20,7 @@ export const SECTION = "### Measured agreement";
 /** Said on every release, whatever the figures: ADR 0047 Decision 2. Nothing in the notes says the speech is a screen reader's, that NV Access endorses it, or that it is compatible with one (docs/release-decisions.md section 1). */
 export const ADVISORY = "The speech this package reports is a prediction. It is advisory and never evidence of what a screen reader says.";
 const NOT_RECORDED = "not recorded", NOT_GIVEN = "not given";
-const READINGS_COLUMN = "Two NVDA readings agree on", EDGE_COLUMN = "Edge version";
+const READINGS_COLUMN = "Two NVDA readings agree on", EDGE_COLUMN = "Edge version", DISPUTED_COLUMN = "With disputed words counted";
 
 const cell = (text: string | number) => String(text).replaceAll(/[\\|]/g, "\\$&");
 const row = (cells: (string | number)[]) => `| ${cells.map(cell).join(" | ")} |`;
@@ -48,7 +49,8 @@ function main(argv: string[]) {
 export function readNotesInput(root: string): NotesInput {
   const { list, error } = loadSupported(pathToFileURL(join(root, "middleware", "supported-versions.json")));
   if (error) throw new Error(`middleware/supported-versions.json ${error}`);
-  return { list, nvda: pinValue(readFileSync(join(root, "pins.env"), "utf8"), "NVDA_TAG"), edgeOf: (figure) => edgeVersions(root, figure) };
+  const nvda = pinValue(readFileSync(join(root, "pins.env"), "utf8"), "NVDA_TAG");
+  return { list, nvda, edgeOf: (figure) => edgeVersions(root, figure), disputedCountedOf: (figure) => withDisputedCounted(root, figure) };
 }
 
 /** `NAME=value` of pins.env, a plain shell assignment file. */
@@ -95,6 +97,7 @@ export function renderNotes(input: NotesInput): string {
     `Agreement is the share of real NVDA announcements, recorded with Microsoft Edge on Windows, that the predicted speech matches, measured for each Chromium build that a supported Playwright version ships. NVDA release: ${nvda}, the source the prediction is built on. A unit is one announcement compared. What is not listed here is not measured.`, "",
     "#### Supported Playwright versions", "", ...playwrightLines(list), "",
     "#### Agreement by build and tree source", "",
+    `Agreement leaves out the announcements on which the two NVDA readings of a page disagreed, so it and "${READINGS_COLUMN}" have different bases. "${DISPUTED_COLUMN}" is the agreement with those announcements counted too.`, "",
     `"${READINGS_COLUMN}" is how often two NVDA readings of the same pages match each other. "${EDGE_COLUMN}" is the Microsoft Edge those readings were made with.`, "",
     ...agreementTable(input), "",
     ...shapes,
@@ -104,10 +107,15 @@ export function renderNotes(input: NotesInput): string {
 
 function agreementTable(input: NotesInput): string[] {
   const rows = input.list.builds.flatMap((build) => figuresOf(build).map(([source, figure]) => [
-    build.chromium, build.playwright.join(", "), source, percent(figure.agreement), figure.units, figure.date, population(figure), ceiling(figure),
+    build.chromium, build.playwright.join(", "), source, percent(figure.agreement), disputedCounted(input, figure), figure.units, figure.date, population(figure), ceiling(figure),
     input.edgeOf(figure.figure).join(", ") || NOT_RECORDED,
   ]));
-  return table(["Chromium", "Playwright", "Tree source", "Agreement", "Units", "Measured", "Pages", READINGS_COLUMN, EDGE_COLUMN], rows);
+  return table(["Chromium", "Playwright", "Tree source", "Agreement", DISPUTED_COLUMN, "Units", "Measured", "Pages", READINGS_COLUMN, EDGE_COLUMN], rows);
+}
+
+function disputedCounted(input: NotesInput, figure: Figure): string {
+  const rate = input.disputedCountedOf(figure);
+  return rate === undefined ? NOT_GIVEN : percent(rate);
 }
 
 /** The rate of each announcement shape of one figure: the measured rate per announcement type. */
