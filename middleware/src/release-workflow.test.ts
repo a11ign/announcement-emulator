@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { WithBuilds, WithSha256File, Workflow } from "./release-workflow.types.ts";
+import type { WithBuilds, WithCron, WithSha256File, Workflow } from "./release-workflow.types.ts";
 
 // The release is rehearsed on every pull request that changes it (release-dry-run.yml), and the scripts it runs are tested here on scratch copies with fixture files: no network, no bundle, no browser.
 // The workflows are read as YAML and never as words, so a comment that explains why there is no `id-token: write` cannot satisfy a search for one.
@@ -44,12 +44,12 @@ test("release-bundles.yml is a reusable workflow that builds linux-x64, linux-ar
   assert.deepEqual(w.jobs!.files!.needs, "bundle");
 });
 
-test("release-dry-run.yml rehearses on a pull request that changes the release machinery, nightly and on dispatch, calls release-bundles.yml, and installs on both platforms", () => {
+test("release-dry-run.yml rehearses on a pull request that changes the release machinery, by release.yml's call each night and on dispatch, calls release-bundles.yml, and installs on both platforms", () => {
   const w = workflow("release-dry-run.yml");
-  assert.deepEqual(Object.keys(w.on ?? {}).sort(), ["pull_request", "schedule", "workflow_dispatch"]);
+  assert.deepEqual(Object.keys(w.on ?? {}).sort(), ["pull_request", "workflow_call", "workflow_dispatch"]);
   const paths = w.on!.pull_request!.paths!;
   for (const path of [".github/workflows/release*.yml", "middleware/release/**", "middleware/bundle/write-pins.mjs", "middleware/pins.json"]) assert.ok(paths.includes(path), path);
-  for (const path of ["middleware/bundle/**", "middleware/runtime/**", "middleware/src/**", "emu/**", "q1/**", "q2/**", "q3/**"]) assert.ok(!paths.includes(path), `${path} would build both platforms for a pull request that the nightly run covers`);
+  for (const path of ["middleware/bundle/**", "middleware/runtime/**", "middleware/src/**", "emu/**", "q1/**", "q2/**", "q3/**"]) assert.ok(!paths.includes(path), `${path} would build both platforms for a pull request that the nightly call covers`);
   assert.equal(w.jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
   assert.deepEqual(w.jobs!.install!.strategy!.matrix!.include!.map((l) => l.platform), ["linux-x64", "linux-arm64", "darwin-arm64"]);
   assert.equal(w.jobs!.install!.strategy!.matrix!.include!.find((l) => l.platform === "linux-arm64")!.runner, "ubuntu-24.04-arm");
@@ -65,12 +65,14 @@ test("the dry run is not part of the merge gate", () => {
 const RELEASE = workflow("release.yml");
 const TOOLCHAIN_SHA = /^hey-proxie\/toolchain\/\.github\/workflows\/release-per-merge\.yml@[0-9a-f]{40}$/;
 
-test("release.yml runs on a push to main only: no dispatch, no pull request, no schedule, no merge queue", () => {
-  assert.deepEqual(Object.keys(RELEASE.on ?? {}), ["push"]);
-  assert.deepEqual(RELEASE.on!.push!.branches, ["main"]);
+test("A11-1263: release.yml runs once a day on a schedule and no other way: no push, no dispatch, no pull request, no merge queue", () => {
+  assert.deepEqual(Object.keys(RELEASE.on ?? {}), ["schedule"]);
+  const crons = (RELEASE.on!.schedule as unknown as WithCron[]).map(({ cron }) => cron);
+  assert.equal(crons.length, 1);
+  assert.match(crons[0]!, /^\d+ \d+ \* \* \*$/, "one minute of one hour, so at most one run a day");
 });
 
-test("release.yml calls the org's release workflow pinned by a full 40-hex sha, with the lone package, the npm kind, the preview dist-tag, the bundles and the after-version command", () => {
+test("release.yml calls the org's release workflow pinned by a full 40-hex sha, with the lone package, the npm kind, the preview dist-tag, the release files and the after-version command", () => {
   const release = RELEASE.jobs!.release!;
   assert.match(release.uses ?? "", TOOLCHAIN_SHA);
   assert.deepEqual(release.with, { kind: "npm", "gate-check": "gate", "lone-package-dir": "middleware", "dist-tag": "preview", "release-files": "release-files", "after-version": "sh middleware/release/after-version.sh" });
@@ -83,16 +85,17 @@ test("the release job is the only job of release.yml that holds contents: write 
   for (const [name, job] of Object.entries(RELEASE.jobs!).filter(([name]) => name !== "release")) assert.equal(job.permissions, undefined, `${name} widens the workflow's read permission`);
 });
 
-test("release.yml builds the bundles with release-bundles.yml and runs the spike in full mode by calling middleware-spike.yml, and the release waits for plan, bundles and the spike", () => {
-  assert.equal(RELEASE.jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
+test("release.yml runs the spike in full mode and the dry run by calling them, and the release waits for plan and both, on the commit of that one run", () => {
   assert.equal(RELEASE.jobs!.spike!.uses, "./.github/workflows/middleware-spike.yml");
-  assert.ok("workflow_call" in (workflow("middleware-spike.yml").on ?? {}), "the spike can be called");
-  assert.deepEqual([RELEASE.jobs!.release!.needs].flat().sort(), ["bundles", "plan", "spike"]);
+  assert.equal(RELEASE.jobs!.rehearsal!.uses, "./.github/workflows/release-dry-run.yml");
+  for (const name of ["middleware-spike.yml", "release-dry-run.yml"]) assert.ok("workflow_call" in (workflow(name).on ?? {}), `${name} can be called`);
+  assert.deepEqual([RELEASE.jobs!.release!.needs].flat().sort(), ["plan", "rehearsal", "spike"]);
 });
 
-test("the bundles release.yml attaches are the artifact release-bundles.yml uploads", () => {
+test("the bundles release.yml attaches are the artifact release-bundles.yml uploads, in the run of the dry run that release.yml calls", () => {
   const uploads = Object.values(workflow("release-bundles.yml").jobs!).flatMap((job) => job.steps ?? []).filter((s) => s.uses?.startsWith("actions/upload-artifact")).map((s) => s.with?.name);
   assert.ok(uploads.includes(RELEASE.jobs!.release!.with!["release-files"]));
+  assert.equal(workflow("release-dry-run.yml").jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
 });
 
 /** The `plan` job's script, run in a scratch directory whose middleware/package.json is the fixture. */
@@ -106,7 +109,7 @@ function plan(packageJson: string | undefined) {
   return { done, output: readFileSync(output, "utf8").trim(), summary: readFileSync(summary, "utf8") };
 }
 
-test("plan reports a dry run for a private package, and nothing else runs", () => {
+test("plan reports a dry run for a private package, and no release follows", () => {
   const { done, output, summary } = plan('{ "name": "x", "private": true }');
   assert.equal(done.status, 0, done.stderr);
   assert.equal(output, "publish=false");

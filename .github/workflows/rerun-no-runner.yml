@@ -10,7 +10,8 @@
 # ONLY THE DEFAULT BRANCH'S CODE RUNS, though the job holds write permissions: both triggers use the default branch's copy of this file, the checkout names that branch, and no value of the event is
 # put into a script.
 #
-# `workflows` is every workflow with a macOS job that can start by itself, without release.yml (rerunning it could publish a release hours later). middleware/src/ci-shape.test.ts holds the list.
+# `workflows` is every workflow with a macOS job that can start by itself. release.yml is the night's checks (A11-1263): a rerun of it keeps the run's commit, so what it then releases is what passed, and a later night's run
+# stands in the way of an earlier one's rerun. middleware/src/ci-shape.test.ts holds the list.
 # Try it against the live repository, posting nothing: GITHUB_REPOSITORY=a11ign/foresay GITHUB_TOKEN=$(gh auth token) node middleware/src/rerun-no-runner.ts --dry-run
 name: rerun-no-runner
 
@@ -26,6 +27,7 @@ on:
       - middleware-spike
       - playwright-versions-agreement
       - production-exam
+      - release
       - release-dry-run
       - tab-stops-macos
       - tree-source-agreement
