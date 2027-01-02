@@ -11,6 +11,7 @@ const REMEDIES: [string, string][] = [
   ["browser-", `Name another browser with --browser. ${DOCTOR}`],
   ["engine-", `Run \`npx foresay install\`. ${DOCTOR}`],
   ["navigation-", "Check the address, and that its server is running."],
+  ["recording-", "Name another file with --output, or replace the file with --force."],
 ];
 
 export function failure(output: Output, error: ForesayError): number {
