@@ -11,7 +11,7 @@
 # put into a script.
 #
 # `workflows` is every workflow with a macOS job that can start by itself, without release.yml (rerunning it could publish a release hours later). middleware/src/ci-shape.test.ts holds the list.
-# Try it against the live repository, posting nothing: GITHUB_REPOSITORY=a11ign/announcement-emulator GITHUB_TOKEN=$(gh auth token) node middleware/src/rerun-no-runner.ts --dry-run
+# Try it against the live repository, posting nothing: GITHUB_REPOSITORY=a11ign/foresay GITHUB_TOKEN=$(gh auth token) node middleware/src/rerun-no-runner.ts --dry-run
 name: rerun-no-runner
 
 on:
