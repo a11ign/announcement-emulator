@@ -1,0 +1,31 @@
+{
+ "foresayCommit": "fcde36b8c3fed885c121a794719398cd68831a69",
+ "scorerCommit": "fcde36b8c3fed885c121a794719398cd68831a69",
+ "originMainAtNaming": "fcde36b8c3fed885c121a794719398cd68831a69",
+ "holds": "foresay #574, #579, #580, #584 and #585 (git merge-base --is-ancestor, each)",
+ "readThrough": "this branch's worktree with that commit merged: emu/, q1/, q2/, q3/, foresay-playwright/, pins.env and middleware/ (results and README.md aside) differ from it only in agreement/{sealed_exam.py,test_sealed_exam.py,production_exam.py}",
+ "builds": [
+  "160.0.8195.19",
+  "159.0.8154.6"
+ ],
+ "scrollAsNvda": [
+  "off",
+  "on"
+ ],
+ "pageClock": "AE_PAGE_CLOCK=1",
+ "nvdaTag": "release-2026.3.2",
+ "leftOut": [
+  "fleet-differs",
+  "unfinished-sweep",
+  "probe-failed",
+  "page-state",
+  "outside-page",
+  "second-lap",
+  "not-reached",
+  "over-memory",
+  "contradicts-itself",
+  "with scrollAsNvda on: a page with no whole asked sweep"
+ ],
+ "namedAt": "2027-01-02T11:51:11Z",
+ "capturesBefore": "fj-20270102T110709Z-138d8e, fj-20270102T112326Z-2cd856 done; fj-20270102T115035Z-305a03 (one page again) submitted"
+}
