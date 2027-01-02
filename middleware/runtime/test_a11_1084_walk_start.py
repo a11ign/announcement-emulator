@@ -58,7 +58,7 @@ class ControlHomeAndFocusMode(unittest.TestCase):
                 predictor, document = Tabs(), types.SimpleNamespace(last={'t': 100, 'ms': 5}, trees=[], caret_top=None, remembered=None)
                 predictor.document_for, predictor.read_from, predictor.press_control_home = lambda page, snap: None, lambda snap: None, lambda page: None
                 predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
-                predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None)
+                predictor.unrecorded = lambda action: action()
                 predictor.note_caret_to_top(document, control_home(180))
                 self.assertEqual(document.caret_top and document.caret_top['t'], caret_top)
 

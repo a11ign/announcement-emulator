@@ -275,9 +275,7 @@ class Tabs:
         if not self.doc.b.passThrough:
             page.caret_top = event
             page.top_said = {'t': event['t'], 'tree': snap}      # the tree itself: `drop_trees` keeps few, and a document built later says the top from this one
-            start = len(self.driver.SPY.sequences)
-            with going_on_with(page): self.press_control_home(page); self.driver._flush()
-            del self.driver.SPY.sequences[start:]
+            with going_on_with(page): self.unrecorded(lambda: self.press_control_home(page))
         self.read_from(page.last)
 
     def caret_to_top(self, snap):

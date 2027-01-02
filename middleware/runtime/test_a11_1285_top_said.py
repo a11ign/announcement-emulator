@@ -8,7 +8,7 @@ from predictor.speaking import Speaking
 from predictor.tabs import Tabs
 
 from test_aria_hidden import HAVE
-from test_a11_797_tab_from_the_caret import URL, node, run, stops, tab, told
+from test_a11_797_tab_from_the_caret import URL, node, run, stops, tab
 from test_a11_1084_walk_start import control_home
 
 CLICKABLE = ('genericContainer', {'defaultActionVerb': 'click'}, 'clickable')
@@ -164,7 +164,7 @@ class TheKeysWords(unittest.TestCase):
         predictor.document_for, predictor.read_from, predictor.emit = lambda page, snap: None, read.append, records.append
         predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=False), refresh=lambda: None)
         predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=said), _flush=lambda: None, press=lambda b, key: control_home_of_nvda(said))
-        predictor.press_control_home = types.MethodType(Speaking.press_control_home, predictor)
+        for real in (Speaking.press_control_home, Speaking.unrecorded): setattr(predictor, real.__name__, types.MethodType(real, predictor))
         predictor.note_caret_to_top(page, control_home(180))
         return page, read, records, said
 

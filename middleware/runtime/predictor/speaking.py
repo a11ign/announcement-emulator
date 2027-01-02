@@ -59,10 +59,15 @@ class Speaking:
     # ---- documents
     def muted(self, action):
         """Run something NVDA would say and discard what it said: the state of a buffer that is being built again must be what it was, and nobody is to hear it. What is not heard changes nothing NVDA remembers saying."""
-        start = len(self.driver.SPY.sequences); remembered = remembered_now()
+        remembered = remembered_now()
+        self.unrecorded(action)
+        if remembered is not None: start_from(remembered)
+
+    def unrecorded(self, action):
+        """Run something NVDA says that no record is to hold. What NVDA remembers of it stays: it did say it."""
+        start = len(self.driver.SPY.sequences)
         action(); self.driver._flush()
         del self.driver.SPY.sequences[start:]
-        if remembered is not None: start_from(remembered)
 
     def document_for(self, page, snap, at_root=False):
         """The NVDA document for this page's snapshot: the one in use when it is the same page, else a new one, built without a sound, with the focus where the page last had it
@@ -78,7 +83,7 @@ class Speaking:
         if f is not None and f['role'] != 'rootWebArea':
             self.muted(lambda: (self.doc.set_focus(self.doc.obj(f['ix'])), self.doc.b.event_gainFocus(self.doc.obj(f['ix']), lambda: None)))      # focus mode if the focus is in a field, as NVDA decides on the event
         elif page.spoke_load: self.muted(lambda: self.load_speech(self.doc))
-        if getattr(page, 'top_said', None) and not self.doc.b.passThrough: self.say_the_top_again(page, snap)      # after the focus: it was there before the key
+        if page.top_said and not self.doc.b.passThrough: self.say_the_top_again(page, snap)      # after the focus: it was there before the key
         return self.doc
 
     def say_the_top_again(self, page, snap):
