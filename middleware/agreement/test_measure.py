@@ -212,6 +212,11 @@ class Measure(unittest.TestCase):
         _, status = measure.measure([a], {measure.slug(a): [record, record]}, [{a: said}, {a: said}], include_unstable=True)
         return status[a]['extra']
 
+    def test_a_list_that_is_in_no_figure_has_no_words_foresay_said_against_it(self):
+        said = prediction(); said['sweeps'][0]['lists']['links'] = [*LINKS, 'Help, link']
+        self.assertEqual(self.extra_of(fleet_record(), said)['links'], {'words': 2, 'phrases': 1})
+        self.assertNotIn('links', self.extra_of(swept(fleet_record(), links=('cap', 'cap')), said))
+
     def test_stops_foresay_walks_after_the_fleets_walk_ended_are_not_words_nvda_did_not_say(self):
         """The capture pressed no more keys: only a stop before the last one it reached stands against none."""
         said = prediction(stops=('Skip, link', 'Home, link', 'Search, edit, blank', 'Later, link', 'Last, link'))

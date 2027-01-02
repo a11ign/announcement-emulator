@@ -100,6 +100,10 @@ class Lines(unittest.TestCase):
         rows = [{**r, 'address': page(1), 'kind': 'fleet-vs-passive'} for r in rows]
         self.assertEqual(strict.missed_words(rows), {'wordsMissing': 2, 'phrasesMissing': 1, 'wordsNotExpected': 0, 'phrasesNotExpected': 0})
 
+    def test_an_agreed_unit_gives_no_words_though_its_two_strings_differ(self):
+        rows = [unit(expected='Home, link', predicted='Home, visited, link')]
+        self.assertEqual(strict.missed_words(rows), {'wordsMissing': 0, 'phrasesMissing': 0, 'wordsNotExpected': 0, 'phrasesNotExpected': 0})
+
     def test_extra_speech_is_words_not_expected_and_changes_no_share(self):
         rows = [unit()]
         quiet, loud = reading(rows), reading(rows, {page(1): compared(extra={'links': {'words': 4, 'phrases': 2}})})
@@ -174,6 +178,10 @@ class Incomplete(unittest.TestCase):
         out = self.report(status='no fleet reading')
         self.assertIn('INCOMPLETE strict agreement: at most 1 of 1', out)
 
+    def test_a_page_served_by_different_code_is_missing(self):
+        status = {page(1): compared(), page(2): {'status': measure.SERVED_DIFFERENTLY, 'unitsNotRead': 1, 'walksNotRead': 1}}
+        self.assertTrue(text(reading([unit()], status)).startswith('INCOMPLETE: 1 page missing, 0 cut short of 2\n'))
+
     def test_a_page_cut_short_is_said_first_too(self):
         out = self.report(status=lost_pages.COMPARED, extra={}, finished=False)
         self.assertTrue(out.startswith('INCOMPLETE: 0 pages missing, 1 cut short of 2\n'), out)
@@ -203,6 +211,12 @@ class Against(unittest.TestCase):
             with open(os.path.join(after, 'dev-figure.txt')) as f: out = f.read()
         self.assertTrue(out.startswith('the figure\n'))
         self.assertIn("against owner-19, 160.0.8195.19 devtools-linux, development: won 1, lost 1, newly compared 1, no longer compared 1, NVDA's words changed 1", out)
+
+    def test_a_round_that_one_pass_alone_read_is_not_compared(self):
+        found = blocks(reading([unit()]), reading([unit()]))
+        unit_of = lambda round_name: {(round_name, BUILD, LINUX, page(1), 'links', 0): (True, True, 'a')}
+        (_, counts), = strict.against_blocks(found, unit_of('round-0'), {**unit_of('round-0'), **unit_of('round-1')})
+        self.assertEqual((counts['newlyCompared'], counts['noLongerCompared']), (0, 0))
 
     def test_with_no_pass_before_or_the_pass_itself_one_line_says_so(self):
         with tempfile.TemporaryDirectory() as d:
