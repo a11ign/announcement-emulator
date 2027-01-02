@@ -197,6 +197,14 @@ const releaseNight = () => {
   return one;
 };
 
+test("A11-1263: in release.yml's night, the spike's macOS `trace` without a runner is rerun beside a real failure, as it is in the spike's own run", async () => {
+  const one = besideAFailure("spike / trace (darwin-arm64, macos-latest)");
+  Object.assign(one.run, { path: ".github/workflows/release.yml@refs/heads/main", event: "schedule" });
+  const github = fake([one]);
+  await sweep(github.api, LATER);
+  assert.deepEqual(github.writes.map((w) => w.path), [RERUN]);
+});
+
 test("A11-1263: a night's run of release.yml is rerun, unless any later night stands after it, so that an older commit is not released after a newer one", async () => {
   const alone = fake([releaseNight()]);
   await sweep(alone.api, LATER);

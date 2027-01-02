@@ -46,7 +46,7 @@
 # `pull_request` and `merge_group` alone (a `push` there is what reddened agent-org's `main`, a11ign/a11ign#4139).
 #
 # THE ARMING TOKEN IS AN OCTO STS APP TOKEN, NOT A STORED ONE (a11ign/a11ign#4199; a11ign/a11ign#4198 did a11ign/a11ign). A merge
-# completed with `GITHUB_TOKEN` fires no workflow events (a11ign/a11ign#416), so `release.yml`'s `push` trigger would not fire after a merge
+# completed with `GITHUB_TOKEN` fires no workflow events (a11ign/a11ign#416), so this file's own `push` sweep would not fire after a merge
 # this job armed; a merge armed with an app installation token is attributed to that identity and does. `octo-sts/action` mints one per
 # run against `.github/chainguard/auto-arm.sts.yaml` and revokes it in its post step, so nothing is stored. There is NO fallback to
 # `GITHUB_TOKEN`: a fallback arms with the token that fires nothing, which is #416's defect restored quietly, and a failed mint is a step

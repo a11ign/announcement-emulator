@@ -24,6 +24,7 @@ const QUEUE = "gh-readonly-queue/";
 /** The jobs of middleware-spike that make a keep list, by their row's platform (A11-836). */
 export const KEEP_ROW = /^(bundle|trace) \(([\w-]+)[,)]/;
 const SPIKE = ".github/workflows/middleware-spike.yml";
+const CALLED_SPIKE = "spike / ";
 
 export interface Run {
   id: number; name: string; path: string; status: string; conclusion: string | null; run_attempt: number; html_url: string;
@@ -44,7 +45,14 @@ const marker = (run: Run, kind: string) => `<!-- rerun-no-runner run=${run.id} k
 const link = (run: Run) => `[${run.name} run ${run.id}](${run.html_url})`;
 
 /** A macOS job whose artifact is what fixes the jobs that failed beside it: a pull request that moves a pin fails the Linux traces, and its macOS list is still to be made (A11-836). */
-const makesKeepList = (run: Run, job: BadJob) => run.path.split("@", 1)[0] === SPIKE && KEEP_ROW.test(job.name) && lacksRunner(job);
+const makesKeepList = (run: Run, job: BadJob) => KEEP_ROW.test(spikeJobName(run, job)) && lacksRunner(job);
+
+/** The name of `job` as middleware-spike.yml has it, and empty for a job of another workflow than the one of `run`. release.yml's nightly call of the spike names it under its own job, `spike` (A11-1263). */
+function spikeJobName(run: Run, job: Job): string {
+  const path = run.path.split("@", 1)[0];
+  if (path === SPIKE) return job.name;
+  return path === RELEASE && job.name.startsWith(CALLED_SPIKE) ? job.name.slice(CALLED_SPIKE.length) : "";
+}
 
 const openAtHead = (run: Run, pulls: Pull[]) => pulls.find((pull) => pull.state === "open" && pull.head.sha === run.head_sha);
 

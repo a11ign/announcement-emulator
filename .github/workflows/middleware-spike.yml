@@ -4,7 +4,7 @@
 #
 # The runtime bundle is lean (A11-231): a stripped Python and the files a trace of the runtime read, in one copy of NVDA's source (middleware/bundle/trace.sh makes the list, keep/<platform>.txt). Three proofs run
 # here: the transcripts of every recorded session are byte for byte the full layout's (`transcripts`), a run of the sample suite that wants a file the bundle lacks fails (`demo`), and `trace` makes the lists
-# again and fails on a file they lack. That the archive is the same bytes when it is built twice is checked where a release is made: release-bundles.yml, which release-dry-run.yml calls, and release.yml calls that nightly.
+# again and fails on a file they lack. That the archive is the same bytes when it is built twice is checked where a release is made: release-bundles.yml, which release-dry-run.yml calls, by night inside release.yml's run.
 #
 # WHAT RUNS WHEN (A11-260, A11-1263). Every build is paid for in minutes, and the organisation has 20 jobs at once, so the heavy checks run by night and not on every pull request:
 #   * a pull request runs nothing here, unless it changes what decides the keep lists (middleware/bundle/keep_inputs.py: the pins, the lists, the trace tool). Then it runs PR MODE: the three `bundle` jobs and the
@@ -37,7 +37,7 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run it supersedes. A nightly, a dispatch and a release run are never cancelled. `github.workflow` is the CALLING workflow's name in a call, so the night's run (`release`) is not in a
+# A new push to a pull request cancels the run it supersedes. A nightly and a dispatch are never cancelled. `github.workflow` is the CALLING workflow's name in a call, so the night's run (`release`) is not in a
 # dispatch's group: GitHub keeps one pending run per group and drops the older when a newer queues, which would otherwise skip the night's `spike` job (and with it the release) behind a dispatch on `main`.
 concurrency:
   group: middleware-spike-${{ github.event.pull_request.number || format('{0}-{1}', github.workflow, github.ref) }}

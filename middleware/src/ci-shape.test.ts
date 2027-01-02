@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, WithTextEnvironment, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -323,6 +323,11 @@ test("the dry run is for a pull request that changes the release machinery, for 
   const on = workflow("release-dry-run.yml").on ?? {};
   assert.deepEqual(Object.keys(on).sort(), ["pull_request", "workflow_call", "workflow_dispatch"]);
   assert.deepEqual(on.pull_request!.paths, [".github/workflows/release*.yml", "middleware/release/**", "middleware/bundle/write-pins.mjs", "middleware/pins.json"]);
+});
+
+test("A11-1263: a failed night of release-bundles.yml names its file, as the spike has a `bundle` job too and both run under release.yml", () => {
+  const named = jobsOf("release-bundles.yml").flatMap(([, job]) => stepsOf(job)).map((step) => (step as Step & WithTextEnvironment).env?.NIGHTLY_JOB).filter(Boolean);
+  assert.deepEqual(named.map((name) => String(name).startsWith("release-bundles ${{ github.job }}")), [true, true]);
 });
 
 // ---- 5: the measurements run when somebody asks

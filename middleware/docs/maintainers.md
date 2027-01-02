@@ -193,7 +193,7 @@ A change to the runtime alone that reads something new is met by the nightly run
 The nightly run says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
 and the `trace` job fails when a run reads a file the committed list lacks.
 
-**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run, on a dispatch and for a release, and fails unless the outputs
+**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run and on a dispatch, and fails unless the outputs
 are the same bytes (the clock, `ms`, is left out, because two runs of one layout differ in it). `demo` also reports, test by test, where the live suite's predicted speech or flags differ between the lean bundle and the full layout (`compare_live.py`; a report and not a failure, because a live run's timing moves a quick test's last event).
 
 **The nightly run** is `release.yml`, at 03:17 UTC (GitHub often starts a scheduled run hours late): it calls `middleware-spike.yml` and `release-dry-run.yml`, which have no schedule of their own, on one commit of `main`.
