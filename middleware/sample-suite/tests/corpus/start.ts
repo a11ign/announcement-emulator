@@ -149,6 +149,15 @@ async function nvdasControlHome(page: Page): Promise<void> {
   if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
 }
 
+/**
+ * The `Control+Home` before the walk's field step. The walk's last Tab may have left the focus in a frame, whose page would then hear a key that NVDA keeps, and `keepFromThePage` listens in the top window
+ * alone: so a focused frame of `page` is left first.
+ */
+export async function controlHomeBeforeField(page: Page): Promise<void> {
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur(); });
+  await nvdasControlHome(page);
+}
+
 /** Scrolls the window as far as it takes to show the document's first content, where it is out of view; says whether it did. With `scrollBy` and never `scrollIntoView`, which in Chromium also moves the place the browser's
  * next Tab starts from, to after the element. */
 async function scrollToWhatTheDocumentStartsWith(page: Page): Promise<boolean> {

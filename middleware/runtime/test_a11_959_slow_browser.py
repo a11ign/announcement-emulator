@@ -90,6 +90,61 @@ class ABusyBrowser(unittest.TestCase):
         self.focus(); self.until_told()
         self.assertEqual(self.told[0]['resolution'], 'timeout'); self.assertAlmostEqual(self.told_after(), WAIT)
 
+    def test_a_move_queued_behind_moves_the_browser_is_still_answering_is_waited_for(self):
+        """A11-1233: Tabs faster than the browser answers, and no read in flight when WAIT ends."""
+        self.focus(1); self.focus(2)
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.clock.passes(0.2)
+        self.assertEqual(len(self.told), 1)
+        self.element(2); self.named(2)
+        self.assertEqual([(e['resolution'], e['backendNodeId']) for e in self.told], [('node', 41), ('node', 42)])
+
+    def test_a_move_whose_second_question_waits_behind_later_moves_is_waited_for(self):
+        """The name and the node are asked once the element is answered, so they wait behind what later moves have asked by then."""
+        for seq in (1, 2, 3): self.focus(seq); self.clock.passes(0.04)
+        self.clock.passes(WAIT - 0.22)
+        self.element(1); self.element(2); self.c.wanted.clear()
+        self.clock.passes(0.3)
+        self.assertEqual(self.told, [])
+        self.named(1)
+        self.assertEqual(self.told[0]['backendNodeId'], 41)
+
+    def test_a_name_or_node_answered_late_holds_the_moves_queued_behind_it(self):
+        self.focus(1); self.focus(2); self.element(1); self.c.wanted.clear()
+        self.clock.passes(WAIT - 0.1)
+        self.named(1); self.told.clear(); self.c.wanted.clear()      # the told move asks for a read, which would hold the next one by itself
+        self.clock.passes(0.3)
+        self.assertEqual(self.told, [])
+
+    def test_an_error_is_not_the_browser_answering(self):
+        """It can be the socket's own, as the browser goes."""
+        self.focus(1); self.focus(2); self.element(1); self.c.wanted.clear()
+        self.clock.passes(WAIT - 0.1)
+        self.c._handle({'id': self.asked('DOM.describeNode', '"obj-1"')[0]['id'], 'error': {'message': 'Target closed'}})
+        self.clock.passes(0.3)
+        self.assertIn('timeout', [event.get('resolution') for event in self.told])
+
+    def test_an_element_question_that_errs_is_not_the_browser_answering(self):
+        self.focus(1); self.focus(2)
+        self.clock.passes(WAIT - 0.1)
+        self.c._handle({'id': self.asked('Runtime.evaluate', '__aeFocused.get(1)')[0]['id'], 'error': {'message': 'Target closed'}}); self.c.wanted.clear()
+        self.clock.passes(0.3)
+        self.assertEqual([event.get('resolution') for event in self.told], ['failed', 'timeout'])
+
+    def test_a_queued_move_ends_one_wait_after_the_browser_last_answered(self):
+        self.focus(1); self.focus(2); asked = self.began
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.until_told(2)
+        self.assertEqual(self.told[1]['resolution'], 'timeout')
+        self.assertAlmostEqual(self.told_at[1] - asked, WAIT - 0.1 + WAIT, places=6)
+
+    def test_answers_for_another_page_hold_nothing(self):
+        self.c.target_of['other'] = 'u'; self.c.url_of['u'] = 'http://y/'
+        self.focus(1, session='other'); self.focus(2); asked = self.began
+        self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
+        self.until_told(2)
+        self.assertAlmostEqual(self.told_at[[e['seq'] for e in self.told].index(2)] - asked, WAIT, places=6)
+
     def test_a_read_of_another_page_holds_nothing(self):
         self.c.serving.add('other'); self.focus(); self.until_told()
         self.assertAlmostEqual(self.told_after(), WAIT)

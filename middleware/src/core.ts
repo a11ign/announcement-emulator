@@ -2,6 +2,10 @@ import { expectBrowser } from "./session/expect/expect.ts";
 import { launch } from "./session/launch.ts";
 
 export { LABEL } from "./label.ts";
+export { readRecording } from "./recording/reader.ts";
+export type { Recording, RecordingEnd, RecordingGap, RecordingHeader, RecordingOptions } from "./recording/recording.types.ts";
+export { replayRecording } from "./recording/replay.ts";
+export type { Replayed, ReplayOptions } from "./recording/replay.types.ts";
 export { ForesayError } from "./session/errors.ts";
 export type { ForesayErrorCode } from "./session/errors.types.ts";
 export { EVENT_SCHEMA_VERSION, parseEvent } from "./session/events.ts";
