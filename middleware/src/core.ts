@@ -1,6 +1,9 @@
 import { expectBrowser } from "./session/expect/expect.ts";
 import { launch } from "./session/launch.ts";
 
+export { compareRecordings } from "./comparison/compare.ts";
+export type { ComparedPage, ComparedSide, Comparison, Difference } from "./comparison/comparison.types.ts";
+export { htmlReport } from "./html-report/report.ts";
 export { LABEL } from "./label.ts";
 export { readRecording } from "./recording/reader.ts";
 export type { Recording, RecordingEnd, RecordingGap, RecordingHeader, RecordingOptions } from "./recording/recording.types.ts";

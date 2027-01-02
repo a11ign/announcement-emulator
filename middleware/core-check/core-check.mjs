@@ -32,6 +32,7 @@ async function check(site) {
 
 async function checkOn(url) {
   await readByKeys(url);
+  await recordAndCompare(url);
   await failedStart();
   testSaysWhatToInstall();
 }
@@ -43,16 +44,46 @@ async function readByKeys(url) {
   const startMs = msSince(run.started);
   await spoken(run, ON_LOAD);
   const firstPredictionMs = msSince(run.started);
-  const port = await pressTabs(run, url);
+  const port = await pressTabs(run, url, BY_TAB);
   await sleep(2000);
   const ended = await interrupt(run);
   await nothingLeft(ended.started, port);
   report(run, { startMs, firstPredictionMs, ...ended });
 }
 
-/** `foresay open` on `address` as a process of its own: what it has written, and its exit code when it has ended. */
-function open(address) {
-  const child = spawn(process.execPath, [CLI, "open", address, "--headless", "--jsonl", ...SANDBOX], { stdio: ["ignore", "pipe", "pipe"] });
+/** Records `url` twice, read by keys the first time alone, then replays, compares and reports what was recorded. */
+async function recordAndCompare(url) {
+  await recorded(url, "read.foresay", BY_TAB);
+  await recorded(url, "loaded.foresay", []);
+  const replay = done(0, "replay", "read.foresay");
+  for (const words of [ON_LOAD, ...BY_TAB]) assert.ok(replay.stdout.includes(words), replay.stdout);
+  assert.match(done(0, "diff", "read.foresay", "read.foresay").stdout, /no difference/);
+  assert.match(done(1, "diff", "read.foresay", "loaded.foresay").stdout, /- focus +Second page, link/);
+  done(0, "report", "read.foresay", "--format", "html");
+  assert.ok(textOf("read.foresay.html").includes(BY_TAB[0]));
+  console.log("core-check: record, replay, diff and report work with no Playwright");
+}
+
+/** Records `url` into `file`, pressing Tab once for each of `byTab`, and ends it with Ctrl+C. */
+async function recorded(url, file, byTab) {
+  const run = open(url, ["record", "--output", file]);
+  await spoken(run, ON_LOAD);
+  await pressTabs(run, url, byTab);
+  await sleep(2000);
+  const ended = await interrupt(run);
+  await nothingLeft(ended.started);
+}
+
+/** Runs the command `arguments_` to its end, which must be with `code`. */
+function done(code, ...arguments_) {
+  const ran = spawnSync(process.execPath, [CLI, ...arguments_], { encoding: "utf8" });
+  assert.equal(ran.status, code, ran.stderr);
+  return ran;
+}
+
+/** `foresay open`, or the `command` given, on `address` as a process of its own: what it has written, and its exit code when it has ended. */
+function open(address, command = ["open"]) {
+  const child = spawn(process.execPath, [CLI, ...command, address, "--headless", "--jsonl", ...SANDBOX], { stdio: ["ignore", "pipe", "pipe"] });
   const run = { child, out: "", err: "", started: performance.now() };
   child.stdout.on("data", (data) => { run.out += data; });
   child.stderr.on("data", (data) => { run.err += data; });
@@ -88,11 +119,11 @@ async function spoken(run, words) {
   await until(() => eventsOf(run).some((event) => event.kind === "speech" && event.text.includes(words)), () => waitedFor(`speech with "${words}"`, run));
 }
 
-/** Presses Tab in the page at `url` of `run` and waits for what each reaches; gives the browser's debugging port. */
-async function pressTabs(run, url) {
+/** Presses Tab in the page at `url` of `run` once for each of `byTab` and waits for what each reaches; gives the browser's debugging port. */
+async function pressTabs(run, url, byTab) {
   const { port, address } = await debugging();
   const client = await keyboard(address, url);
-  for (const words of BY_TAB) await pressAndHear(client, run, words);
+  for (const words of byTab) await pressAndHear(client, run, words);
   client.close();
   return port;
 }

@@ -74,9 +74,13 @@ function pages(): NewPage {
 }
 
 function ownLines(event: SessionEvent, options: LinesOptions): string[] {
-  const isBlankStart = event.page?.url === "about:blank" && event.t < options.start && isPrediction(event);
   const line = LINES[event.kind] as LineOf<EventKind> | undefined;
-  return line && !isBlankStart ? line(event, options) : [];
+  return line && !isBlankStart(event, options.start) ? line(event, options) : [];
+}
+
+/** Whether `event` is what the blank page said before the first navigation, at `start`. */
+export function isBlankStart(event: SessionEvent, start: number): boolean {
+  return event.page?.url === "about:blank" && event.t < start && isPrediction(event);
 }
 
 /** Whether `event` predicts something: speech, or a list with something in it. */
