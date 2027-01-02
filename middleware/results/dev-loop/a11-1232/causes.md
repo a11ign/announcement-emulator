@@ -53,7 +53,7 @@ Made pages (`sample-suite/pages/a11-1232/`), both passes on two boxes, Edge, NVD
 
 | Part | What NVDA did | What was done |
 | --- | --- | --- |
-| A link that opened a new tab | Says `visited` as the tab opens; the link's states are then linked and visited | The account marks the opener's open documents (`visited_links.py`), and the pages of that browser context are read again |
+| A link that opened a new tab | Says `visited` as the tab opens; the link's states are then linked and visited | The account marks the opener's open documents (`visited_links.py`), and the other pages of that browser context are read again |
 | `contenteditable` on an input, at a Tab | `selected` on every field but the walk's first, the editable one and a plain one alike | Nothing: Foresay already says it. A capture with no `selected` is one where the field was the first stop |
 | The blank last line | See below | Left |
 
@@ -61,13 +61,13 @@ Made pages (`sample-suite/pages/a11-1232/`), both passes on two boxes, Edge, NVD
 
 NVDA's read-through of each ends in `blank`: a line of the document itself on 18120 and 18124, of a section on 18166. Foresay's tree for 18120 ends at the footer, with an empty box as its last child, and 18166 ends in empty boxes too.
 
-**Ruled out,** each a made page where NVDA read no blank last line (`test_a11_1232_end_of_the_buffer.py` holds Foresay to the same list of links): an empty box (with and without an id, two of them, one in the footer, one added after load), a span of white space, a box of no size, an image with no name, a box hidden after load, a frame under `visibility: hidden` (plain, and presentation with `aria-hidden`), frames not drawn, a hidden box holding a style sheet, a fixed box not drawn, and a frame followed by empty boxes.
+**Ruled out,** each a made page where NVDA read no blank last line (`test_a11_1232_end_of_the_buffer.py` holds Foresay to the same list of links): an empty box (with and without an id, two of them, one in the footer), a span of white space, a box of no size, an image with no name, a box hidden after load, a frame under `visibility: hidden` (plain, and presentation with `aria-hidden`), frames not drawn, a hidden box holding a style sheet, a fixed box not drawn, and a frame followed by empty boxes.
 
 **Gives a blank line on both:** a no-break space, a line break, a frame of no size or of one pixel, and a button whose label stands over no-break spaces. None of the three pages ends in one of these.
 
 **Next check:** dump NVDA's own virtual buffer of one of the three saved pages on a box and read its last fields, which name the node the line is of.
 
-**Found on a made page and not mended:** where an empty box is added after load, Foresay ends the buffer in a blank line and NVDA does not.
+**Found on a made page and not mended:** where an empty box is added after load, NVDA reads no blank last line (so it is ruled out too), and Foresay ends the buffer in one. The test leaves this case out.
 
 ## Step 3: load speech `clickable` (18141, 18173, 18710)
 

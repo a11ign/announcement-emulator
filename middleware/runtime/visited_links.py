@@ -210,8 +210,14 @@ class VisitedLinks:
             for followed in (asked['address'], address): account.enter(followed, asked['top'], asked['by'])
 
     def known_while_open(self):
-        """How many entries the open documents have come to know: one more, and a tree read before it may lack a mark."""
-        with self.lock: return sum(len(account.live) for account in self.accounts.values())
+        """How many entries the open documents of each browser context have come to know, for `pages_that_learned`."""
+        with self.lock: return {context: len(account.live) for context, account in self.accounts.items()}
+
+    def pages_that_learned(self, known, but_for):
+        """The pages of each context whose open documents know more than when `known_while_open` gave `known`: a tree read of one may lack a mark. Not `but_for`, whose navigation told it: it is read for its own."""
+        with self.lock:
+            grown = {context for context, account in self.accounts.items() if len(account.live) > known.get(context, 0)}
+            return {document.page for document in self.documents.values() if self.context_of.get(document.page) in grown} - {but_for}
 
     def acted(self, page):
         """A key or a press that gives a user gesture was heard from `page`."""

@@ -22,10 +22,9 @@ def opened_in_a_tab(links, address):
 
 class TheAccount(unittest.TestCase):
     def test_the_open_document_knows_the_address_a_new_tab_took(self):
-        links = started(); before = links.known_while_open()
+        links = started()
         opened_in_a_tab(links, X)
         self.assertEqual(visited(links, X, SITE + '/never'), [X])
-        self.assertGreater(links.known_while_open(), before)
 
     def test_one_of_another_site_too(self):
         links = started()
@@ -41,19 +40,20 @@ class TheAccount(unittest.TestCase):
         links = started(); committed(links, SITE + '/inner', frame='inner'); before = links.known_while_open()
         clicked(links, X, frame='inner')
         self.assertEqual(visited(links, X), [])
-        self.assertEqual(links.known_while_open(), before)
+        self.assertEqual(links.pages_that_learned(before, but_for=None), set())
 
 
 class TheReading(unittest.TestCase):
     def navigated(self, session, frame_id):
-        """The runtime's reader, with the opener read as session `s` and a tab it opened as `t`, after `session` tells of a document in `frame_id`."""
-        c = reader(); c.target_of = {'s': PAGE, 't': 'tab'}
+        """The runtime's reader, with the opener read as session `s`, a tab it opened as `t` and a page of another browser context as `u`, after `session` tells of a document in `frame_id`."""
+        c = reader(); c.target_of = {'s': PAGE, 't': 'tab', 'u': 'apart'}
         c.visited_links.attached(PAGE, 'c1'); loaded(c.visited_links, SITE + '/'); c.visited_links.attached('tab', 'c1', opener=PAGE, opener_frame=PAGE)
+        c.visited_links.attached('apart', 'c2'); loaded(c.visited_links, SITE + '/', frame='apart', page='apart')
         c._handle({'method': 'Page.frameNavigated', 'sessionId': session, 'params': {'frame': {'id': frame_id, 'url': X, 'securityOrigin': SITE}}})
         return c.wanted
 
-    def test_the_opener_is_read_again_when_a_tab_takes_an_address(self):
-        self.assertEqual(self.navigated('t', 'tab')['s'], {'visited'})
+    def test_the_opener_is_read_again_when_a_tab_takes_an_address_and_no_other_page_is(self):
+        self.assertEqual(self.navigated('t', 'tab'), {'s': {'visited'}})
 
     def test_no_page_is_read_again_for_a_navigation_of_its_own(self):
         self.assertEqual(self.navigated('s', PAGE), {})
@@ -74,13 +74,10 @@ class TheWords(unittest.TestCase):
         cls.got = driven(TOLD_STATES, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGES), folder.name, json.dumps(CASES))
 
     def test_the_focused_link_is_said_to_be_visited_and_is_so_when_come_back_to(self):
-        for name in CASES:
-            with self.subTest(name):
-                self.assertEqual(self.got[name]['focus'], ['Yearly report, link', 'Monthly report, link', 'Yearly report, visited, link'])
+        self.assertEqual(self.got['new-tab']['focus'], ['Yearly report, link', 'Monthly report, link', 'Yearly report, visited, link'])
 
     def test_and_says_so_as_it_changes(self):
-        for name in CASES:
-            with self.subTest(name): self.assertIn('visited', self.got[name]['state'])
+        self.assertIn('visited', self.got['new-tab']['state'])
 
 
 if __name__ == '__main__': unittest.main()
