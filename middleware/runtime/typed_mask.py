@@ -1,5 +1,5 @@
 """Typed text is masked where the engine's parts meet (`main.py --mask-typed`, A11-1210): what the browser's side says is masked before the predictor, the sweeper and the recording have it, and what
-the engine sends is masked again. The reader processes, the page script and the tree conversion are as they are, and without the option this module is not loaded.
+the engine sends is masked again. The reader processes and the tree conversion are as they are, the page script says one thing more (below), and without the option this module is not loaded.
 
 What is masked:
   * a key whose name is one character becomes `*`, and its `code`, which tells the letter, is dropped. `*` is what NVDA says for a character typed into a protected field (`PROTECTED_CHAR`, source/speech/speech.py
