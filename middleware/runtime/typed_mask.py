@@ -9,6 +9,8 @@ What is masked:
 
 What was typed is kept in memory only. Keys do not say it all (a paste, a caret moved into a password), and a tree is read after the page has repeated what it was given: so with this option the page says what a field
 holds as the person changes it (`typed`, page_script.py), which is kept here and goes no further.
+
+Outside the promise: a field in a closed shadow root, whose value the page script cannot read (the engine then says so in an `error` record), and text a page showed before it was typed.
 """
 import atexit, os, re, sys, threading
 from urllib.parse import quote, quote_plus
@@ -22,6 +24,7 @@ NOT_ENDING_A_RUN = ('Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', '
 COMPOSING = ('Dead', 'Process')      # keys of an input method: their name is kept, and their `code`, which spells what is composed, is not
 NAMED_KEY = re.compile(r'[A-Z][A-Za-z0-9]+')      # what a key that types nothing is called; one that types is called what it types, which can be more than one character
 CUT_NAME = 190      # page_script.py cuts the text an element's name may be made of at 200: a name this long can be the start of a longer value
+UNREAD = 'a field that was typed into could not be read (in a closed shadow root), so what it holds may not be masked'
 # What the engine's own words are under these names, never the page's or the person's: a person who types "search" does not lose the role `searchBox`
 STRUCTURE = frozenset('''e kind type what where role tag htmlTag inputType why ended display key politeness waitedFor doc target state frame nameFrom descriptionFrom defaultActionVerb language hasPopup standardActions
     checked invalidState restriction liveStatus containerLiveStatus liveRelevant containerLiveRelevant sortDirection autoComplete ariaCurrentState authorRole fontFamily axId style attrs reason cause browser
@@ -137,6 +140,7 @@ class TypedMask:
     """One engine's mask. `incoming` takes what the inbox gave and gives what is to be done now, `hidden` a message before it is sent (from more than one thread)."""
     def __init__(self):
         self.secrets = Secrets()
+        self.unread = set()      # the pages that were told to have a field that cannot be read
         self.runs = {}      # by page, the characters typed since the last key that types none and the last focus move
         self.documents = {}      # by page: (the document, {a field's node: the value first seen}, every value seen in it, `squashed`)
         self.trees = {}      # by page, {id of a node of the last tree: (the node, what it was masked with, it with its strings masked, and the node given for it)}: one that did not change is the same object to the predictor
@@ -146,9 +150,7 @@ class TypedMask:
     def incoming(self, kind, body, arrived):
         """The items to be done for this one, in order: itself, masked, or none where it is for the mask alone."""
         if kind == 'page':
-            if body.get('e') == 'typed':
-                self.typed_value(body)
-                return []
+            if body.get('e') == 'typed': return self.typed_value(body, arrived)
             if body.get('e') == 'closed': self.trees.pop(body.get('page'), None)
             return [(kind, self.event(body), arrived)]
         if kind == 'snap': return [(kind, self.tree(body), arrived)]
@@ -158,12 +160,16 @@ class TypedMask:
 
     # ---- events
 
-    def typed_value(self, event):
-        """What a field holds as the person changes it (page_script.py `typed`)."""
+    def typed_value(self, event, arrived):
+        """What a field holds as the person changes it (page_script.py `typed`), which is kept. Where the field could not be read, the items that say so, once for a page: nothing then says that all was masked."""
         page, value = event.get('page'), event.get('value')
-        if not isinstance(value, str): return
-        self.seen(page).add(squashed(value))
-        self.secrets.put(('typed', page, event.get('doc'), event.get('inFrame'), event.get('field')), value)
+        if event.get('unread') is True and page not in self.unread:
+            self.unread.add(page)
+            return [('error', {'t': event.get('t'), 'page': page, 'where': 'mask', 'message': UNREAD}, arrived)]
+        if isinstance(value, str):
+            self.seen(page).add(squashed(value))
+            self.secrets.put(('typed', page, event.get('doc'), event.get('inFrame'), event.get('field')), value)
+        return []
 
     def event(self, event):
         """A page's event: its key without its character, a field's value as bullets, and the rest without what was typed."""

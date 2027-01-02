@@ -5,7 +5,7 @@ Where typed text, or a hash of it, can be in what the browser's side tells, and 
   a `focusin`                  `names` and `pictured`: a field's own text is among them (a `textarea`'s and an editing host's `textContent`); `focusTree.nodes`, as a tree's node
   `at-focus`, `reading`        `control.value` (`noteField`), `control.names` (`text`), `control.description`, `next.names`
   `live`, `alert`, `observe`   their words (`text`, `dialogs`, `errors`, `shared`)
-  `typed`                      `value`, what a field holds, a password field's too: it stays in the mask
+  `typed`                      `value`, what a field holds, a password field's too: it stays in the mask. `unread`: a field that cannot be read
   a tree's node                `value`, and below a field `name`, `value` and `description`; `wordStarts`, `wordEnds`, `sentenceStarts` and `lineStartOffsets`, which are made of them
   a tree                       `title`, `url`, `topLinks`, `hiddenLineBreaks`
   a failed read, `verify`       an address; the nodes that differ, which are left out
@@ -13,6 +13,8 @@ The digest of the fields' values (`formsOf`) stays in the reader's process. The 
 import gzip, json, os, pathlib, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.request
 
 import typed_mask
+from frame_listening import FrameListening
+from page_script import LISTENER, MASKING_LISTENER
 from test_a11_1209_scoped import CHROMIUM, Browser, Site, PAGES
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
@@ -169,7 +171,8 @@ class Stderr(unittest.TestCase):
 # Each secret, and the characters that come of it: no five of them in a row may be found
 TYPED = {'password': 'Xq7-Vw2zKp9', 'plain': 'tk_9Zq8f3kQwX', 'area': 'Jm4471zGqV', 'editable': 'Bd9926qXnH', 'shown': 'Wf551kVzRt', 'framed': 'Ny73gHxQb2', 'echoed': 'Pz6604cLdM'}
 PASTED, BEFORE = 'Gk880vXjQ3', 'Rd3120mWqZ'
-EDITED, DROPPED = 'Hs5512tNbV', 'Lc4093rDyM'      # typed in two halves, the second first; and pasted into a password field
+EDITED, DROPPED = 'hunter2', 'Lc4093rDyM'      # typed as `hunr2`, then `te` in its middle; and pasted into a password field
+CLOSED = 'Vq7734kTsW'      # typed into a field in a closed shadow root, which the page script cannot read
 
 PAGES['/typed.html'] = f"""<!doctype html><html lang="en"><title>Sign in</title><main><h1>Sign in</h1>
 <label>Pass word <input type="password" id="password"></label>
@@ -184,8 +187,48 @@ PAGES['/typed.html'] = f"""<!doctype html><html lang="en"><title>Sign in</title>
 <div aria-live="assertive" id="heard"></div>
 <label>Edited <input type="password" id="edited" oninput="shout.textContent = 'Echo ' + this.value"></label><div aria-live="polite" id="shout"></div>
 <label>Dropped <input type="password" id="dropped" oninput="also.textContent = 'Also ' + this.value"></label><div aria-live="polite" id="also"></div>
+<x-field id="closed"></x-field><script>document.querySelector('#closed').attachShadow({{mode: 'closed', delegatesFocus: true}}).innerHTML = '<input aria-label="Shut">'</script>
 <iframe title="Inner" src="/typed-frame.html"></iframe></main>"""
+PAGES['/same.html'] = '<!doctype html><html lang="en"><title>Shop</title><main><h1>Shop</h1><a href="/other">Offers</a> <button>Buy now</button><label>Search <input></label><h2>More</h2><p>Nothing here is typed.</p><a href="/last">Help</a></main>'
 PAGES['/typed-frame.html'] = '<!doctype html><html lang="en"><title>Inner</title><label>Framed <input id="framed"></label>'
+
+
+class TheListener(unittest.TestCase):
+    def test_without_the_option_a_page_is_given_the_listener_to_the_byte_and_with_it_the_typed_text_too(self):
+        cdp = FrameListening()
+        self.assertEqual(cdp.listener, LISTENER)
+        for added in ("'typed'", 'onInput', 'typedFields'): self.assertNotIn(added, LISTENER)
+        cdp.follow = True
+        self.assertEqual(cdp.listener, f'window.__aeFollowsNvda = true;\n{LISTENER}')
+        cdp.follow, cdp.mask_typed = False, True
+        self.assertEqual(cdp.listener, MASKING_LISTENER)
+        self.assertIn("on('input', onInput, true);", MASKING_LISTENER)
+
+
+@unittest.skipUnless(CHROMIUM and HAVE, "needs a Chromium, and the emulator's virtualenv and NVDA's source (setup.sh)")
+class WhatIsSaidWithNothingTyped(unittest.TestCase):
+    def said(self, *options):
+        site = Site(); self.addCleanup(site.server_close); self.addCleanup(site.shutdown)
+        browser = Browser(); self.addCleanup(browser.close)
+        engine = subprocess.Popen([str(PYTHON), '-I', str(HERE / 'main.py'), '--cdp', str(browser.port), *options], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        guard = threading.Timer(180, engine.kill); guard.start()
+        self.addCleanup(guard.cancel); self.addCleanup(engine.kill); self.addCleanup(engine.stdout.close); self.addCleanup(engine.stdin.close)
+        out = []
+        reader = threading.Thread(target=lambda: out.extend(engine.stdout), daemon=True); reader.start()
+        browser.wait(lambda: out, 'the engine to be ready', 120)
+        target, session = browser.open(site.url('/same.html'))
+        browser.send('Target.activateTarget', {'targetId': target})
+        browser.wait(lambda: any(b'"speech"' in line for line in out), 'the page to be read', 120)
+        for _ in range(4): browser.key(session); time.sleep(1)
+        engine.stdin.write(b'{"cmd": "drain", "id": 1}\n{"cmd": "quit"}\n'); engine.stdin.flush()
+        engine.wait(90); reader.join(30)
+        records = [json.loads(line).get('rec', {}) for line in out]
+        return [record['text'] for record in records if record.get('kind') == 'speech']
+
+    def test_it_is_the_same_with_the_option_and_without(self):
+        plain = self.said()
+        self.assertTrue(any('Buy now' in text for text in plain), plain)
+        self.assertEqual(self.said('--mask-typed'), plain)
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -262,16 +305,18 @@ class AMaskedReading(unittest.TestCase):
                 if browser.value(session, 'document.activeElement.tagName === "IFRAME" ? document.activeElement.contentDocument.activeElement.id : document.activeElement.id') == ident: return
             raise AssertionError(f'Tab did not reach {ident}')
 
-        for ident in ('password', 'plain', 'area', 'editable', 'shown', 'echoed', 'before', 'paste', 'edited', 'dropped', 'framed'):
+        for ident in ('password', 'plain', 'area', 'editable', 'shown', 'echoed', 'before', 'paste', 'edited', 'dropped', 'closed', 'framed'):
             reach(ident)
             for char in TYPED.get(ident, ''): press(char); time.sleep(0.03)
             if ident == 'plain': press('\u20ac', modifiers=3)
             if ident == 'paste': browser.send('Input.insertText', {'text': PASTED}, session)
             if ident == 'dropped': browser.send('Input.insertText', {'text': DROPPED}, session)
             if ident == 'edited':
-                for char in EDITED[5:]: press(char)
-                for _ in EDITED[5:]: browser.key(session, 'ArrowLeft', 'ArrowLeft', 37)
-                for char in EDITED[:5]: press(char)
+                for char in 'hunr2': press(char)
+                for _ in 'r2': browser.key(session, 'ArrowLeft', 'ArrowLeft', 37)
+                for char in 'te': press(char)
+            if ident == 'closed':
+                for char in CLOSED: press(char); time.sleep(0.03)
             time.sleep(1)
         cls.values = browser.value(session, '[...document.querySelectorAll("input, textarea")].map(e => e.value).concat(document.querySelector("#editable").textContent, document.querySelector("iframe").contentDocument.querySelector("input").value)')
         engine.stdin.write(b'{"cmd": "drain", "id": 1}\n{"cmd": "quit"}\n'); engine.stdin.flush()
@@ -288,7 +333,7 @@ class AMaskedReading(unittest.TestCase):
 
     def test_no_secret_is_in_what_is_sent_recorded_or_printed(self):
         for where, text in (('sent', self.sent), ('recorded', self.recorded), ('printed', self.printed)):
-            for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED):
+            for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED, CLOSED):
                 found = [secret[i:i + 5] for i in range(len(secret) - 4) if secret[i:i + 5].lower() in text.lower()]
                 self.assertEqual(found, [], (where, secret))
             self.assertNotIn('\u20ac', text.replace('\\u20ac', '\u20ac'), where)
@@ -296,7 +341,7 @@ class AMaskedReading(unittest.TestCase):
     def test_every_character_typed_is_a_star_with_no_code(self):
         keys = [row['body'] for row in self.rows if row['k'] == 'page' and row['body']['e'] == 'keydown']
         self.assertEqual({k['key'] for k in keys if len(k['key']) == 1}, {'*'})
-        self.assertEqual(sum(k['key'] == '*' for k in keys), sum(map(len, TYPED.values())) + len(EDITED) + 1)      # and the AltGr character
+        self.assertEqual(sum(k['key'] == '*' for k in keys), sum(map(len, TYPED.values())) + len(EDITED) + len(CLOSED) + 1)      # and the AltGr character
         self.assertEqual([k for k in keys if k['key'] == '*' and 'code' in k], [])
 
     def test_a_field_is_told_by_its_name_with_its_value_as_bullets_and_a_key_echoes_as_in_a_protected_field(self):
@@ -304,6 +349,9 @@ class AMaskedReading(unittest.TestCase):
         self.assertTrue(any('Access token' in text for text in spoken), spoken)
         self.assertTrue(any('Held' in text and ('bullet' in text or B in text) for text in spoken), spoken)
         self.assertIn('star', spoken)
+
+    def test_the_field_the_page_script_cannot_read_is_said_in_what_is_sent_and_recorded(self):
+        for text in (self.sent, self.recorded): self.assertIn(typed_mask.UNREAD, text)
 
     def test_the_files_written_before_the_mask_are_not_written(self):
         self.assertFalse(self.dumped)
