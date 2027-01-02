@@ -84,10 +84,10 @@ DONE = ['exhausted', 'exhausted']
 
 
 class TheListOfAFinishedKind(unittest.TestCase):
-    def listed(self, link_stops):
+    def listed(self, link_stops, starts={'link': 1}):
         planned = a_walk({'graphic': DONE, 'link': link_stops, 'frame': DONE}, {'graphic': ['At the age'], 'link': ['Cut'], 'frame': ['Frame at the age']})
         second = a_walk({'graphic': DONE, 'link': DONE, 'frame': DONE}, {'graphic': ['Later'], 'link': ['Whole', 'Both'], 'frame': ['Frame later']})
-        plan = {'caps': {}, 'starts': {'link': 1}}
+        plan = {'caps': {}, 'starts': starts}
         with mock.patch.object(lists_as_scrolled, 'plan_of', lambda url: plan), mock.patch.object(lists_as_scrolled, 'one_walk', lambda snap, modules, ask, held, **kw: planned if held else second):
             return lists_as_scrolled.walk_as_scrolled({}, None, None)
 
@@ -100,6 +100,13 @@ class TheListOfAFinishedKind(unittest.TestCase):
         planned = a_walk({'graphic': ['deadline', 'exhausted'], 'link': ['budget', 'exhausted'], 'frame': DONE}, {'graphic': ['Half'], 'link': ['Cut'], 'frame': []})
         second = a_walk({'graphic': DONE, 'link': DONE, 'frame': DONE}, {'graphic': ['Whole'], 'link': [], 'frame': []})
         self.assertEqual(lists_as_scrolled.with_finished_kinds(second, planned)['lists']['graphics'], ['Whole'])
+
+    def test_a_kind_a_failure_ended_is_the_second_walks(self):
+        for stop in ('error', 'focusModeStuck', 'channelReset', 'deadline'):
+            self.assertEqual(self.listed([stop, 'exhausted'])['lists']['links'], ['Whole', 'Both'], stop)
+
+    def test_a_walk_with_no_ages_lists_every_kind_from_the_second_walk(self):
+        self.assertEqual(self.listed(['budget', 'exhausted'], starts=None)['lists']['graphics'], ['Later'])
 
     def test_its_count_and_stops_go_with_it(self):
         found = self.listed(['budget', 'exhausted'])

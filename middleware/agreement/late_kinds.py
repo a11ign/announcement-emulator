@@ -5,7 +5,7 @@ middleware/runtime/predictor/asked.py). Where the step plan was cut short, a sec
 the late ones (the ticket's Decision of 1 January 2027). No page's text is read."""
 import silent_readings
 
-UNFINISHED = ('budget', 'cap', 'deadline')      # lists_as_scrolled.py `UNFINISHED`
+UNFINISHED = ('budget', 'cap', 'deadline', 'error', 'focusModeStuck', 'channelReset')      # lists_as_scrolled.py `UNFINISHED`
 LATE_MS = 100      # a kind begun this long or longer after its age is late: less is the step the held clock is moved by
 
 

@@ -22,7 +22,7 @@ SAID_BY_NO_KEY = ('location', 'unclippedLocation', 'clippedBy', 'clippedShut', '
 WAIT_ALLOWED = 4      # seconds of the computer's clock that one second waited for on the page's is allowed: a held clock moves in drawn steps (moments.ts `ALLOWED_PER_PAGE_MS`)
 LINE = 'line'      # the `kind` of a wait ahead of a line of the read-through (A11-1267), which reads the page only where it has changed (predictor/asked.py)
 CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
-UNFINISHED = (*CUT_SHORT, 'deadline')      # and one that the clock ended: neither list stands for the page's
+UNFINISHED = (*CUT_SHORT, 'deadline', 'error', 'focusModeStuck', 'channelReset')      # and one that the clock or a failure ended: none of these lists stands for the page's
 LIST_OF = {**WALK_LISTS, 'frame': 'frames'}      # the list each walk makes; `as_walked` never sweeps the frames again, so `WALK_LISTS` does not name them
 
 
@@ -108,7 +108,7 @@ def walk_as_scrolled(snap, modules, ask):
     else:
         whole = one_walk(snap, modules, ask, None, fresh=bool(held))
         if 'stopped' in whole: return whole
-        if planned: whole = with_finished_kinds(whole, planned)
+        if planned and plan.get('starts'): whole = with_finished_kinds(whole, planned)
     again = {'listedAgain': True} if plan and plan.get('starts') and whole is not planned else {}      # the lists outside `planned` are then of a walk that waited for none of the starts
     told = {'planned': {'plan': held, **{key: planned[key] for key in ('readThrough', 'lists', 'walks', 'errors')}, **again}} if planned else {}
     return {**whole, **told, 'ms': round((time.perf_counter() - started) * 1000)}
