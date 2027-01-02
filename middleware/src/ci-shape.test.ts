@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, WithTimeout, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -22,6 +22,14 @@ const workflows = new Map(names.map((name) => [name, parse(readFileSync(join(WOR
 const workflow = (name: string): Workflow => workflows.get(name) ?? assert.fail(`${name} is not in .github/workflows`);
 const jobsOf = (name: string): [string, Job][] => Object.entries(workflow(name).jobs ?? {});
 const stepsOf = (job: Job): Step[] => job.steps ?? [];
+/** Whether the job named `name` is one that only ends a pull request's run when the job it is named for fails (HEY-680). `workflow-check` holds its shape. */
+const isEnder = (name: string) => name.startsWith("end-");
+/**
+ * The jobs of the workflow `name` that do its work. An `end-<job>` runs on a draft too, as the shape `workflow-check` asks for names no draft: it checks out nothing and finds nothing to end.
+ */
+const ownJobsOf = (name: string): [string, Job][] => jobsOf(name).filter(([job]) => !isEnder(job));
+/** The job of the workflow `file` whose id is `id`. */
+const jobOf = (file: string, id: string): Job => workflow(file).jobs?.[id] ?? assert.fail(`${file} has no job ${id}`);
 
 const DRAFT = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
 const SPIKE = "middleware-spike.yml";
@@ -102,7 +110,7 @@ test("A11-342: ci.yml starts on a push and not on an edit of the pull request, s
 
 test("A11-1263: every job of a scheduled workflow ends by saying what failed and what merged since the last green night", () => {
   const silent = [SPIKE, "release-dry-run.yml", "release-bundles.yml"].flatMap((name) => jobsOf(name)
-    .filter(([, job]) => !job.uses && !isReport(stepsOf(job).at(-1)))
+    .filter(([job, definition]) => !definition.uses && !isEnder(job) && !isReport(stepsOf(definition).at(-1)))
     .map(([job]) => `${name}: ${job}`));
   assert.deepEqual(silent, []);
 });
@@ -154,15 +162,31 @@ test("A11-1263: end-stale-runs.yml starts when a pull request closes or leaves t
 
 test("A11-1263: end-stale-runs.yml runs the default branch's script with the right to cancel and read only, writes no value into a script, and has a time limit", () => {
   assert.deepEqual((workflow(END_STALE) as WithPermissions).permissions, {});
-  const job = new Map(jobsOf(END_STALE)).get("sweep") ?? assert.fail("end-stale-runs.yml has no job sweep");
-  assert.deepEqual(job.permissions, { actions: "write", contents: "read", "pull-requests": "read" });
+  const job = jobOf(END_STALE, "sweep");
+  assert.deepEqual(job.permissions, { actions: "read", contents: "read", "pull-requests": "read" });
   assert.equal(job["timeout-minutes"], 5);
   const [first] = stepsOf(job);
   const checkout = (first?.with ?? {}) as Record<string, unknown>;
   assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
   assert.equal(checkout["persist-credentials"], false);
-  assert.deepEqual(stepsOf(job).flatMap((step) => step.run ?? []), ["node middleware/src/end-stale-runs.ts"]);
+  assert.deepEqual(stepsOf(job).flatMap((step) => step.run ?? []), ["node middleware/src/end-stale-runs.ts --cancels-to-output"]);
   assert.match(String(checkout["sparse-checkout"]), /src\/end-stale-runs\.ts\n.*src\/rerun-no-runner\.ts/s, "a module the script loads is not checked out");
+});
+
+/** The one step of `cancel`, run over the run ids `runs` with a `gh` that has run 2 finished already and cannot end run 3. */
+function cancelOf(runs: string): number | null {
+  const script = stepsOf(jobOf(END_STALE, "cancel"))[0]?.run ?? assert.fail("cancel runs nothing");
+  return withDirectory((directory) => {
+    writeFileSync(join(directory, "gh"), `#!/bin/sh\ncase "$4" in */runs/2/*) echo "gh: Conflict (HTTP 409)" >&2; exit 1 ;; */runs/3/*) echo "gh: Server Error (HTTP 502)" >&2; exit 1 ;; esac\n`, { mode: 0o755 });
+    return spawnSync("bash", ["-e", "-c", script], { env: { PATH: `${directory}:${process.env.PATH}`, REPOSITORY: "o/r", RUNS: runs } }).status;
+  });
+}
+
+test("HEY-680: the job that ends stale runs holds actions: write alone, checks out nothing, and fails only for a run that it could not end and that had not finished", () => {
+  const job = jobOf(END_STALE, "cancel");
+  assert.deepEqual(job.permissions, { actions: "write" });
+  assert.deepEqual(stepsOf(job).map((step) => step.uses), [undefined]);
+  assert.deepEqual([cancelOf("1 2"), cancelOf("3 1")], [0, 1]);
 });
 
 test("a nightly, a dispatch and a release run of the spike and of the dry run are never cancelled", () => {
@@ -315,7 +339,8 @@ test("the spike runs for a pull request that changes a keep input, nightly, on d
 const isNeverForAPullRequest = (name: string, job: string) => name === SPIKE && ["transcripts", "bundle-format", "demo"].includes(job);
 
 test("a draft pull request runs none of the spike's jobs and none of the dry run's", () => {
-  for (const name of [SPIKE, "release-dry-run.yml"]) for (const [job, definition] of jobsOf(name)) {
+  const costly = [SPIKE, "release-dry-run.yml"];
+  for (const name of costly) for (const [job, definition] of ownJobsOf(name)) {
     if (name === SPIKE && job === "trace") assert.equal(traceRuns({ draft: true }), false, "trace");
     else assert.equal(definition.if, isNeverForAPullRequest(name, job) ? NOT_ON_PULL_REQUEST : DRAFT, `${name}: ${job}`);
   }
@@ -439,12 +464,12 @@ test("gate needs every job of ci.yml: it has no path filter, no job but what `ch
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ciJob("gate").needs ?? []].flat();
   assert.deepEqual([...needs, "gate"].toSorted(byName), jobsOf("ci.yml").map(([name]) => name).toSorted(byName));
-  for (const name of needs) assert.equal(ciJob(name).if, NARROWED[name]?.if, name);
+  assert.deepEqual(needs.filter((need) => !isEnder(need) && need !== "keep-lists" && ciJob(need).if !== NARROWED[need]?.if), []);
   assert.deepEqual(jobsOf("ci.yml").map(([, job]) => job).filter((job) => job.uses !== undefined), []);
 });
 
 test("A11-1263: every job waits for what changes says, and the browser jobs for the quick checks too", () => {
-  const waits = jobsOf("ci.yml").map(([name, job]) => [name, [job.needs ?? []].flat()] as const).filter(([name, needs]) => name !== "gate" && needs.length > 0);
+  const waits = jobsOf("ci.yml").map(([name, job]) => [name, [job.needs ?? []].flat()] as const).filter(([name, needs]) => name !== "gate" && name !== "keep-lists" && !isEnder(name) && needs.length > 0);
   assert.deepEqual(waits, Object.entries(NARROWED).map(([name, job]) => [name, job.needs]));
 });
 
@@ -500,8 +525,8 @@ test("A11-1263: changes is the one job that reads the changed files, with the wh
   assert.deepEqual(Object.keys((ciJob("changes") as unknown as WithOutputs).outputs), names);
 });
 
-/** How many jobs an ordinary change to Foresay's runtime starts: `changes`, which the Decision on documents asks for, the others that always run, and one for each shard of the browser tests. A new check replaces one, or argues here for its place. */
-const JOBS_OF_A_RUNTIME_CHANGE = 8;
+/** How many jobs an ordinary change to Foresay's runtime starts: `changes`, which the Decision on documents asks for, the others that always run, `keep-lists`, which is not a step of `gate` because `gate` may cancel the run and so checks out nothing (HEY-680), and one for each shard of the browser tests. An `end-<job>` starts only after a failure. A new check replaces one, or argues here for its place. */
+const JOBS_OF_A_RUNTIME_CHANGE = 9;
 
 test("A11-1263: the job that runs the emulator's gate tests has the whole history, as one of them reads a frozen commit and skips where the clone has none", () => {
   const runs = jobsOf("ci.yml").filter(([, job]) => stepsOf(job).some((step) => step.run?.includes("-s q3/gate")));
@@ -511,15 +536,21 @@ test("A11-1263: the job that runs the emulator's gate tests has the whole histor
 test("A11-1263: a pull request starts no more jobs than its place allows", () => {
   const changed = reached("pull_request", ["middleware/runtime/predictor/predictor.py"]);
   assert.match(changed, /^sample-suite-parts=\[\]$/m, "the sample suite is not reached");
-  const started = jobsOf("ci.yml").filter(([name]) => name !== "sample-suite")
+  const started = jobsOf("ci.yml").filter(([name]) => name !== "sample-suite" && !isEnder(name))
     .reduce((count, [name, job]) => count + (name === "python" ? 1 : (job.strategy?.matrix as unknown as WithShard | undefined)?.shard.length ?? 1), 0);
   assert.equal(started, JOBS_OF_A_RUNTIME_CHANGE);
 });
 
 const IN_THE_QUEUE_TEN = "${{ github.event_name == 'merge_group' && 10 || 30 }}";
 
+/** The steps of ci.yml's job `name` that run its tests. */
+const testStepsOf = (name: string): Step[] => stepsOf(ciJob(name)).filter((step) => /side_by_side\.py|test:sample-suite|unittest/.test(step.run ?? ""));
+
 test("A11-1263: a merge-queue entry has 10 minutes for python and each part of sample-suite, and deals python over two shards, where a pull request has one job", () => {
-  for (const name of ["python", "sample-suite"]) assert.equal(ciJob(name)["timeout-minutes"], IN_THE_QUEUE_TEN, name);
+  for (const name of ["python", "sample-suite"]) {
+    assert.equal(ciJob(name)["timeout-minutes"], 30, name);
+    assert.deepEqual(testStepsOf(name).map((step) => (step as Step & WithTimeout)["timeout-minutes"]), testStepsOf(name).map(() => IN_THE_QUEUE_TEN), name);
+  }
   const python = ciJob("python");
   assert.equal((python.strategy?.matrix as unknown as Expressed | undefined)?.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1]') }}");
   assert.equal(stepsOf(python).at(-1)?.run, "python3 middleware/agreement/side_by_side.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}");
@@ -609,12 +640,12 @@ test("A11-1202: the whole benchmark is started by hand only, keeps its result, a
 const ciJob = (name: string): Job => workflow("ci.yml").jobs?.[name] ?? assert.fail(`ci.yml has no job ${name}`);
 
 /** The gate's step over the results of the jobs it needs, and what it reads of them. */
-const gateStep = (): Step => stepsOf(ciJob("gate"))[0] ?? assert.fail("the gate has no step");
+const gateStep = (): Step => stepsOf(ciJob("gate")).find((step) => step.run !== undefined) ?? assert.fail("the gate reads no result");
 const gateEnvironment = (): Record<string, string> => gateStep().env ?? assert.fail("the gate's first step reads nothing");
 
 /** The gate's first step, run as Actions runs it over jobs that all succeeded on a pull request whose change reaches every job, but for what `over` says. */
 function gateOver(over: Record<string, string> = {}): number | null {
-  const succeeded = Object.fromEntries(["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE"].map((job) => [job, "success"]));
+  const succeeded = Object.fromEntries(["MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"].map((job) => [job, "success"]));
   const environment = { PATH: process.env.PATH, ...succeeded, EVENT_NAME: "pull_request", DOCUMENTS_ONLY: "false", BROWSER_ASKED: "true", CHANGES: "success", SAMPLE_SUITE_PARTS: '["suite"]', ...over };
   return spawnSync("bash", ["-e", "-c", gateStep().run!], { env: environment }).status;
 }
@@ -623,11 +654,11 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   const ci = workflow("ci.yml");
   const needs = [ciJob("gate").needs ?? []].flat();
   const read = Object.values(gateEnvironment()).flatMap((value) => [.../needs(?:\.|\[')([\w-]+)(?:'\])?\.result/g[Symbol.matchAll](value)].map((match) => match[1] ?? ""));
-  assert.deepEqual(read.toSorted((a, b) => a.localeCompare(b)), needs.toSorted((a, b) => a.localeCompare(b)), "the gate reads the result of every job it needs, and of no other");
+  assert.deepEqual(read.toSorted(byName), needs.filter((need) => !isEnder(need)).toSorted(byName), "the gate reads the result of every job it needs, and of no other");
   assert.equal(gateOver(), 0);
-  for (const job of ["CHANGES", "MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE"]) for (const result of ["failure", "cancelled", "skipped"]) assert.equal(gateOver({ [job]: result }), 1, `${job} ${result}`);
+  for (const job of ["CHANGES", "MIDDLEWARE", "PYTHON", "RUNTIME_NVDA", "RUNTIME_BROWSER", "SAMPLE_SUITE", "KEEP_LISTS"]) for (const result of ["failure", "cancelled", "skipped"]) assert.equal(gateOver({ [job]: result }), 1, `${job} ${result}`);
   assert.ok(ci.on?.pull_request?.types?.includes("ready_for_review"), "a draft marked ready runs the sample suite");
-  assert.equal(ciJob("gate").if, "always() && !cancelled()");
+  assert.equal(ciJob("gate").if, "${{ always() && (!cancelled() || (github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true)) }}");
 });
 
 /** The browser jobs, each with the environment that tells the gate `changes` left it out, for a draft or a change that does not reach it. */
@@ -998,7 +1029,7 @@ test("A11-536 POSITIVE CONTROL: the detector sees the trigger in each of the thr
 
 test("A11-580 POSITIVE CONTROL: the guard names every workflow that declares the trigger, the generated dependabot-auto.yml with its header included", () => {
   const withTrigger = "on:\n  pull_request_target:\njobs: {}\n";
-  const generated = `# GENERATED by \`dependabot-config --write\` (@a11ign/toolchain). DO NOT EDIT BY HAND\n${withTrigger}`;
+  const generated = `# GENERATED by \`dependabot-config --write\` (@hey-proxie/toolchain). DO NOT EDIT BY HAND\n${withTrigger}`;
   assert.deepEqual(offendersIn([["dependabot-auto.yml", generated], [AUTO_ARM, withTrigger], ["ci.yml", "on: [push]\njobs: {}\n"]]), ["dependabot-auto.yml", AUTO_ARM]);
 });
 
@@ -1025,16 +1056,36 @@ test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that 
 test("A11-837: the rerun has the permissions it needs and no more, and runs only the default branch's code on a Linux runner", () => {
   assert.deepEqual(Object.keys(workflow(RERUN).on!).sort(), ["schedule", "workflow_run"]);
   assert.deepEqual((workflow(RERUN) as WithPermissions).permissions, {});
-  const jobs = jobsOf(RERUN);
-  assert.equal(jobs.length, 1);
-  const job = jobs[0]![1];
-  assert.deepEqual(job.permissions, { actions: "write", checks: "read", contents: "read", "pull-requests": "write" });
+  assert.deepEqual(jobsOf(RERUN).map(([name]) => name), ["sweep", "rerun"]);
+  const job = jobOf(RERUN, "sweep");
+  assert.deepEqual(job.permissions, { actions: "read", checks: "read", contents: "read", "pull-requests": "write" });
   assert.equal(job["runs-on"], "ubuntu-latest");
   const checkout = stepsOf(job).find((step) => step.uses?.startsWith("actions/checkout"))!.with as Record<string, unknown>;
   assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
   assert.equal(checkout["persist-credentials"], false);
-  for (const step of stepsOf(job)) assert.doesNotMatch(step.run ?? "", /\$\{\{/, "no value of the event is put into a script");
+  const bothJobsSteps = jobsOf(RERUN).flatMap(([, each]) => stepsOf(each));
+  for (const step of bothJobsSteps) assert.doesNotMatch(step.run ?? "", /\$\{\{/, "no value of the event is put into a script");
   assert.equal(workflow(RERUN).concurrency!["cancel-in-progress"], false);
+});
+
+/** The one step of `rerun`, the job that holds `actions: write`, run over the run ids `runs` with a `gh` that keeps what it is asked and fails on run 2. */
+function rerunOf(runs: string) {
+  const script = stepsOf(jobOf(RERUN, "rerun"))[0]?.run ?? assert.fail("rerun runs nothing");
+  return withDirectory((directory) => {
+    const asked = join(directory, "asked");
+    writeFileSync(asked, "");
+    writeFileSync(join(directory, "gh"), `#!/bin/sh\necho "$4" >> "${asked}"\ncase "$4" in */runs/2/*) exit 1 ;; esac\n`, { mode: 0o755 });
+    const ran = spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: `${directory}:${process.env.PATH}`, REPOSITORY: "o/r", RUNS: runs } });
+    return { status: ran.status, asked: readFileSync(asked, "utf8").trim().split("\n") };
+  });
+}
+
+test("HEY-680: the job that reruns holds actions: write alone, checks out nothing, reruns each run it is given, and fails after trying them all where one cannot be rerun", () => {
+  const job = jobOf(RERUN, "rerun");
+  assert.deepEqual(job.permissions, { actions: "write" });
+  assert.deepEqual(stepsOf(job).map((step) => step.uses), [undefined]);
+  assert.deepEqual(rerunOf("1 3"), { status: 0, asked: ["repos/o/r/actions/runs/1/rerun-failed-jobs", "repos/o/r/actions/runs/3/rerun-failed-jobs"] });
+  assert.deepEqual(rerunOf("2 3"), { status: 1, asked: ["repos/o/r/actions/runs/2/rerun-failed-jobs", "repos/o/r/actions/runs/3/rerun-failed-jobs"] });
 });
 
 // ---- 9: a pull request that moves what decides the keep lists traces macOS, and the gate waits (A11-836)
@@ -1081,7 +1132,7 @@ const KEEP_INPUT_FILES = ["pins.env", "middleware/bundle/keep/darwin-arm64.txt",
 const ORDINARY_FILES = ["middleware/src/format.ts", "middleware/runtime/predictor/predictor.py", "middleware/bundle/lean.py", "middleware/bundle/build.sh", "docs/pins.env"];
 
 test("A11-836: the plan job says a change of a pin, a keep list or the trace tool decides the keep lists, and an ordinary source change does not", () => {
-  const ask = stepOf("ci.yml", "gate", "ask");
+  const ask = stepOf("ci.yml", "keep-lists", "ask");
   const pull = { EVENT_NAME: "pull_request", DRAFT: "false" };
   for (const path of KEEP_INPUT_FILES) assert.equal(askedOfChange(ask, ["middleware/src/format.ts", path], pull), "wait=true", path);
   assert.equal(askedOfChange(ask, ORDINARY_FILES, pull), "wait=false");
@@ -1192,19 +1243,25 @@ test("A11-836: a run that traced no macOS does not suggest refresh-keep.sh, whic
 });
 
 test("A11-836: ci.yml's gate waits on a pull request that changes a keep input, fails a draft that changes one, and passes at once on any other and on a merge-queue entry", () => {
-  const ask = stepOf("ci.yml", "gate", "ask");
+  const ask = stepOf("ci.yml", "keep-lists", "ask");
   const pull = { EVENT_NAME: "pull_request", DRAFT: "false" };
   assert.equal(askedOfChange(ask, ["pins.env"], pull), "wait=true");
   assert.equal(askedOfChange(ask, ORDINARY_FILES, pull), "wait=false");
   assert.match(askedOfChange(ask, ["pins.env"], { ...pull, DRAFT: "true" }, 1), /::error::this draft changes what decides the keep lists/);
   assert.equal(askedOfChange(ask, ORDINARY_FILES, { ...pull, DRAFT: "true" }), "wait=false");
   assert.equal(askedOfChange(ask, ["pins.env"], { EVENT_NAME: "merge_group", DRAFT: "" }), "wait=false");
-  const job = workflow("ci.yml").jobs!.gate!;
+  const job = ciJob("keep-lists");
   assert.deepEqual(job.permissions, { contents: "read", actions: "read" });
   const waiting = stepsOf(job).find((step) => /wait-for-trace\.ts/.test(step.run ?? ""))!;
   assert.equal(waiting.if, "steps.ask.outputs.wait == 'true'");
   assert.equal(waiting.env?.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
-  for (const step of stepsOf(job).slice(1)) assert.ok(step.if === undefined || step.if === "steps.ask.outputs.wait == 'true'", `${step.run ?? step.uses} runs after the results are read`);
+  assert.ok([ciJob("gate").needs].flat().includes("keep-lists"), "gate waits for it");
+});
+
+test("HEY-680: keep-lists does not start where a job it needs failed, so a red run does not wait for the spike", () => {
+  const job = ciJob("keep-lists");
+  assert.deepEqual([job.needs].flat(), Object.keys({ changes: null, ...NARROWED }));
+  assert.equal(job.if, "${{ !cancelled() && needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}");
 });
 
 // ---- the sample suite's parts run side by side
@@ -1221,17 +1278,16 @@ test("every step of ci.yml's sample-suite after its set-up runs in exactly one p
   assert.deepEqual([...new Set(partOf)].sort(), [...parts].sort());
 });
 
-/** GitHub's own limit is 6 hours. This one file is written by the toolchain's `dependabot-config`, which gives its jobs their limits in a later release than the one installed here. */
-const GENERATED = "dependabot-auto.yml";
-
-/** Whether `limit` is a number, or one of two numbers chosen by an expression. */
-const hasLimit = (limit?: number | string) => /^(?:\d+|\$\{\{ .+ && \d+ \|\| \d+ \}\})$/.test(String(limit));
-
 test("every job has a time limit, or calls a workflow whose jobs have theirs", () => {
-  const unlimited = names.filter((name) => name !== GENERATED).flatMap((name) => jobsOf(name)
-    .filter(([, job]) => !job.uses && !hasLimit(job["timeout-minutes"]))
+  const unlimited = names.flatMap((name) => jobsOf(name)
+    .filter(([, job]) => !job.uses && !Number.isSafeInteger(job["timeout-minutes"]))
     .map(([job]) => `${name}: ${job}`));
   assert.deepEqual(unlimited, [], "these jobs have no timeout-minutes, so GitHub lets each run for 6 hours");
+});
+
+test("HEY-680: a demo run that measures no cost is held to 40 minutes by its two long steps, and the nightly's cost has its hours", () => {
+  const limits = stepsOf(jobOf(SPIKE, "demo")).flatMap((step) => (step as Step & WithTimeout)["timeout-minutes"] ?? []);
+  assert.deepEqual(limits, ["${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 210 || 20 }}", 20]);
 });
 
 test("a pull request never measures the demo's cost, which runs the whole project 27 times", () => {
