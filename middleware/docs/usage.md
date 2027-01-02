@@ -150,7 +150,8 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
 | `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name. The cause `not-echoed` is a key typed into a field where Foresay has NVDA in browse mode (after an `Escape`, say, or a date or time field), so it predicts no echo of it. The cause `unheard` is a key your test pressed that the page never told Foresay of (below): it has `byKey`, the presses by name |
-| `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
+| `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard`, `untyped` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted`, and for `untyped` `charactersTyped` |
+| `startedLate` | present only when the test pressed a key or opened a page before Foresay was listening (below): `lateByMs` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
 
 ### A test that is nearly silent
@@ -159,7 +160,7 @@ A test whose prediction is almost empty, when the page was not, says so, and sti
 
 > WARNING: this prediction is nearly silent. The test pressed 162 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.
 
-It is one of two causes, and the sentence says which. `unheard`: the test pressed at least 3 keys and the runtime heard none, or at least 10 and it heard fewer than half. The presses are counted from Playwright's own steps (`Press "Tab"`, `keyboard.press`, `locator.press`; typing and key down or up are not counted, so the count is a lower bound), because anything the page or the runtime kept can be lost by the same fault. `untold`: the runtime heard at least 10 focus moves of the page and predicted speech for, or reported as lost, fewer than 20% of them. A page that keeps the focus in one place on purpose raises neither.
+It is one of three causes, and the sentence says which. `unheard`: the test pressed at least 3 keys and the runtime heard none, or at least 10 and it heard fewer than half. The presses are counted from Playwright's own steps (`Press "Tab"`, `keyboard.press`, `locator.press`; typing and key down or up are not counted, so the count is a lower bound), because anything the page or the runtime kept can be lost by the same fault. `untyped`: the test typed (`keyboard.type`, `pressSequentially`) and no character at all was heard on its pages; `fill` presses no key and is not counted, and nothing is claimed where a worker heard more characters than its tests typed. Its sentence begins `typed speech is missing here`. `untold`: the runtime heard at least 10 focus moves of the page and predicted speech for, or reported as lost, fewer than 20% of them. A page that keeps the focus in one place on purpose raises none of them.
 
 A test is judged only when a page of the test reached the runtime (or the runtime attached to the browser while it ran), the runtime's bundle counts what it heard (a bundle built before this report has no such count, and nothing is said), and the runtime did not fail. A test that presses no keys, or that the runtime never reached (a Firefox or WebKit project, a browser the test launches itself), reads as it did. The warning is about Foresay and not about your page, so it is not counted in `flags`, and the saved readings show the same page whole when it is read again: run the test again before you read anything into it.
 
@@ -169,9 +170,17 @@ A press can be lost before Foresay hears it, when its listener is not yet in the
 
 Only keys that type nothing are compared (`Tab`, `Enter`, `Escape`, `Home`, `End`, `PageUp`, `PageDown`, the arrows, `F1` to `F12`, with their modifiers), as your test's Playwright steps press them; a press that failed is not counted. Nothing is claimed where Foresay cannot tell which test lost the key: of a key that some test of the same worker heard more often than it pressed it (a page several tests share), no test of that worker is said to have lost one. A key pressed while the focus is in a frame that runs no script (an `iframe` sandboxed without `allow-scripts`) is never heard, and is said so.
 
+### A test that began before Foresay was listening
+
+Foresay can reach a worker's browser seconds after the worker's first test began, on a busy machine above all. A Chromium test that pressed or typed a key, or loaded a page (`goto`, `setContent`, `reload`, back and forward), before then says so, and still passes:
+
+> WARNING: Foresay started listening 1.2 s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.
+
+The text attachment has the line under `test:`, the Playwright report gets an annotation `late-start: ...`, the JSON has `startedLate`, `run.json` counts `startedLateTests`, and the terminal names each such test (5 at most, then a count). Each step is judged by when it began: a test that only started before Foresay was listening is not named, and nor is one that only made a page.
+
 ### The run's summary
 
-`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
+`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `startedLateTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
 
 ### Flags
 

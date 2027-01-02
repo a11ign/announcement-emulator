@@ -327,6 +327,161 @@ class Memory(Host):
         self.assertIsNone(cr.lease_to_ask({'PATH': self.home}))
 
 
+KEPT = 'nvda-src/source/mathPres/MathCAT/speech.py'      # a file a tree's keep list may name (A11-1241)
+ASSETS = 'nvda-src/include/nvda-mathcat/assets'
+NVDA = {'commit': '4bdd1e4c' * 5, 'python': '3.13.1'}
+
+
+class OfBothSides(Host):
+    """A11-1241: the recorded pass's bundle may lack what a newer tree names. The recorded one is `self.bundle`; `installed` makes others where a host keeps them."""
+    def setUp(self):
+        super().setUp()
+        self.told(self.bundle)
+
+    def told(self, folder, commit=NVDA['commit'], python=NVDA['python']):
+        write(os.path.join(folder, 'bundle.json'), json.dumps({'nvda': {'commit': commit}, 'python': python}))
+
+    def bundle_at(self, folder, *holds, age=0, **told):
+        python = write(os.path.join(folder, 'python', 'bin', 'python3'), FAKE_PYTHON.format(python=sys.executable, log=self.used_log(folder), words=WORDS, address=ADDRESS))
+        os.chmod(python, 0o755)
+        for path in holds: write(os.path.join(folder, path), path)
+        self.told(folder, **told)
+        when = time.time() - age; os.utime(folder, (when, when))
+        return folder
+
+    def installed(self, home, *holds, **how):
+        return self.bundle_at(os.path.join(self.d, '.local', 'share', 'a11ign', home, 'cache', BUILD, '0.0.0-linux-x64'), *holds, **how)
+
+    def used_log(self, folder): return os.path.join(self.d, 'used-' + os.path.relpath(folder, self.d).replace(os.sep, '-'))
+
+    def replayed_with(self, folder):
+        """The sides replayed with the bundle `folder` since the last call."""
+        self.log, kept = self.used_log(folder), self.log
+        try: return sorted(side for _, side in self.replays())
+        finally: self.log = kept
+
+    def needs(self, root, *paths): write(os.path.join(root, cr.KEEP_LIST), '# traced\n' + ''.join(f'{path}\n' for path in paths))
+
+    def both_need(self, *paths):
+        for root in (self.base, self.other): self.needs(root, *paths)
+
+    def test_a_recorded_bundle_that_lacks_a_listed_file_is_replaced_for_both_sides_and_it_is_said(self):
+        self.both_need(KEPT, 'emu/e.py', 'nvda-src/source/speech.py')
+        whole = self.installed('whole', KEPT, 'nvda-src/source/speech.py', age=50)
+        older = self.installed('older', KEPT, 'nvda-src/source/speech.py', age=90)
+        for name, how in (('another-nvda', {'commit': '5d92106f' * 5}), ('another-python', {'python': '3.12.0'})):
+            self.installed(name, KEPT, 'nvda-src/source/speech.py', **how)
+        self.installed('partly', KEPT)
+        building = self.installed('being-built', KEPT, 'nvda-src/source/speech.py')
+        write(os.path.join(cr.bundle_store.home_of(building), 'build.unfinished'))
+        said = self.assertEnds(0, self.compare())
+        self.assertEqual(self.replayed_with(whole), ['base', 'base'])
+        self.assertEqual((self.replayed_with(self.bundle), self.replayed_with(older)), ([], []))
+        line = f'the recorded bundle of {BUILD} in {self.home} lacks 2 files that these trees need, such as {KEPT}, nvda-src/source/speech.py: both sides replay with the one of {cr.bundle_store.home_of(whole)}'
+        self.assertEqual(said.count(line), 1, said)      # once for the two recordings of one build
+
+    def test_a_recorded_bundle_that_holds_all_is_used_though_a_newer_one_is_installed(self):
+        self.both_need(KEPT, 'nvda-src/source/lib.py')
+        write(os.path.join(self.bundle, KEPT)); write(os.path.join(self.bundle, 'nvda-src/source/lib.pyc'))      # a .py shipped as its .pyc
+        newer = self.installed('newer', KEPT, 'nvda-src/source/lib.py')
+        said = self.assertEnds(0, self.compare())
+        self.assertEqual(self.replayed_with(newer), [])
+        self.assertEqual([side for _, side in self.replays()], ['base', 'base'])
+        self.assertNotIn('recorded bundle', said)
+
+    def test_each_of_the_two_trees_is_asked(self):
+        for needing in (self.base, self.other):
+            with self.subTest(needing=os.path.basename(needing)):
+                self.setUp()
+                needing = os.path.join(self.d, os.path.basename(needing))
+                self.needs(needing, KEPT)
+                whole = self.installed('whole', KEPT)
+                self.assertEnds(0, self.compare())
+                self.assertEqual(self.replayed_with(self.bundle), [])
+                self.assertTrue(self.replayed_with(whole))
+
+    def test_mathcats_assets_are_needed_where_the_tree_starts_it_though_no_trace_lists_them(self):
+        self.both_need('nvda-src/source/speech.py')
+        for root in (self.base, self.other): write(os.path.join(root, 'emu', 'mathcat_standin.py'))
+        for path in ('nvda-src/source/speech.py', f'{ASSETS}/libmathcat_py.so'): write(os.path.join(self.bundle, path))
+        code, out, err = self.compare()
+        self.assertEqual((code, self.replays()), (2, []), out + err)
+        self.assertIn(f'lacks 1 files that these trees need, such as {ASSETS}/Rules', err)
+
+    def test_a_tree_needs_the_listed_files_of_nvda_and_of_python_and_no_others(self):
+        listed = '# traced\nnvda-src/source/a.py\npython/lib/b.py\nmiddleware/runtime/c.py\n'
+        self.assertEqual(cr.bundle_store.needed_by(listed, False), {'nvda-src/source/a.py', 'python/lib/b.py'})
+
+    def test_mathcats_assets_without_its_provider_do_not_make_a_bundle_fit(self):
+        self.both_need(KEPT)
+        for root in (self.base, self.other): write(os.path.join(root, 'emu', 'mathcat_standin.py'))
+        for path in (f'{ASSETS}/libmathcat_py.so', f'{ASSETS}/Rules/prefs.yaml'): write(os.path.join(self.bundle, path))
+        whole = self.installed('whole', KEPT, f'{ASSETS}/libmathcat_py.so', f'{ASSETS}/Rules/prefs.yaml')
+        self.assertEnds(0, self.compare())
+        self.assertEqual(self.replayed_with(whole), ['base', 'base'])
+
+    def test_with_no_installed_bundle_of_the_same_nvda_and_python_nothing_is_replayed(self):
+        self.both_need(KEPT)
+        other = self.installed('another-nvda', KEPT, commit='5d92106f' * 5)
+        code, out, err = self.compare()
+        self.assertEqual((code, self.replays(), self.replayed_with(other)), (2, [], []), out + err)
+        self.assertIn(KEPT, err)
+        self.assertIn('--bundle', err)
+
+    def test_a_bundle_named_by_hand_serves_both_sides_and_another_nvda_is_said(self):
+        self.both_need(KEPT)
+        installed = self.installed('whole', KEPT)
+        named = self.bundle_at(os.path.join(self.d, 'built'), KEPT, commit='5d92106f' * 5)
+        said = self.assertEnds(0, self.compare('--bundle', named))
+        self.assertEqual((self.replayed_with(named), self.replayed_with(installed), self.replayed_with(self.bundle)), (['base', 'base'], [], []))
+        self.assertEqual(said.count(f'--bundle is of NVDA 5d92106f and Python 3.13.1, and the recorded bundle of {BUILD} in {self.home} is of NVDA 4bdd1e4c and Python 3.13.1'), 1, said)
+
+    def test_a_bundle_named_by_hand_of_the_same_nvda_is_not_remarked_on(self):
+        named = self.bundle_at(os.path.join(self.d, 'built'))
+        said = self.assertEnds(0, self.compare('--bundle', named))
+        self.assertEqual(self.replayed_with(named), ['base', 'base'])
+        self.assertNotIn('--bundle is of', said)
+
+    def test_a_bundle_named_by_hand_serves_where_the_recorded_one_is_gone(self):
+        named = self.bundle_at(os.path.join(self.d, 'built'))
+        shutil.rmtree(self.bundle)
+        self.assertEnds(0, self.compare('--bundle', named))
+        self.assertEqual(self.replayed_with(named), ['base', 'base'])
+
+    def test_a_bundle_named_by_hand_that_lacks_a_needed_file_or_is_none_is_refused(self):
+        self.both_need(KEPT)
+        for named, words in ((self.bundle_at(os.path.join(self.d, 'built')), f'lacks 1 files that these trees need, such as {KEPT}'), (os.path.join(self.d, 'nowhere'), 'is no unpacked bundle')):
+            code, out, err = self.compare('--bundle', named)
+            self.assertEqual((code, self.replays()), (2, []), out + err)
+            self.assertIn(words, err)
+
+    def test_one_that_goes_or_is_rebuilt_as_it_is_taken_is_passed_over(self):
+        home = os.path.join(self.d, '.local', 'share', 'a11ign')
+        going, rebuilt, whole = (self.installed(name, KEPT, age=age) for name, age in (('going', 10), ('rebuilt', 20), ('whole', 30)))
+        without = self.bundle_at(os.path.join(self.d, 'without'))      # what a rebuild left in the place of `rebuilt`
+        recorded = self.bundle
+        class Bundles:
+            def take(self, of, build, find):
+                folder = find(of, build)
+                if folder == going: raise SystemExit('it went')
+                if folder == rebuilt: return without, 'its hash'
+                return (recorded, 'recorded') if of != os.path.join(home, 'whole') else (folder, 'whole')
+        with mock.patch.dict(os.environ, {'HOME': self.d}):
+            chosen, lines = cr.bundle_for(Bundles(), self.home, BUILD, {KEPT})
+        self.assertEqual(chosen, (whole, 'whole'))
+        self.assertIn(os.path.join(home, 'whole'), lines[0])
+
+    def test_a_commits_keep_list_is_the_commits_and_a_tree_with_none_needs_nothing(self):
+        self.assertIsNone(cr.keep_list_of('HEAD', self.base))
+        self.assertIsNone(cr.keep_list_of(self.base, self.base))
+        self.needs(self.base, KEPT)
+        for args in (('add', '.'), ('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'k')): subprocess.run(['git', '-C', self.base, *args], check=True)
+        self.needs(self.base, 'nvda-src/later.py')
+        self.assertIn(KEPT, cr.keep_list_of('HEAD', self.base))
+        self.assertIn('later.py', cr.keep_list_of(os.path.join(self.base, 'emu'), self.base))      # a folder of a checkout: the checkout's list, as it is
+        self.assertEqual(cr.bundle_store.needed_by(None, True), set())
+
+
 class WholePass(Host):
     """A11-1034: a whole pass is refused before anything is read or asked for."""
     def refused(self, *args, recordings=('--recordings', 'pass-1')):

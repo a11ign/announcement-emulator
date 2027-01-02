@@ -9,9 +9,9 @@ import type { FullConfig, Reporter, TestCase, TestResult } from "@playwright/tes
 
 import { annotationsFor, assign, attachments, browserBuild, describe } from "./format.ts";
 import type { Output, Window } from "./format.types.ts";
-import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
+import { browserNotReachedAnnotation, browserNotReachedMessage, lateStartAnnotation, lateStartMessage, notReached, startedLate } from "./reached.ts";
 import { writeRecords } from "./record-store.ts";
-import type { Gap, IsOfACallRecord, ReporterOptions, Seen, Silent, WriteOptions } from "./reporter.types.ts";
+import type { Gap, IsOfACallRecord, LateStarted, ReporterOptions, Seen, Silent, WriteOptions } from "./reporter.types.ts";
 import { publishRun } from "./run.ts";
 import { assignHeard, heardElsewhere, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning } from "./silence.ts";
 import type { Judgement } from "./silence.types.ts";
@@ -68,32 +68,37 @@ export default class AnnouncementsReporter implements Reporter {
     let flagged = 0, unassigned = 0, unheardKeys = 0;
     const silent: Silent[] = [];
     const unreached: string[] = [];
+    const late: LateStarted[] = [];
     for (const [worker, runtime] of this.runtimes.entries()) {
       const mine = this.seen.filter((s) => s.worker === worker);
       const agreement = this.agreement(runtime);
       const owned = assign(runtime.records.filter((rec) => rec.kind !== "start"), mine.map((s) => s.window));
       unassigned += owned.unassigned;
       const missed = runtime.failure ? new Set<TestResult>() : notReached(mine, runtime.records);
+      const lateBy = runtime.failure ? new Map<TestResult, number>() : startedLate(mine, runtime.records);
       const heard = stats[worker]?.heard === undefined ? undefined : assignHeard(stats[worker]!.heard!, mine.map((s) => s.window));
       const elsewhere = heardElsewhere(mine.map((s) => ({ window: s.window, steps: s.result.steps })), stats[worker]?.heard);
       for (const { test, result, window } of mine) {
         const records = owned.byWindow.get(window) ?? [];
         const isReached = !missed.has(result);      // a browser that was not reached was not heard at all, which is said in place of how much was
-        const judged = { window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure };
+        const judged = { window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure, charactersElsewhere: elsewhere.has("character") };
         const unheard = neverHeard(judged, isReached, elsewhere);
         const described = describe(window, [...records, ...unheard], emulator, { agreement, ...(runtime.failure && { runtimeFailure: runtime.failure }) });
         const nearly = isReached ? judge(judged) : null;
-        attach({ test, result }, withGap(described, window, { reached: isReached, nearly }), { reached: isReached, nearly });
+        const gap = { reached: isReached, nearly, lateByMs: lateBy.get(result) ?? null };
+        attach({ test, result }, withGap(described, window, gap), gap);
         unheardKeys += unheard.length;
         if (!isReached) unreached.push(window.title);
         flagged += described.flags.length;
         if (nearly) silent.push({ title: window.title, nearly });
+        late.push(...lateStartOf(window.title, gap.lateByMs));
       }
     }
     sayNamed(unreached.map((title) => `"${title}": ${browserNotReachedMessage}`), "did not reach their browser");
     sayNamed(silent.map(({ title, nearly }) => `"${title}": ${nearlySilentMessage(nearly)}`), "are nearly silent");
+    sayNamed(late.map(({ title, lateByMs }) => `"${title}": ${lateStartMessage(lateByMs)}`), "began before Foresay was listening");
     if (this.options.scrollAsNvda && this.runtimes.every((r) => !r.records.some(isOfACall))) console.log(NOTHING_ASKED);
-    this.write(stats, drainMs, { flagged, unassigned, unheardKeys, nearlySilent: silent.length, browserNotReached: unreached.length });
+    this.write(stats, drainMs, { flagged, unassigned, unheardKeys, nearlySilent: silent.length, browserNotReached: unreached.length, startedLate: late.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
   }
 
@@ -114,33 +119,37 @@ export default class AnnouncementsReporter implements Reporter {
     return { treeSource: "devtools", chromium: browserBuild(runtime.records), agreement: this.agreement(runtime).line, treeSourceUpAfterFirstTestStartedMs: at("tree-source"), devtoolsAttachedAfterFirstTestStartedMs: at("devtools") };
   }
 
-  private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, unheardKeys, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests }: WriteOptions): void {
+  private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, unheardKeys, nearlySilent: nearlySilentTests, browserNotReached: browserNotReachedTests, startedLate: startedLateTests }: WriteOptions): void {
     for (const [i, r] of this.runtimes.entries()) writeRecords(join(this.dir, `records-${i}.json`), r.records);
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
-    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure && { failure: r.failure }) })), tests: this.seen.length, flags: flagged, lostEvents, unheardKeys, nearlySilentTests, browserNotReachedTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda && { scrollAsNvda: true }) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
+    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure && { failure: r.failure }) })), tests: this.seen.length, flags: flagged, lostEvents, unheardKeys, nearlySilentTests, browserNotReachedTests, startedLateTests, recordsOutsideAnyTest: unassigned, ...(this.options.scrollAsNvda && { scrollAsNvda: true }) };      // a reading made with the option says so: the scoring gives it a second list figure (A11-1127)
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
     const sweepsNotMade = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0) + (s.skippedSweeps ?? 0), 0);      // failed, and refused by the runtime's bound
-    const gaps = [lostEvents ? `${lostEvents} events not told` : "", unheardKeys ? `${unheardKeys} ${unheardKeys === 1 ? "key" : "keys"} pressed and not heard` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : "", browserNotReachedTests ? `${browserNotReachedTests} ${browserNotReachedTests === 1 ? "test" : "tests"} with no browser reached` : ""].filter(Boolean);
+    const gaps = [lostEvents ? `${lostEvents} events not told` : "", unheardKeys ? `${unheardKeys} ${unheardKeys === 1 ? "key" : "keys"} pressed and not heard` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : "", browserNotReachedTests ? `${browserNotReachedTests} ${browserNotReachedTests === 1 ? "test" : "tests"} with no browser reached` : "", startedLateTests ? `${startedLateTests} ${startedLateTests === 1 ? "test" : "tests"} begun before Foresay was listening` : ""].filter(Boolean);
     const notTold = gaps.length > 0 ? `, ${gaps.join(", ")} (see run.json)` : "";
     console.log(`foresay: predicted NVDA speech attached to ${this.seen.length} tests, ${flagged} flags${notTold}; the runtime waited ${drainMs} ms at the end (${join(this.dir, "run.json")})`);
   }
 }
 
-/** A test's output, with the warning of its gap where it has one. */
-function withGap(described: Output, window: Window, { reached, nearly }: Gap): Output {
+/** `described`, a test's output in `window`, with the warnings of its gap: that its browser was not `reached`, that it is `nearly` silent, and that it began `lateByMs` before Foresay listened, which is put on last, so read first, as it says why. */
+function withGap(described: Output, window: Window, { reached, nearly, lateByMs }: Gap): Output {
   if (!reached) return withWarning(described, window, browserNotReachedMessage, { browserNotReached: true });
-  return nearly ? withNearlySilent(described, window, nearly) : described;
+  const silentToo = nearly ? withNearlySilent(described, window, nearly) : described;
+  return lateByMs === null ? silentToo : withWarning(silentToo, window, lateStartMessage(lateByMs), { startedLate: { lateByMs } });
 }
+
+/** The entry of the terminal's list for the test `title`, where it began `lateByMs` before Foresay listened. */
+const lateStartOf = (title: string, lateByMs: number | null): LateStarted[] => lateByMs === null ? [] : [{ title, lateByMs }];
 
 /** The records of the presses a test lost on their way to Foresay. Of a browser that was not reached there is none to claim: it was not heard at all. */
 function neverHeard(judged: Judgement, reached: boolean, elsewhere: ReadonlySet<string>): RuntimeRecord[] {
   return reached ? unheardRecords(unheardOf(judged, elsewhere), judged.window.end, judged.heard?.[0]?.url ?? null) : [];
 }
 
-/** Puts a test's output on it: its attachments, and the annotations of its flags and of its gap. */
-function attach({ test, result }: Pick<Seen, "test" | "result">, output: Output, { reached, nearly }: Gap): void {
+/** Puts `output` on a `test` and its `result`: its attachments, and the annotations of its flags and of its gap (`reached`, `nearly`, `lateByMs`). */
+function attach({ test, result }: Pick<Seen, "test" | "result">, output: Output, { reached, nearly, lateByMs }: Gap): void {
   result.attachments.push(...attachments(output));
-  test.annotations.push(...annotationsFor(output.flags), ...(nearly ? [nearlySilentAnnotation(nearly)] : []), ...(reached ? [] : [browserNotReachedAnnotation()]));
+  test.annotations.push(...annotationsFor(output.flags), ...(nearly ? [nearlySilentAnnotation(nearly)] : []), ...(reached ? [] : [browserNotReachedAnnotation()]), ...(lateByMs === null ? [] : [lateStartAnnotation(lateByMs)]));
 }
 
 /** Each line, at most `MOST_NAMED` of them and then how many more tests `what`: the terminal is where a run that passed is read. */

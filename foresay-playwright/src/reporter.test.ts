@@ -19,7 +19,7 @@ async function endOfRun(workers: Worker[], options: EndOfRunOptions = {}) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle", ...options });
   const directory = mkdtempSync(join(tmpdir(), "ae-reporter-"));
   const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard && { heard: worker.heard }) }), stop: async () => {} }));
-  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as Annotation[] }, result: { attachments: [] as Attachment[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0)] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100_000, end: i * 100_000 + 1 } })));
+  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as Annotation[] }, result: { attachments: [] as Attachment[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0), ...(worker.steps ?? [])] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100_000, end: i * 100_000 + 1 } })));
   Object.assign(reporter, { dir: directory, runtimes, seen });
   const said: string[] = [], log = console.log, error = console.error;
   console.log = console.error = (line: string) => { said.push(line); };
@@ -228,4 +228,27 @@ test("a key one test heard beyond its own presses is claimed for no test of the 
 test("a test that reached the runtime with no page heard has its lost keys at no address (A11-1162)", async () => {
   const { jsons } = await endOfRun([{ lost: 0, pressed: 2, heard: [] }]);
   assert.deepEqual(jsons[0].lostEvents, [{ cause: "unheard", count: 2, byKind: { keydown: 2 }, atMs: 1, url: null, byKey: { Tab: 2 } }]);
+});
+
+const LATE = "Foresay started listening 0.9 s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.";
+
+test("a test that typed before Foresay was listening says so under its name, in its JSON, its annotations, run.json and the closing line (A11-1233)", async () => {
+  const records = [{ kind: "start", what: "devtools", t: 900 }];
+  const typed = { category: "pw:api", title: 'Type "Ada"', params: { text: "Ada" }, startTime: new Date(0), steps: [] };
+  const { run, said, texts, jsons, annotations } = await endOfRun([{ records, heard: [], steps: [typed] }]);
+  const [text = ""] = texts;
+  assert.deepEqual(text.split("\n").slice(1, 3), ["test: t0", `WARNING: ${LATE}`]);
+  assert.match(text, /WARNING: typed speech is missing here\./);
+  assert.deepEqual([jsons[0].startedLate, jsons[0].nearlySilent.cause], [{ lateByMs: 900 }, "untyped"]);
+  assert.deepEqual(annotations[0]?.at(-1), { type: ANNOTATION, description: `late-start: ${LATE}` });
+  assert.equal(run.startedLateTests, 1);
+  assert.match(said, /1 test begun before Foresay was listening \(see run\.json\)/);
+  assert.match(said, /foresay: "t0": Foresay started listening/);
+});
+
+test("the reporter makes no claim of typing where a worker heard characters that no test of it typed", async () => {
+  const heard = [{ page: 1, t: 200_000_000, url: "http://x/", keys: 3, focusMoves: 0, byKey: { character: 3 } }];
+  const typed = { category: "pw:api", title: 'Type "Ada"', params: { text: "Ada" }, startTime: new Date(0), steps: [] };
+  const { jsons } = await endOfRun([{ heard, steps: [typed] }]);
+  assert.equal(jsons[0].nearlySilent, undefined);
 });

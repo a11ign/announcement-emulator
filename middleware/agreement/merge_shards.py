@@ -7,7 +7,7 @@
 is never counted twice.
 
   report.json  the suites of every shard through `merge_reports.merge`, so a page walked by two shards is refused, and the first shard's `config` (every shard must name the same Playwright version).
-  run.json     the shards' `workers` in the order of the shards' names, less the idle ones (`ran_in_build.py`); the numeric totals (`tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `browserNotReachedTests`, `recordsOutsideAnyTest`) summed; `wallMs` and `drainMs` the largest, since the shards
+  run.json     the shards' `workers` in the order of the shards' names, less the idle ones (`ran_in_build.py`); the numeric totals (`tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `browserNotReachedTests`, `startedLateTests`, `recordsOutsideAnyTest`) summed; `wallMs` and `drainMs` the largest, since the shards
                ran side by side; `failures` the failures a shard or a worker of it reported, each naming its shard.
   times.json   the earliest `startedAt` and the latest `finishedAt`, and `shards`, how many were put together.
 
@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import merge_reports       # noqa: E402
 import ran_in_build       # noqa: E402
 
-SUMMED = ('tests', 'flags', 'lostEvents', 'unheardKeys', 'nearlySilentTests', 'browserNotReachedTests', 'recordsOutsideAnyTest')
+SUMMED = ('tests', 'flags', 'lostEvents', 'unheardKeys', 'nearlySilentTests', 'browserNotReachedTests', 'startedLateTests', 'recordsOutsideAnyTest')
 LARGEST = ('wallMs', 'drainMs')
 
 

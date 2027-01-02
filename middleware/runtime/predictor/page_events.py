@@ -102,7 +102,7 @@ class PageEvents:
         return at is not None and at == len(heard) - 1
 
     def hear_move(self, event):
-        """Keep a key or focus move in `moves_heard`, and in agreement mode say which told focus was no stop (`passed_focus_moves`): the record names it by its time, and `sameMs` says the move the focus went on to has that time too."""
+        """Keep a key or focus move in `moves_heard`, and in agreement mode say which told focus was no stop (`passed_focus_moves`): the record names it by its number (`nth`, which its speech record has too) and by its time, and `sameMs` says the move the focus went on to has that time too."""
         self.moves_heard.append(event)
         page = self.pages.get(event.get('page'))
         if page is not None and page.last is not None: self.focus_moved_during(page, page.last)      # a move told after its tree (A11-1064)
@@ -110,7 +110,7 @@ class PageEvents:
         heard = [e for e in self.moves_heard if e.get('page') == event.get('page')]
         for passed, rest in passed_focus_moves(heard, event):
             same_ms = {'sameMs': True} if rest['t'] == passed['t'] else {}
-            self.emit({'kind': 'focus-passed', 't': event['t'], 'page': event.get('page'), 'url': passed.get('pageUrl') or passed.get('url'), 'stopAt': passed['t'], **same_ms})
+            self.emit({'kind': 'focus-passed', 't': event['t'], 'page': event.get('page'), 'url': passed.get('pageUrl') or passed.get('url'), 'stopAt': passed['t'], 'nth': passed.get('nth'), **same_ms})
 
     def note_modal(self, event):
         """Noted as the report arrives, and not as it is answered: a tree read after it must already be judged by it. A frame's report has no `shared`."""
