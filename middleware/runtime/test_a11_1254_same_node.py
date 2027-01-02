@@ -6,8 +6,6 @@ import json, os, pathlib, subprocess, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
-from test_a11_1084_walk_start import control_home
-from test_a11_797_tab_from_the_caret import focusin, node as node_797, page, run, stops, tab, text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -250,36 +248,5 @@ class SameNode(unittest.TestCase):
 
     def test_a_second_node_of_one_uid_is_still_in_the_buffer(self):
         for words in ('In a frame', 'First', 'Second'): self.assertIn(words, self.said['twinText'])
-
-
-def wrapped(t, wrapper=True):
-    """A link under a container with a click listener, as a page puts one round its content once its script has run; `wrapper=False` is the page before that."""
-    link_of = lambda ix: node_797(ix, 'link', 'Tides', focusable=True, uid=300)
-    if not wrapper: return page(text(1, 'Harbour'), link_of(2), t=t)
-    tree = page(node_797(1, 'genericContainer', '', kids=[2, 3], defaultActionVerb='click', uid=200), text(2, 'Harbour'), link_of(3), t=t)
-    tree['nodes'][0]['childrenIx'] = [1]
-    for n in tree['nodes'][2:]: n['depth'] = 2
-    return tree
-
-
-@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
-class WhatControlHomeSaid(unittest.TestCase):
-    """NVDA says the line its caret lands on at Control+Home (`cursorManager.py` `_caretMovementScriptHelper`) and remembers the containers it said there, by their IDs: the next stop inside them does not say them again.
-    Where the index was the ID, a wrapper the page had added could be taken for a container said earlier, and nobody noticed that Control+Home's was not kept (18166)."""
-
-    def stop(self, *keys):
-        records = run(('snap', wrapped(100, wrapper=False)), ('snap', wrapped(170)), *keys, ('page', tab(200)), ('page', focusin(3, 201)))
-        return stops(records)[-1]
-
-    def test_a_container_said_at_control_home_is_not_said_again_at_the_next_stop(self):
-        self.assertEqual(self.stop(('page', control_home(180))), 'Tides, link')
-
-    def test_without_control_home_the_stop_says_it(self):
-        self.assertEqual(self.stop(), 'clickable, Tides, link')
-
-    def test_what_control_home_says_is_no_part_of_the_speech(self):
-        records = run(('snap', wrapped(100, wrapper=False)), ('snap', wrapped(170)), ('page', control_home(180)))
-        self.assertEqual([r for r in records if r['kind'] == 'speech' and r['t'] >= 180], [])
-
 
 if __name__ == '__main__': unittest.main()

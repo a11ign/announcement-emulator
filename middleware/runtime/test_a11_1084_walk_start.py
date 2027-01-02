@@ -57,7 +57,6 @@ class ControlHomeAndFocusMode(unittest.TestCase):
             with self.subTest(focus_mode=focus_mode):
                 predictor, document = Tabs(), types.SimpleNamespace(last={}, caret_top=None)
                 predictor.document_for, predictor.doc = lambda page, snap: None, types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
-                predictor.hear_the_top_unsaid = lambda: None      # NVDA's own script, which this stand-in has no buffer for (test_a11_1254_same_node.py runs it)
                 predictor.note_caret_to_top(document, control_home(180))
                 self.assertEqual(document.caret_top and document.caret_top['t'], caret_top)
 
