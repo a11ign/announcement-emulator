@@ -95,7 +95,7 @@ The names keep the project's earlier name, `announcement-emulator`.
 **A mirror.** `install` fetches `<host>/v<version>/<file>`, so one mirror can hold every version you use. Fill it from a release, then point `install` at it:
 
 ```sh
-gh release download v<version> -R a11ign/announcement-emulator --dir <mirror>/v<version>
+gh release download v<version> -R a11ign/foresay --dir <mirror>/v<version>
 ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=https://mirror.example.com/foresay npx foresay install
 ```
 

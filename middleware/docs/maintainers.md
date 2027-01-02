@@ -230,9 +230,9 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly run (`release.yml`) packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
 
 ```sh
-gh run list -R a11ign/announcement-emulator -w release.yml --status success -L 1   # note its ID, date and commit
-gh run download <ID> -R a11ign/announcement-emulator -n release-dry-run -D dry-run
-gh run download <ID> -R a11ign/announcement-emulator -n release-files -D release-files
+gh run list -R a11ign/foresay -w release.yml --status success -L 1   # note its ID, date and commit
+gh run download <ID> -R a11ign/foresay -n release-dry-run -D dry-run
+gh run download <ID> -R a11ign/foresay -n release-files -D release-files
 mkdir -p mirror && cp -R release-files/assets "mirror/v$(cat dry-run/version)"
 python3 -m http.server 8099 --bind 127.0.0.1 --directory mirror    # leave it running; use another terminal for the rest
 ```
@@ -262,8 +262,8 @@ files attached) and the measured agreement into the release commit, the package 
 `v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`../../docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
 `release.yml`. **To release by hand**, re-run the failed jobs of that night's run: it keeps its commit, and no other way starts a publish. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
 
-**Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
-(the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
+**Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/foresay`,
+workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
 
 ## Licence and credit
 
