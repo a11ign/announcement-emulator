@@ -72,14 +72,19 @@ def box_cell(moments, kind, press):
     return moments.get(STEPS[kind])
 
 
+def box_press(made):
+    """The box's press that a step of a walk is: the walk's own number, unless the walk found that it started elsewhere than the box's (moments.ts `Pace.landed`, A11-1234)."""
+    return made.get('box', made.get('press', 0))
+
+
 def age_at(ages, kind, press):
-    """One walk's age at `kind`, or at its press `press` of Tab; None where it made no such step."""
-    return next((a['age'] for a in ages if a['step'] == STEPS[kind] and a.get('press', 0) == press), None)
+    """One walk's age at `kind`, or at the box's press `press` of Tab; None where it made no such step."""
+    return next((a['age'] for a in ages if a['step'] == STEPS[kind] and box_press(a) == press), None)
 
 
 def worst_press(ages, box):
     """The press after the first at which one walk is furthest from the box's; the second where it pressed none the box did."""
-    off = {a['press']: abs(a['age'] - box_cell(box, 'later Tabs', a['press'])) for a in ages if a['step'] == 'tab' and a['press'] > 0 and box_cell(box, 'later Tabs', a['press']) is not None}
+    off = {p: abs(a['age'] - box_cell(box, 'later Tabs', p)) for a in ages if a['step'] == 'tab' and (p := box_press(a)) > 0 and box_cell(box, 'later Tabs', p) is not None}
     return max(off, key=off.get) if off else 1
 
 
