@@ -3,17 +3,11 @@ control the page shows only once it is scrolled is not there: the walk starts in
 import sys, types, unittest
 from unittest import mock
 
-import axtree, frame_tree, node_facts, sweeper
-from page_raw import STYLES
+import node_facts, sweeper
 from predictor.predictor import Predictor
-from predictor.scrolling import last_that_says_something, holder_of_a_blank_line, shown_after_the_end, shown_only_by_a_scroll, with_what_scrolling_shows
-from predictor.trees import with_a_blank_last_line
-from test_replay import ROOT
+from predictor.scrolling import last_that_says_something, shown_after_the_end, shown_only_by_a_scroll, with_what_scrolling_shows
 from test_a11_1004_from_the_top import BAR_LINK, DEPTH, FAR, MENU, TITLE, element, page
 from test_node_loss import StandInNvda
-
-sys.path.insert(0, str(ROOT / 'emu'))
-import standin      # noqa: E402
 
 TO_THE_TOP = element(20, 'button', 700, window=True)      # drawn only while the page is scrolled, after everything
 EMPTY_BOX = dict(element(21, 'image', 2100), role='genericContainer', name=' ')      # says nothing
@@ -62,114 +56,40 @@ class TheTreeThatIsWalked(StandInNvda):
     def test_has_no_such_key_where_there_is_nothing(self):
         self.assertNotIn('shownAfterTheEnd', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR)))
 
-    def test_says_the_last_line_is_blank_where_a_child_of_the_body_was_shown_and_hidden(self):
-        """The made page `aria.html` of fleet job fj-20270101T035156Z-28be0c: NVDA says "blank"."""
-        self.assertIs(self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True)['blankLastLine'], 0)
-
-    def test_says_no_such_thing_of_a_control_in_a_wrapper(self):
-        """`wrapped.html` and `ignored.html`: the walk starts in the footer."""
-        self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR, TO_THE_TOP)))
-
-    def test_says_no_such_thing_of_a_control_no_scroll_showed(self):
-        """`never.html`, and one that is there at the top: nothing is left out of the walk, so nothing was hidden again."""
-        self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR), (TITLE, MENU, FAR)))
-        self.assertNotIn('blankLastLine', self.walked((TITLE, MENU, FAR, TO_THE_TOP), (TITLE, MENU, FAR, TO_THE_TOP), heldByBody=True))
-        self.assertIsNone(holder_of_a_blank_line(page(0, TITLE), []))
-
-    def test_says_it_of_one_the_walk_meets_in_its_place(self):
-        """`before.html`: the control is before the footer, and NVDA's last line is blank all the same. The walk back meets it where it is, so nothing is left out."""
-        top, low = (TITLE, MENU, FAR), (TITLE, TO_THE_TOP, MENU, FAR)
-        held = marked(page(0, *low), 20, heldByBody=True)
-        button = next(node for node in held['nodes'] if node['uid'] == 20)
-        self.assertEqual(holder_of_a_blank_line(held, [button]), 0)
-        self.assertEqual(shown_after_the_end(page(0, *top), held, [button]), [])
-
-    def test_says_nothing_of_a_control_of_a_frame(self):
-        held = marked(page(0, TO_THE_TOP), 20, heldByBody=True)
-        of_a_frame = [dict(next(node for node in held['nodes'] if node['uid'] == 20), uid=frame_tree.FRAME_BASE + 20)]
-        self.assertIsNone(holder_of_a_blank_line(held, of_a_frame))
-
-
-class WhichControlsTheBodyHolds(unittest.TestCase):
-    """The trees are converted from what the DevTools protocol would give of a made page: a body that holds one element, or a wrapper the accessibility tree ignores that does (18129's `div`)."""
-    def converted(self, tag='a', role='link', position='fixed', wrapped=False):
-        strings, number = [], {name: n for n, name in node_facts.ROLES.items()}
-
-        def s(word):
-            if word not in strings: strings.append(word)
-            return strings.index(word)
-
-        rows = [(-1, 'rootWebArea', '#document'), (0, None, 'body')]      # (parent, the role, None where the tree ignores the element, tag)
-        if wrapped: rows.append((1, None, 'div'))
-        rows.append((len(rows) - 1, role, tag))
-        ax = [{'nodeId': str(i), 'ignored': kind is None, 'chromeRole': {'value': number.get(kind, 0)}, 'backendDOMNodeId': i, 'name': {'value': 'Back to top' if kind == role else ''},
-               'childIds': [str(j) for j, row in enumerate(rows) if row[0] == i], **({'parentId': str(parent)} if i else {})} for i, (parent, kind, _) in enumerate(rows)]
-        nodes = {'parentIndex': [row[0] for row in rows], 'nodeName': [s(row[2]) for row in rows], 'nodeType': [9] + [1] * (len(rows) - 1), 'nodeValue': [-1] * len(rows), 'backendNodeId': list(range(len(rows))), 'attributes': [[] for _ in rows]}
-        style = {'display': 'block', 'position': position}
-        layout = {'nodeIndex': list(range(len(rows))), 'styles': [[s(style.get(name, '')) for name in STYLES] for _ in rows], 'bounds': [[0, 20 * i, 100, 20] for i in range(len(rows))], 'text': [-1] * len(rows)}
-        raw = {'ax': ax, 'dom': {'strings': strings, 'documents': [{'baseURL': -1, 'nodes': nodes, 'layout': layout}]}, 'viewport': {}, 'page': {'url': 'http://a11-1222.test/', 'title': 'Page', 'readyState': 'complete', 'lang': 'en'}}
-        return [n for n in axtree.Converter().convert(raw)['nodes'] if n.get('heldByBody')]
-
-    def test_a_link_or_button_the_body_holds(self):
-        self.assertEqual([n['role'] for n in self.converted()], ['link'])
-        self.assertEqual([n['role'] for n in self.converted('button', 'button')], ['button'])
-
-    def test_not_one_in_a_wrapper_the_tree_ignores(self):
-        self.assertEqual(self.converted(wrapped=True), [])
-
-    def test_one_that_is_not_fixed_too(self):
-        """`static.html`, fleet job fj-20270101T041427Z-088285."""
-        self.assertEqual([n['role'] for n in self.converted(position='static')], ['link'])
-
-    def test_not_a_box(self):
-        self.assertEqual(self.converted('div', 'genericContainer'), [])
-
-
-class TheBlankLine(unittest.TestCase):
-    def test_is_in_the_body_that_held_the_control(self):
-        """18153: the body takes a click, and a line outside it would have the walk enter it and say "clickable"."""
-        tree = page(0, TITLE, FAR)
-        held_by = next(node for node in tree['nodes'] if node['uid'] == 1)
-        nodes = with_a_blank_last_line(tree, 1)['nodes']
-        parent = next(node for node in nodes if any(nodes[child]['uid'] == -1 for child in node.get('childrenIx', ())))
-        self.assertEqual(parent['uid'], held_by['uid'])
-
-    def test_is_the_last_line_of_nvdas_buffer_and_is_in_no_container(self):
-        nodes = with_a_blank_last_line(page(0, TITLE, FAR), 0)['nodes']
-        buffer = standin.Builder(standin.build_platform_tree(nodes)).build()
-        self.assertEqual(buffer.text(buffer.root.length - 1, buffer.root.length, False), ' ')
-        self.assertIs(buffer.control_at(buffer.root.length - 1), buffer.root)
-
-
 class TheGraphicsWalk(unittest.TestCase):
-    """The walks are stand-ins: each lists the graphics of the tree it is given, the first with the footer's words where the walk starts after the footer, at the button."""
-    def graphics(self, forward, **keys):
+    """The walks are stand-ins of NVDA's: Control+End lands on the last thing of the tree they are given, the button where it is there, and the walk back from it hears the graphics before it, the first with the footer's words
+    unless the walk starts in the footer. It starts outside it at the button, and on the blank line of a footer's holder that NVDA wrote no text in. The walk that follows hears the button, which the walk back began on."""
+    def graphics(self, forward, kind='graphic', **keys):
         def structure_sweep(walker, deadline, leaf_walks=False, plan=None):
-            names = [n['name'] for n in walker.snap['nodes'] if n['role'] == 'image']
-            if any(n['uid'] == 20 or n.get('name') == ' ' and n['role'] == 'staticText' for n in walker.snap['nodes']): names[0] = f'content info landmark, {names[0]}'
-            return {'graphics': names}, [{'type': 'graphic', 'forward': forward, 'prevStop': 'exhausted', 'nextStop': 'exhausted'}]
+            nodes = walker.snap['nodes']
+            names = [n['name'] for n in nodes if n['role'] == 'image'][::-1]
+            button = any(n['uid'] == 20 for n in nodes)
+            if button or any(n.get(node_facts.RENDERED_WITHOUT_TEXT) for n in nodes): names[0] = f'content info landmark, {names[0]}'
+            return {sweeper.WALK_LISTS[kind]: names + ['Back to top'] * button}, [{'type': kind, 'forward': forward, 'prevStop': 'exhausted', 'nextStop': 'exhausted'}]
         modules = types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict, snap=session.snap)),
                                         sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(snap=doc.snap, perform=lambda key: None, actions=0, errors=[]), structure_sweep=structure_sweep,
                                                                     anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'end')))
         tree = page(0, TITLE, element(23, 'image', 2000, 'Seal'), element(24, 'image', 2020, 'Crest'), TO_THE_TOP)
         with mock.patch.object(sweeper, 'SweepSession', lambda snap: types.SimpleNamespace(snap=snap, refused=[])):
-            return sweeper.sweep_snapshot({**tree, **keys}, modules)['lists']['graphics']
+            return sweeper.sweep_snapshot({**tree, **keys}, modules)['lists'][sweeper.WALK_LISTS[kind]]
 
-    def test_starts_in_the_footer_where_the_button_is_not_there_yet(self):
-        self.assertEqual(self.graphics('tail', shownAfterTheEnd=[20]), ['Seal', 'Crest'])
+    def test_starts_at_the_button_where_control_end_meets_it(self):
+        self.assertEqual(self.graphics('tail'), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
-    def test_starts_from_a_blank_line_where_the_button_left_one(self):
-        """The stand-in walk says the footer's words where the walk starts outside it, as it does from the blank line."""
-        self.assertEqual(self.graphics('tail', shownAfterTheEnd=[20], blankLastLine=0), ['content info landmark, Seal', 'Crest'])
+    def test_starts_in_the_footer_where_the_button_is_not_there_yet_whichever_walk_follows(self):
+        """18513: the walk that followed started over at the top, and the walk back is made before that is chosen. What the walk that follows alone hears is told last."""
+        for forward in ('tail', 'fromTop', 'fromHere'):
+            self.assertEqual(self.graphics(forward, shownAfterTheEnd=[20]), ['Crest', 'Seal', 'Back to top'], forward)
 
-    def test_starts_from_a_blank_line_where_nothing_is_left_out(self):
-        self.assertEqual(self.graphics('tail', blankLastLine=0), ['content info landmark, Seal', 'Crest'])
+    def test_starts_from_the_blank_line_nvda_has_at_the_top_whichever_walk_follows(self):
+        for forward in ('tail', 'fromTop', 'fromHere'):
+            self.assertEqual(self.graphics(forward, shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'], forward)
 
-    def test_starts_at_the_button_where_it_is(self):
-        self.assertEqual(self.graphics('tail'), ['content info landmark, Seal', 'Crest'])
+    def test_starts_from_the_blank_line_where_nothing_is_left_out(self):
+        self.assertEqual(self.graphics('fromTop', renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
-    def test_of_another_mark_is_left_as_it_was(self):
-        self.assertEqual(self.graphics('fromHere', shownAfterTheEnd=[20]), ['content info landmark, Seal', 'Crest'])
+    def test_of_another_kind_than_the_graphics_is_left_as_it_was(self):
+        self.assertEqual(self.graphics('fromTop', kind='link', shownAfterTheEnd=[20], renderedWithoutTextAtTop=[1]), ['content info landmark, Crest', 'Seal', 'Back to top'])
 
 
 class AfterEverything(unittest.TestCase):

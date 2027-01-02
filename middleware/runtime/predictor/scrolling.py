@@ -1,5 +1,4 @@
 """The predictor (predictor.py): what a scroll shows, swaps or drops."""
-import frame_tree
 from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of, TEXT_NODES
 
 
@@ -342,14 +341,6 @@ def shown_after_the_end(snap, walked, scroll_only):
     at_top = by_uid(snap)
     last = last_that_says_something([node for node in walked['nodes'] if node['uid'] in at_top])
     return [node['uid'] for node in scroll_only if node['ix'] > last]
-
-
-def holder_of_a_blank_line(walked, scroll_only):
-    """The uid of the node NVDA's last line is a blank one of with the page at its top, or None. A scroll showed one of `scroll_only` (`shown_only_by_a_scroll`) and the page hid it again, and it is a link or button
-    whose element is a child of the page's body (`heldByBody`, axtree.py), wherever in the body: the line is the last of what held it in the tree, the body where the tree has one (18153, whose body takes a click and is
-    not entered again). Measured on NVDA 2026.3.2, with no line of its source found for it (rules.md `sweep-scroll`)."""
-    held = {node['ix'] for node in scroll_only if node.get('heldByBody') and node['uid'] < frame_tree.FRAME_BASE}
-    return next((node['uid'] for node in walked['nodes'] if held.intersection(node.get('childrenIx', ()))), None)
 
 
 SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them

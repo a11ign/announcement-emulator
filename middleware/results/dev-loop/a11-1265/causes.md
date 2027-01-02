@@ -5,7 +5,7 @@ NVDA compares the containers of the new position with those of what it last spok
 | cause | places | ports | state |
 |---|---|---|---|
 | NVDA leaves a blank line after a node it renders again with all its text reused (`gecko_ia2.cpp:1310-1324`), and Foresay had none | 4 (`links` 0, `formFields` 0 of two pages) | 18120, 18124 | mended, step 1 |
-| What only a scroll shows is left out of the walk back for one kind of forward walk alone | 1 (`graphics` 0) | 18513 | step 2 |
+| What only a scroll shows is left out of the walk back for one kind of forward walk alone | 1 (`graphics` 0) | 18513 | mended, step 2 |
 | A click listener added 50 ms after Foresay's first tree of the loaded page is not in the reading it keeps (`read_again.py` `keep_read_actions`); NVDA's buffer was made 3.6 s after the load. Not a landmark question | 1 (`formFields` 7) | 18104 | its own work |
 
 18166 `formFields` 0, which the ticket does not list, has the first cause: its body takes a click.
