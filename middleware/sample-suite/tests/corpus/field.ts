@@ -233,7 +233,7 @@ export async function reachField(field: Locator, { waitForReading = agreementRun
   await leaveWhereHeld(held);
   const isAtLimit = await scrollAndLand(held, { page: field.page(), isAgreement: waitForReading });
   // a page that draws the field again as it is scrolled to has only the locator to say which it is now
-  const focused = (await held.evaluate((element) => element.isConnected))
+  const focused = (await isStillThere(held))
     ? await held.evaluate(focusItOrAround)
     : await field.evaluate(focusItOrAround, undefined, { timeout: FIELD_WAIT_MS });
   if (waitForReading) await readingEnded(field.page());
@@ -245,6 +245,15 @@ async function scrollAndLand(held: ElementHandle<Element>, { page, isAgreement }
   const landed = isAgreement ? await watchLanding(page, held) : null;
   await scrollToAsNvda(held);
   return (await landed?.()) ?? false;
+}
+
+/** Whether `held` is still in its page. False also where the page has gone to another document, which the wait before the focus gives a page time to do. */
+async function isStillThere(held: ElementHandle<Element>): Promise<boolean> {
+  try {
+    return await held.evaluate((element) => element.isConnected);
+  } catch {
+    return false;
+  }
 }
 
 /** Focuses `element`, else the nearest element around it that takes the focus, through shadow roots, and says whether one did: NVDA focuses the focusable object that holds what it lands on

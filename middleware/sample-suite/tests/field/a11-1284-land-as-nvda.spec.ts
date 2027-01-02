@@ -12,6 +12,7 @@ import type { JSONReport } from "@playwright/test/reporter";
 
 import { reachField, walkField } from "../corpus/field.ts";
 import { LIMIT_MS, QUIET_MS } from "../corpus/landing/landing.ts";
+import { controlHomeBeforeField, holdKeysFromThePage } from "../corpus/start.ts";
 import type { WithStdout } from "./a11-1123-reach-as-nvda.types.ts";
 import type { Moments, Noted } from "./a11-1284-land-as-nvda.types.ts";
 
@@ -114,6 +115,35 @@ test("a smooth scroll to the field has ended before the focus, which would end i
 
   const top = await page.locator("#field").evaluate((field) => field.getBoundingClientRect().top);
   expect(Math.abs(top - 464), "centred, to the pixel the scroll is rounded to").toBeLessThan(2);
+});
+
+test("a focused frame hears nothing of the Control+Home before the field", async ({ page }) => {
+  await holdKeysFromThePage(page);
+  await show(page, `<iframe srcdoc="<textarea></textarea><script>onkeydown = (event) => { parent.heard.push(event.key); };</script>"></iframe><script>var heard = [];</script>`);
+  await page.frameLocator("iframe").locator("textarea").focus();
+
+  await controlHomeBeforeField(page);
+
+  expect(await page.evaluate(() => (globalThis as unknown as Noted).heard)).toEqual([]);
+});
+
+test("a smooth scroll of the page around a field's frame has ended before the focus", async ({ page }) => {
+  await show(page, `<style>html { scroll-behavior: smooth }</style><div style="height: 5000px"></div><iframe srcdoc="<input>"></iframe><div style="height: 5000px"></div>`);
+
+  await reach(page);
+
+  const top = await page.locator("iframe").evaluate((frame) => frame.getBoundingClientRect().top);
+  expect(top).toBeGreaterThan(0);
+  expect(top).toBeLessThan(WINDOW.height - 150);
+});
+
+test("a page that leaves while it is waited for has its new document's field focused", async ({ page }) => {
+  await page.route("**/next.html", (route) => route.fulfill({ contentType: "text/html", body: "<input>" }));
+  await show(page, `<div style="height: 3000px"></div><input><div style="height: 3000px"></div><script>onscroll = () => { setInterval(() => document.body.append("."), 20); setTimeout(() => location.assign("/a11-1284/next.html"), 150); };</script>`);
+
+  const { reached } = await reach(page);
+
+  expect(reached).toBe("focused");
 });
 
 test("a field that no scroll brings into the window stays outside it", async ({ page }) => {

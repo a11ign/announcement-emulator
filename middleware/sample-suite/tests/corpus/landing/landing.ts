@@ -53,9 +53,10 @@ async function placeAfterAStep(page: Page, field: ElementHandle<Element>): Promi
   return placeOf(field);
 }
 
+/** Where `field` is in the top window, so that a scroll of a page around its frame moves it. */
 async function placeOf(field: ElementHandle<Element>): Promise<string | null> {
   try {
-    return await field.evaluate((element) => JSON.stringify(element.getBoundingClientRect()));
+    return JSON.stringify(await field.boundingBox());
   } catch {
     return null;
   }

@@ -142,12 +142,20 @@ const AFTER_SCROLL_MS = 500;
  * NVDA's `Control+Home`, as the test can press it: heard by the runtime's listener, which the window has before this one, and stopped before the page or the browser acts on it. `Control` too (A11-1189): NVDA's words are
  * our own reader's, which runs the command's script and sends no key (`inputCore.py` `emulateGesture`, 2026.3.2; agreement/two_readers/keys.py). A page's `keydown` listener of `{once: true}` is used up by any key,
  * the bare `Control` included, and then does nothing on the Tab it was for (18654's consent dialog).
- * The box presses it before its edit-field key too (screenreader-worker `landOnControl`), so the walk's field step does (A11-1284).
  */
-export async function nvdasControlHome(page: Page): Promise<void> {
+async function nvdasControlHome(page: Page): Promise<void> {
   await keepFromThePage(page, "Home", "Control");
   await page.keyboard.press("Control+Home");
   if (await scrollToWhatTheDocumentStartsWith(page)) await page.waitForTimeout(AFTER_SCROLL_MS);      // a header that hid on the way down comes back
+}
+
+/**
+ * The `Control+Home` before the walk's field step. The walk's last Tab may have left the focus in a frame, whose page would then hear a key that NVDA keeps, and `keepFromThePage` listens in the top window
+ * alone: so a focused frame of `page` is left first.
+ */
+export async function controlHomeBeforeField(page: Page): Promise<void> {
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur(); });
+  await nvdasControlHome(page);
 }
 
 /** Scrolls the window as far as it takes to show the document's first content, where it is out of view; says whether it did. With `scrollBy` and never `scrollIntoView`, which in Chromium also moves the place the browser's
