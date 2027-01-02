@@ -8,7 +8,6 @@ from rule_pages import make
 
 HERE = pathlib.Path(__file__).resolve().parent
 RUNTIME = HERE.parents[1] / 'runtime'
-LAYOUT = 'layout.json'
 KEYS = {'tab': {'key': 'Tab', 'code': 'Tab', 'windowsVirtualKeyCode': 9}, 'enter': {'key': 'Enter', 'code': 'Enter', 'windowsVirtualKeyCode': 13, 'text': '\r'},
         'space': {'key': ' ', 'code': 'Space', 'windowsVirtualKeyCode': 32, 'text': ' '}}
 
@@ -79,6 +78,7 @@ def check(out, chrome, families=make.FAMILIES):
     manifest = json.loads((out / make.MANIFEST).read_text())
     family = make.load(manifest['family'], families)
     wrong, total = [], 0
+    (out / make.LAYOUT).unlink(missing_ok=True)      # a check that ends early leaves no older answer behind
     with reader.browser(chrome) as port:
         tab = Tab(reader, port)
         browser = tab.call('Browser.getVersion', {})['product']
@@ -90,5 +90,5 @@ def check(out, chrome, families=make.FAMILIES):
                 if why: wrong.append({'case': entry['name'], 'page': page['page'], 'why': why, 'measured': measured})
         tab.close()
     answer = {'browser': browser, 'cases': total, 'laidOut': total - len(wrong), 'notLaidOut': wrong}
-    (out / LAYOUT).write_bytes(make.as_json(answer).encode())
+    (out / make.LAYOUT).write_bytes(make.as_json(answer).encode())
     return answer

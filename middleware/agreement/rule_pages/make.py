@@ -8,7 +8,7 @@ FAMILIES = pathlib.Path(__file__).resolve().parent / 'families'
 VIEWPORT = {'width': 1920, 'height': 1009}      # what the fleet's boxes lay a page out at (capture_viewport.py)
 PREFIX = 'case '
 WHOLE_PAGE = ('list:', 'walk:')      # a key of these asks the whole page, so it is pressed once for all the cases that ask it; any other is its case's own
-MANIFEST = 'cases.json'
+MANIFEST, LAYOUT = 'cases.json', 'layout.json'
 
 CSS = """body { margin: 0; font: 14px sans-serif; }
 main { display: flex; flex-wrap: wrap; width: 1900px; }
@@ -84,5 +84,6 @@ def make(family_name, seed, out, families=FAMILIES):
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
     made = files(load(family_name, families), family_name, seed)
+    (out / LAYOUT).unlink(missing_ok=True)      # what a browser said of other pages
     for name, text in made.items(): (out / name).write_bytes(text.encode())
     return made

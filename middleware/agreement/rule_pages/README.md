@@ -11,6 +11,12 @@ From `middleware/agreement`:
 `make` writes, for each page, `<page>.html` and `<page>.keys.json`, and `cases.json` for the set. The same family and seed give the same bytes. `check` lays each page out at the boxes' window size (1920 x 1009), writes
 `layout.json`, and lists each case the browser does not show as meant: such a case is not counted.
 
+Two things the browser does with these pages are left as it does them, and are part of what is compared. A box with `overflow: scroll` whose content spills and holds nothing focusable is itself a Tab stop, named by
+the image inside it. A Tab to a button outside a `hidden` or `scroll` box scrolls the box, and it stays scrolled; `check` measures each case before that.
+
+The geometry check asks of each element: its tag, name, whether it is a Tab stop and takes the focus, visibility, size, place, box, `overflow`, and that the case is inside the window. It does not ask whether the element is
+painted over, nor read the accessibility tree.
+
 ## Keys
 
 A case is a page and its keys. `<page>.keys.json` is the keys in order, each with the cases it belongs to. A key that begins `list:` or `walk:` asks the whole page (an elements list, the Tab walk) and stands once; any other

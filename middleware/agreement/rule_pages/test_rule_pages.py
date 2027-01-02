@@ -22,7 +22,7 @@ def laid_out_after(case, measured): return None if measured['width'] == 90 else 
 """
 
 
-def read(folder): return {path.name: path.read_bytes() for path in pathlib.Path(folder).iterdir() if path.name != check.LAYOUT}
+def read(folder): return {path.name: path.read_bytes() for path in pathlib.Path(folder).iterdir() if path.name != make.LAYOUT}
 
 
 class Folder(unittest.TestCase):
@@ -74,6 +74,15 @@ class Maker(Folder):
         names = [entry['name'] for entry in json.loads(made[make.MANIFEST])['pages'][0]['cases']]
         self.assertEqual(keys, [{'key': 'enter', 'cases': [name]} for name in names] + [{'key': 'list:links', 'cases': names}])
 
+    def test_the_committed_answer_of_the_browser_is_for_every_case(self):
+        answer = json.loads((COMMITTED / make.LAYOUT).read_text())
+        self.assertEqual((answer['cases'], answer['laidOut'], answer['notLaidOut']), (162, 162, []))
+
+    def test_new_pages_keep_no_browser_answer_of_the_old_ones(self):
+        (self.folder / make.LAYOUT).write_text('{}')
+        make.make('geometry', 1, self.folder)
+        self.assertFalse((self.folder / make.LAYOUT).exists())
+
     def test_the_command_writes_the_pages(self):
         with contextlib.redirect_stdout(io.StringIO()) as said: command.main(['make', 'geometry', '--seed', '1', '--out', str(self.folder)])
         self.assertIn('9 pages', said.getvalue())
@@ -95,17 +104,23 @@ class Layout(Folder):
         make.make('geometry', 1, self.folder)
         answer = check.check(self.folder, CHROME)
         self.assertEqual((answer['cases'], answer['laidOut'], answer['notLaidOut']), (162, 162, []))
-        self.assertEqual(json.loads((self.folder / check.LAYOUT).read_text()), answer)
+        self.assertEqual(json.loads((self.folder / make.LAYOUT).read_text()), answer)
 
     def test_a_case_laid_out_wrongly_is_reported_and_not_counted(self):
         make.make('geometry', 1, self.folder)
         self.change('w100-h100', 'case w100 h100 hidden inside focus', 'width: 100px', 'width: 99px')
         self.change('w1-h1', 'case w1 h1 scroll edge focus', '<button data-subject', '<button data-subject disabled')
         self.change('w0-h0', 'case w0 h0 visible inside nofocus', 'data-subject', 'data-other')
+        self.change('w0-h1', 'case w0 h1 visible inside focus', '<button data-subject', '<button data-subject tabindex="-1"')
+        self.change('w1-h0', 'case w1 h0 visible inside nofocus', 'alt="case w1 h0 visible inside nofocus"', 'alt=""')
+        self.change('w1-h100', 'case w1 h100 hidden inside nofocus', 'left: 50px', 'visibility: hidden; left: 50px')
         answer = check.check(self.folder, CHROME)
-        self.assertEqual(answer['laidOut'], 159)
+        self.assertEqual(answer['laidOut'], 156)
         why = {each['case']: each['why'] for each in answer['notLaidOut']}
-        self.assertEqual(why, {'case w100 h100 hidden inside focus': 'width is 99, meant 100',
+        self.assertEqual(why, {'case w0 h1 visible inside focus': 'tabStop is False, meant True',
+                               'case w1 h0 visible inside nofocus': 'name is , meant one ending in w1 h0 visible inside nofocus',
+                               'case w1 h100 hidden inside nofocus': 'visibility is hidden, meant visible',
+                               'case w100 h100 hidden inside focus': 'width is 99, meant 100',
                                'case w1 h1 scroll edge focus': 'focused is False, meant True',
                                'case w0 h0 visible inside nofocus': 'the page has no element marked data-subject for it'})
 
@@ -123,7 +138,8 @@ class Predictor(unittest.TestCase):
         runtime = HERE.parents[1] / 'runtime'
         tracked = subprocess.run(['git', 'ls-files', '-z'], cwd=runtime, capture_output=True, text=True, check=True).stdout.split('\0')
         cases = [name for path in sorted(make.FAMILIES.glob('*.py')) for family in [make.load(path.stem)] for name in (make.name_of(family, case) for case in make.cases(family))]
-        named = [HERE.name, *cases]
+        labels = [name.removeprefix(make.PREFIX) for name in cases]
+        named = [HERE.name, *labels, *(label.replace(' ', '-') for label in labels)]      # a case's words, and as its links' addresses spell them
         found = [(file, word) for file in tracked if file for text in [(runtime / file).read_bytes()] for word in named if word.encode() in text]
         self.assertEqual(found, [])
 

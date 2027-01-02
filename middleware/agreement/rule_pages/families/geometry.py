@@ -39,7 +39,8 @@ MEASURE = """element => {
   element.focus({ preventScroll: true });
   const focused = document.activeElement === element;
   element.blur();
-  return { rects: element.getClientRects().length, width: own.width, height: own.height, left: own.left - of.left, top: own.top - of.top,
+  return { tag: element.localName, name: element.getAttribute('aria-label') ?? element.getAttribute('alt'), tabStop: element.tabIndex >= 0, visibility: getComputedStyle(element).visibility,
+           rects: element.getClientRects().length, width: own.width, height: own.height, left: own.left - of.left, top: own.top - of.top,
            placedInItsBox: element.offsetParent === box, boxWidth: box.clientWidth, boxHeight: box.clientHeight, overflow: getComputedStyle(box).overflow,
            focused, inWindow: Math.max(own.right, of.right) <= innerWidth && Math.max(own.bottom, of.bottom) <= innerHeight };
 }"""
@@ -47,7 +48,8 @@ MEASURE = """element => {
 
 def laid_out(case, measured):
     """None where the browser shows the case as meant, else what differs."""
-    meant = {'rects': 1, 'width': case['width'], 'height': case['height'], 'left': left_of(case), 'top': TOP, 'placedInItsBox': True, 'boxWidth': BOX, 'boxHeight': BOX,
+    meant = {'tag': 'button' if case['focusable'] else 'img', 'name': measured['name'] if (measured['name'] or '').endswith(' '.join(words(case))) else f"one ending in {' '.join(words(case))}",
+             'tabStop': case['focusable'], 'visibility': 'visible', 'rects': 1, 'width': case['width'], 'height': case['height'], 'left': left_of(case), 'top': TOP, 'placedInItsBox': True, 'boxWidth': BOX, 'boxHeight': BOX,
              'overflow': case['overflow'], 'focused': case['focusable'], 'inWindow': True}
     wrong = [f'{what} is {measured[what]}, meant {value}' for what, value in meant.items() if measured[what] != value]
     return '; '.join(wrong) or None
