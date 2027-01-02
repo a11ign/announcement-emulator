@@ -174,6 +174,17 @@ def environment(records):
     return {what: values.pop() for what, values in found.items()}
 
 
+def start_of(record):
+    """`wide_set.started`, and the marks of a worker since A11-1046: a start made ready ahead says `prepared`, and its browser is taken, not launched or cleared."""
+    found = wide_set.started(record)
+    if found != wide_set.NOT_RECORDED: return found
+    marks = (record.get('capture') or {}).get('diagnostics') or []
+    nvda = next((mark for mark in marks if mark.get('event') == 'nvdaStart'), {})
+    new_nvda = nvda.get('prepared') is True or nvda.get('reused') is False
+    new_browser = any(mark.get('event') in ('preparedStartTaken', 'browserLaunched') for mark in marks)
+    return wide_set.NEW if new_nvda and new_browser else wide_set.NOT_RECORDED
+
+
 def fault(why):
     """The kind of a page's loss, without what it quotes."""
     return next((kept for start, kept in exam.QUOTING if why.startswith(start)), why)
@@ -241,7 +252,7 @@ def tables(figures):
 
 def report(home, results, worker, jobs):
     freeze = exam.load(os.path.join(results, 'freeze-readings.json'))
-    starts = collections.Counter(wide_set.started(exam.load(path)) for path in glob.glob(os.path.join(home, 'records', '*.json')))
+    starts = collections.Counter(start_of(exam.load(path)) for path in glob.glob(os.path.join(home, 'records', '*.json')))
     lost = collections.Counter(fault(swap['why']) for swap in exam.load(os.path.join(home, 'exam-host', 'substitutions.json')))
     found = {build: build_figures(home, build) for build in BUILDS}
     figures = {'exam': NAME, 'commit': freeze['foresayCommit'], 'scorerCommit': freeze['scorerCommit'], 'worker': worker, **environment(os.path.join(home, 'records')), 'jobs': jobs,

@@ -203,6 +203,21 @@ class Report(unittest.TestCase):
             self.assertIn('workerCode', str(raised.exception))
 
 
+class Starts(unittest.TestCase):
+    def of(self, *marks): return sealed_exam.start_of({'capture': {'diagnostics': list(marks)}})
+
+    def test_a_start_made_ready_ahead_and_a_launched_one_are_new(self):
+        self.assertEqual(self.of({'event': 'preparedStartTaken'}, {'event': 'nvdaStart', 'prepared': True}), 'new')
+        self.assertEqual(self.of({'event': 'nvdaStart', 'reused': False}, {'event': 'browserLaunched'}), 'new')
+
+    def test_a_reused_or_adopted_nvda_is_not_new(self):
+        for nvda in ({'reused': True}, {'adopted': True}): self.assertEqual(self.of({'event': 'preparedStartTaken'}, {'event': 'nvdaStart', **nvda}), 'not new')
+
+    def test_a_start_that_does_not_say_both_are_new_is_not_recorded(self):
+        self.assertEqual(self.of({'event': 'nvdaStart', 'prepared': True}), 'not recorded')
+        self.assertEqual(self.of({'event': 'nvdaStart'}, {'event': 'browserLaunched'}), 'not recorded')
+
+
 class TheExam(unittest.TestCase):
     def test_exam_9_takes_50_and_commits_no_title(self):
         code = 'import production_exam as pe; print(pe.EXAM_PAGES, pe.ROUND_NAME in pe.UNQUOTED)'
