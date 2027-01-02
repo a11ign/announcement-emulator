@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 
 import { isPageClockHeld, now } from "./clock/page-clock.ts";
@@ -11,6 +13,11 @@ import { agreementRun } from "./reading.ts";
  * reading comes first, as it did. No other run is paced: by the real clock the ages would cost minutes a page.
  */
 export const isPacedRun = isPageClockHeld && agreementRun;
+/**
+ * The fleet's 150 stops begin where its walk begins, which on some pages is one stop after this walk's first (A11-761: 18148, 18173). Its last stop is then this walk's 151st, which a walk of 150 never made, so that stop had no counterpart
+ * (stop 149, on 11 development pages in both builds). Stops past what the fleet walked are in no figure (measure.py), so the margin costs nothing where the starts agree (walk.ts `MAX_STOPS`).
+ */
+export const START_MARGIN = 10;
 /**
  * How much of the computer's time a paced test is allowed for each ms of the page's it waits through: a step of the page's time (STEP_MS) is drawn and told to Foresay, which on a busy computer takes longer than the step.
  * Only the guard of a test that hangs.
@@ -44,6 +51,24 @@ export function askedAge(moments: Moments, step: Step): number | undefined {
   return tabs[step.press] ?? (last === undefined ? last : last + (step.press - tabs.length + 1) * tabGap);
 }
 
+/**
+ * What the focus of `page` is on, named as the box's focus log names it (screenreader-worker `browser-session.ts` `FOCUS_EVENT_NAME_OF`, whose log holds no role): "" where nothing has it.
+ */
+const focusedName = (page: Page): Promise<string> => page.evaluate(() => {
+  const element = document.activeElement as HTMLInputElement | null;
+  if (!element || element === document.body) return "";
+  return (element.getAttribute("aria-label") || element.labels?.[0]?.textContent?.trim() || element.placeholder || element.getAttribute("title") || element.id || element.tagName).slice(0, 60);
+});
+
+/** A `name` as `starts` holds it, so that no word of the page is in a pages file. */
+export const digestOf = (name: string): string => createHash("sha1").update(name).digest("hex").slice(0, 12);
+
+/** The first of the walk's presses from which its `landings` are all of the box's `starts`: none while the walk has made too few presses to tell. */
+const shiftOf = (landings: string[], starts: string[]): number | undefined => {
+  const first = landings.slice(0, START_MARGIN).findIndex((_, at) => starts.every((start, on) => landings[at + on] === start));
+  return first === -1 ? undefined : first;
+};
+
 /** Lets the page's time go on until `page` has the age `asked`; one that has it is not waited for. */
 async function waitForAge(page: Page, asked: number): Promise<void> {
   const left = asked - (ageOf(page) ?? asked);
@@ -52,9 +77,18 @@ async function waitForAge(page: Page, asked: number): Promise<void> {
 
 /** The pace and the ages of one test's walk. A page with no `moments` is not paced, and notes none. */
 export class Pace {
-  readonly ages: Age[] = [];
+  private readonly made: Age[] = [];
   readonly moments: Moments | undefined;
   private readonly isPaced: boolean;
+  /** how many presses this walk made before the box's first; none until one lands where that did */
+  private shift: number | undefined;
+  private readonly landings: string[] = [];
+
+  /** The steps made so far, each press of Tab with the box's number for it where that is another. */
+  get ages(): Age[] {
+    const { shift } = this;
+    return this.made.map((age) => (shift && age.press !== undefined ? { ...age, box: age.press - shift } : age));
+  }
 
   /** `moments` are the page's; `isPaced` says whether the walk waits for them. */
   constructor(moments?: Moments, isPaced = isPacedRun) {
@@ -79,13 +113,39 @@ export class Pace {
     return asked === undefined ? otherwise : Math.min(otherwise, Math.max(0, asked - thenMs));
   }
 
+  /**
+   * After the walk's `press` of Tab on `page`: the box's press 0 is the first of this walk's presses from which it lands where the box's first presses did (`shiftOf`; A11-761: this walk can start one stop before the
+   * box's). A walk that matches nothing in its first START_MARGIN presses keeps the press number. Gives the ms from now at which the box asked NVDA+Tab of this stop: none where its records give none, where that age
+   * has passed, and while no press is yet known to be the box's first.
+   */
+  async landed(page: Page, press: number): Promise<number | undefined> {
+    const starts = this.moments?.starts ?? [];
+    const isSought = starts.length > 0 && press < START_MARGIN + starts.length - 1;
+    if (isSought) await this.seekStart(page, starts);
+    const isNotYetTheBoxs = isSought && press < START_MARGIN && this.shift === undefined;
+    return isNotYetTheBoxs ? undefined : this.askedInMs(page, press - (this.shift ?? 0));
+  }
+
+  private async seekStart(page: Page, starts: string[]): Promise<void> {
+    this.landings.push(digestOf(await focusedName(page)));
+    this.shift = shiftOf(this.landings, starts);
+  }
+
+  private askedInMs(page: Page, boxPress: number): number | undefined {
+    const age = ageOf(page);
+    const asked = this.moments?.asks?.[boxPress];
+    if (age === undefined || typeof asked !== "number" || !this.isPaced) return undefined;
+    return asked > age ? asked - age : undefined;
+  }
+
   /** Where the walk is paced, waits until `page` has the box's age at `step`; then notes the age the step is made at. */
   async reach(page: Page, step: Step): Promise<void> {
     if (!this.moments || ageOf(page) === undefined) return;
-    const asked = askedAge(this.moments, step);
+    const boxed = typeof step === "string" ? step : { press: step.press - (this.shift ?? 0) };
+    const asked = askedAge(this.moments, boxed);
     if (asked !== undefined && this.isPaced) await waitForAge(page, asked);
     const age = ageOf(page) ?? 0;
     const made = typeof step === "string" ? { step } : { step: "tab" as const, press: step.press };
-    this.ages.push({ ...made, ...(asked !== undefined && { asked }), age });
+    this.made.push({ ...made, ...(asked !== undefined && { asked }), age });
   }
 }
