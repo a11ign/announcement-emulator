@@ -56,14 +56,17 @@ class LostPages(unittest.TestCase):
     def test_a_page_lost_in_one_build_fails_the_figure_with_its_port_and_status(self):
         status, text, saved = figure(self.root, [('r', scored_round(self.root, 'r', {A: ALL, B: ['comparable', 'not comparable', 'no passive reading']}))])
         self.assertEqual(status, 3)
-        self.assertEqual(text.splitlines()[:2], ['FIGURE NOT VALID: 2 pages were lost in one build and compared in the other', f'  {B} {READING}: 18609 (not comparable), 18610 (no passive reading)'])
+        lines = text.splitlines()
+        self.assertEqual(lines[0], 'INCOMPLETE: 2 pages missing, 0 cut short of 3')      # A11-1299: said before all else
+        start = lines.index('FIGURE NOT VALID: 2 pages were lost in one build and compared in the other')
+        self.assertEqual((start, lines[start + 1]), (3, f'  {B} {READING}: 18609 (not comparable), 18610 (no passive reading)'))
         self.assertFalse(saved['met'])
         self.assertEqual([(row['build'], row['address'], row['status']) for row in saved['lostPages']], [(B, PAGES[1], 'not comparable'), (B, PAGES[2], 'no passive reading')])
 
     def test_the_figures_own_line_says_the_pages_expected_beside_the_pages_compared(self):
         unread = ['comparable', 'comparable', 'no fleet reading']
         _, text, _ = figure(self.root, [('r', scored_round(self.root, 'r', {A: ALL, B: ONE_LOST})), ('s', scored_round(self.root, 's', {A: unread, B: unread}))])
-        lines = {build: text.split(f'\n{build} {READING}: ')[1].splitlines()[0] for build in (A, B)}
+        lines = {build: text.split(f'\nINCOMPLETE {build} {READING}: ')[1].splitlines()[0] for build in (A, B)}      # A11-1299: pages with no fleet reading
         self.assertIn('(5 of 5 pages compared)', lines[A])
         self.assertIn('(4 of 5 pages compared)', lines[B])
 
