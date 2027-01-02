@@ -10,11 +10,12 @@ import dev_loop                  # noqa: E402
 import lost_pages                # noqa: E402
 import measure                   # noqa: E402
 import strict_agreement as strict      # noqa: E402
-from test_measure import HAVE      # noqa: E402
+from paths import DOWNLOADS      # noqa: E402  (runtime-nvda picks its modules by this line, where NVDA's source is and no test may skip)
 
 EXAM_8 = os.path.join(HERE, '..', 'results', 'production-exam-8')
 BUILD, LINUX = '160.0.8195.19', 'devtools-linux'
 NO_MADE_UP = os.path.join(HERE, 'no such figure.json')
+HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()
 
 
 def page(n): return f'http://capture-host:{n}/'
