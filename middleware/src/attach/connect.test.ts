@@ -103,6 +103,14 @@ test("the browser's build is named on what comes before the page is watched, and
   await session.close();
 });
 
+test("a start record that names no browser leaves the build as it is", async () => {
+  const lines = [watching(), numbered(0), record("start", { what: "devtools" }), record("speech", { page: 0, cause: "focus", text: "Buy", utterances: ["Buy"] })];
+  const { session } = await attached({ lines });
+  await session.drain();
+  assert.deepEqual(ofKind(session.history(), "speech").map((event) => event.browser), ["161.0.1.2"]);
+  await session.close();
+});
+
 test("a message of no type the protocol has is said, also where it has a state", async () => {
   const { session } = await attached({ lines: [...WATCHED, { type: "other", state: "watching" }] });
   await session.drain();
@@ -173,6 +181,17 @@ const STARTS_THAT_FAIL: [ForesayErrorCode, Script][] = [
 test("a start that does not reach the page says why, and leaves no engine", async () => {
   for (const [code, script] of STARTS_THAT_FAIL) await assertRejected(code, script);
   assert.equal(STARTS_THAT_FAIL.length, 7);
+});
+
+test("an engine that ends before the page is reached is said in its own words, and a browser never reached keeps what was thrown as its cause", async () => {
+  using given = await endpoint();
+  const dead = standIn({ lines: [], behaviour: { exitsAfterReady: true } });
+  await assert.rejects(connect({ endpoint: given.url, bundle: dead.bundle }), { code: "engine-exited", message: /the engine ended \(\d+\)/ });
+  const gone = standIn({ lines: [scope("browser-gone")] });
+  await assert.rejects(connect({ endpoint: given.url, bundle: gone.bundle }), (error: ForesayError) => error.code === "endpoint-failed");
+  const silent = standIn({ lines: [] });
+  const late = connect({ endpoint: given.url, bundle: silent.bundle, timeouts: { browser: 500 } });
+  await assert.rejects(late, (error: ForesayError) => error.cause instanceof ForesayError && error.cause.code === "browser-timeout");
 });
 
 test("a connect cancelled before it starts, or while the page is waited for, says so", async () => {

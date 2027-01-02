@@ -37,6 +37,10 @@ test("an address that is not local, or not one with a port, is refused before an
   assert.deepEqual(given.asked, []);
 });
 
+test("port 1 is a port: it is asked, not refused", async () => {
+  await assertRefused(pageAtEndpoint("http://127.0.0.1:1", BOUND), "endpoint-failed");
+});
+
 test("localhost is asked at the loopback address it stands for", async () => {
   using given = await endpoint();
   const chosen = await pageAtEndpoint(`http://localhost:${given.port}`, { ...BOUND, resolve: named("::1", "127.0.0.1") });
