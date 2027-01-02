@@ -1,0 +1,26 @@
+{
+ "seed": "exam-9:",
+ "sealedPages": 99,
+ "taken": {
+  "pages": 50,
+  "category": {
+   "app-like": 9,
+   "commerce": 9,
+   "education": 14,
+   "gov": 13,
+   "news": 5
+  },
+  "sha256": "db28899f5786e1cca8cad8fec798fab7f7cfd0adfa49b742311b705d66a03917"
+ },
+ "kept": {
+  "pages": 49,
+  "category": {
+   "app-like": 8,
+   "commerce": 10,
+   "education": 6,
+   "gov": 15,
+   "news": 10
+  },
+  "sha256": "4dbd0e7843313bfb0d43935451cec5e5f5f9be637e4be4ef63d224b66c0a72b0"
+ }
+}

@@ -101,7 +101,7 @@ def write_json(path, value):
 # ---- what is committed quotes nothing a page said (A11-1031)
 
 # the exams whose committed files hold no page title, no quoted speech and no server address (ADR 0047); the earlier exams' committed theirs
-UNQUOTED = ('production-exam-8', 'wide-set-1')
+UNQUOTED = ('production-exam-8', 'wide-set-1', 'production-exam-9')
 # a reason that quotes a page, as it starts -> what is committed of it
 QUOTING = (('differ between boxes: ', 'differ between boxes: the address or the title'),
            ('the frozen gate: the title is ', 'the frozen gate: the title is not the live one'),
@@ -279,8 +279,8 @@ def differing(records_dir, addresses):
 
 # ---- the pages of the exam out of those captured, with reserves (A11-798)
 
-# the eighth exam (A11-1031) takes 44, so that 40 are still in the figure when a page leaves it after the reading
-EXAM_PAGES, RESERVE, EXAM_ROLE = {'production-exam-8': 44}.get(ROUND_NAME, 40), 'reserve', 'exam'
+# the eighth exam (A11-1031) takes 44, so that 40 are still in the figure when a page leaves it after the reading; the ninth (A11-1293) takes 50 sealed pages and has no reserve
+EXAM_PAGES, RESERVE, EXAM_ROLE = {'production-exam-8': 44, 'production-exam-9': 50}.get(ROUND_NAME, 40), 'reserve', 'exam'
 NOT_CAPTURED = 'a capture of it failed twice or is missing'
 LOAD_DID_NOT_END = 'a capture of it was read before its load ended'
 
