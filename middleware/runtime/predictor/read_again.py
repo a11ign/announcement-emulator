@@ -5,8 +5,8 @@ node list it is of, and used for that list alone. None of it holds a node, which
 tree: its nodes and the names of the facts that differ, never a page's words."""
 import json, os
 
-from .trees import scrolled_to, by_uid, index_children
-from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE
+from .trees import scrolled_to, by_uid, index_children, writes_when_empty
+from node_facts import GRAPHIC_ROLES, NAMED_WHILE_EMPTY, REMADE, RENDERED_ALONE, RENDERED_WITHOUT_TEXT
 
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
@@ -126,6 +126,7 @@ def keep_read_words(before, snap):
     as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
     keep_rendered_alone(before, snap)
     keep_named_while_empty(before, snap)
+    keep_rendered_without_text(before, snap)
     if not is_loading(before):
         old = by_identity(before)
         stale = {place: words for place, node in enumerate(snap['nodes']) if identity(node) in old and (words := unread_words(old[identity(node)], node))}
@@ -146,8 +147,7 @@ def keep_rendered_alone(before, snap):
     if before is None or not before['nodes'] or is_loading(before): alone = {identity(node) for node in snap['nodes'] if node.get(REMADE)}
     else: alone = rendered_alone(before, snap)
     holding = holding_unnamed_graphics(snap) if alone else set()
-    nodes = [with_mark(node, identity(node) in alone & holding) for node in snap['nodes']]
-    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
+    put_marks(snap, alone & holding)
 
 
 def holding_unnamed_graphics(snap):
@@ -161,6 +161,12 @@ def holding_unnamed_graphics(snap):
 def with_mark(node, marked, mark=RENDERED_ALONE):
     if marked == bool(node.get(mark)): return node
     return {**node, mark: True} if marked else {key: value for key, value in node.items() if key != mark}
+
+
+def put_marks(snap, marked, mark=RENDERED_ALONE):
+    """Have those nodes of `snap` that `marked` names, by `identity`, carry `mark`, and no other."""
+    nodes = [with_mark(node, identity(node) in marked, mark) for node in snap['nodes']]
+    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
 
 
 def keep_named_while_empty(before, snap):
@@ -177,8 +183,32 @@ def keep_named_while_empty(before, snap):
         if any(says_text(kid) or (identity(kid) in fresh and identity(kid) in written) for kid in kids) or (not kids and says_text(node)): written.add(which)
         elif which in named and which in old and which in fresh: marked.add(which); written.add(which)
     marked |= {which for which in named - fresh if old.get(which, {}).get(NAMED_WHILE_EMPTY)}
-    nodes = [with_mark(node, identity(node) in marked, NAMED_WHILE_EMPTY) for node in snap['nodes']]
-    if any(node is not was for node, was in zip(nodes, snap['nodes'])): put_in_place(snap, nodes)
+    put_marks(snap, marked, NAMED_WHILE_EMPTY)
+
+
+def keep_rendered_without_text(before, snap):
+    """Mark each node of `snap`, the tree read after `before` of the same document, that NVDA rendered again and wrote no text in (`RENDERED_WITHOUT_TEXT`, rules.md `blank-after-reused`).
+    A child it reuses is a reference with no text yet (`gecko_ia2.cpp:585`, `addReferenceNodeToBuffer`), so such a node has a length of 0 as its render ends, and one that is interactive, a separator, or has a name or a
+    description gets a space after its last child (1315-1324; which of them it is, is asked where it is written, `emu/standin.py` `Builder.fill`). The reused children are put back round that space (`storage.cpp`
+    `replaceSubtrees`), which is a line of its own until the node is rendered again with text that is not reused."""
+    if is_loading(before) or is_loading(snap): return
+    old, fresh = by_identity(before), rendered_again(before, snap)
+    carried = {which for which, node in old.items() if node.get(RENDERED_WITHOUT_TEXT)} - fresh
+    if not carried and fresh.isdisjoint(old): return      # nothing was rendered again: the walk below would find nothing
+    holding_text, marked = set(), carried
+    for node, kids in reversed(list(platform_children(snap))):      # a node before the one that holds it
+        which = identity(node)
+        if any(has_text_in_this_render(kid, fresh, holding_text) for kid in kids): holding_text.add(which)
+        elif kids and which in old and which in fresh: marked.add(which)
+    put_marks(snap, marked, RENDERED_WITHOUT_TEXT)
+
+
+def has_text_in_this_render(node, fresh, holding_text):
+    """Whether `node` gives the one that holds it any text, white space too (`getLength`), as NVDA renders that one again. A text or a line break is the holder's own and is always written; a reused node has none
+    yet, and what the page marks `aria-hidden` is not in the buffer."""
+    if node.get('ariaHidden'): return False
+    if node['role'] in ('staticText', 'lineBreak'): return bool(node.get('name'))
+    return identity(node) in fresh and (identity(node) in holding_text or writes_when_empty(node))
 
 
 def says_text(node):
@@ -329,7 +359,8 @@ def work_out_changed_nodes(before, snap):
 def told_of(node):
     """What of a node itself Chromium tells NVDA of when it changes."""
     states = {state: value for state, value in node.get('state', {}).items() if state not in SILENT_STATES}
-    return [node.get(key) for key in RAISES_AN_EVENT], states
+    raised = [key for key in RAISES_AN_EVENT if not (key == 'liveBusy' and node.get('role') == 'rootWebArea')]      # no busy state on a document with content, which is the one NVDA has a buffer of (`win.cc` `MSAAState`, `emu/standin.py`)
+    return [node.get(key) for key in raised], states
 
 
 def platform_children(snap):

@@ -41,7 +41,7 @@ async function walk(page: Page): Promise<void> {
   const id = randomUUID();
   let isDone = false;
   try {
-    await say(page, { e: "asked-lists", id });
+    await say(page, { e: "asked-lists", id, age: await page.evaluate(msSinceLoad) });
     let after = 0;
     let atWork = 0;
     for (;;) {
@@ -79,6 +79,15 @@ function nextWord({ id, after, atWork }: NextWordOptions): Promise<Ask | AtWork>
       resolve(message);
     };
   });
+}
+
+/**
+ * The page's age by its own clock, which an agreement run holds, so that the runtime can begin each kind of list at the box's age of the page (A11-1230); none before the page has loaded. Runs in the page.
+ */
+function msSinceLoad(): number | undefined {
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  const loaded = navigation?.loadEventStart;
+  return loaded ? Math.round(performance.now() - loaded) : undefined;
 }
 
 async function say(page: Page, message: Record<string, unknown>): Promise<void> {

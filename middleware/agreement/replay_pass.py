@@ -202,6 +202,16 @@ def bundle_of(home, build):
     return found[0]
 
 
+def keep_recorded_starts(plans, recorded):
+    """Gives each page of the file `plans` the `starts` of the file `recorded`, or none (A11-1230): a walk that waited for them asked the page at each, and a replay answers what it asks from the recording, in order.
+    They are no part of what this working tree may read differently from the records: they are what the recorded run did."""
+    if not (plans and os.path.exists(plans) and os.path.exists(recorded)): return
+    with open(plans, encoding='utf-8') as f: made = json.load(f)
+    with open(recorded, encoding='utf-8') as f: walked = json.load(f)
+    kept = {url: {**{k: v for k, v in plan.items() if k != 'starts'}, **({'starts': walked[url]['starts']} if 'starts' in walked.get(url, {}) else {})} for url, plan in made.items()}
+    with open(plans, 'w', encoding='utf-8') as f: json.dump(kept, f, ensure_ascii=False)
+
+
 def replay_env(bundle, readings, environ=os.environ, plans=None):
     """The environment of one replay: the bundle's, and step plans, since a replay sweeps again: `plans`, the file made from the committed records as this working tree reads them (replay_pass.sh), else the one the recorded reading had (A11-809).
     Where there is neither it replays with none, whatever the caller's shell holds."""
@@ -419,6 +429,7 @@ def only_recorded(readings):
 
 
 def replay_command(readings, out_dir, jobs, plans=None, only=None, ask=None, hold=None):
+    keep_recorded_starts(plans, os.path.join(readings, SWEEP_PLANS))
     index = read_index(readings); home = os.path.dirname(os.path.dirname(os.path.abspath(readings)))
     work = os.path.join(out_dir, 'replay-work'); replayed = os.path.join(out_dir, 'replayed')
     pairs = chosen_recordings(readings, index, set(only)) if only else {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}

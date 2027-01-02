@@ -34,7 +34,7 @@ async function wait(...seen: Seen[]) {
       const state = current();
       if (state instanceof Error) throw state;
       if (path.startsWith("/actions/workflows/")) return { workflow_runs: state.runs ?? [run()] };
-      // Annotations need `checks: read`, which `keep-lists` does not have.
+      // Annotations need `checks: read`, which `gate` does not have.
       if (path.startsWith("/check-runs/")) throw new Error("GET: 403 Resource not accessible by integration");
       return { jobs: state.jobs ?? [] };
     },
@@ -102,7 +102,7 @@ test("after the last rerun there is still no runner: it fails", async () => {
   const result = await wait({ runs: [run({ run_attempt: 7 })], jobs: traces("passed", "passed", "norunner") });
   assert.equal(result.state, "fail");
   assert.match(result.reason, /no macOS runner after 6 reruns/);
-  assert.match(result.reason, /rerun this `keep-lists` job/);
+  assert.match(result.reason, /rerun this `gate` job/);
 });
 
 test("the run ended and a trace never ran for another reason: it fails and says so, once a newer run has had time to appear", async () => {
@@ -138,7 +138,7 @@ test("it gives up after 330 minutes and says what it was waiting for", async () 
   assert.equal(result.state, "fail");
   assert.equal(result.minutes, 330);
   assert.match(result.reason, /gave up after 330 minutes, waiting for `trace` of linux-x64, linux-arm64, darwin-arm64/);
-  assert.match(result.reason, /rerun this `keep-lists` job/);
+  assert.match(result.reason, /rerun this `gate` job/);
 });
 
 test("an API error is retried, and five in a row end the wait", async () => {

@@ -1799,10 +1799,10 @@
   },
   "src/ci-shape.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 142
+      "count": 116
     },
     "clean-code/ai-no-inline-comments": {
-      "count": 23
+      "count": 22
     },
     "clean-code/jsdoc-names-every-parameter": {
       "count": 27
@@ -1835,7 +1835,7 @@
       "count": 1
     },
     "unicorn/no-array-sort": {
-      "count": 18
+      "count": 17
     },
     "unicorn/no-computed-property-existence-check": {
       "count": 1
@@ -1862,7 +1862,7 @@
       "count": 1
     },
     "unicorn/require-array-sort-compare": {
-      "count": 18
+      "count": 17
     }
   },
   "src/ci-shape.types.ts": {
