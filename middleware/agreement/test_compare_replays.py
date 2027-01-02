@@ -408,6 +408,10 @@ class OfBothSides(Host):
         self.assertEqual((code, self.replays()), (2, []), out + err)
         self.assertIn(f'lacks 1 files that these trees need, such as {ASSETS}/Rules', err)
 
+    def test_a_tree_needs_the_listed_files_of_nvda_and_of_python_and_no_others(self):
+        listed = '# traced\nnvda-src/source/a.py\npython/lib/b.py\nmiddleware/runtime/c.py\n'
+        self.assertEqual(cr.bundle_store.needed_by(listed, False), {'nvda-src/source/a.py', 'python/lib/b.py'})
+
     def test_mathcats_assets_without_its_provider_do_not_make_a_bundle_fit(self):
         self.both_need(KEPT)
         for root in (self.base, self.other): write(os.path.join(root, 'emu', 'mathcat_standin.py'))
