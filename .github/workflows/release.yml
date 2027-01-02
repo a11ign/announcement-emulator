@@ -1,6 +1,6 @@
 # The publish path of @a11ign/foresay (A11-232), and the night's heavy checks (A11-1263). Once a night the spike and the rehearsal of a release run on one commit of `main`. Where both pass and that commit carries a changeset no
 # tag has consumed, the same commit is versioned on a detached commit, published to npm by trusted publishing (OIDC, no stored token), tagged and released on GitHub with the runtime bundles attached, by the org's one release
-# workflow (a11ign/toolchain `release-per-merge.yml`, ADR 0041). `main` is never written: the sums in `middleware/pins.json` and the measured agreement in the changelog are written into the release commit by
+# workflow (hey-proxie/toolchain `release-per-merge.yml`, ADR 0041). `main` is never written: the sums in `middleware/pins.json` and the measured agreement in the changelog are written into the release commit by
 # `middleware/release/after-version.sh`, because a bundle names the commit it was built from and the darwin build is not byte-reproducible.
 #
 # AT MOST ONE RELEASE A DAY, NOT ONE FOR EACH MERGE: a merge starts nothing here. The checks and the release are one run because the org's workflow releases the commit of the run that calls it, and GitHub starts a
@@ -66,6 +66,10 @@ jobs:
           NIGHTLY_JOB: ${{ github.job }}
 
   spike:
+    # `actions: write` is for the spike's `end-<job>` jobs, which end a pull request's run only and so are skipped here: GitHub refuses to start a run whose called jobs ask for more than the caller grants.
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/middleware-spike.yml
 
   rehearsal:
@@ -78,13 +82,14 @@ jobs:
       contents: write
       checks: read
       id-token: write
+      attestations: write # the called workflow's `attest` job
     # ONE RELEASE AT A TIME, AND NEVER CANCELLED IN FLIGHT: a publish cancelled half way cannot be rolled back. The called workflow carries the same block; where GitHub honours neither, two runs end in a refused push of a
     # tag, never a moved one.
     concurrency:
       group: release
       cancel-in-progress: false
-    # Pinned by FULL SHA (the merge of a11ign/toolchain#61, which added `release-files` and `after-version`); Dependabot's `github-actions` entry moves it in a pull request.
-    uses: hey-proxie/toolchain/.github/workflows/release-per-merge.yml@1aa1808e3b9696625a911fe41840311fb987eeba
+    # Pinned by FULL SHA (hey-proxie/toolchain v0.25.1); Dependabot's `github-actions` entry moves it in a pull request.
+    uses: hey-proxie/toolchain/.github/workflows/release-per-merge.yml@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
     with:
       kind: npm
       gate-check: gate

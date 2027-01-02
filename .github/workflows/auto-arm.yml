@@ -57,6 +57,7 @@
 # `job_workflow_ref` to `@refs/heads/main` and the event to those two. The token goes through `env:` into `GH_TOKEN`, never an argument.
 name: auto-arm
 
+# workflow-check: keeps older runs: only `relay` runs for a pull request, and its own group cancels the older one; `arm` and `arm-approved` run on `main` and must not be cancelled half way through arming.
 on:
   # Only `relay` rides this event (it runs the BRANCH'S copy of the file), see the header.
   pull_request:

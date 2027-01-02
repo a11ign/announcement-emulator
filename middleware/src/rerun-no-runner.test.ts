@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { type Api, githubApi, sweep, WAITS } from "./rerun-no-runner.ts";
+import { type Api, githubApi, RERUN_PATH, sweep, WAITS, withRunsKept } from "./rerun-no-runner.ts";
 import type { Fake, FakeOver, Fixtures, Recorded, WithBody } from "./rerun-no-runner.types.ts";
 
 const fixtures = JSON.parse(readFileSync(new URL("rerun-no-runner.fixtures.json", import.meta.url), "utf8")) as Fixtures;
@@ -61,6 +61,21 @@ test("no runner: the failed jobs of run 51062588657 are rerun at once, and nothi
   assert.deepEqual(github.writes, [{ path: RERUN, body: undefined }]);
   assert.equal(result.failed, false);
   assert.match(result.lines.join("\n"), /run 51062588657\]\(.*\), attempt 1: rerun: rerun 1 of 6/);
+});
+
+test("HEY-680: the workflow's sweep names the run to rerun and posts no rerun, which its other job does", async () => {
+  const github = fake([recorded("noRunner")]);
+  const kept = withRunsKept(github.api, RERUN_PATH);
+  await sweep(kept.api, after(0));
+  assert.deepEqual([kept.runs, github.writes], [["51062588657"], []]);
+});
+
+test("HEY-680: in a run that was ended at its first failure, the `end-<job>` that failed is not a job that really failed", async () => {
+  const one = recorded("noRunner");
+  one.jobs.push({ id: 1, name: "end-bundle", conclusion: "failure", runner_id: 7, labels: ["ubuntu-latest"], completed_at: "2026-12-22T13:00:00Z" });
+  const github = fake([one]);
+  await sweep(github.api, after(0));
+  assert.deepEqual(github.writes, [{ path: RERUN, body: undefined }]);
 });
 
 test("a real failure is not rerun: a failed macOS job that carries the capacity notice only", async () => {

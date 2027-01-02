@@ -3,7 +3,7 @@
  *
  *     node middleware/src/release-notes.ts <version> [--root <repository root>] [--changelog <CHANGELOG.md>]
  *
- * The org's release workflow (a11ign/toolchain, release-per-merge.yml) cuts a package's Release with its CHANGELOG.md entry for the version as the notes. `middleware/release/after-version.sh` runs this after
+ * The org's release workflow (hey-proxie/toolchain, release-per-merge.yml) cuts a package's Release with its CHANGELOG.md entry for the version as the notes. `middleware/release/after-version.sh` runs this after
  * `changeset version`, which appends the section to that entry: so the notes of the Release, the CHANGELOG.md on the tag and the one in the npm tarball all carry the rate, with no notes feature in the workflow.
  * The list is read through `loadSupported` and the types of supported.ts, and a field of a figure this file does not know is left out, never an error.
  */

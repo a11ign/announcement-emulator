@@ -174,8 +174,10 @@ def records_in_dir(directory):
 
 
 def records_in_round(round_dir):
-    """`records_of` for a committed round's `fleet-records.tar.gz`, where it has one. A round with none (a pages file alone) gives no records."""
-    if not os.path.exists(os.path.join(round_dir, records.ARCHIVE)): return lambda page: []
+    """`records_of` for a committed round's `fleet-records.tar.gz`. A round with neither it nor a manifest (a pages file alone) gives no records; one with a manifest and no archive is refused (A11-1236)."""
+    if not os.path.exists(os.path.join(round_dir, records.ARCHIVE)):
+        if os.path.exists(os.path.join(round_dir, records.MANIFEST)): sys.exit(f'capture_viewport.py: {round_dir}: there is no {records.ARCHIVE}, though the round has {records.MANIFEST}')
+        return lambda page: []
     held = records.records_in(round_dir)
     def records_of(page):
         names = [capture_fleet.file_name(page.get('url') or page['address'], k) for k in range(1, capture_fleet.PASSES + 1)]

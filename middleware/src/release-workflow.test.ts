@@ -80,8 +80,9 @@ test("release.yml calls the org's release workflow pinned by a full 40-hex sha, 
 
 test("the release job is the only job of release.yml that holds contents: write or id-token: write, and the workflow's own permissions are read", () => {
   assert.deepEqual(RELEASE.permissions, { contents: "read" });
-  assert.deepEqual(RELEASE.jobs!.release!.permissions, { contents: "write", checks: "read", "id-token": "write" });
-  for (const [name, job] of Object.entries(RELEASE.jobs!).filter(([name]) => name !== "release")) assert.equal(job.permissions, undefined, `${name} widens the workflow's read permission`);
+  assert.deepEqual(RELEASE.jobs!.release!.permissions, { contents: "write", checks: "read", "id-token": "write", attestations: "write" });
+  assert.deepEqual(RELEASE.jobs?.spike?.permissions, { contents: "read", actions: "write" }, "for the spike's end-<job> jobs, which a release skips");
+  for (const [name, job] of Object.entries(RELEASE.jobs!).filter(([name]) => name !== "release" && name !== "spike")) assert.equal(job.permissions, undefined, `${name} widens the workflow's read permission`);
 });
 
 test("release.yml runs the spike in full mode and the dry run by calling them, and the release waits for plan and both, on the commit of that one run", () => {

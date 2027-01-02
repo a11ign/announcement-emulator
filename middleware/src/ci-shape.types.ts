@@ -54,3 +54,5 @@ export type WithDirectoryUse<T> = (directory: string) => T;
 export type TraceRunsOver = { mode?: string; bundle?: string; draft?: boolean; cancelled?: boolean; };
 
 export type StepShape = { name?: string; "continue-on-error"?: boolean; };
+
+export type WithTimeout = { "timeout-minutes"?: number | string; };

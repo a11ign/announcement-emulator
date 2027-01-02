@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { githubWithQueue, sweep } from "./end-stale-runs.ts";
+import { CANCEL_PATH, githubWithQueue, sweep } from "./end-stale-runs.ts";
 import type { Asked, Entry, Fake, FakeState, Pull, Recorder, Run } from "./end-stale-runs.types.ts";
+import { withRunsKept } from "./rerun-no-runner.ts";
 
 const NOW = new Date("2027-01-01T15:00:00Z");
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
@@ -74,6 +75,13 @@ function recorder(statuses: number[]): Recorder {
   }) as typeof fetch;
   return { asked, request };
 }
+
+test("HEY-680: the workflow's sweep names the runs to end and cancels none, which its other job does", async () => {
+  const { github, cancelled } = fake({ runs: [queueRun(1, 541), queueRun(2, 533)] });
+  const kept = withRunsKept(github, CANCEL_PATH);
+  await sweep({ ...github, ...kept.api }, NOW);
+  assert.deepEqual([kept.runs, cancelled], [["1", "2"], []]);
+});
 
 test("a queue run is kept while its commit is an entry, and ended once its entry left or was built again", async () => {
   const runs = [queueRun(1, 541), queueRun(2, 533), queueRun(3, 534), queueRun(4, 534, { head_sha: "older" })];
