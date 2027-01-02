@@ -36,4 +36,6 @@ The list is right for its moment: the link was not visited when it was taken. So
 
 The whole of `test_a11_1164_live` on commit c3644868, 2 or 3 side by side, no retry: **30 of 30 green**. Each run took 125 to 152 s. The 1-minute load on the 16-core host was 14.6 to 21.7 at the starts and ends of the runs.
 
+Then `origin/main` was merged (it had changed the runtime) and the count run again on the merged commit 4c864ecd: **30 of 30 green**, 113 to 135 s a run, 1-minute load 7.0 to 16.8.
+
 The series before the second fix: runs 1 to 15, 17 and 18 green, run 16 red (cause 2); it was stopped there.
