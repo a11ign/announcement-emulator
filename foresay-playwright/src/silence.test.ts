@@ -228,3 +228,36 @@ test("a key heard by a test that pressed none of it is heard elsewhere", () => {
   const idle = [{ window: windows[0]!, steps: [step("Enter")] }];
   assert.deepEqual([...heardElsewhere(idle, [named({ Enter: 1, Tab: 1 }, windows[0]!.start)])], ["Tab"]);
 });
+
+const typing = (text: string): StepLike => ({ category: "pw:api", title: `Type "${text}"`, params: { text } });
+const typedHeard = (characters: number, t = 1200): Heard => ({ page: 1, t, url: "http://x/", keys: characters, focusMoves: 0, byKey: characters ? { character: characters } : {} });
+
+test("a test that typed and had no character heard is untyped, and one character heard is enough not to be (A11-1233)", () => {
+  assert.deepEqual(judged({ steps: [typing("Ada")], heard: [typedHeard(0)] }), { cause: "untyped", charactersTyped: 3, keysPressed: 0, keysHeard: 0, focusMovesHeard: 0, focusMovesPredicted: 0 });
+  assert.equal(judged({ steps: [typing("Ada")], heard: [] })?.cause, "untyped");
+  assert.equal(judged({ steps: [typing("Ada")], heard: [typedHeard(1)] }), null);
+});
+
+test("nothing is claimed of text no key is sent for, of a step that failed, of another test's characters, or by a runtime that names no key", () => {
+  for (const steps of [[typing("é日")], [typing("\n")], [{ ...typing("Ada"), error: {} }], [{ title: 'Fill "Ada"', params: { value: "Ada" } }]]) {
+    assert.equal(judged({ steps, heard: [typedHeard(0)] }), null, JSON.stringify(steps));
+  }
+  assert.equal(judged({ steps: [typing("Ada")], heard: [typedHeard(0)], charactersElsewhere: true }), null);
+  assert.equal(judged({ steps: [typing("Ada")], heard: [heard(0, 0)] }), null);
+});
+
+test("the older titles of typing are counted too", () => {
+  assert.equal(judged({ steps: [{ title: 'locator.pressSequentially("ab")' }], heard: [typedHeard(0)] })?.charactersTyped, 2);
+});
+
+test("characters count as elsewhere only beyond what each test typed or pressed", () => {
+  const first: Window = { title: "a", start: 0, end: 1000 }, second: Window = { title: "b", start: 5000, end: 6000 };
+  const isElsewhere = (steps: StepLike[], entries: Heard[]) => heardElsewhere([{ window: first, steps }, { window: second, steps: [typing("Ada")] }], entries).has("character");
+  assert.equal(isElsewhere([typing("Ada"), press("a"), press("Control+b")], [typedHeard(5, 100)]), false);
+  assert.equal(isElsewhere([typing("Ada")], [typedHeard(4, 100)]), true, "a page two tests share");
+  assert.equal(isElsewhere([], [typedHeard(1, 90_000)]), true, "heard for no test");
+});
+
+test("the sentence of untyped says how much was typed", () => {
+  assert.equal(nearlySilentMessage({ cause: "untyped", charactersTyped: 1, keysPressed: 0, keysHeard: 0, focusMovesHeard: 0, focusMovesPredicted: 0 }), "typed speech is missing here. The test typed 1 character and Foresay heard none of them, so what NVDA would say as they are typed is not predicted. Do not read this as a field that says nothing; run the test again.");
+});

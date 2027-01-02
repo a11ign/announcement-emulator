@@ -148,7 +148,7 @@
       "count": 1
     },
     "unicorn/no-unreadable-for-of-expression": {
-      "count": 3
+      "count": 2
     },
     "unicorn/prefer-iterator-to-array": {
       "count": 1
@@ -332,7 +332,7 @@
       "count": 4
     },
     "clean-code/jsdoc-names-every-parameter": {
-      "count": 19
+      "count": 10
     },
     "clean-code/max-block-statements": {
       "count": 2

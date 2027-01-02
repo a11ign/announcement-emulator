@@ -23,6 +23,12 @@ function anyStep(steps: readonly StepLike[] | undefined, holds: AnyStepHolds): b
 /** Whether a test called a browser at all: any call of Playwright's API that is not a request. */
 const calledBrowser = (steps: readonly StepLike[] | undefined): boolean => anyStep(steps, (step) => step.category === "pw:api" && !REQUEST_TITLE.test(step.title ?? ""));
 
+/**
+ * The steps that are lost to a Foresay that was not listening yet: a key pressed or typed, and a page's content loaded, by Playwright's titles and by the older ones. `Create page` is not one: it loads nothing, and in a
+ * run that loses nothing it can come before Foresay listens. `Fill` presses no key.
+ */
+const HEARD_TITLE = /^(?:Press\b|Type\b|Key down\b|Navigate\b|Set content\b|(?:keyboard|locator|page|frame|frameLocator)\.(?:press|pressSequentially|type|down|goto|setContent)\()/;
+
 /** What one test is judged by: its Playwright worker process, its steps, its project's `use` and when it ran. */
 export interface Ran {
   test: { parent?: { project(): { use?: object } | undefined } };
@@ -35,11 +41,57 @@ export interface Ran {
  * A Firefox or WebKit project and a test that used no browser are not judged. `tests` are all those of the runtime's worker slot, which a restarted worker process shares.
  */
 export function notReached<T extends Ran>(tests: readonly T[], records: readonly RuntimeRecord[]): Set<T["result"]> {
+  const missed = byProcess(tests).filter((of) => !reachedDuring(of, records)).flatMap(usingABrowser);
+  return new Set(missed.filter(isOnChromium).map((t) => t.result));
+}
+
+/**
+ * Which of `tests`, those of one runtime, pressed a key or opened a page before Foresay was listening to their worker process's browser (A11-1233), each with how many milliseconds before, by the runtime's `records`:
+ * it can reach a browser seconds after the process's first test began, and what was done until then is not predicted. Each step is judged by its own start, so a test that only began earlier is not named, and a
+ * browser never reached is `notReached`'s.
+ */
+export function startedLate<T extends Ran>(tests: readonly T[], records: readonly RuntimeRecord[]): Map<T["result"], number> {
+  return new Map(byProcess(tests).flatMap((of) => lateInProcess(of, records)));
+}
+
+/** The late ones of `tests`, one worker process's, by the runtime's `records`: each result with its milliseconds. A test with no step that is heard is late by less than nothing. */
+function lateInProcess<T extends Ran>(tests: readonly T[], records: readonly RuntimeRecord[]): [T["result"], number][] {
+  const listening = listeningFrom(tests, records);
+  if (listening === null) return [];
+  const lateness = tests.filter(isOnChromium).map((ran): [T["result"], number] => [ran.result, listening - firstHeardStep(ran.result.steps)]);
+  return lateness.filter(([, lateByMs]) => lateByMs > 0);
+}
+
+/** Whether `ran` ran in a chromium project. */
+const isOnChromium = (ran: Ran) => isChromium(ran.test.parent?.project()?.use ?? {});
+
+/** The `tests` by the Playwright worker process that ran them. */
+function byProcess<T extends Ran>(tests: readonly T[]): T[][] {
   const processes = new Map<number, T[]>();
   for (const ran of tests) processes.set(ran.result.workerIndex, [...(processes.get(ran.result.workerIndex) ?? []), ran]);
-  const missed = [...processes.values()].filter((of) => !reachedDuring(of, records)).flatMap(usingABrowser);
-  return new Set(missed.filter((t) => isChromium(t.test.parent?.project()?.use ?? {})).map((t) => t.result));
+  return [...processes.values()];
 }
+
+/** When the runtime first reached the browser of one worker process, by the `devtools` record of `records` in the time of its `tests`, or null where there is none. */
+function listeningFrom(tests: readonly Ran[], records: readonly RuntimeRecord[]): number | null {
+  const { from, until } = spanOf(tests);
+  const times = records.filter((r) => r.kind === "start" && r.what === "devtools" && r.t >= from && r.t <= until).map((r) => r.t);
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
+/** When the first of `steps`, at any depth, that Foresay has to be listening for began, or Infinity where none is. */
+function firstHeardStep(steps: readonly StepLike[] = []): number {
+  return Math.min(Infinity, ...steps.map(heardFrom));
+}
+
+/** When `step` began, where Foresay has to hear it, and else the first inside it that it has to. A `test.step` is titled by the team, so its title says nothing. */
+function heardFrom(step: StepLike): number {
+  const isHeard = step.category !== "test.step" && HEARD_TITLE.test(step.title ?? "");
+  return isHeard && step.startTime ? step.startTime.getTime() : firstHeardStep(step.steps);
+}
+
+/** From the start of the first of `tests` to the end of the last, with the lag after it. */
+const spanOf = (tests: readonly Ran[]) => ({ from: Math.min(...tests.map((t) => t.window.start)), until: Math.max(...tests.map((t) => t.window.end)) + LAG_MS });
 
 /** The tests of one worker process that used a browser: each that opened one or a page, and each after the first of those that calls it (a page shared from `beforeAll` or a worker fixture is opened in one test's steps only). */
 function usingABrowser<T extends Ran>(tests: readonly T[]): T[] {
@@ -53,8 +105,7 @@ function usingABrowser<T extends Ran>(tests: readonly T[]): T[] {
 
 /** Whether the runtime reached a browser from the first test of one worker process to the end of its last: a process launches its browser once, so its later tests have no record of their own. */
 function reachedDuring(tests: readonly Ran[], records: readonly RuntimeRecord[]): boolean {
-  const from = Math.min(...tests.map((t) => t.window.start));
-  const until = Math.max(...tests.map((t) => t.window.end)) + LAG_MS;
+  const { from, until } = spanOf(tests);
   return records.some((r) => r.kind === "start" && r.what === "tree-source" && r.t >= from && r.t <= until);
 }
 
@@ -62,3 +113,7 @@ function reachedDuring(tests: readonly Ran[], records: readonly RuntimeRecord[])
 export const browserNotReachedMessage = "Foresay did not reach this test's browser, so no speech is predicted here. Do not read this as a page with nothing to announce.";
 
 export const browserNotReachedAnnotation = () => ({ type: ANNOTATION, description: `browser-not-reached: ${browserNotReachedMessage}` });
+
+export const lateStartMessage = (lateByMs: number) => `Foresay started listening ${(lateByMs / 1000).toFixed(1)} s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.`;
+
+export const lateStartAnnotation = (lateByMs: number) => ({ type: ANNOTATION, description: `late-start: ${lateStartMessage(lateByMs)}` });

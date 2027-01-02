@@ -69,6 +69,7 @@ class FocusMoves:
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
         if event is not None and 'atFocus' in event: diagnostics = {**(diagnostics or {}), 'atFocus': event['atFocus'].get('ended')}      # what ended the wait for the note of the focus
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
+        if event is not None and self.report_focus and 'nth' in event: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), 'nth': event['nth']}}      # which move this is, where two are of one millisecond (`focus-passed`)
         (snap, node), asked_live = told_from(page.trees, snap, node, event, judged)
         tree_at = None if snap['t'] == page.last['t'] else snap['t']
         snap, node, before_repeat = self.read_the_focus(snap, node, event, typed_at, name=name, offscreen=offscreen, asked_live=asked_live)

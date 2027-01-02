@@ -3,7 +3,7 @@ import { ANNOTATION } from "@a11ign/foresay/integration";
 
 import { LAG_MS } from "./format.ts";
 import type { Output, Window } from "./format.types.ts";
-import type { HeardElsewhereTest, Judgement, NearlySilent, ReachedAPageOptions, StepLike, WithKey } from "./silence.types.ts";
+import type { Found, HeardElsewhereTest, Judgement, NearlySilent, ReachedAPageOptions, StepLike, Typing, WithKey, WithText } from "./silence.types.ts";
 
 /** At least this many presses with none heard, or `MANY_PRESSES` with fewer than half heard: the page's events did not reach the runtime. */
 const SOME_PRESSES = 3;
@@ -28,12 +28,19 @@ export const namedPresses = (steps: readonly StepLike[] | undefined): Record<str
 /** The names of the named keys a test pressed, one for each press, by its Playwright steps. A press that failed is not counted: it may have sent no key. */
 function pressedNames(steps: readonly StepLike[] | undefined): string[] {
   return (steps ?? []).flatMap((step) => {
-    const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
-    if (!written) return pressedNames(step.steps);
-    const given = (step.params as WithKey | undefined)?.key;
-    const name = step.error ? null : namedPress(typeof given === "string" ? given : written[1] ?? written[2]!);
+    const key = pressedKey(step);
+    if (key === null) return pressedNames(step.steps);
+    const name = step.error ? null : namedPress(key);
     return name ? [name] : [];
   });
+}
+
+/** The key the press step `step` names, as the test wrote it, or null where it is no press. */
+function pressedKey(step: StepLike): string | null {
+  const written = typeof step.title === "string" ? PRESS_KEY.exec(step.title) : null;
+  if (!written) return null;
+  const given = (step.params as WithKey | undefined)?.key;
+  return typeof given === "string" ? given : written[1] ?? written[2]!;
 }
 
 /** The runtime's name (`lost_key`) of a key as a test writes it (`Shift+Control+Home` is `Control+Shift+Home`), or null where it is not compared. */
@@ -62,7 +69,7 @@ const namedIn = (heard: readonly Heard[]) => heard.every((h) => h.byKey) ? heard
 
 /**
  * The keys (without their modifiers) of which a worker heard more somewhere than was pressed there: by a test beyond its own presses, or for no test at all (a page whose first time is in no window). Such a page is
- * shared by tests, or its keys went to another test's window, so of that key no test can be said to be the one that lost it.
+ * shared by tests, or its keys went to another test's window, so of that key no test can be said to be the one that lost it. `character` is the runtime's name for any key that types.
  */
 export function heardElsewhere(tests: readonly HeardElsewhereTest[], heard: readonly Heard[] | undefined): Set<string> {
   const all = heard && namedIn(heard);
@@ -71,7 +78,7 @@ export function heardElsewhere(tests: readonly HeardElsewhereTest[], heard: read
   const unowned = byBase(added(all));
   const elsewhere = new Set<string>();
   for (const { window, steps } of tests) {
-    const pressed = byBase(namedPresses(steps));
+    const pressed: Record<string, number> = { ...byBase(namedPresses(steps)), character: charactersTyped(steps) + characterPresses(steps) };
     for (const [base, n] of Object.entries(byBase(added(namedIn(owned.get(window)!)!)))) {
       unowned[base]! -= n;
       if (n > (pressed[base] ?? 0)) elsewhere.add(base);
@@ -128,12 +135,13 @@ export function assignHeard(heard: readonly Heard[], windows: readonly Window[])
 }
 
 /**
- * Whether a test's prediction is nearly silent: the test pressed keys that the runtime did not hear (`unheard`), or the runtime heard the page's focus moves and told almost none of them (`untold`; a move
+ * Whether a test's prediction is nearly silent: the test pressed keys that the runtime did not hear (`unheard`), it typed and no character was heard (`untyped`), or the runtime heard the page's focus moves and told almost none of them (`untold`; a move
  * that is in `lostEvents` is told as lost). The page's own counts cannot vouch for themselves, since a deaf page counts nothing, so the presses come from Playwright's steps.
  * A page that keeps the focus in one place on purpose raises neither: its keys are heard, and it reports no focus moves.
+ * `charactersElsewhere` leaves `untyped` unsaid.
  * A test is judged only when the runtime reached a page during it, said how much it heard, and did not fail; otherwise nothing is said, as before.
  */
-export function judge({ window, steps, records, heard, workerRecords, runtimeFailed }: Judgement): NearlySilent | null {
+export function judge({ window, steps, records, heard, workerRecords, runtimeFailed, charactersElsewhere }: Judgement): NearlySilent | null {
   if (runtimeFailed || heard === undefined || !reachedAPage({ window, heard, workerRecords })) return null;
   const pressed = keysPressed(steps);
   const keysHeard = heard.reduce((sum, h) => sum + h.keys, 0);
@@ -142,8 +150,45 @@ export function judge({ window, steps, records, heard, workerRecords, runtimeFai
   const lost = records.filter((r) => r.kind === "lost" && r.event === "focusin").length;
   const found = { keysPressed: pressed, keysHeard, focusMovesHeard, focusMovesPredicted: told };
   if ((pressed >= SOME_PRESSES && keysHeard === 0) || (pressed >= MANY_PRESSES && keysHeard < pressed / 2)) return { cause: "unheard", ...found };
-  if (focusMovesHeard >= MANY_FOCUS_MOVES && told + lost < TOLD_SHARE * focusMovesHeard) return { cause: "untold", ...found };
-  return null;
+  const isUntold = focusMovesHeard >= MANY_FOCUS_MOVES && told + lost < TOLD_SHARE * focusMovesHeard;
+  return lostTyping({ steps, heard, isElsewhere: charactersElsewhere }, found) ?? (isUntold ? { cause: "untold", ...found } : null);
+}
+
+/** The `untyped` of a test, with what else was `found` of it, where it typed and no character was heard on its pages; null where that cannot be claimed of `steps`: by a runtime that names no key of what was `heard`, or where characters were heard that no test can be said to have typed (`isElsewhere`). */
+function lostTyping({ steps, heard, isElsewhere }: Typing, found: Found): NearlySilent | null {
+  const isNoneHeard = !isElsewhere && heard.every((h) => h.byKey && !h.byKey.character);
+  const typed = isNoneHeard ? charactersTyped(steps) : 0;
+  return typed > 0 ? { cause: "untyped", ...found, charactersTyped: typed } : null;
+}
+
+/** `Type "Ada"` (`keyboard.type`, `locator.pressSequentially`), and the older forms. */
+const TYPE_TITLE = /^(?:Type\b|(?:keyboard|locator|page|frameLocator)\.(?:type|pressSequentially)\()/;
+/** A character that `type` sends as a key; any other (an accented letter, an emoji) it inserts with no key, and a line end is `Enter`. */
+const SENT_AS_A_KEY = /[ -~]/g;
+
+/** How many characters a test typed as keys, by its Playwright `steps`. */
+function charactersTyped(steps: readonly StepLike[] = []): number {
+  let count = 0;
+  for (const step of steps) count += TYPE_TITLE.test(step.title ?? "") ? keysOfTyping(step) : charactersTyped(step.steps);
+  return count;
+}
+
+/** How many characters the typing step `step` sent as keys. One that failed is not counted: it may have sent none. */
+function keysOfTyping(step: StepLike): number {
+  if (step.error) return 0;
+  const given = (step.params as WithText | undefined)?.text;
+  const written = /\("?(.*?)"?\)$|"(.*)"$/.exec(step.title ?? "")?.slice(1).find(Boolean) ?? "";
+  return (typeof given === "string" ? given : written).match(SENT_AS_A_KEY)?.length ?? 0;
+}
+
+/** How many presses of `steps` were of a key that types (`press("a")`): the runtime counts them with what was typed. */
+function characterPresses(steps: readonly StepLike[] = []): number {
+  let count = 0;
+  for (const step of steps) {
+    const key = pressedKey(step);
+    count += key === null ? characterPresses(step.steps) : Number(!step.error && /(?:^|\+).$/.test(key));
+  }
+  return count;
 }
 
 /**
@@ -174,6 +219,7 @@ export function withWarning(output: Output, w: Window, message: string, field: R
 
 /** What a reader is told, in the text, the annotation and the terminal: what is missing and what to do, and not that the page has nothing to announce. */
 export function nearlySilentMessage(n: NearlySilent): string {
+  if (n.cause === "untyped") return `typed speech is missing here. The test typed ${count(n.charactersTyped ?? 0, "character", "characters")} and Foresay heard none of them, so what NVDA would say as they are typed is not predicted. Do not read this as a field that says nothing; run the test again.`;
   const middle = n.cause === "unheard"
     ? `The test pressed ${count(n.keysPressed, "key", "keys")} and Foresay heard ${n.keysHeard} of them`
     : `The page reported ${count(n.focusMovesHeard, "focus move", "focus moves")} and Foresay predicted speech for ${n.focusMovesPredicted} of them`;
