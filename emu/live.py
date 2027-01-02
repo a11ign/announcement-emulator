@@ -57,18 +57,18 @@ class LiveDoc:
         replaced = [b._h for b in treeInterceptorHandler.runningTable]      # this document's last buffer, or that of the document before it; read before `self.b._h` names the new one
         self.world = objlayer.World(root); self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = self.s.sel; self.focus_ix = focus_ix; L.world = self.world; self._uids = None      # `_uids`: the nodes of this read by their id, made when `_same_node` first asks
         def _fcd(binding, hwnd, uid, what, idRef, offRef, _w=self.world):
-            r = objlayer.find_content_descendant(_w, _w.facade(_w.by_ix[uid]), what)
+            r = objlayer.find_content_descendant(_w, _w.facade(_w.by_id[uid]), what)
             if r is None: return 0
             standin._set(idRef, r[0]); standin._set(offRef, r[1]); return 0
         L.nvdaInProcUtils_IA2Text_findContentDescendant = _fcd
         import IAccessibleHandler
         # AccessibleObjectFromEvent(window, OBJID_CLIENT, uniqueID) -> (IAccessible, childID): Chromium resolves a unique ID as childID
         def _aofe(window, objectID, childID, _w=self.world):
-            pn = _w.by_ix.get(childID)
+            pn = _w.by_id.get(childID)
             return (_w.facade(pn), 0) if pn is not None else None
         IAccessibleHandler.accessibleObjectFromEvent = _aofe
-        L.register_tree((HWND, root.ix), nodes)
-        h = L.VBuf_createBuffer(None, HWND, root.ix, 'gecko_ia2')
+        L.register_tree((HWND, root.unique_id), nodes)
+        h = L.VBuf_createBuffer(None, HWND, root.unique_id, 'gecko_ia2')
         vh = L.VBufRemote_bufferHandle_t(); vh.value = h
         first = self.b is None
         carried = [] if first else L.buffers[self.b._h].selection_identifiers()      # the fields the caret is in, to find again in the new buffer
@@ -79,7 +79,7 @@ class LiveDoc:
         self.b.VBufHandle = vh; self.b._h = h; L.buffers[h].sel = sel
         L.buffers[h].correct_selection(carried)      # storage.cpp:742-760: the caret goes to the deepest field it was in that is still there, not to the number it had
         self.root_obj = self.obj(root.ix)
-        self.b.rootNVDAObject = self.root_obj; self.b.rootDocHandle = HWND; self.b.rootID = root.ix
+        self.b.rootNVDAObject = self.root_obj; self.b.rootDocHandle = HWND; self.b.rootID = root.unique_id
         # This buffer alone is in the table. An object finds its tree interceptor there (by window and unique id, which every document here shares), and one of an earlier document answers with that document's
         # address: NVDA+Tab then said "same page" of a link by the page read before this one (A11-607). NVDA on Windows drops the interceptor of a document that has gone (treeInterceptorHandler.cleanup).
         treeInterceptorHandler.runningTable.clear(); treeInterceptorHandler.runningTable.add(self.b)
@@ -89,7 +89,7 @@ class LiveDoc:
 
     def obj(self, ix):
         pn = self.world.by_ix[ix]
-        o = NI.IAccessible(windowHandle=HWND, IAccessibleObject=self.world.facade(pn), IAccessibleChildID=0, event_windowHandle=HWND, event_objectID=-4, event_childID=ix)
+        o = NI.IAccessible(windowHandle=HWND, IAccessibleObject=self.world.facade(pn), IAccessibleChildID=0, event_windowHandle=HWND, event_objectID=-4, event_childID=pn.unique_id)
         return o      # its tree interceptor is found the way NVDA finds it: ChromeVBuf.__contains__ (an object inside role=application is NOT in the buffer)
 
     def set_focus(self, obj):
@@ -242,7 +242,7 @@ class LiveDoc:
 
     def repoint(self, obj):
         """The focused NVDAObject keeps its identity across a refresh; its IAccessible is the new tree's facade for the same node. With neither that node nor one at its number in the new tree, it is left as it was."""
-        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_ix.get(obj.event_childID)
+        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_id.get(obj.event_childID)
         if node is None: return
         obj.IAccessibleObject = self.world.facade(node)
         obj._treeInterceptor = weakref.ref(self.b)

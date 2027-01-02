@@ -11,7 +11,7 @@ Layer 3 (buffer builder): a port of NVDA's nvdaHelper/vbufBackends/gecko_ia2/gec
 # `makeHyperlinkGetter` index quirks, text attributes (IAccessibleText::attributes: bold, lang runs...), selection
 # updates, incremental re-render (reuse / invalidation), the renderSelectedItemOnly list/tree path, locale on text nodes.
 """
-import ctypes, json, pathlib, re
+import collections, ctypes, json, pathlib, re
 
 HERE = pathlib.Path(__file__).parent
 T = json.loads((HERE / 'tables.json').read_text())
@@ -55,6 +55,7 @@ class PN:
         self.role = raw['role']
         self.ix = raw['ix']
         self.uid = raw.get('uid')      # the extension's id for the automation node, which lasts as long as the node (`ix` is renumbered at every read); None in a tree that has none
+        self.unique_id = self.ix      # the ID NVDA knows the node by; `build_platform_tree` gives the one that lasts
 
     def __repr__(self): return f'<PN {self.role} {self.raw.get("name", "")!r}>'
 
@@ -387,6 +388,22 @@ class PN:
         return ' '.join(sorted(out))
 
 
+_OTHER_IDS = {}      # (uid, nth): the ID of a node whose uid cannot be its ID; kept for the process, so that the same node has the same one in every read
+_ID_LIMIT = 2 ** 31 - 1      # NVDA holds an ID in a C int
+
+def _unique_id(uid, nth):
+    """The IAccessible2 unique ID of the `nth` node of a tree that has the `uid`. Chromium's lasts as long as the node and is never 0, which is CHILDID_SELF. The page's own nodes are numbered from 0 up: one more is their ID. A uid that
+    does not fit (a frame's node, frame_tree.py; a text made for a field, control_note.py), and a second node of one uid in a tree, which the buffer would leave out, take a negative number of their own."""
+    if nth == 1 and 0 <= uid < _ID_LIMIT: return uid + 1
+    return _OTHER_IDS.setdefault((uid, nth), -1 - len(_OTHER_IDS))
+
+def _give_unique_ids(nodes):
+    """Each node's `unique_id`, from its `uid`. A tree with a node that has none keeps the indexes, every one of them, so that no two nodes have one ID."""
+    if any(pn.uid is None for pn in nodes): return
+    seen = collections.Counter()
+    for pn in nodes:
+        seen[pn.uid] += 1; pn.unique_id = _unique_id(pn.uid, seen[pn.uid])
+
 def build_platform_tree(flat):
     """Rebuild the tree from the extractor's depth-first (depth, node) list."""
     stack, root, everything = [], None, []
@@ -396,6 +413,7 @@ def build_platform_tree(flat):
         if stack: stack[-1].kids.append(pn)
         else: root = pn
         stack.append(pn); everything.append(pn)
+    _give_unique_ids(everything)
     idx = {p.raw['ix']: p for p in everything}
     for p in everything: p._ix_map = idx
     return root
@@ -457,7 +475,7 @@ class TextField(Field):
 class Control(Field):
     def __init__(self, doc_handle, ID, is_block=True, key=None):
         super().__init__(is_block); self.id = (doc_handle, ID)
-        self.key = (doc_handle, ID) if key is None else key      # what finds this field again after the buffer is built anew: the IDs of a new read are not the old ones (the ID is the node's `ix`, the key its `uid`)
+        self.key = (doc_handle, ID) if key is None else key      # what finds this field again after the buffer is built anew: the node's `uid`, and for a node with none, nothing
 
     @property
     def length(self): return sum(k.length for k in self.kids)
@@ -747,7 +765,7 @@ class Builder:
         return self.buf
 
     def add_control(self, parent, previous, pn):
-        c = Control(self.doc_handle, pn.ix, key=(self.doc_handle, pn.uid) if pn.uid is not None else (self.doc_handle, 'no uid', id(self.buf), pn.ix))      # without a uid nothing is found again: a later buffer's field has another key, whatever its ix
+        c = Control(self.doc_handle, pn.unique_id, key=(self.doc_handle, pn.uid) if pn.uid is not None else (self.doc_handle, 'no uid', id(self.buf), pn.ix))      # without a uid nothing is found again: a later buffer's field has another key, whatever its ix
         c.parent = parent
         if parent is not None:
             if previous is None: parent.kids.insert(0, c)
@@ -778,7 +796,7 @@ class Builder:
 
     def fill(self, pn, parent, previous, table_pn=None, table_id=0, ign=False):
         C = CONST
-        ID = pn.ix
+        ID = pn.unique_id
         if (self.doc_handle, ID) in self.buf.by_id: return None            # loop guard
         node = self.add_control(parent, previous, pn)
         previous = None
@@ -812,7 +830,7 @@ class Builder:
         if desc is not None: a['description'] = desc
         is_editable = (role == C['ROLE_SYSTEM_TEXT'] and bool(states & (C['STATE_SYSTEM_FOCUSABLE'] | C['STATE_SYSTEM_UNAVAILABLE']))) or bool(ia2states & C['IA2_STATE_EDITABLE'])
         in_link = bool(states & C['STATE_SYSTEM_LINKED'])
-        is_root = ID == self.root_pn.ix
+        is_root = pn is self.root_pn
         is_embedded_app = role == C['IA2_ROLE_EMBEDDED_OBJECT'] or (not is_root and role in (C['ROLE_SYSTEM_APPLICATION'], C['ROLE_SYSTEM_DIALOG']))
         never_inter = node.is_hidden or (not is_editable and (is_root or role in (C['ROLE_SYSTEM_DOCUMENT'], C['IA2_ROLE_INTERNAL_FRAME'])))
         # IAccessibleAction (BrowserAccessibilityComWin::get_name, ui/accessibility/platform/browser_accessibility_com_win.cc:850): action 0 is named by the
@@ -856,13 +874,13 @@ class Builder:
             if (raw.get('tableCellColumnSpan') or 1) > 1: a['table-columnsspanned'] = str(raw['tableCellColumnSpan'])
             if (raw.get('tableCellRowSpan') or 1) > 1: a['table-rowsspanned'] = str(raw['tableCellRowSpan'])
             for key, attr in (('tableCellColumnHeadersIx', 'table-columnheadercells'), ('tableCellRowHeadersIx', 'table-rowheadercells')):
-                hs = ''.join(f'{self.doc_handle},{i};' for i in (raw.get(key) or []) if i in self.by_ix)
+                hs = ''.join(f'{self.doc_handle},{self.by_ix[i].unique_id};' for i in (raw.get(key) or []) if i in self.by_ix)
                 if hs: a[attr] = hs
             tid = table_id
             if not tid:
                 anc = pn.parent
                 while anc is not None and anc.role not in self.TABLE_ROLES: anc = anc.parent
-                tid = anc.ix if anc is not None else 0
+                tid = anc.unique_id if anc is not None else 0
             a['table-id'] = str(tid)
             table_pn, table_id = None, 0           # inside a cell, descendants do not refer to the table any more
         if table_pn is None and pn.role in self.TABLE_ROLES:
@@ -932,9 +950,9 @@ class Builder:
         if not name_is_content and name is not None:
             a['name'] = name
             if name_explicit:
-                lab = self.label_of.get(ID)
+                lab = self.label_of.get(pn.ix)
                 if lab is not None:
-                    lnode = self.buf.by_id.get((self.doc_handle, lab))
+                    lnode = self._field_of(lab)
                     if lnode is not None and _is_descendant(node, lnode): a['labelledByContent'] = 'true'
         if desc and self._content_matches(node, desc): a['descriptionIsContent'] = 'true'
         self._aria_details(pn, node, a['IAccessible::role'])
@@ -950,6 +968,11 @@ class Builder:
         r = self.REVERSE.get(rtype)
         return list(reverse_relation(self, r).get(pn.ix, ())) if r else []
 
+    def _field_of(self, ix):
+        """The buffer's field of the node the tree has at `ix`, where that node is in the tree and has been rendered."""
+        pn = self.by_ix.get(ix)
+        return None if pn is None else self.buf.by_id.get((self.doc_handle, pn.unique_id))
+
     def _aria_details(self, pn, node, role_attr):
         """GeckoVBufBackend_t::fillVBufAriaDetails (gecko_ia2.cpp:461-509): detailsRoles / hasDetails, looked for in both directions."""
         def extend(n, role):
@@ -958,10 +981,10 @@ class Builder:
         if targets:
             node.attrs['hasDetails'] = 'true'
             for t in targets:
-                tn = self.buf.by_id.get((self.doc_handle, t))
+                tn = self._field_of(t)
                 if tn is not None: extend(node, tn.attrs.get('role', 'unknown'))
         for o in self._relation_ids(pn, 'detailsFor'):
-            on = self.buf.by_id.get((self.doc_handle, o))
+            on = self._field_of(o)
             if on is not None: extend(on, role_attr)
 
     def _aria_error(self, pn, node):
@@ -1166,7 +1189,7 @@ class LocalLib:
 
     def nvdaInProcUtils_getTextFromIAccessible(self, binding, hwnd, uid, ref, recurse, include_top):
         # Approximation of nvdaHelper/remote's getTextFromIAccessible: the text content of the node, else its name
-        pn = self.world.by_ix.get(uid) if getattr(self, 'world', None) else None
+        pn = self.world.by_id.get(uid) if getattr(self, 'world', None) else None
         if pn is None: return 1
         ref._obj.value = pn.text_content() or pn.raw.get('name', '') or ''
         return 0

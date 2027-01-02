@@ -232,7 +232,7 @@ class Frame:
 
 
 class World:
-    def __init__(self, *nodes): self.by_ix = {n.ix: n for n in nodes}
+    def __init__(self, *nodes): self.by_ix = self.by_id = {n.ix: n for n in nodes}
 
 
 class Elements(unittest.TestCase):
