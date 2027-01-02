@@ -2,6 +2,7 @@
   "synopses": [
     "install",
     "open <address> [--browser <path>] [--headless] [--viewport <width>x<height>] [--no-sandbox] [--no-sweeps] [--lists] [--jsonl]",
+    "attach --cdp <endpoint> [--page <identifier or address>] [--no-sweeps] [--lists] [--jsonl]",
     "record <address> --output <file> [--with-input] [--force] [the options of open]",
     "replay <file> [--recompute] [--lists] [--jsonl]",
     "diff <before> <after>",
@@ -11,6 +12,7 @@
     "doctor"
   ],
   "dispatched": [
+    "attach",
     "diff",
     "doctor",
     "install",
@@ -31,6 +33,13 @@
     "--headless",
     "--viewport",
     "--no-sandbox",
+    "--no-sweeps",
+    "--lists",
+    "--jsonl"
+  ],
+  "attachOptions": [
+    "--cdp",
+    "--page",
     "--no-sweeps",
     "--lists",
     "--jsonl"

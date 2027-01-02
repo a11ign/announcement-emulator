@@ -38,7 +38,7 @@ function repositoryLinks(page: string): RepositoryLinksResult[] {
 }
 
 test("the pages held are the npm page and every page of docs/ that is not for maintainers, the SDK quick start among them", () => {
-  assert.deepEqual(USER_PAGES.toSorted((a, b) => a.localeCompare(b, "en")), ["docs/mcp.md", "docs/migration.md", "docs/playwright.md", "docs/recordings.md", "docs/sdk.md", "docs/standalone.md", "docs/usage.md", "README.md"]);
+  assert.deepEqual(USER_PAGES.toSorted((a, b) => a.localeCompare(b, "en")), ["docs/attach.md", "docs/mcp.md", "docs/migration.md", "docs/playwright.md", "docs/recordings.md", "docs/sdk.md", "docs/standalone.md", "docs/usage.md", "README.md"]);
 });
 
 test("the user pages and the npm summary name no ticket, decision record or person of the team, no spike and no fleet", () => {
