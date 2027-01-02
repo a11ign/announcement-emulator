@@ -1,5 +1,3 @@
-import type { Viewport } from "../viewport.types.ts";
-
 export interface Command {
   name: string;
   /** Its lines of the usage text: the synopsis and what it does. */
@@ -8,9 +6,5 @@ export interface Command {
   run: (arguments_: string[]) => number | Promise<number>;
 }
 
-/** The window size asked for (`"none"` for Playwright's own, left out when none was named), and the arguments left over. */
-export type ViewportFromResult = { viewport?: Viewport | "none"; rest: string[]; };
-
-export type Run = () => Promise<number>;
-
-export type ConfigFromResult = { named: string; rest: string[]; };
+/** What is read of the add-on's `package.json`. */
+export type AddOnManifest = { bin: { "foresay-playwright": string; }; };

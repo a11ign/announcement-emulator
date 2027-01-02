@@ -26,7 +26,7 @@ const [python, main, middleware, cases, recording] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 
 (async () => {
-  const {readListsAsNvda} = await import(pathToFileURL(middleware + '/src/lists-as-nvda.ts').href);
+  const {readListsAsNvda} = await import(pathToFileURL(middleware + '/../foresay-playwright/src/lists-as-nvda.ts').href);
   const port = await freePort();
   let browser;
   try { browser = await chromium.launch({executablePath: process.env.AE_CHROME || undefined, args: [`--remote-debugging-port=${port}`]}); }

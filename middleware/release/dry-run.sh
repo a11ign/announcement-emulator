@@ -7,7 +7,7 @@
 # middleware/release/after-version.sh, which writes pins.json and the measured agreement into the changelog entry. It then packs the package as `npm publish` would, and checks that the packed pins.json names the
 # same sums as SHA256SUMS. The working tree is never written: the pending changesets stay pending.
 #
-# Writes to <output>: the packed package (a11ign-foresay-<version>.tgz), pins.json and notes.md as packed, SHA256SUMS, version, and summary.md (every file with its size and sum, the reproducibility of each
+# Writes to <output>: the packed package (a11ign-foresay-<version>.tgz) and its Playwright add-on's (a11ign-foresay-playwright-<version>.tgz), pins.json and notes.md as packed, SHA256SUMS, version, and summary.md (every file with its size and sum, the reproducibility of each
 # platform, the pins and the notes), which the workflow shows in the pull request's checks.
 # Needs: git, tar, node, pnpm (the repository's packageManager), sha256sum.
 set -eu
@@ -48,8 +48,10 @@ pnpm exec changeset version
 VERSION="$(node -p "require('./middleware/package.json').version")"
 RELEASE_FILES="$FILES" sh middleware/release/after-version.sh
 
-rm -f "$OUT"/*.tgz; (cd middleware && pnpm pack --pack-destination "$OUT" >/dev/null)
-PACKED="$(ls "$OUT"/*-"$VERSION".tgz)"
+rm -f "$OUT"/*.tgz; sh middleware/release/pack.sh "$OUT" >/dev/null
+# Foresay's tarball, which holds the pins and the notes; the add-on's is packed beside it, at the same version
+PACKED="$(ls "$OUT"/a11ign-foresay-"$VERSION".tgz)"
+ls "$OUT"/a11ign-foresay-playwright-"$VERSION".tgz >/dev/null
 tar -xzOf "$PACKED" package/pins.json > "$OUT/pins.json"
 tar -xzOf "$PACKED" package/CHANGELOG.md 2>/dev/null > "$OUT/CHANGELOG.md" || sed -n "/^## $VERSION\$/,\$p" middleware/CHANGELOG.md > "$OUT/CHANGELOG.md"
 cp "$FILES/assets/SHA256SUMS" "$OUT/SHA256SUMS"; echo "$VERSION" > "$OUT/version"

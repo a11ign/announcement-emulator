@@ -356,7 +356,8 @@ class Leased(Scoped):
     def test_two_copies_under_their_own_limits_are_held_together_to_the_lease(self):
         words = takes(120)
         done = self.lease(f'{self.leave}{self.copy("one", words, 200)} &\n{self.copy("two", words, 200)} &\nwait\nsleep 300\n', mib=200)
-        self.assertEqual(done.wait(60), 137, self.output())
+        # the kernel picks which process of the group it ends: a copy, and the supervisor then ends with 137, or the supervisor itself
+        self.assertIn(done.wait(60), (137, -signal.SIGKILL), self.output())
         self.assert_the_cap_is_said_once()
         self.assert_nothing_is_left(at_least=3)
 

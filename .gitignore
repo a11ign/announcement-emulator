@@ -10,3 +10,4 @@ libs/
 tools/
 emu/captures/
 node_modules/
+foresay-playwright/dist/

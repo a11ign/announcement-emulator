@@ -7,7 +7,7 @@ from .modals import ModalReport, NO_MODAL_REPORT
 from .keys import MODIFIER_KEYS, tree_has_come, note_typed, is_typing, passed_focus_moves
 from .matching import held_before
 from .lost_events import lost_key
-from .page import SETTLE_MS, LATE_FOCUS_MS, KEPT_TREES, NEXT_MOVE, SCROLLING
+from .page import SETTLE_MS, LATE_FOCUS_MS, KEPT_TREES, TREES_OF_A_FOCUS, NEXT_MOVE, SCROLLING
 
 
 class PageEvents:
@@ -32,7 +32,11 @@ class PageEvents:
     def drop_trees(self, page, now_ms):
         """Keep of the page's trees those a focus move may still be answered from: one that waits, or one that has not been told yet."""
         waiting = [e['t'] for e in self.events if e['e'] == 'focusin' and self.page_of(e) is page]      # one of an address the page has left has had its answer from these trees
-        page.trees = trees_since(page.trees, min([now_ms - LATE_FOCUS_MS, *waiting]))[-KEPT_TREES:]
+        kept = trees_since(page.trees, min([now_ms - LATE_FOCUS_MS, *waiting]))
+        # A move held for a reading that is due later is told from the trees of its focus, however many the page has had read since (A11-1234).
+        held = [s for e in self.events if 'readingDue' in e and self.page_of(e) is page for s in trees_since(kept, e['t'])[:TREES_OF_A_FOCUS]]
+        of_focus = {id(s) for s in held}
+        page.trees = [s for s in kept[:-KEPT_TREES] if id(s) in of_focus] + kept[-KEPT_TREES:]
 
     # ---- what the page itself reports: the focus and the keys (cdp.py)
     def on_page_event(self, event, arrived=None):
@@ -46,6 +50,7 @@ class PageEvents:
         if event.get('e') in ('asked-lists', 'asked-scrolled', 'asked-left'): return self.on_asked(event, arrived)
         if event.get('e') == 'reading': return self.note_reading(event)
         if event.get('e') == 'at-focus': return self.note_at_focus(event)      # never one of `self.events`: an event of an unknown kind there is answered as a key
+        if event.get('e') == 'reading-due': return self.note_reading_due(event)
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event)
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
@@ -72,6 +77,11 @@ class PageEvents:
         if waiting is None: return
         waiting['reading'] = event
         self.events_until(waiting['t'], early=True)
+
+    def note_reading_due(self, event):
+        """When the reading of a stop is to come, where NVDA+Tab was asked of it later than its page was still (page_script.py `__aeAskReading`, A11-1234): the move is held for it until then, and LATE_FOCUS_MS more."""
+        waiting = self.waiting_focus(event)
+        if waiting is not None: waiting['readingDue'] = event['t'] + event['ms']
 
     def note_at_focus(self, event):
         """The control's note at NVDA's moment for the focus announcement (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits. A move already told was told from the `focusin`'s own note; no move
@@ -166,7 +176,7 @@ class PageEvents:
         """A page -> the time of its focus move whose reading may still come: that move is not answered without it, nor is what happened after it. Not of a move older than LATE_FOCUS_MS."""
         since = {}
         for e in self.events:
-            page = self.page_of(e) if e['e'] == 'focusin' and e['t'] >= now * 1000 - LATE_FOCUS_MS else None
+            page = self.page_of(e) if e['e'] == 'focusin' and e.get('readingDue', e['t']) >= now * 1000 - LATE_FOCUS_MS else None
             if page is not None and self.awaits_reading(page, e): since[e.get('page')] = e['t']
         return since
 

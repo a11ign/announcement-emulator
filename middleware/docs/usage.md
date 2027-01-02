@@ -16,7 +16,7 @@ Predicts what the NVDA screen reader would say, built on NVDA's open-source code
 
 ```ts
 import { defineConfig } from "@playwright/test";
-import { withAnnouncements } from "@a11ign/foresay";
+import { withAnnouncements } from "@a11ign/foresay-playwright";
 
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }, { sweeps: true }));
 ```
@@ -33,7 +33,7 @@ On Chromium 160 and later, Foresay answers for an image whose `alt` is white spa
 | `verify` | `false` | A check for debugging Foresay: compare each incremental read of the page's accessibility tree with one made from scratch |
 | `viewport` | `{ width: 1920, height: 1009 }` | The window a Chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the viewport of the maximised 1920x1080 window the agreement is measured at. It is given only to a project that has no `viewport` of its own (a `devices[...]` descriptor's counts): yours is kept. `null` leaves Playwright's default (1280 x 720) alone |
 
-The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (the default window) and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
+The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (the default window) and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay-playwright/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
 
 ## Lists read as NVDA scrolls the page
 
@@ -44,7 +44,7 @@ NVDA scrolls the page as its quick-navigation keys go through it: it says an ele
 export default defineConfig(withAnnouncements(config, { scrollAsNvda: true }));
 
 // in a test, where the page is ready to be read
-import { readListsAsNvda } from "@a11ign/foresay";
+import { readListsAsNvda } from "@a11ign/foresay-playwright";
 await readListsAsNvda(page);
 ```
 
@@ -62,9 +62,10 @@ The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; t
 | command | |
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
-| `npx foresay test [playwright test arguments]` | Needs `@playwright/test`, and says what to install where it is not there. Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
+| `npx foresay test [playwright test arguments]` | Needs `@a11ign/foresay-playwright` and `@playwright/test`, and says what to install where either is not there. `npx foresay-playwright test` is the same command. Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
 | `npx foresay open <address>` | Opens an `http:`, `https:` or `file:` page in a browser of its own, with no test and no Playwright, and prints the speech predicted for it as you use it, one announcement on each line, until you close the browser or press Ctrl+C (a second Ctrl+C skips the wait for the last speech). `--browser <path>` names the Chrome, Chromium or Edge to use, `--headless` opens no window, `--viewport <width>x<height>` sets the size, `--no-sandbox` is for pages you trust, `--no-sweeps` reads no lists, `--lists` prints them in full, and `--jsonl` writes one event on each line of stdout and nothing else there. It exits 0 when the browser was closed, 130 after Ctrl+C, 1 for a failure and 2 for a wrong command line. What it prints is a prediction, never evidence |
-| `npx foresay doctor` | Prints where the runtime is and whether its Python starts. In a Playwright project it prints your Playwright version, its Chromium build, whether that build has a measured figure and whether that Chromium starts. It also names the installed Chrome, Chromium or Edge a session without Playwright would use (`FORESAY_BROWSER` names one). It does not start a run |
+| `npx foresay doctor` | Prints where the runtime is and whether its Python starts, and names the installed Chrome, Chromium or Edge a session without Playwright would use (`FORESAY_BROWSER` names one). It does not start a run. Where `@a11ign/foresay-playwright` and `@playwright/test` are installed, a missing browser fails nothing and the last line names the command below |
+| `npx foresay-playwright doctor` | The command of `@a11ign/foresay-playwright`: the same checks, and your Playwright version, its Chromium build, whether that build has a measured figure and whether that Chromium starts |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
 
@@ -95,7 +96,7 @@ The names keep the project's earlier name, `announcement-emulator`.
 **A mirror.** `install` fetches `<host>/v<version>/<file>`, so one mirror can hold every version you use. Fill it from a release, then point `install` at it:
 
 ```sh
-gh release download v<version> -R a11ign/announcement-emulator --dir <mirror>/v<version>
+gh release download v<version> -R a11ign/foresay --dir <mirror>/v<version>
 ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=https://mirror.example.com/foresay npx foresay install
 ```
 

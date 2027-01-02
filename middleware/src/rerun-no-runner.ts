@@ -14,7 +14,7 @@ import type { BadJob, ConsideredResult, Decision, How, KeptRuns, SaySaid, SweepR
 /** The wait before each rerun, in minutes from the time the last job without a runner was given up on. Its length is the number of reruns at most. */
 export const WAITS = [0, 15, 30, 60, 60, 60];
 const WINDOW_HOURS = 24;
-/** Not watched: rerunning its failed jobs also runs the `release` job that depends on them, which could publish hours later with nobody watching. */
+/** The night's checks and the release of what passed them (A11-1263): a rerun publishes, so any later night stands in the way of it, whatever that night said. */
 const RELEASE = ".github/workflows/release.yml";
 const NO_RUNNER = /not acquired by Runner/i;
 const PASSED = new Set(["success", "skipped", "neutral"]);
@@ -24,6 +24,7 @@ const QUEUE = "gh-readonly-queue/";
 /** The jobs of middleware-spike that make a keep list, by their row's platform (A11-836). */
 export const KEEP_ROW = /^(bundle|trace) \(([\w-]+)[,)]/;
 const SPIKE = ".github/workflows/middleware-spike.yml";
+const CALLED_SPIKE = "spike / ";
 /** The job that ends a pull request's run at its first failure (HEY-680). Its failure only says that another job failed, so it decides nothing here. */
 const ENDER = /^end-/;
 export const RERUN_PATH = /^\/actions\/runs\/(\d+)\/rerun-failed-jobs$/;
@@ -47,7 +48,14 @@ const marker = (run: Run, kind: string) => `<!-- rerun-no-runner run=${run.id} k
 const link = (run: Run) => `[${run.name} run ${run.id}](${run.html_url})`;
 
 /** A macOS job whose artifact is what fixes the jobs that failed beside it: a pull request that moves a pin fails the Linux traces, and its macOS list is still to be made (A11-836). */
-const makesKeepList = (run: Run, job: BadJob) => run.path.split("@", 1)[0] === SPIKE && KEEP_ROW.test(job.name) && lacksRunner(job);
+const makesKeepList = (run: Run, job: BadJob) => KEEP_ROW.test(spikeJobName(run, job)) && lacksRunner(job);
+
+/** The name of `job` as middleware-spike.yml has it, and empty for a job of another workflow than the one of `run`. release.yml's nightly call of the spike names it under its own job, `spike` (A11-1263). */
+function spikeJobName(run: Run, job: Job): string {
+  const path = run.path.split("@", 1)[0];
+  if (path === SPIKE) return job.name;
+  return path === RELEASE && job.name.startsWith(CALLED_SPIKE) ? job.name.slice(CALLED_SPIKE.length) : "";
+}
 
 const openAtHead = (run: Run, pulls: Pull[]) => pulls.find((pull) => pull.state === "open" && pull.head.sha === run.head_sha);
 
@@ -102,7 +110,7 @@ export function githubApi(repository: string, token: string, request: typeof fet
 export async function sweep(api: Api, now: Date, dryRun = false): Promise<SweepResult> {
   const since = new Date(now.getTime() - WINDOW_HOURS * 3_600_000).toISOString();
   const runs = (await all<Run>(api, `/actions/runs?status=completed&created=${encodeURIComponent(`>=${since}`)}`, "workflow_runs"))
-    .filter((run) => (run.conclusion === "failure" || run.conclusion === "cancelled") && run.path.split("@", 1)[0] !== RELEASE);
+    .filter((run) => (run.conclusion === "failure" || run.conclusion === "cancelled"));
   const lines: string[] = [];
   let isFailed = false;
   for (const run of runs) {
@@ -150,12 +158,13 @@ async function rerun(api: Api, run: Run, { dryRun }: WithDryRun): Promise<string
 
 /**
  * Whether a later run of the same workflow, branch and event stands in the way: one for the same commit replaces this run, and one still to finish can be cancelled by this rerun, which joins its
- * concurrency group. Newest come first, so the first page holds every later one.
+ * concurrency group. Any later night replaces release.yml's, so that an older commit is not released after it. Newest come first, so the first page holds every later one.
  */
 async function overtaken(api: Api, run: Run): Promise<boolean> {
   const query = `branch=${encodeURIComponent(run.head_branch)}&event=${run.event}&per_page=100`;
   const { workflow_runs } = (await api.get(`/actions/workflows/${run.workflow_id}/runs?${query}`)) as WithWorkflowRuns;
-  return workflow_runs.some((other) => other.id > run.id && (other.head_sha === run.head_sha || other.status !== "completed"));
+  const isRelease = run.path.split("@", 1)[0] === RELEASE;
+  return workflow_runs.some((other) => other.id > run.id && (isRelease || other.head_sha === run.head_sha || other.status !== "completed"));
 }
 
 /** Says it once on the pull request: a marker in a comment of this workflow's own says it was said. */

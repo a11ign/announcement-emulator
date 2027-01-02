@@ -58,6 +58,15 @@ class CaptureSide(unittest.TestCase):
                      'sample-suite__package-lock.json', 'bundle__test_bundle.py', 'agreement__measure.py'):
             with self.subTest(path): self.assertEqual(self.fingerprint(**{path: 'changed'})['capture'], base)
 
+    def test_the_playwright_add_on_beside_the_package_is_of_the_capture_side_and_its_tests_are_not(self):
+        def fingerprint(**files):
+            with tempfile.TemporaryDirectory() as d:
+                for name, text in files.items(): write(os.path.join(d, 'foresay-playwright', 'src', name.replace('_', '.')), text)
+                return rp.fingerprint(tree(os.path.join(d, 'middleware')))['capture']
+        base = fingerprint(lists_ts='as it was')
+        self.assertNotEqual(fingerprint(lists_ts='changed'), base)
+        self.assertEqual(fingerprint(lists_ts='as it was', lists_test_ts='a test'), base)
+
     def test_the_off_screen_rule_is_of_the_capture_side_too(self):
         base = self.fingerprint()['capture']
         self.assertNotEqual(self.fingerprint(**{'runtime__predictor__off_screen.py': 'changed'})['capture'], base)      # page_dom.py asks it of a page's boxes (A11-1048)

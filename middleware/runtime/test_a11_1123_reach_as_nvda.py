@@ -21,7 +21,7 @@ const {createInterface} = require('node:readline');
 const {readFileSync} = require('node:fs');
 const {pathToFileURL} = require('node:url');
 const net = require('node:net');
-const [python, main, suite, pages] = process.argv.slice(1);
+const [python, main, suite, pages, folder, width, height] = process.argv.slice(1);
 const freePort = () => new Promise((resolve) => { const server = net.createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => resolve(port)); }); });
 
 (async () => {
@@ -40,10 +40,10 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
     await until((m) => m.type === 'ready');
     const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
-    const context = await browser.newContext({viewport: {width: 1008, height: 729}, reducedMotion: 'reduce'});
+    const context = await browser.newContext({viewport: {width: Number(width), height: Number(height)}, reducedMotion: 'reduce'});
     const page = await context.newPage();
     await attached;
-    await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${suite}/pages/a11-1123/${name}.html`, 'utf8')}));
+    await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${suite}/pages/${folder}/${name}.html`, 'utf8')}));
     const loaded = until((m) => m.type === 'record' && m.rec.kind === 'speech');
     await page.goto(`https://pages.test/?case=${name}`);
     await loaded;
@@ -71,7 +71,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
 class AsNvdaReachesIt(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(SUITE), json.dumps(PAGES))
+        cls.got = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(SUITE), json.dumps(PAGES), 'a11-1123', '1008', '729')
         print(json.dumps({name: got['focus'] for name, got in cls.got.items()}, indent=1), file=sys.stderr)      # the words, for the pull request
 
     def told(self, name):

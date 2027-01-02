@@ -10,6 +10,7 @@ HARNESS = os.path.join(sides.HERE, 'browser')
 MIDDLEWARE = os.path.join(sides.REPO, 'middleware')
 ENTRIES = ('main', 'page_reader', 'sweeper')
 PACKAGE = ('package.json', 'pins.json', 'supported-versions.json', 'rslib.config.ts', 'tsconfig.build.json', 'src')
+ADD_ON = 'foresay-playwright'      # Foresay's Playwright add-on, a folder beside middleware/ from A11-1208 on
 CONTROL, FORMS = 'control', ('sweeps', 'nosweeps')
 REPORTING = 'reporting-1000'      # no browser: report-load.mjs
 REPORTING_LOAD = {'tests': 1000, 'workers': 4}
@@ -50,24 +51,55 @@ def bundle_of(side, into):
     return into
 
 
-def package_of(side, into):
-    """The Foresay package of `side`, built with this checkout's toolchain."""
+def has_add_on(side):
+    """Whether `side` keeps its Playwright files in the add-on. A side from before it is one package."""
+    if os.path.isdir(side.spec): return os.path.isdir(os.path.join(side.spec, ADD_ON))
+    return bool(sides.git(sides.REPO, 'ls-tree', side.commit, '--', ADD_ON))
+
+
+def copy_of(side, folder, into):
+    """What a build reads of the package in `folder` of `side`, copied into `into`."""
     os.makedirs(into)
     if os.path.isdir(side.spec):
         for name in PACKAGE:
-            source = os.path.join(side.spec, 'middleware', name)
+            source = os.path.join(side.spec, folder, name)
             if os.path.isdir(source): shutil.copytree(source, os.path.join(into, name))
             elif os.path.exists(source): shutil.copyfile(source, os.path.join(into, name))
-    else:
-        present = [f'middleware/{name}' for name in PACKAGE if sides.git(sides.REPO, 'ls-tree', side.commit, '--', f'middleware/{name}')]
-        archive = subprocess.run(['git', '-C', sides.REPO, 'archive', side.commit, '--', *present], capture_output=True, check=True).stdout
-        subprocess.run(['tar', '-x', '-C', into, '--strip-components=1'], input=archive, check=True)
+        return into
+    present = [f'{folder}/{name}' for name in PACKAGE if sides.git(sides.REPO, 'ls-tree', side.commit, '--', f'{folder}/{name}')]
+    archive = subprocess.run(['git', '-C', sides.REPO, 'archive', side.commit, '--', *present], capture_output=True, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', into, '--strip-components=1'], input=archive, check=True)
+    return into
+
+
+def build(side, package, modules):
+    built = subprocess.run([os.path.join(modules, '.bin', 'rslib'), 'build'], cwd=package, capture_output=True, text=True)
+    if built.returncode: raise sides.Failed(f'{side.spec}: the package does not build: {(built.stdout + built.stderr)[-2000:]}')
+    return package
+
+
+def modules_for_add_on(modules, core, into):
+    """The add-on's `node_modules`: this checkout's, with `@a11ign/foresay` the side's own `core`, so that an add-on is never measured over another side's Foresay."""
+    os.makedirs(os.path.join(into, '@a11ign'))
+    for name in os.listdir(modules):
+        if name != '@a11ign': os.symlink(os.path.join(modules, name), os.path.join(into, name))
+    scope = os.path.join(modules, '@a11ign')
+    for name in os.listdir(scope):
+        if name != 'foresay': os.symlink(os.path.join(scope, name), os.path.join(into, '@a11ign', name))
+    os.symlink(core, os.path.join(into, '@a11ign', 'foresay'))
+
+
+def package_of(side, into):
+    """The folder of the built package of `side` that a Playwright config imports, built with this checkout's toolchain: the add-on, over the side's own Foresay, or Foresay itself for a side from before the add-on."""
     modules = os.path.join(MIDDLEWARE, 'node_modules')
     if not os.path.isdir(modules): raise sides.Failed('no middleware/node_modules: run `pnpm install --frozen-lockfile` in middleware first')
-    os.symlink(modules, os.path.join(into, 'node_modules'))
-    built = subprocess.run([os.path.join(modules, '.bin', 'rslib'), 'build'], cwd=into, capture_output=True, text=True)
-    if built.returncode: raise sides.Failed(f'{side.spec}: the package does not build: {(built.stdout + built.stderr)[-2000:]}')
-    return into
+    core = copy_of(side, 'middleware', os.path.join(into, 'middleware'))
+    os.symlink(modules, os.path.join(core, 'node_modules'))
+    build(side, core, modules)
+    if not has_add_on(side): return core
+    add_on = copy_of(side, ADD_ON, os.path.join(into, ADD_ON))
+    modules_for_add_on(modules, core, os.path.join(add_on, 'node_modules'))
+    return build(side, add_on, modules)
 
 
 def prepare(side, into):
