@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A listener added after the load</title>
+<main>
+  <h1>A listener added after the load</h1>
+  <div id="holder"><button type="button">Search</button></div>
+  <p id="note">Nothing yet.</p>
+</main>
+<script>
+  const listen = () => document.getElementById("holder").addEventListener("click", () => {});
+  // Long after NVDA has built its buffer. The words change too, so that a tree is read and shows the listener.
+  addEventListener("load", () => setTimeout(() => { listen(); document.getElementById("note").textContent = "Listening."; }, 5000));
+</script>

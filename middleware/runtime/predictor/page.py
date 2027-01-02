@@ -19,6 +19,7 @@ class Page:
         self.unseen_alerts = []      # alerts the page script saw appear, and no tree read since has shown (`say_unseen_alerts`)
         self.said_alerts = []      # those of them that were said from their words, until a tree read after they appeared has come (`alert_the_new`)
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
+        self.load_told = frozenset()      # which of the page's `load` and `pageshow` a tree of the loaded document has come with (`before_the_load_handlers`, snapshots.py)
         self.remembered = None      # the language NVDA last said for this page (`in_the_language_of`); None before it has said anything, which is NVDA's own
         self.dialogs = DialogLog()      # the dialogs the page opened and closed while it was walked, as the fleet's capture records them (dialog_events.py); told when the document or the run ends
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT

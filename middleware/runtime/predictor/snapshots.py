@@ -7,6 +7,24 @@ from .names import named_while_focused
 from .modals import dialog_with_the_focus
 from .page import Page, kept_for_a_key
 
+PAGE_LOAD_EVENTS = frozenset(('load', 'pageshow'))      # why a tree was read (page_script.py `ticks`): the page's handlers of these have begun
+
+
+def load_events_of(snap):
+    """Those of `PAGE_LOAD_EVENTS` the loaded document's tree `snap` came with; none for a tree of a loading one, whose note was a frame's."""
+    if not snap['nodes'][0].get('docLoaded', True): return frozenset()
+    return PAGE_LOAD_EVENTS.intersection(snap.get('why') or ())
+
+
+def before_the_load_handlers(page, snap):
+    """`page.last` as `keep_read_actions` is to take it. NVDA builds its buffer after the page's `load` and `pageshow` handlers have run, and what they start (18104: a widget that `load` draws, which adds its listener a few
+    tasks later), seconds after the load (rules.md `clickable`). So a tree read before the first one that came with either is of a loading page, whatever it says of itself. Only the first of each counts: a frame that
+    loads later sends the same note (A11-1283)."""
+    last = page.last
+    if not load_events_of(snap) - page.load_told: return last
+    root = {**last['nodes'][0], 'docLoaded': False}
+    return {**last, 'nodes': [root, *last['nodes'][1:]]}
+
 
 class Snapshots:
     """A part of `Predictor`: a tree that was read."""
@@ -20,7 +38,7 @@ class Snapshots:
         if known is not None: self.settle_before(known, arrived, snap.get('ms', 0))
         last = known.last if known is not None else None
         if last is not None and known.root_uid == snap['nodes'][0]['uid']:      # another document is another buffer. Both before `index_children`, whose lookups are of the node objects
-            keep_read_actions(last, snap)
+            keep_read_actions(before_the_load_handlers(known, snap), snap)
             keep_read_words(last, snap)
         else: keep_rendered_alone(None, snap)
         if last is not None: share_nodes(last, snap)
@@ -42,9 +60,10 @@ class Snapshots:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = page.caret_top = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = page.quiet_at_keyed_tree = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = page.caret_top = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = page.quiet_at_keyed_tree = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None; page.load_told = frozenset()
             page.keys_since = t if replaced else 0; page.modal_dialogs = set(); page.moved_during_read = {}; page.focused_dialogs = {}
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
+        page.load_told |= load_events_of(snap)
         dialog = dialog_with_the_focus(snap)
         if dialog is not None: page.focused_dialogs.setdefault(dialog['uid'], t + snap.get('ms', 0))
         if scrolled_to(snap): page.scrolled_at = page.scrolled_at or t
