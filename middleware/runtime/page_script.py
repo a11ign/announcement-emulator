@@ -29,9 +29,8 @@ LISTENER = r"""(() => {
   const unnoted = fallback => timerNotes()?.unnoted ?? fallback;
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
-  // A note of the page's load that waits is not written over: the predictor takes it for the moment NVDA builds its buffer (snapshots.py `before_the_load_handlers`; A11-1283).
-  const ofTheLoad = why => why === 'load' || why === 'pageshow';
-  const tick = why => { if (ticking) { if (!ofTheLoad(again) && (why !== 'scripted-key' || !again)) again = why; return; } ticking = true; send({e: 'tick', why}); pend(unnoted(setTimeout), () => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
+  // A `load` note that waits is not written over: the predictor takes it for the moment NVDA builds its buffer (snapshots.py `before_the_load_handlers`; A11-1283). It is the one that waits, after `readystatechange`'s.
+  const tick = why => { if (ticking) { if (again !== 'load' && (why !== 'scripted-key' || !again)) again = why; return; } ticking = true; send({e: 'tick', why}); pend(unnoted(setTimeout), () => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
   // A `keyup` that a script dispatched is no key of the test's (predict.py `KEY_READS`): the tree is read for it all the same, under a reason of its own, which never takes the place of another that waits.
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');

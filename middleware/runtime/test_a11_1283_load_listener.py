@@ -12,6 +12,8 @@ BEFORE = [False, ['installed', 'loadComplete'], 1, True]
 CASES = {
     'with load and pageshow': [BEFORE, [True, ['load', 'pageshow'], 1, True]],
     'with pageshow alone': [BEFORE, [True, ['pageshow'], 1, True]],
+    'with load alone': [BEFORE, [True, ['load'], 1, True]],
+    'added where no tree came with the note': [BEFORE, [True, ['mutation'], 1, True]],
     'there from the first tree': [[True, ['loadComplete'], 1, True], [True, ['load', 'pageshow'], 1, True]],
     'added after the load': [BEFORE, [False, ['load', 'pageshow'], 1, True], [True, ['mutation'], 1, True]],
     'added by the time a frame loads': [BEFORE, [False, ['pageshow'], 1, True], [True, ['load'], 1, True]],
@@ -56,8 +58,9 @@ class AListenerTheLoadStarts(unittest.TestCase):
     def test_is_in_the_buffer_when_it_comes_with_the_load(self):
         self.assertTrue(self.listed['with load and pageshow'])
 
-    def test_is_in_the_buffer_when_it_comes_with_pageshow(self):
+    def test_is_in_the_buffer_when_it_comes_with_either_alone(self):
         self.assertTrue(self.listed['with pageshow alone'])
+        self.assertTrue(self.listed['with load alone'])
 
     def test_is_there_where_the_first_tree_had_it(self):
         self.assertTrue(self.listed['there from the first tree'])
@@ -65,6 +68,7 @@ class AListenerTheLoadStarts(unittest.TestCase):
     def test_is_not_when_the_page_adds_it_after_the_load(self):
         self.assertFalse(self.listed['added after the load'])
         self.assertFalse(self.listed['added by the time a frame loads'])
+        self.assertFalse(self.listed['added where no tree came with the note'])
 
     def test_is_in_the_buffer_though_a_frame_had_loaded_before_the_page(self):
         self.assertTrue(self.listed['after a frame loaded while the page had not'])
