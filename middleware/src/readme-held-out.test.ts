@@ -52,19 +52,26 @@ function macosOf(exam: string, build: string) {
   return { figure: percent(headline.agreed / headline.units), pages, covered: percent(headline.units / all) };
 }
 
+/** `line` says every figure of every build of the exam in the folder `exam`. */
+function assertSaysFigures(line: string, exam: string): void {
+  const expected = buildsOf(exam).flatMap((build) => Object.values(figuresOf(exam, build)));
+  for (const said of expected) assert.ok(line.includes(said), said);
+}
+
 test("the README's last held-out reading names the newest exam, with each build's figure and its coverage", () => {
   const newest = Math.max(...examNumbers), exam = `${EXAM_PREFIX}${newest}`;
   const line = README.split("\n").find((text) => text.includes("the last held-out reading"));
   assert.ok(line, "no line names the last held-out reading");
   assert.ok(line.includes(`exam ${newest}:`), `the line does not name exam ${newest}`);
   assert.ok(line.includes(`results/${exam}/README.md`), "no link to the exam");
-  const expected = buildsOf(exam).flatMap((build) => Object.values(figuresOf(exam, build)));
-  for (const said of expected) assert.ok(line.includes(said), said);
+  assertSaysFigures(line, exam);
 });
 
 test("the README gives exam 7's Linux and macOS figures and what each covers", () => {
   const line = README.split("\n").find((text) => text.includes("results/production-exam-7/README.md"));
   assert.ok(line, "no line links to exam 7");
+  assert.deepEqual(buildsOf("production-exam-7").toSorted((a, b) => a.localeCompare(b, "en")), ["159.0.8154.6", "160.0.8195.19"], "the sentences below name these builds and no other");
+  assertSaysFigures(line, "production-exam-7");
   for (const said of exam7Sentences()) assert.ok(line.includes(said), said);
 });
 
