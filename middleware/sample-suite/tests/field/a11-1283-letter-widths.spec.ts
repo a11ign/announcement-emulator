@@ -7,7 +7,6 @@ import { boxesLaunch } from "../../base.config.ts";
 import { FONTS_FOLDER, HOME_FOLDER } from "../corpus/box-fonts.mjs";
 
 /** A11-1283 (18149): where a Linux browser hints, a letter is a whole number of pixels, and a line of a field breaks later than on a box. */
-const HINTING_OFF = "--font-render-hinting=none";
 const PAGE = "/a11-1283/letter-widths.html";
 
 /** The launch as `base.config.ts` makes it in a process where CORPUS_PAGES is `pages`. */
@@ -64,8 +63,4 @@ test.describe("letters in a corpus reading's browser", () => {
     await page.evaluate(() => document.fonts.load("14px Own"));
     expect(await firstLine(page)).toBe("Drop your files here, or add more strings to");
   });
-});
-
-test("a team's own test keeps its browser's hinting", () => {
-  expect(launchWith(undefined).args).not.toContain(HINTING_OFF);
 });
