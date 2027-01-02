@@ -221,12 +221,12 @@ class TheHelperLeaves(unittest.TestCase):
         self.assertEqual((walk.records, walk.answers), ([self.REASON], [{'stop': self.REASON}]))
 
     def test_a_call_that_has_no_walk_yet_ends_too(self):
-        walk = AWalk(); walk.page.asked = None; walk.calls = {0: ('call', 0, 1000, 'http://h/a')}
+        walk = AWalk(); walk.page.asked = None; walk.calls = {0: ('call', 0, 1000, 'http://h/a', None)}
         self.left(walk)
         self.assertEqual((walk.records, walk.calls), ([self.REASON], {}))
 
     def test_another_calls_word_ends_no_call_that_has_no_walk_yet(self):
-        walk = AWalk(); walk.page.asked = None; walk.calls = {0: ('call', 0, 1000, 'http://h/a')}
+        walk = AWalk(); walk.page.asked = None; walk.calls = {0: ('call', 0, 1000, 'http://h/a', None)}
         self.left(walk, ident='second')
         self.assertEqual((walk.records, list(walk.calls)), ([], [0]))
 
