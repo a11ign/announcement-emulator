@@ -6,7 +6,7 @@
 
 It attaches to the Playwright tests you already have. Wrap your config once in `withAnnouncements`, change no test, and each test's report gains the speech predicted while it ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, and lists of the page's headings, links, form fields and more. The tests run in your own Playwright Chromium. **The speech is a prediction. It is advisory and never evidence** of what NVDA says, and it does not replace testing with NVDA.
 
-**Install.** `npm i -D @a11ign/foresay@preview`, then `npx foresay install`, which downloads a pinned, checksummed runtime (a download of about 8 to 10 MB, about 27 to 41 MB unpacked). No Docker, and no browser is bundled. The [README](https://github.com/a11ign/announcement-emulator/blob/main/middleware/README.md) has the whole quick start.
+**Install.** `npm i -D @a11ign/foresay@preview`, then `npx foresay install`, which downloads a pinned, checksummed runtime (a download of about 8 to 10 MB, about 27 to 41 MB unpacked). No Docker, and no browser is bundled. The [README](https://github.com/a11ign/foresay/blob/main/middleware/README.md) has the whole quick start.
 
 **Placeholder until the final exam round reports:** these are the figures of the production exam of 2026-12-17, the ones in the version list, and they are advisory, never evidence. Each is the share of real NVDA announcements that the prediction matched word for word, on pages Foresay had not been tuned on.
 
@@ -33,4 +33,4 @@ The figures leave some things out, chiefly: the words on which two NVDA readings
 - Not every page is read in full, and very large pages can add minutes to a run.
 - Count on several extra GB of memory for a suite with many large pages.
 
-The [README's known limits](https://github.com/a11ign/announcement-emulator/blob/main/middleware/README.md#known-limits) say more. The other entries under 0.1.0 record what changed while this preview was built.
+The [README's known limits](https://github.com/a11ign/foresay/blob/main/middleware/README.md#known-limits) say more. The other entries under 0.1.0 record what changed while this preview was built.

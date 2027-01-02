@@ -11,7 +11,7 @@ const say = (message) => writeSync(1, `${JSON.stringify(message)}\n`);
 const stats = () => ({ snapshots: 1, speechMs: 1, sweepMs: [1], keys: 1, skippedSweeps: 0, failedSweeps: 0, lostSnapshots: 0, lostEvents: 1, heard: [{ page: 1, t: Date.now(), url, keys: 0, focusMoves: 0 }] });
 
 writeFileSync(join(bundle, "argv.json"), JSON.stringify(process.argv.slice(2)));
-say({ type: "ready", bootMs: 5 });
+say({ type: "ready", protocol: 1, bootMs: 5 });
 const now = Date.now();
 for (const rec of records) say({ type: "record", rec: { ...rec, t: now, ...(rec.kind === "focus-left" && { stopAt: now }) } });
 const commands = createInterface({ input: process.stdin }).on("line", (line) => {

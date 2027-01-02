@@ -10,7 +10,7 @@ import { LiveSession } from "../session.ts";
 import type { ExpectedSession, ExpectOptions, Readiness } from "../session.types.ts";
 import { expectSettingsOf } from "../settings.ts";
 import { EventStream } from "../stream.ts";
-import type { Close, Ending, EngineFor, ExpectSettings, Observing, ObservingSession, ProvenanceFor, Stage, Stages } from "./expect.types.ts";
+import type { Close, Ending, EngineFor, ExpectSettings, Observing, ObservingSession, Stage, Stages } from "./expect.types.ts";
 import { ExpectedBrowser } from "./expected-browser.ts";
 
 /**
@@ -19,7 +19,9 @@ import { ExpectedBrowser } from "./expected-browser.ts";
  * listened on; a browser that does not come ends the session, and a page that does not come ends only the wait.
  */
 export async function expectBrowser(options: ExpectOptions = {}): Promise<ExpectedSession> {
-  const { session, ready } = observing(expectSettingsOf(options));
+  const settings = expectSettingsOf(options);
+  mustBeReadable(settings.bundle);
+  const { session, ready } = observing(settings);
   await endedOnFailure(ready.engine, () => session.close());
   session.watch();
   return session;
@@ -35,33 +37,32 @@ async function endedOnFailure(work: Promise<unknown>, close: Close, isEnding: En
   }
 }
 
-/** The session of `settings`, its engine started and looking for the browser. */
-function observing(settings: ExpectSettings): Observing {
-  const id = randomUUID(), mark = randomUUID(), stream = new EventStream(id, settings.limits);
+/** The session of `settings`, its engine started and looking for the browser that is launched with `mark`. */
+export function observing(settings: ExpectSettings, mark: string = randomUUID()): Observing {
+  const id = randomUUID(), stream = new EventStream(id, settings.limits);
   const launchArguments = browserArguments(mark);
   const provenance = (build: string | null) => provenanceOf({ bundle: settings.bundle, flags: launchArguments, build, viewport: null });
-  mustBeReadable(provenance);
   const browser = new ExpectedBrowser({ stream, provenance });
   const onReady = () => { stream.emit({ kind: "status", status: "engine-ready" }); };
   const engine = engineFor(settings, { mark, browser, onReady, onRecord: (record) => browser.hear(record, (heard) => session.record(heard)) });
   const ready = readiness({ settings, engine, browser, stream, close: () => session.close() });
   const session: ObservingSession = Object.assign(new LiveSession({ id, engine, browser, ready, stream, timeouts: settings.timeouts }), { launchArgs: [...launchArguments] });
-  return { session, ready };
+  return { session, ready, engine };
 }
 
-/** A bundle whose `provenance` cannot be told is refused here, before anything is started: later it would be asked for as the engine's output is read. */
-function mustBeReadable(provenance: ProvenanceFor): void {
+/** A `bundle` whose provenance cannot be told is refused here, before anything is started: later it would be asked for as the engine's output is read. */
+function mustBeReadable(bundle: string): void {
   try {
-    provenance(null);
+    provenanceOf({ bundle, flags: [], build: null, viewport: null });
   } catch (error) {
     throw new ForesayError("engine-missing", `the runtime bundle cannot be read: ${String(error)}`, { cause: error });
   }
 }
 
-function engineFor({ bundle, sweeps, profiles }: ExpectSettings, { mark, browser, onReady, onRecord }: EngineFor): Engine {
+function engineFor({ bundle, sweeps, profiles, runner }: ExpectSettings, { mark, browser, onReady, onRecord }: EngineFor): Engine {
   const browserArguments = ["--browser-mark", mark, "--profiles", profiles];
   try {
-    return startEngine({ bundle, sweeps, browserArgs: browserArguments, onReady, onRecord, onPage: (_target, page) => browser.numbered(page), onPageClosed: (page) => browser.closed(page) });
+    return startEngine({ ...runner, bundle, sweeps, browserArgs: browserArguments, onReady, onRecord, onPage: (_target, page) => browser.numbered(page), onPageClosed: (page) => browser.closed(page) });
   } catch (error) {
     throw new ForesayError("engine-failed", `the engine could not be started: ${String(error)}`, { cause: error });
   }

@@ -11,7 +11,7 @@ import type { ExpectSettings } from "./expect/expect.types.ts";
 import type { Settings } from "./launch.types.ts";
 import type { ExpectOptions, LaunchOptions, Limits, SessionOptions, Timeouts } from "./session.types.ts";
 
-const LIMITS: Limits = { history: 1000, queue: 10_000 };
+export const LIMITS: Limits = { history: 1000, queue: 10_000 };
 
 const TIMEOUTS: Timeouts = { engine: 30_000, browser: 30_000, page: 30_000, navigate: 30_000, drain: 60_000, close: 5000 };
 

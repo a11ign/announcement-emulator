@@ -5,8 +5,8 @@ import { nightOf, report } from "./nightly-report.ts";
 import type { Night } from "./nightly-report.types.ts";
 import { type Api, githubApi } from "./rerun-no-runner.ts";
 
-const COMPARE = "https://github.com/a11ign/announcement-emulator/compare/0123456789abcdef...new";
-const NIGHT: Night = { repository: "a11ign/announcement-emulator", workflow: "middleware-spike.yml", sha: "new", runUrl: "https://example.test/run/9", job: "trace (linux-x64)" };
+const COMPARE = "https://github.com/a11ign/foresay/compare/0123456789abcdef...new";
+const NIGHT: Night = { repository: "a11ign/foresay", workflow: "middleware-spike.yml", sha: "new", runUrl: "https://example.test/run/9", job: "trace (linux-x64)" };
 const FAILED = "Nightly job failed: trace (linux-x64) of middleware-spike.yml, https://example.test/run/9";
 const merge = (number: number) => ({ commit: { message: `Merge pull request #${number} from a11ign/b\n\nfix: change ${number}` } });
 

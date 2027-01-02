@@ -1817,10 +1817,10 @@ All of these are the chairman's alone. Do them in this order.
 
 - [ ] **Chairman:** replace the placeholder agreement in `.changeset/0-1-0-release-candidate.md` with the final exam round's figures. The older changesets were rewritten for an outside reader in A11-716; the notes above are the rehearsal from before that.
 - [ ] **Chairman:** create `@a11ign/foresay` on npm by publishing a placeholder version by hand, from a scratch directory (`@a11ign/toolchain` began as `0.0.0-reserved.0`). npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust). Then run `npm view @a11ign/foresay dist-tags`: npm's documentation does not say whether a first publish with `--tag` also sets `latest`, and the NV Access step below turns on `latest`.
-- [ ] **Chairman:** create the `npm-publish` GitHub environment of this repository, limited to `main`, and the npm trusted-publisher entry for `@a11ign/foresay`: repository `a11ign/announcement-emulator`, workflow `release.yml`, environment `npm-publish`. npm says a new entry must publish [within 2 days](https://docs.npmjs.com/trusted-publishers).
+- [ ] **Chairman:** create the `npm-publish` GitHub environment of this repository, limited to `main`, and the npm trusted-publisher entry for `@a11ign/foresay`: repository `a11ign/foresay`, workflow `release.yml`, environment `npm-publish`. npm says a new entry must publish [within 2 days](https://docs.npmjs.com/trusted-publishers).
 - [ ] **Chairman, last:** drop `"private": true` from `middleware/package.json`. This is the one switch: the push of that change to `main` publishes, under the dist-tag `preview`.
 
 Not needed for this preview, needed later:
 
 - [ ] **Chairman:** ask NV Access before the first release published as `latest`. Preview releases (dist-tag `preview`) need no message.
-- [ ] **Chairman:** have counsel read section 3 of [`docs/release-decisions.md`](https://github.com/a11ign/announcement-emulator/blob/main/docs/release-decisions.md) before the first non-preview release.
+- [ ] **Chairman:** have counsel read section 3 of [`docs/release-decisions.md`](https://github.com/a11ign/foresay/blob/main/docs/release-decisions.md) before the first non-preview release.

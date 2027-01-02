@@ -166,7 +166,7 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
-| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name. The cause `unheard` is a key your test pressed that the page never told Foresay of (below): it has `byKey`, the presses by name |
+| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name. The cause `not-echoed` is a key typed into a field where Foresay has NVDA in browse mode (after an `Escape`, say, or a date or time field), so it predicts no echo of it. The cause `unheard` is a key your test pressed that the page never told Foresay of (below): it has `byKey`, the presses by name |
 | `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
 

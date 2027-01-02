@@ -122,7 +122,7 @@ class Refill(Gh):
         self.given('read', 'no runner', 'no runner')
         done = self.tool('refill', '7')
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.calls('run rerun'), ['run rerun 7 --repo a11ign/announcement-emulator --failed'])
+        self.assertEqual(self.calls('run rerun'), ['run rerun 7 --repo a11ign/foresay --failed'])
         self.assertIn(f'{BUILD}/2, {BUILD}/3', done.stdout)
 
     def test_refused_while_the_run_is_going(self):
@@ -140,7 +140,7 @@ class Refill(Gh):
     def test_one_named_shard_is_re_run_by_its_job_even_beside_a_failed_one(self):
         self.given('failed', 'no runner', 'no runner')
         self.assertEqual(self.tool('refill', '7', '--shard', f'{BUILD}/3').returncode, 0)
-        self.assertEqual(self.calls('run rerun'), ['run rerun --repo a11ign/announcement-emulator --job 103'])
+        self.assertEqual(self.calls('run rerun'), ['run rerun --repo a11ign/foresay --job 103'])
 
     def test_a_named_shard_that_was_read_or_failed_or_is_not_there_is_refused(self):
         self.given('read', 'failed')

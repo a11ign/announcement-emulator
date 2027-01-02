@@ -11,6 +11,9 @@ from .names import squashed
 from .trees import focus_node, index_children, node_of, subtree, with_parts, without_elements
 
 
+AT_NVDAS_MOMENT = ('at-focus', 'reading')      # the page's notes taken once its handlers of the focus have run (page_script.py `noteAtFocus`)
+
+
 def shows_the_turn(snap, node, typed_at, turn_end):
     """Whether `snap` shows `node` while it still had its turn. It does not where its read began once the turn had ended (`turn_end`, keys.py `turn_ended`), where it has the focus on an element that is neither `node`
     nor one `node` holds (a read that ran over the move), or where its read ended after the test typed into the element (`typed_at`). One with no focused node is judged by the times alone."""
@@ -20,17 +23,28 @@ def shows_the_turn(snap, node, typed_at, turn_end):
     return focused is None or any(held['uid'] == focused['uid'] for held in (node, *descendants(snap, node)))
 
 
+def shows_unheard_typing(snap, node, report, typed_at):
+    """Whether `snap` may show letters a test typed whose `keydown` is not here yet: no key is known, and the field reads other than `report`, a note of NVDA's moment, says it did."""
+    value = report['control'].get('value')
+    if typed_at is not None or value is None or report.get('e') not in AT_NVDAS_MOMENT or is_non_atomic(node): return False
+    if node['role'] == 'spinButton' and same_value(node.get('value'), value): return False      # the tree writes a number its own way (`007` as `7`)
+    return not holds(snap, node, value)
+
+
 def as_noted(snap, node, report, backend, typed_at, other=None, turn_end=None, earlier=None):
     """(the tree and the node) with what the page noted of the element `backend` in `report` (the `focusin`, `at-focus` or the `reading`), or `snap` and `node` as they are. A tree stands only where its read began after the note
     and it shows the element while it still had its turn (`shows_the_turn`): NVDA reads the element live when it is asked, and the fleet asks before the test goes on. A property the note does not hold is left to
     the tree, and so is a node that is not of that very DOM element.
+    No tree stands against a note taken at NVDA's moment (`at-focus`, `reading`) where no key is known (`typed_at`) and it reads other text in the field than was noted: a tree comes on a connection of its own, so one that
+    shows typed letters can be here before their `keydown` (A11-1233). The `focusin`'s own note is no such note, as the page's handlers have not all run. Not of a non-atomic field, whose noted `innerText` differs from its
+    texts for other reasons.
     `other` is the report of the other moment, and `earlier` that of one before both (the `focusin`'s own, where `at-focus` stands for the focus): the node's name and description are changed only where they are what the
     page held at one of those (`as_worded`), as a tree may have been read at any of them."""
     note = (report or {}).get('control')
     if not note or backend is None or node.get('backendId') != backend: return snap, node
-    if snap['t'] > report['t'] and shows_the_turn(snap, node, typed_at, turn_end): return snap, node
-    told = as_worded(with_properties(node, note), note, *((each or {}).get('control') or {} for each in (other, earlier)))
     value = note.get('value')
+    if snap['t'] > report['t'] and shows_the_turn(snap, node, typed_at, turn_end) and not shows_unheard_typing(snap, node, report, typed_at): return snap, node
+    told = as_worded(with_properties(node, note), note, *((each or {}).get('control') or {} for each in (other, earlier)))
     if value is not None and not holds(snap, node, value): return with_value(snap, node, told, value, note.get('sel') or (0, 0))
     # a tree from before the focus can hold the same value without the selection the focus put back (A11-1113)
     if 'sel' in note and 'textSelStart' in told: told = dict(told, textSelStart=note['sel'][0], textSelEnd=note['sel'][1])

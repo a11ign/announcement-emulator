@@ -22,7 +22,7 @@ runtime over a pipe.
 
 The corresponding source of this bundle is:
 
-- this repository, https://github.com/a11ign/announcement-emulator, at the
+- this repository, https://github.com/a11ign/foresay, at the
   commit named in bundle.json, with pins.env (every revision the runtime is
   built from) and middleware/bundle/build.sh (the build), which make the bundle
   from it;

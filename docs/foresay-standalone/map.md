@@ -7,7 +7,7 @@ Read at `eb21c221`, before any code of A11-1206 moved.
 Today:
 
 ```
-Playwright run -> config.ts (withAnnouncements) -> reporter.ts -> runtime.ts --JSON lines--> runtime/main.py (engine)
+Playwright run -> config.ts (withAnnouncements) -> reporter.ts -> session/  --JSON lines--> runtime/main.py (engine)
                        |                               |
                  launch flags on the worker's browser  format.ts, silence.ts, supported.ts (the report)
 ```
@@ -18,9 +18,10 @@ The target ([decision.md](decision.md)):
 @a11ign/foresay-playwright, commands, reports, MCP  ->  @a11ign/foresay (core)  ->  the engine's protocol  ->  engine
 ```
 
-As built by A11-1206, beside the Playwright path, which is unchanged:
+As built by A11-1206, and since A11-1208 the Playwright path runs on the same session:
 
 ```
+reporter.ts -> integration.ts: observeWorker -> session/ -> the engine   (Playwright launches and owns the browser)
 a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and the engine
           -> core.ts: foresay.expectBrowser  -> session/ -> the engine   (the caller launches and owns the browser)
 ```
@@ -30,14 +31,14 @@ a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and 
 | What | Made by | Ended by |
 |---|---|---|
 | Browser, its profile | Playwright | Playwright |
-| Engine process, one for each worker slot | `reporter.ts` `onBegin` | `reporter.ts` `onEnd` (`Runtime.stop`) |
+| Engine process, one for each worker slot | `reporter.ts` `onBegin` | `reporter.ts` `onEnd` (the session's `close`) |
 | Mark of each worker's browser | `reporter.ts`, published in `ANNOUNCEMENT_EMULATOR_RUN` | ends with the run |
 | `test-results/announcement-emulator/` | `reporter.ts` | the team |
 
 ## One page, from launch to report
 
 1. `withAnnouncements` (`config.ts`) adds the reporter, and in a worker gives a chromium project the flags of `browserArgs` (`launch.ts`) and the window size (`viewport.ts`).
-2. `reporter.ts` `onBegin` makes one mark for each worker and starts one `Runtime` (`runtime.ts`) for each: `python -I main.py --browser-mark <mark> --profiles <tmp>`.
+2. `reporter.ts` `onBegin` makes one mark for each worker and starts one session for each (`worker-runtime.ts`, `observeWorker`), whose engine is `python -I main.py --browser-mark <mark> --profiles <tmp> --tell-pages`.
 3. Playwright starts the browser with its own pipe, and with `--remote-debugging-port=0` beside it.
 4. The engine lists Playwright's profile folders, reads `DevToolsActivePort`, and keeps the browser that says the mark back (`own_browser.py`, `cdp.py`).
 5. The page's script tells the engine of keys, focus moves and changes; the engine reads the accessibility tree and sends `record` lines. Sweeps are made in a process of its own (`sweeper.py`).
