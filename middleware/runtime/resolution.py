@@ -23,11 +23,14 @@ class Resolution:
         self.frame = cdp.frames.get(session); self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
         self.page = self.frame['page'] if self.frame else session      # whose tree reads hold the question up: a frame's tree is read with its page's
         self.timer = None; self.waited_for_a_read = False; self.as_of = ({}, None)
+        self.read_at = None      # the page's time the move's tree was asked for, on a held page (`start`)
 
     def start(self, context):
         self.context = context; self.began = time.monotonic()
         self.as_of = self.cdp.visited_links.as_of_now(self.cdp.target_of.get(self.session))      # the document the focus moved in, whatever has committed by the time the browser answers
         with self.lock: self.wait_for(self.WAIT)
+        if self.cdp.changes_every:      # the page's clock is held: the move's tree is read at the move. How far the page's time has gone by the time the browser answers is the computer's to say (A11-1254)
+            self.read_at = time.time(); self.cdp._want(self.session, 'focusin')
         with self.cdp.wake: self.event['readInFlight'] = self.session in self.cdp.serving      # whether this page's tree was being read as the question was asked: a read holds the page's main thread
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
         where = {'contextId': context} if context is not None else {}
@@ -170,7 +173,7 @@ class Resolution:
         self.cdp._release(self.entry)
         if self.event.get('backendNodeId') is not None and not self.frame:      # the reader reads the nodes the focus has been on again (the page's reader: not those of a frame)
             with self.cdp.wake: self.cdp.visited.setdefault(self.session, set()).add(self.event['backendNodeId'])
-        self.cdp._want(self.session, 'focusin')      # and now the tree is read
+        if self.read_at is None or self.read_at == time.time(): self.cdp._want(self.session, 'focusin')      # and now the tree is read, unless a held page's time has gone on since its move's tree was asked for
 
     @staticmethod
     def what_is(node, ax):
