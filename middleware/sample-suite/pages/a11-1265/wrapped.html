@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- A11-1265: a guard: the boxes go from a group with no name that holds the footer too: it is in the tree and gets no line. -->
+<html lang="en"><head><meta charset="utf-8"><title>Boxes in a wrapper</title></head><body>
+<div role="group" id="wrapper"><main><h1>Boxes in a wrapper</h1><p>Words of the page, before everything else.</p><div style="height: 2000px"></div><p>The last words of the main part.</p></main>
+<footer><h2>Footer part</h2><button type="button">Footer button</button><ul><li><a href="#picture"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="Footer picture" width="40" height="40"></a></li><li><a href="#link">Footer link</a></li></ul></footer></div>
+<script>
+// At the first scroll, by when NVDA has its buffer; `#hold` leaves the step to read.py.
+const box = () => Object.assign(document.createElement('div'), {style: 'position: absolute; left: -5000px; top: -5000px; width: 1px; height: 1px'});
+const made = [...Array(7)].map(box);
+const STEPS = [['add', () => document.getElementById('wrapper').append(...made)], ['remove', () => made.forEach((box) => box.remove())]];
+if (location.hash !== '#hold') addEventListener('scroll', () => { STEPS[0][1](); if (STEPS[1]) setTimeout(STEPS[1][1], 100); }, {once: true});
+</script>
+</body></html>
