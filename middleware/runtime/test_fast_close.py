@@ -111,6 +111,9 @@ class FakeBrowser:
             for name, page in self.pages.items():
                 if page.open: connection.send({'method': 'Target.attachedToTarget', 'params': {'sessionId': self._attach(connection, page), 'targetInfo': {'type': 'page', 'targetId': name, 'url': f'http://x/{name}'}, 'waitingForDebugger': True}})
             return
+        if method == 'Target.getTargetInfo':
+            name = params['targetId']
+            return reply({'targetInfo': {'targetId': name, 'type': 'page'}}) if self.pages[name].open else refuse()
         if method == 'Target.attachToTarget':
             page = self.pages[params['targetId']]
             return reply({'sessionId': self._attach(connection, page)}) if page.open else refuse()
