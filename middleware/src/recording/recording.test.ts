@@ -15,7 +15,7 @@ import type { Behaviour, StandIns } from "../session/stand-ins.types.ts";
 import { FOLDER_PREFIX, privateFolder } from "./private-folder.ts";
 import { readRecording } from "./reader.ts";
 import type { RecordingOptions } from "./recording.types.ts";
-import { PAGE, speech, standIns, temporary } from "./stand-ins.ts";
+import { onFullDisk, PAGE, speech, standIns, temporary } from "./stand-ins.ts";
 import type { Work } from "./stand-ins.types.ts";
 
 const INPUT = [{ k: "meta", v: 2, sweeps: true }, { k: "page", arrived: 1, body: { e: "focusin", page: 0, url: PAGE } }, { k: "drained" }];
@@ -285,7 +285,8 @@ test("a disk that takes no more ends the recording with an error and not the ses
   const words = speech(randomWords()), given = standIns({ engine: { onDrain: [[words]] } });
   const program = fullDisk(given, path);
   writeFileSync(script, program);
-  const ran = spawnSync("sh", ["-c", `trap '' XFSZ; ulimit -f 64; exec "${process.execPath}" "${script}"`], { encoding: "utf8" });
+  const environment = { ...process.env, RUN_NODE: process.execPath, RUN_SCRIPT: script };
+  const ran = spawnSync("sh", onFullDisk('"$RUN_NODE" "$RUN_SCRIPT"'), { encoding: "utf8", env: environment });
   assert.equal(ran.status, 0, ran.stderr);
   assert.match(ran.stdout, /^closed recording: the recording was not written: /);
   assert.deepEqual([existsSync(path), existsSync(`${path}.part`)], [false, false]);

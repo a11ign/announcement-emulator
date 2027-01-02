@@ -47,6 +47,9 @@ function executable(path: string, script: string): string {
   return path;
 }
 
+/** The arguments of `sh` that run `command` where a file takes no more than 64 blocks. A path reaches `command` as a quoted variable of the environment, so that no shell reads it as code. */
+export const onFullDisk = (command: string): string[] => ["-c", `trap '' XFSZ; ulimit -f 64; exec ${command}`];
+
 export const HEADER = {
   format: "foresay-recording", v: 1, eventSchema: 1, package: "0.0.0", engine: "c0ffee", nvda: "release-1", browserBuild: "161.0.1.2", viewport: null,
   options: { sweeps: true, headless: true }, level: "events", inputVersion: null, typedTextMasked: true, label: "advisory",

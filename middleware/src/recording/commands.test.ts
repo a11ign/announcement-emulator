@@ -14,7 +14,7 @@ import { parseEvent } from "../session/events.ts";
 import type { StandIns } from "../session/stand-ins.types.ts";
 import type { Changes, Heard } from "./commands.test.types.ts";
 import { replayRecording } from "./replay.ts";
-import { END, EVENT, HEADER, recordingOf, speech, standIns, temporary } from "./stand-ins.ts";
+import { END, EVENT, HEADER, onFullDisk, recordingOf, speech, standIns, temporary } from "./stand-ins.ts";
 import { NOT_MASKED, NOTHING } from "./told.ts";
 
 const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
@@ -146,9 +146,10 @@ const wordsOf = (length: number): string[] => Array.from({ length }, () => Math.
 
 /** `foresay record` over a session of `given`, replacing `path`, where a file takes no more than 64 blocks. */
 function recordingOnFullDisk(path: string, given: StandIns): ChildProcessByStdio<null, Readable, Readable> {
-  const command = [process.execPath, CLI, "record", "http://site/", "--output", path, "--force", "--browser", given.options.executablePath ?? ""];
-  const environment = { ...process.env, ANNOUNCEMENT_EMULATOR_BUNDLE: given.options.bundle };
-  return spawn("sh", ["-c", `trap '' XFSZ; ulimit -f 64; exec "$0" "$@"`, ...command], { env: environment, stdio: ["ignore", "pipe", "pipe"] });
+  const paths = { RUN_NODE: process.execPath, RUN_CLI: CLI, RUN_OUTPUT: path, RUN_BROWSER: given.options.executablePath };
+  const environment = { ...process.env, ...paths, ANNOUNCEMENT_EMULATOR_BUNDLE: given.options.bundle };
+  const command = '"$RUN_NODE" "$RUN_CLI" record http://site/ --output "$RUN_OUTPUT" --force --browser "$RUN_BROWSER"';
+  return spawn("sh", onFullDisk(command), { env: environment, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 /** What `child` writes, and what waits for `words` on its stdout. */
