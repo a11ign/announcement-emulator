@@ -41,7 +41,7 @@ const DETAILS: Record<string, Check> = {
   list: shaped({ lists: isObject, counts: isObject }),
   flag: shaped({ flag: isText, detail: isText }),
   observation: shaped({ what: isText, text: orAbsent(isText) }),
-  gap: shaped({ reason: isText, detail: orAbsent(isText), count: orAbsent(isCount) }),
+  gap: shaped({ reason: oneOf("lost-event", "sweep-skipped", "sweep-failed", "dropped", "engine-exited"), detail: orAbsent(isText), count: orAbsent(isCount) }),
   error: shaped({ where: isText, message: isText }),
 };
 
@@ -51,7 +51,7 @@ const isInput = shaped({
   arrived: orAbsent(isNumber), body: orAbsent(isObject), clock: orAbsent(listOf(isNumber)), predict: orAbsent(listOf(isNumber)), taken: orAbsent(isCount),
 });
 
-const isEnd = shaped({ events: isCount, input: isCount, complete: isFlag, incomplete: listOf(isText), ended: isText, fullyMasked: isFlag });
+const isEnd = shaped({ events: isCount, input: isCount, complete: isFlag, incomplete: listOf(oneOf("timeout", "engine-exited", "lost-events", "sweeps-skipped", "sweeps-failed", "not-drained", "limit-reached", "event-refused", "input-lost")), ended: isText, fullyMasked: isFlag });
 
 /** What is wrong with `header`, the first line, or null. */
 export function headerProblem(header: unknown): string | null {
@@ -59,6 +59,12 @@ export function headerProblem(header: unknown): string | null {
   if (found) return found;
   if (!isHeader(header)) return "its first line is not the header of a recording";
   return evidenceFieldsIn(header).length > 0 ? "its header holds an evidence field" : null;
+}
+
+/** How many values `value` holds, itself and all inside it: what it takes in memory goes by these, and not by its bytes. */
+export function valuesIn(value: unknown): number {
+  if (!value || typeof value !== "object") return 1;
+  return Object.values(value).reduce<number>((sum, inner) => sum + valuesIn(inner), 1);
 }
 
 /** What is wrong with the keys or the depth of `value`, which is `depth` levels down, or null. */

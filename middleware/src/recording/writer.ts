@@ -2,16 +2,16 @@
  * A recording as it is written: to `<path>.part`, made for this writer with mode 0600, and given its name only when it is whole. A command that is killed leaves the
  * `.part` file, which has no end line and is refused. Lines that a reader would refuse, for their shape or for how much the file then holds, are not written.
  */
-import { createWriteStream, openSync, rmSync, statSync, type WriteStream } from "node:fs";
+import { createWriteStream, fstatSync, openSync, rmSync, statSync, type WriteStream } from "node:fs";
 import { finished } from "node:stream/promises";
 import { createGzip, type Gzip } from "node:zlib";
 
 import { ForesayError } from "../session/errors.ts";
-import { headerProblem, rowProblem } from "./check.ts";
+import { headerProblem, rowProblem, valuesIn } from "./check.ts";
 import { END_BYTES, LIMITS } from "./format.ts";
 import { giveName, MODE } from "./name.ts";
 import type { RecordingHeader, RecordingOptions, Row } from "./recording.types.ts";
-import type { Failed, Room } from "./writer.types.ts";
+import type { Failed, Refusal, Room } from "./writer.types.ts";
 
 const WHOLE: Room = { bytes: LIMITS.bytes, rows: LIMITS.rows };
 /** Room is kept for the end line. */
@@ -25,12 +25,17 @@ export class RecordingFile {
   private readonly done: Promise<unknown>;
   private bytes = 0;
   private rows = 0;
+  private values = 0;
+  /** The file this writer made, by its number: a name says nothing of whose file it is now. */
+  private readonly made: number;
 
   /** Opens the file for `options`, or refuses: where it cannot be written, or is there and is not to be replaced. `failed` is told of a write that fails later. */
   constructor(options: RecordingOptions, failed: Failed) {
     this.options = options;
     this.part = `${options.path}.part`;
-    this.out = createWriteStream(this.part, { fd: openPart(options, this.part) });
+    const fd = openPart(options, this.part);
+    this.made = fstatSync(fd).ino;
+    this.out = createWriteStream(this.part, { fd });
     this.gzip.pipe(this.out);
     this.done = Promise.all([finished(this.gzip, { readable: false }), finished(this.out)]);
     this.gzip.on("error", failed);
@@ -44,14 +49,17 @@ export class RecordingFile {
     this.line(JSON.stringify(header));
   }
 
-  /** Writes `row`; false where it is not written, as a reader would refuse it. */
-  add(row: Row): boolean {
+  /** Writes `row`, or says why not, as a reader would refuse the file with it: it has no room left, or `row` is not of the shape it holds. */
+  add(row: Row): Refusal | null {
     const line = JSON.stringify(row);
     const room = row.row === "end" ? WHOLE : BEFORE_THE_END;
-    const isRefused = !this.hasRoom(line, room) || rowProblem(JSON.parse(line)) !== null;
-    if (isRefused) return false;
+    const written = JSON.parse(line) as Row;
+    if (rowProblem(written) !== null) return "event-refused";
+    const values = written.row === "event" ? valuesIn(written.event) : 0;
+    if (!this.hasRoom(line, room) || this.values + values > LIMITS.values) return "limit-reached";
+    this.values += values;
     this.line(line);
-    return true;
+    return null;
   }
 
   /** Whether `line` fits in the room left of `bytes` and `rows`. */
@@ -70,6 +78,7 @@ export class RecordingFile {
   async keep(): Promise<void> {
     this.gzip.end();
     await this.done;
+    if (!this.isOurs()) throw new ForesayError("recording-failed", `${this.part} was taken over by another recording`);
     giveName(this.part, this.options);
   }
 
@@ -77,7 +86,11 @@ export class RecordingFile {
   discard(): void {
     this.gzip.destroy();
     this.out.destroy();
-    rmSync(this.part, { force: true });
+    if (this.isOurs()) rmSync(this.part, { force: true });
+  }
+
+  private isOurs(): boolean {
+    return statSync(this.part, { throwIfNoEntry: false })?.ino === this.made;
   }
 }
 

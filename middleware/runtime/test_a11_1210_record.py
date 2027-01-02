@@ -4,6 +4,8 @@ are typed, one of them edited in the middle, and the unpacked bytes of the file 
 In a real browser with NVDA's source in `$EMU_DOWNLOADS` (a bundle's full layout); `AE_CHROME` names another Chromium to run. Skips where node, such a layout or a Chromium is missing."""
 import gzip, json, os, pathlib, re, shutil, stat, subprocess, tempfile, unittest
 
+import main
+
 from test_a11_1206_session import BUNDLED, MIDDLEWARE, NODE, bundle_over
 from test_replay import DOWNLOADS, HAVE
 
@@ -221,6 +223,33 @@ class ForesayRecord(unittest.TestCase):
         self.assertEqual((killed['replay']['code'], killed['replay']['out']), (1, ''))
         self.assertIn('is refused', killed['replay']['err'])
         self.assertEqual(self.got['afterKill']['folders'], [])
+
+
+class Full:
+    """A file on a disk that takes no more."""
+    def write(self, _): raise OSError(28, 'No space left on device')
+    close = flush = lambda self: self.write('')
+
+
+class EngineRowsOnAFullDisk(unittest.TestCase):
+    def full(self, on_lost):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        recording = main.Recording(os.path.join(folder.name, 'input.jsonl'))
+        recording.file.close()
+        recording.file, recording.on_lost = Full(), on_lost
+        return recording
+
+    def test_with_the_mask_the_rows_are_given_up_once_and_the_run_goes_on(self):
+        lost = []
+        recording = self.full(lost.append)
+        for _ in range(3): recording.step('tick', arrived=1)
+        recording.close()
+        self.assertEqual([error.errno for error in lost], [28])
+
+    def test_without_it_a_failed_write_raises_as_before(self):
+        recording = self.full(None)
+        recording.step('tick', arrived=1)
+        with self.assertRaises(OSError): recording.flush()
 
 
 if __name__ == '__main__': unittest.main()

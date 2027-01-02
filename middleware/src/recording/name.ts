@@ -36,9 +36,18 @@ function copyWhereFree(part: string, path: string, error: NodeJS.ErrnoException)
   copy(part, path);
 }
 
-/** Copies `part` to `path`, which must not be there. */
+/** Copies `part` to `path`, which must not be there. A copy that is not whole is removed: it was made here. */
 function copy(part: string, path: string): void {
   const file = openSync(path, "wx", MODE);
+  try {
+    writeAll(file, part);
+  } catch (error) {
+    rmSync(path, { force: true });
+    throw error;
+  }
+}
+
+function writeAll(file: number, part: string): void {
   try {
     writeFileSync(file, readFileSync(part));
   } finally {

@@ -8,6 +8,8 @@ export interface Reading {
   path: string;
   header: RecordingHeader | null;
   events: SessionEvent[];
+  /** How many values the events hold so far. */
+  values: number;
   /** The engine rows so far. */
   input: number;
   end: RecordingEnd | null;

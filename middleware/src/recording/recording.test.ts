@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -151,6 +151,64 @@ test("something predicted after the drain is not covered by it", async () => {
   await second.close();
   const uncovered = await endIn(other);
   assert.deepEqual(uncovered.incomplete, ["not-drained"]);
+});
+
+test("a navigation after the drain, or a gap, is not covered by it", async () => {
+  const path = target(), session = await foresay.launch({ ...standIns().options, recording: { path } });
+  await session.drain();
+  await session.navigate("http://site/");
+  await session.close();
+  const moved = await endIn(path);
+  assert.deepEqual(moved.incomplete, ["not-drained"]);
+});
+
+test("a row the engine could not keep, which it says, leaves the recording with its input lost", async () => {
+  const lost = { type: "record", rec: { kind: "error", t: Date.now(), page: 0, where: "input", message: "OSError: no space" } };
+  const path = target();
+  await recorded(standIns({ engine: { input: INPUT, afterReady: [lost] } }), { path, withInput: true });
+  const end = await endIn(path);
+  assert.deepEqual(end.incomplete, ["input-lost"]);
+});
+
+test("something of a shape a recording does not hold is left out and said as that, not as the file's size", async () => {
+  const odd = { type: "record", rec: { kind: "speech", t: Date.now(), page: 0, cause: "focus", text: "x", utterances: ["x"], constructor: 1 } };
+  const end = await endOf({ afterReady: [odd] });
+  assert.deepEqual(end.incomplete, ["event-refused"]);
+});
+
+test("where no private folder can be made the launch is refused and no .part file is left", async () => {
+  const path = target(), given = standIns(), before = process.env.TMPDIR;
+  const absent = join(temporary(), "none");
+  process.env.TMPDIR = absent;
+  await assert.rejects(foresay.launch({ ...given.options, recording: { path, withInput: true } }), /no private folder could be made/);
+  restoreTemporary(before);
+  assert.equal(existsSync(`${path}.part`), false);
+});
+
+function restoreTemporary(before: string | undefined): void {
+  delete process.env.TMPDIR;
+  if (before !== undefined) process.env.TMPDIR = before;
+}
+
+test("an end that cannot be written is an error and leaves no .part file", async () => {
+  const path = target(), session = await foresay.launch({ ...standIns().options, recording: { path, overwrite: true } });
+  mkdirSync(path);
+  await session.close();
+  assert.equal(existsSync(`${path}.part`), false);
+  const errors = session.history().filter((event) => event.kind === "error" && event.where === "recording");
+  assert.equal(errors.length, 1);
+});
+
+test("a second recording that takes over the .part file is not given the first one's name, nor removed by it", async () => {
+  const path = target(), first = await foresay.launch({ ...standIns().options, recording: { path, overwrite: true } });
+  const second = await foresay.launch({ ...standIns().options, recording: { path, overwrite: true } });
+  await first.close();
+  assert.deepEqual([existsSync(path), existsSync(`${path}.part`)], [false, true]);
+  assert.ok(first.history().some((event) => event.kind === "error" && /taken over/.test(event.message)));
+  await second.drain();
+  await second.close();
+  const end = await endIn(path);
+  assert.equal(end.complete, true);
 });
 
 test("a field the engine could not read makes the recording say that it may not be fully masked", async () => {

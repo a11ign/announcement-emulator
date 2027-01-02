@@ -61,6 +61,7 @@ export class LiveSession implements Session {
 
   async navigate(url: string, options: NavigateOptions = {}): Promise<void> {
     this.mustBeOpen();
+    this.parts.recorder?.moved();
     await this.unlessClosed(this.parts.browser.navigate(url, options, this.ending.signal));
   }
 
@@ -78,6 +79,7 @@ export class LiveSession implements Session {
 
   async openPage(): Promise<SessionPage> {
     this.mustBeOpen();
+    this.parts.recorder?.moved();
     return await this.unlessClosed(this.parts.browser.openPage(this.ending.signal));
   }
 

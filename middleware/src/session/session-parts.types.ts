@@ -26,5 +26,5 @@ export interface SessionParts {
   ready: Readiness;
   stream: EventStream;
   timeouts: Timeouts;
-  recorder?: Pick<Recorder, "drained" | "finish">;
+  recorder?: Pick<Recorder, "drained" | "finish" | "moved">;
 }

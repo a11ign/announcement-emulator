@@ -5,6 +5,7 @@
 import { join } from "node:path";
 
 import { LABEL } from "../label.ts";
+import { ForesayError } from "../session/errors.ts";
 import { EVENT_KINDS, EVENT_SCHEMA_VERSION } from "../session/events.ts";
 import type { DrainResult, EventOf, SessionEvent, StopListening } from "../session/session.types.ts";
 import type { EventStream } from "../session/stream.ts";
@@ -44,7 +45,7 @@ export class Recorder {
     this.settings = settings;
     this.stream = stream;
     this.file = new RecordingFile(settings.recording, (error) => this.fail(error));
-    this.folder = settings.recording.withInput ? privateFolder() : null;
+    this.folder = settings.recording.withInput ? folderFor(this.file) : null;
     this.input = this.folder && join(this.folder.path, "input.jsonl");
     this.stops = EVENT_KINDS.map((kind) => stream.on(kind, (event) => this.hear(event as SessionEvent)));
   }
@@ -64,10 +65,16 @@ export class Recorder {
 
   /** What `event` says about how whole the recording is. */
   private note(event: SessionEvent): void {
-    if (event.prediction === "predicted" && this.ended === null) this.isDrained = false;
+    if (event.kind !== "status") this.moved();
+    if (event.kind === "error" && event.where === "input") this.gaps.add("input-lost");
     if (event.kind === "error" && event.where === "mask") this.isFullyMasked = false;
     if (event.kind === "status" && event.status === "closed") this.ended = event.reason ?? "closed";
     if (event.kind === "gap" && event.reason === "engine-exited") this.gaps.add("engine-exited");
+  }
+
+  /** Something happened, or was asked for, that the last drain does not cover. */
+  moved(): void {
+    if (this.ended === null) this.isDrained = false;
   }
 
   private begin(session: EventOf<"session">): void {
@@ -85,8 +92,9 @@ export class Recorder {
   }
 
   private write(event: SessionEvent): void {
-    if (this.file.add({ row: "event", event: this.addresses.hide(event) as Record<string, unknown> })) this.events += 1;
-    else this.gaps.add("limit-reached");
+    const refusal = this.file.add({ row: "event", event: this.addresses.hide(event) as Record<string, unknown> });
+    if (refusal) this.gaps.add(refusal);
+    else this.events += 1;
   }
 
   /** Writes the rest and gives the file its name. To be called when the engine has ended. A failure is an `error` event, and no rejection. */
@@ -108,8 +116,7 @@ export class Recorder {
     try {
       await this.keep();
     } catch (error) {
-      this.over();
-      this.tell(error as Error);
+      this.lose(error as ForesayError);
     } finally {
       this.folder?.remove();
     }
@@ -123,7 +130,7 @@ export class Recorder {
   }
 
   private async addInput(path: string): Promise<void> {
-    const { rows, isWhole } = await copyInput(path, (row) => this.file.add({ row: "input", input: this.addresses.hide(row) as Record<string, unknown> }));
+    const { rows, isWhole } = await copyInput(path, (row) => this.file.add({ row: "input", input: this.addresses.hide(row) as Record<string, unknown> }) === null);
     this.rows = rows;
     if (!isWhole) this.gaps.add("input-lost");
   }
@@ -145,8 +152,29 @@ export class Recorder {
     this.tell(error);
   }
 
+  /** The end could not be written, as `error` says. The `.part` file is kept only where the name was taken, as it is then whole. */
+  private lose(error: ForesayError): void {
+    this.over();
+    if (error.code !== "recording-exists") this.file.discard();
+    this.tell(error);
+  }
+
   private tell(error: Error): void {
     const message = `the recording was not written: ${error.message.replace(/^foresay: /, "")}`;
     this.stream.emit({ kind: "error", where: "recording", message });
   }
+}
+
+/** The folder for the engine's rows of the recording in `file`, which is removed where there can be no folder. */
+function folderFor(file: RecordingFile): PrivateFolder {
+  try {
+    return privateFolder();
+  } catch (error) {
+    throw withoutFolder(file, error as Error);
+  }
+}
+
+function withoutFolder(file: RecordingFile, error: Error): ForesayError {
+  file.discard();
+  return new ForesayError("recording-failed", `no private folder could be made for the engine's rows: ${error.message}`, { cause: error });
 }

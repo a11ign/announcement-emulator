@@ -30,7 +30,7 @@ export interface RecordingHeader {
 }
 
 /** Why a recording does not hold all of its session. */
-export type RecordingGap = IncompleteReason | "not-drained" | "limit-reached" | "input-lost";
+export type RecordingGap = IncompleteReason | "not-drained" | "limit-reached" | "event-refused" | "input-lost";
 
 /** The last line of a recording. A file with none was cut short. */
 export interface RecordingEnd {
@@ -52,4 +52,4 @@ export type Row =
   | { row: "end"; end: Record<string, unknown>; };
 
 /** How much one file may hold, unpacked: a reader refuses more, so a writer writes no more. */
-export interface Limits { bytes: number; lineBytes: number; rows: number; depth: number; }
+export interface Limits { bytes: number; lineBytes: number; rows: number; depth: number; /** In all the events, which a reader holds in memory. */ values: number; }

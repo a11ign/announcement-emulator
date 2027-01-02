@@ -97,7 +97,7 @@ While a session is recorded the file is `<name>.part`, and it gets its name only
 
 ## A recording that is not whole
 
-A recording says when it does not hold all of its session, and `replay` warns first: the session was not drained, the engine ended, events of the page were lost, lists were not read, or the file reached its limit of 512 MB unpacked.
+A recording says when it does not hold all of its session, and `replay` warns first: the session was not drained, the engine ended, events of the page were lost, lists were not read, something predicted was not of the shape a recording holds, or the file reached its limit: 512 MB unpacked, or ten million values in its events.
 
 A recording in which nothing was predicted says so. That is not proof that NVDA would say nothing.
 

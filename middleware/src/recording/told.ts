@@ -10,6 +10,7 @@ const GAPS: Record<RecordingGap, string> = {
   "sweeps-failed": "some lists could not be read",
   "not-drained": "the session was not drained as it ended, so the last speech and the flags may be missing",
   "limit-reached": "it reached the size a recording may have, so the rest is not in it",
+  "event-refused": "something predicted was not of the shape a recording holds, so it is not in it",
   "input-lost": "not all of what the engine was told is in it, so it cannot be run again",
 };
 

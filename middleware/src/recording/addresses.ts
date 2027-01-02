@@ -5,9 +5,12 @@
  */
 import { randomInt } from "node:crypto";
 
-const ADDRESS = /(?:https?|wss?|file):\/\/[^\s"'<>`|]+/gi;
-/** What ends a sentence or a bracket around an address, and is no part of it. */
-const AFTER = /[.,;:!)\]}]+$/;
+/** An address inside other text. A browser leaves `'`, `|` and a backtick as they are in one, so none of them ends it. */
+const ADDRESS = /(?:https?|wss?|file):\/\/[^\s"<>]+/gi;
+/** A string that is one address and nothing else, all of which is then the address. */
+const ALONE = /^(?:https?|wss?|file):\/\/\S+$/i;
+/** What ends a sentence, a quotation or a bracket around an address, and is no part of it. */
+const AFTER = new Set(".,;:!?)]}'`|");
 const LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 export class Addresses {
@@ -15,18 +18,25 @@ export class Addresses {
 
   /** `value` with every address in its strings as it is kept; `value` itself is not changed. */
   hide(value: unknown): unknown {
-    if (typeof value === "string") return value.replaceAll(ADDRESS, (found) => this.address(found));
+    if (typeof value === "string") return this.text(value);
     if (Array.isArray(value)) return value.map((item) => this.hide(item));
     if (!value || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, this.hide(item)]));
   }
 
+  private text(value: string): string {
+    if (ALONE.test(value)) return this.address(value);
+    return value.replaceAll(ADDRESS, (found) => {
+      const end = endOf(found);
+      return `${this.address(found.slice(0, end))}${found.slice(end)}`;
+    });
+  }
+
   private address(found: string): string {
-    const tail = AFTER.exec(found)?.[0] ?? "";
-    const [, scheme = "", authority = "", path = "", query, fragment] = /^([a-z]+:\/\/)([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(found.slice(0, found.length - tail.length)) ?? [];
+    const [, scheme = "", authority = "", path = "", query, fragment] = /^([a-z]+:\/\/)([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/is.exec(found) ?? [];
     const host = authority.slice(authority.lastIndexOf("@") + 1);
     const where = scheme.toLowerCase() === "file://" ? this.file(path) : path;
-    return `${scheme}${host}${where}${this.query(query)}${this.fragment(fragment)}${tail}`;
+    return `${scheme}${host}${where}${this.query(query)}${this.fragment(fragment)}`;
   }
 
   private file(path: string): string {
@@ -55,4 +65,11 @@ export class Addresses {
     this.codes.set(value, made);
     return made;
   }
+}
+
+/** Where the address in `found` ends. Read from the end: a pattern for this takes the square of the length of a long run of dots. */
+function endOf(found: string): number {
+  let end = found.length;
+  while (AFTER.has(found[end - 1] ?? "")) end -= 1;
+  return end;
 }

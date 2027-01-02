@@ -76,13 +76,27 @@ function remade({ recording, records, bundle }: Remade): Pick<Replayed, "events"
   stream.browserIs(header.browserBuild);
   const provenance = provenanceOf({ bundle, flags: [], build: header.browserBuild, viewport: header.viewport });
   stream.emit({ kind: "session", ...provenance });
-  for (const record of records) emit(stream, record, events);
+  const byPage = addressed(events);
+  for (const record of records) emit(stream, record, byPage);
   return { events: stream.history(), recomputedWith: provenance.engine };
 }
 
-/** Tells `record` on `stream`, its address from `events` where it has none. */
-function emit(stream: EventStream, record: RuntimeRecord, events: SessionEvent[]): void {
-  stream.emit(draftOf(record, (page) => addressAt(events.filter((event) => event.page?.id === page && event.page.url), record.t)));
+/** The events of `events` that name an address, by their page. */
+function addressed(events: SessionEvent[]): Map<number, SessionEvent[]> {
+  const byPage = new Map<number, SessionEvent[]>();
+  for (const event of events) if (event.page?.url) add(byPage, event.page.id, event);
+  return byPage;
+}
+
+function add(byPage: Map<number, SessionEvent[]>, page: number, event: SessionEvent): void {
+  const there = byPage.get(page);
+  if (there) there.push(event);
+  else byPage.set(page, [event]);
+}
+
+/** Tells `record` on `stream`, its address from `byPage` where it has none. */
+function emit(stream: EventStream, record: RuntimeRecord, byPage: Map<number, SessionEvent[]>): void {
+  stream.emit(draftOf(record, (page) => addressAt(byPage.get(page) ?? [], record.t)));
 }
 
 /** The address of a page at `time`, by the events `there` of it. */

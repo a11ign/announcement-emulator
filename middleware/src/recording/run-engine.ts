@@ -1,12 +1,13 @@
 /** The installed engine run over a recording's rows (`replay.py` of the bundle): a process with no browser, ended with what it started after a time limit. */
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { layout } from "../bundle.ts";
 import type { RuntimeRecord } from "../runtime.types.ts";
+import { atProcessEnd } from "../session/at-process-end.ts";
 import { ForesayError } from "../session/errors.ts";
-import { endWithin, finished } from "../session/process.ts";
+import { endWithin, finished, killGroup } from "../session/process.ts";
 import type { EngineOutput } from "./run-engine.types.ts";
 
 const RECOMPUTE_MS = 10 * 60_000;
@@ -27,9 +28,24 @@ async function ran(bundle: string, given: string[]): Promise<void> {
   let said = "";
   child.stderr.setEncoding("utf8").on("data", (data: string) => { said = (said + data).slice(-KEPT_STDERR); });
   child.on("error", (error) => { said = error.message; });
+  const how = await endedWithThis(child);
+  mustBeGood(how, said);
+}
+
+/** How `child` ended. It leads a group of its own, so a signal that ends this process does not reach it: it is killed with it. */
+async function endedWithThis(child: ChildProcess): Promise<string> {
+  const forget = atProcessEnd(() => { killGroup(child); });
+  try {
+    return await endedInTime(child);
+  } finally {
+    forget();
+  }
+}
+
+async function endedInTime(child: ChildProcess): Promise<string> {
   const ended = finished(child);
   await endWithin(child, RECOMPUTE_MS);
-  mustBeGood(await ended, said);
+  return await ended;
 }
 
 /** Refuses the end `how` unless it is a good one, with the last line of what was `said`. */

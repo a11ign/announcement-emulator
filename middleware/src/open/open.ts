@@ -58,9 +58,10 @@ async function driven(asked: OpenArguments, browser: Browser, { stop, output }: 
   const { recording } = asked.browsing;
   if (recording) output.say(`foresay: ${printable(keptNotice(recording))}`);
   const session = await foresay.launch({ ...asked.browsing, executablePath: browser.path, signal: stop.first });
+  const failures = recordingFailures(session);
   announce(session, browser, output);
   const code = await drive({ session, asked, stop, output });
-  return recording ? await recorded(session, recording.path, { output, code }) : code;
+  return recording ? await recorded(failures, recording.path, { output, code }) : code;
 }
 
 /** What a person is told before they type: what the file at `path` will hold, more `withInput`, and that what they type is masked. */
@@ -69,9 +70,15 @@ function keptNotice({ path, withInput }: RecordingOptions): string {
   return `recording to ${path}: the predicted speech, lists and flags of the pages you visit${input}. What you type is masked, on this screen too.`;
 }
 
-/** Says on `output` how the recording of `session` at `path` came out, and gives the exit code: the session's `code`, or 1 where nothing was written. */
-async function recorded(session: Session, path: string, { output, code }: Recorded): Promise<number> {
+/** What `session` says could not be written of its recording, as it is said: its history holds only the last events, so each is taken as it comes. */
+function recordingFailures(session: Session): EventOf<"error">[] {
   const failures = session.history().filter((event): event is EventOf<"error"> => event.kind === "error" && event.where === "recording");
+  session.on("error", (event) => { if (event.where === "recording") failures.push(event); });
+  return failures;
+}
+
+/** Says on `output` how the recording at `path` came out, by its `failures`, and gives the exit code: the session's `code`, or 1 where nothing was written. */
+async function recorded(failures: EventOf<"error">[], path: string, { output, code }: Recorded): Promise<number> {
   const said = failures.length > 0 ? failures.map(({ message }) => message) : written(path, await readRecording(path));
   for (const line of said) output.say(`foresay: ${printable(line)}`);
   return failures.length > 0 ? code || 1 : code;

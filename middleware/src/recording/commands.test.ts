@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { LABEL } from "../label.ts";
@@ -92,6 +94,32 @@ test("an engine that cannot run the rows says so with the last line it wrote", a
   const bundle = bundleThat(`console.error("first\\nValueError: no drain"); process.exit(1);`);
   await assert.rejects(replayRecording(withInput(), { recompute: true, bundle }), { code: "engine-failed", message: /\(1\): ValueError: no drain$/ });
 });
+
+test("an engine run of a recording ends with the command that is stopped", async () => {
+  const pidAt = join(temporary(), "pid");
+  const bundle = bundleThat(`require("node:fs").writeFileSync(${JSON.stringify(pidAt)}, String(process.pid)); setInterval(() => {}, 1000);`);
+  const child = spawn(process.execPath, [CLI, "replay", withInput(), "--recompute"], { env: { ...process.env, ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, stdio: "ignore" });
+  const engine = Number(await written(pidAt));
+  child.kill("SIGINT");
+  await once(child, "exit");
+  await assert.doesNotReject(gone(engine));
+});
+
+/** What the file at `path` holds once it holds something. */
+async function written(path: string): Promise<string> {
+  while (!existsSync(path) || !readFileSync(path, "utf8")) await sleep(20);
+  return readFileSync(path, "utf8");
+}
+
+async function gone(pid: number): Promise<void> {
+  const until = Date.now() + 5000;
+  while (isAlive(pid) && Date.now() < until) await sleep(20);
+  assert.equal(isAlive(pid), false);
+}
+
+function isAlive(pid: number): boolean {
+  try { return process.kill(pid, 0); } catch { return false; }
+}
 
 test("record takes what open takes, a file to write, --with-input and --force, and refuses a line with no file", () => {
   const { asked } = argumentsOf(["http://site/", "--output", "made.foresay", "--with-input", "--force", "--headless"], "record");

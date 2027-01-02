@@ -6,6 +6,7 @@ import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { printable } from "../printable/printable.ts";
 import { atProcessEnd } from "../session/at-process-end.ts";
 import type { PrivateFolder } from "./private-folder.types.ts";
 
@@ -37,6 +38,6 @@ function removeLeft(path: string): void {
   try {
     rmSync(path, { recursive: true, force: true });
   } catch (error) {
-    process.stderr.write(`foresay: an old recording folder at ${path} could not be removed: ${String(error)}\n`);
+    process.stderr.write(`foresay: an old recording folder at ${printable(path)} could not be removed: ${printable(String(error))}\n`);
   }
 }

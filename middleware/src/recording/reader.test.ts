@@ -16,12 +16,12 @@ const event = (change: object) => [HEADER, { row: "event", event: { ...EVENT, ..
 const end = (change: object) => [...GOOD.slice(0, 2), { row: "end", end: { ...END, ...change } }];
 const input = (row: unknown) => [HEADER, { row: "input", input: row }, { row: "end", end: { ...END, events: 0, input: 1 } }];
 
-const ESCAPE = String.fromCodePoint(0x1B);
-
 const GOOD_BYTES = gzipSync(GOOD.map((line) => `${JSON.stringify(line)}\n`).join(""));
 
 /** A key that JSON reads as a member of its own, which an object literal would not make. */
 const PROTO = `{"row":"event","event":${JSON.stringify(EVENT).slice(0, -1)},"source":{"__proto__":{"a":1}}}}`;
+
+const ESCAPE = String.fromCodePoint(0x1B);
 
 const HOSTILE: Record<string, [Lines, RegExp]> = {
   "no lines": [[], /cut short/],
@@ -41,6 +41,8 @@ const HOSTILE: Record<string, [Lines, RegExp]> = {
   "an unknown event": [event({ kind: "shell" }), /wrong shape/],
   "speech with no words": [event({ utterances: "Buy" }), /wrong shape/],
   "an unknown engine row": [input({ k: "exec" }), /engine row/],
+  "a gap of no known reason": [event({ kind: "gap", reason: `${ESCAPE}]0;owned` }), /wrong shape/],
+  "an end of no known gap": [end({ complete: false, incomplete: ["toString"] }), /end line is of the wrong shape/],
   "a key that sets a prototype": [[HEADER, PROTO], /not allowed/],
   "a constructor key": [input({ k: "page", body: { constructor: 1 } }), /not allowed/],
   "deep nesting": [input({ k: "page", body: JSON.parse(`${'{"a":'.repeat(70)}1${"}".repeat(70)}`) as object }), /too deeply/],
@@ -82,6 +84,18 @@ test("a file that unpacks to more than a recording may hold is refused before it
   await assert.rejects(readRecording(fileOf(bytes)), { code: "recording-invalid", message: /unpacks to more/ });
 });
 
+test("a file of a few bytes that would take much memory is refused by the count of its values", async () => {
+  const many = { ...EVENT, source: { values: Array.from({ length: 1_000_000 }, () => ({})) } };
+  const lines = Array.from({ length: 11 }, () => ({ row: "event", event: many }));
+  const file = recordingOf([HEADER, ...lines, { row: "end", end: { ...END, events: 11 } }]);
+  await assert.rejects(readRecording(file), { code: "recording-invalid", message: /more values/ });
+});
+
+test("a refusal carries nothing of the file, its cause neither", async () => {
+  const file = recordingOf([HEADER, `{"secret ${ESCAPE}`]);
+  await assert.rejects(readRecording(file), (error: Error) => error.cause === undefined);
+});
+
 test("a folder, a pipe and no file at all are refused, and no reason quotes the file", async () => {
   const pipe = join(temporary(), "pipe");
   execFileSync("mkfifo", [pipe]);
@@ -102,6 +116,20 @@ test("an address loses its user and password; equal values stay equal, each code
   assert.notEqual(value, "abcdef");
   assert.deepEqual([hidden.again, hidden.text, hidden.other, hidden.n], [[hidden.url], `See ${hidden.url}, then go`, "bob:pw@host", 1]);
   assert.notEqual(new Addresses().hide(first), hidden.url);
+});
+
+const UNENCODED = ["http://h/a|b?token=SECRETTOKEN", "http://h/?family=A|B&key=SECRETKEY", "http://h/#access_token=abc'SECRETREST", "http://h/?q=1`SECRETTICK", "http://us|er:SECRETWORD@h/", 'http://h/?q="SECRETQUOTE'];
+
+test("no character that a browser leaves in an address ends what is hidden of it, alone or in text", () => {
+  for (const address of UNENCODED) assert.doesNotMatch(new Addresses().hide(address) as string, /SECRET/, address);
+  const quotable = UNENCODED.filter((one) => !one.includes('"'));
+  for (const address of quotable) assert.doesNotMatch(new Addresses().hide(`See '${address}', then go`) as string, /SECRET/, address);
+});
+
+test("a long run of punctuation after an address is gone through once", () => {
+  const started = Date.now();
+  new Addresses().hide(`see http://h/${".".repeat(200_000)}a end`);
+  assert.ok(Date.now() - started < 2000);
 });
 
 test("a file address keeps the file's name and not its folder", () => {
