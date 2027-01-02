@@ -474,14 +474,16 @@ test("a browser that did not answer in time is not said to have stopped, and a s
 });
 
 test("the cursor is the last event before the navigation, and a load that ends in time is not said to be loading", async () => {
-  const launch = async () => {
-    const session = standIn({ navigate: async () => { await sleep(100); } });
-    session.stream.emit({ kind: "status", status: "page-ready" });
-    session.stream.emit({ kind: "status", status: "page-ready" });
-    return session;
-  };
-  const server = await client({ launch });
+  const server = await client({ launch: saidTwice });
   const answer = await server.call("open_session", { url: SHOP });
   assert.deepEqual([answer.cursor, answer.loading], [2, false]);
   await server.leave();
 });
+
+/** A session that has said two things before it is navigated, and whose load takes a while. */
+async function saidTwice(): Promise<StandIn> {
+  const session = standIn({ navigate: async () => { await sleep(100); } });
+  session.stream.emit({ kind: "status", status: "page-ready" });
+  session.stream.emit({ kind: "status", status: "page-ready" });
+  return session;
+}
