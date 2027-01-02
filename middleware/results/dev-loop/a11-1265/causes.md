@@ -5,7 +5,7 @@ NVDA compares the containers of the new position with those of what it last spok
 | cause | places | ports | state |
 |---|---|---|---|
 | NVDA leaves a blank line after a node it renders again with all its text reused (`gecko_ia2.cpp:1310-1324`), and Foresay had none | 4 (`links` 0, `formFields` 0 of two pages) | 18120, 18124 | mended, step 1 |
-| What only a scroll shows is left out of the walk back for one kind of forward walk alone | 1 (`graphics` 0) | 18513 | step 2 |
+| What only a scroll shows is left out of the walk back for one kind of forward walk alone | 1 (`graphics` 0) | 18513 | mended, step 2 |
 | A click listener added 50 ms after Foresay's first tree of the loaded page is not in the reading it keeps (`read_again.py` `keep_read_actions`); NVDA's buffer was made 3.6 s after the load. Not a landmark question | 1 (`formFields` 7) | 18104 | its own work |
 
 18166 `formFields` 0, which the ticket does not list, has the first cause: its body takes a click.
@@ -30,3 +30,16 @@ A replay of 18153 under the option lost one link: its walk asks about the body w
 Fleet job `fj-20270101T204103Z-17e7ce`, NVDA 2026.3.2, Edge 156, 1 pass. Control+End reads `blank` where boxes are added to the body and removed (the body with a click or without), where one is added and left, and inside a navigation that loses a part. It reads the footer's last line where nothing changes, and where the boxes go from a group with no name round the footer. Foresay says the same lists on all eight pages, and on four of them (`boxes`, `clicked`, `left`, `nav`) did not before.
 
 The first job, `fj-20270101T203925Z-255bfd`, was cancelled: its boxes had no size, and Chromium gives such a box no place in its tree.
+
+## Step 2's readings
+
+Compute server, both builds, 25 failing, guard and end-of-page pages, base `ab1f0781` (step 1 merged) against the change.
+
+| places over the 25 pages, of 5462 units | base 160 / 159 | change 160 / 159 |
+|---|---|---|
+| `scrollAsNvda` off | 5438 / 5438 | 5438 / 5439 |
+| `scrollAsNvda` on | 5455 / 5455 | 5455 / 5455 |
+
+`graphics` 0 of 18513 is right in both builds, off and on, and `graphics` 0 of 18634 is right with the option on in 160 (159 says the landmark still, as both did). In 160 one Tab stop of 18634 reads another number of a count-up that the base's own readings also read at 8 and 9.
+
+A made page with more graphics than the step plan's cap (`many.html`) was captured in fleet job `fj-20270102T020933Z-2fcb77`: the walk went on `fromTop` and the footer's picture has no landmark. On `icon.html` of the same shape NVDA says the landmark, because its last line is blank.
