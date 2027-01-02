@@ -272,6 +272,7 @@
    "unheardKeys": 0,
    "nearlySilentTests": 0,
    "browserNotReachedTests": 0,
+   "startedLateTests": 0,
    "recordsOutsideAnyTest": 0
   },
   "records": [
@@ -550,6 +551,7 @@
    "unheardKeys": 0,
    "nearlySilentTests": 0,
    "browserNotReachedTests": 1,
+   "startedLateTests": 0,
    "recordsOutsideAnyTest": 0
   },
   "records": []
@@ -659,6 +661,7 @@
    "unheardKeys": 0,
    "nearlySilentTests": 1,
    "browserNotReachedTests": 0,
+   "startedLateTests": 0,
    "recordsOutsideAnyTest": 0
   },
   "records": [
@@ -936,6 +939,7 @@
    "unheardKeys": 0,
    "nearlySilentTests": 0,
    "browserNotReachedTests": 0,
+   "startedLateTests": 0,
    "recordsOutsideAnyTest": 0
   },
   "records": [
@@ -1111,6 +1115,120 @@
     "kind": "page-facts",
     "page": 1,
     "language": "en",
+    "t": "<time>"
+   }
+  ]
+ },
+ {
+  "attachments": [
+   {
+    "name": "predicted NVDA speech",
+    "contentType": "text/plain",
+    "body": [
+     "PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE",
+     "test: held",
+     "WARNING: Foresay started listening <time> s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.",
+     "emulator: NVDA r (c), Chromium t mapping tables, bundle stand-in",
+     "agreement not measured for Chromium Chrome/160.0.8195.19",
+     "",
+     "(no speech was predicted while this test ran)",
+     "",
+     "Flags: none",
+     ""
+    ]
+   },
+   {
+    "name": "predicted-nvda-speech.json",
+    "contentType": "application/json",
+    "body": {
+     "label": "predicted NVDA speech: advisory, not a reading of NVDA, never evidence",
+     "test": "held",
+     "emulator": {
+      "name": "stand-in",
+      "nvda": {
+       "release": "r",
+       "commit": "c"
+      },
+      "chromiumTables": "t"
+     },
+     "treeSource": "devtools",
+     "agreement": {
+      "line": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "measured": false,
+      "chromium": "Chrome/160.0.8195.19",
+      "source": "devtools-linux"
+     },
+     "notes": [
+      "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says."
+     ],
+     "predictedSpeech": [],
+     "sweeps": [],
+     "sweepsNotMade": [],
+     "flags": [],
+     "lostEvents": [],
+     "startedLate": {
+      "lateByMs": "<time>"
+     }
+    }
+   }
+  ],
+  "annotations": [
+   {
+    "type": "predicted NVDA speech flag",
+    "description": "late-start: Foresay started listening <time> s after this test first pressed a key or opened a page, so what the test did before then is not predicted here."
+   }
+  ],
+  "run": {
+   "label": "predicted NVDA speech: run summary",
+   "supportedVersionsError": null,
+   "wallMs": "<time>",
+   "drainMs": "<time>",
+   "workers": [
+    {
+     "bootMs": 5,
+     "startup": {
+      "treeSource": "devtools",
+      "chromium": "Chrome/160.0.8195.19",
+      "agreement": "agreement not measured for Chromium Chrome/160.0.8195.19",
+      "treeSourceUpAfterFirstTestStartedMs": null,
+      "devtoolsAttachedAfterFirstTestStartedMs": "<time>"
+     },
+     "snapshots": 1,
+     "speechMs": 1,
+     "sweepMs": [
+      1
+     ],
+     "keys": 1,
+     "skippedSweeps": 0,
+     "failedSweeps": 0,
+     "lostSnapshots": 0,
+     "lostEvents": 1,
+     "heard": [
+      {
+       "page": 1,
+       "t": "<time>",
+       "url": "http://held/",
+       "keys": 0,
+       "focusMoves": 0
+      }
+     ]
+    }
+   ],
+   "tests": 1,
+   "flags": 0,
+   "lostEvents": 1,
+   "unheardKeys": 0,
+   "nearlySilentTests": 0,
+   "browserNotReachedTests": 0,
+   "startedLateTests": 1,
+   "recordsOutsideAnyTest": 0
+  },
+  "records": [
+   {
+    "kind": "start",
+    "what": "devtools",
+    "browser": "Chrome/160.0.8195.19",
+    "page": 1,
     "t": "<time>"
    }
   ]

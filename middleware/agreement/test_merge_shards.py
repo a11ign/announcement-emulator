@@ -141,10 +141,10 @@ class Totals(unittest.TestCase):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
         shards = os.path.join(d.name, 'in'); out = os.path.join(d.name, 'merged')
         for n, (address, unheard) in enumerate((('https://a.example/', 0), ('https://b.example/', 5)), 1):
-            lay(shards, f'shard-{n}', report(address), {**run(n), 'unheardKeys': unheard, 'nearlySilentTests': n, 'browserNotReachedTests': 1}, times('2026-12-15T20:00:00Z', '2026-12-15T20:20:00Z'))
+            lay(shards, f'shard-{n}', report(address), {**run(n), 'unheardKeys': unheard, 'nearlySilentTests': n, 'browserNotReachedTests': 1, 'startedLateTests': 2}, times('2026-12-15T20:00:00Z', '2026-12-15T20:20:00Z'))
         merged = ms.merge(shards)
         _, rn, _ = merged[(BUILD, 'devtools-1')]
-        self.assertEqual((rn['unheardKeys'], rn['nearlySilentTests'], rn['browserNotReachedTests']), (5, 3, 2))
+        self.assertEqual((rn['unheardKeys'], rn['nearlySilentTests'], rn['browserNotReachedTests'], rn['startedLateTests']), (5, 3, 2, 4))
         ms.write(merged, out)
         self.assertEqual(rr.run_entry(os.path.join(out, 'held-out', BUILD, 'devtools-1'), 'linux')['lostEvents']['total'], rn['lostEvents'] + 5)
 
