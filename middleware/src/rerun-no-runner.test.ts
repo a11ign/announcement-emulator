@@ -205,6 +205,18 @@ test("A11-1263: in release.yml's night, the spike's macOS `trace` without a runn
   assert.deepEqual(github.writes.map((w) => w.path), [RERUN]);
 });
 
+test("A11-1263: only release.yml's jobs under `spike` make a keep list: nothing is rerun beside a real failure for another job or another workflow", async () => {
+  const others = [["release.yml", "other / trace (darwin-arm64, macos-latest)"], ["release-dry-run.yml", "spike / trace (darwin-arm64, macos-latest)"]] as const;
+  const writes = await Promise.all(others.map(async ([file, name]) => {
+    const one = besideAFailure(name);
+    Object.assign(one.run, { path: `.github/workflows/${file}`, event: "schedule" });
+    const github = fake([one]);
+    await sweep(github.api, LATER);
+    return github.writes.map((w) => w.path);
+  }));
+  assert.deepEqual(writes.flat().filter((path) => path === RERUN), []);
+});
+
 test("A11-1263: a night's run of release.yml is rerun, unless any later night stands after it, so that an older commit is not released after a newer one", async () => {
   const alone = fake([releaseNight()]);
   await sweep(alone.api, LATER);
