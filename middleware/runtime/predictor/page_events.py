@@ -61,12 +61,18 @@ class PageEvents:
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
         if event['e'] in ('focusin', 'keydown'): self.hear_move(event)
+        if event.get('readAtMove'): self.answer_from_the_trees_in(event)
         if event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS: self.key_times.setdefault(event.get('page'), []).append(event['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page:      # told before the key's own tree is read
                 self.settle_before(page, arrived, key_at=event['t'])
                 self.rest_at_the_key(page, event)
+
+    def answer_from_the_trees_in(self, event):
+        """A move whose tree was asked for at the move (resolution.py `read_at_the_move`) may be told after that tree has come, and no other tree need follow: it is answered now if its page's newest is of its time."""
+        page = self.page_of(event)
+        if page is not None and page.last is not None and page.last['t'] >= event['t']: self.events_until(page.last['t'], early=True)
 
     def note_reading(self, event):
         """The page's reading for a stop (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits, which is then told where its tree is in. One that has been answered already is left as it was. In

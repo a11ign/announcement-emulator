@@ -111,6 +111,7 @@ class TheTreeOfAMoveOnAHeldPage(unittest.TestCase):
         self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
         self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'name': {'value': 'x'}, 'chromeRole': {'value': 110}}]})
         self.assertEqual([event['e'] for event in self.told], ['focusin'])
+        self.assertEqual(self.told[0].get('readAtMove', False), held)
         return at_the_move, self.cdp.wanted.get('s', set())
 
     def answer(self, method, result):
@@ -128,6 +129,16 @@ class TheTreeOfAMoveOnAHeldPage(unittest.TestCase):
 
     def test_a_page_by_the_computers_clock_is_read_once_the_move_is_told(self):
         self.assertEqual(self.move_answered(0.15, held=False), (set(), {'focusin'}))
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class TheTreeAheadOfItsMove(unittest.TestCase):
+    def test_a_move_whose_tree_was_read_at_the_move_is_said_as_it_is_heard(self):
+        """On a held page the tree can reach the predictor before the move it was read for, and no other tree need follow."""
+        (pressed, focused), _ = move(0)
+        heard = ('page', dict(focused[1], readAtMove=True))
+        records = run(('snap', tree(None, False, 100)), pressed, ('snap', tree(0, False, 200 + 1)), heard)
+        self.assertEqual(stops(records[:records.index({'kind': 'finishing'})]), ['Tides, link'])
 
 
 if __name__ == '__main__': unittest.main()

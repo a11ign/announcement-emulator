@@ -29,13 +29,18 @@ class Resolution:
         self.context = context; self.began = time.monotonic()
         self.as_of = self.cdp.visited_links.as_of_now(self.cdp.target_of.get(self.session))      # the document the focus moved in, whatever has committed by the time the browser answers
         with self.lock: self.wait_for(self.WAIT)
-        if self.cdp.changes_every:      # the page's clock is held: the move's tree is read at the move. How far the page's time has gone by the time the browser answers is the computer's to say (A11-1254)
-            self.read_at = time.time(); self.cdp._want(self.session, 'focusin')
         with self.cdp.wake: self.event['readInFlight'] = self.session in self.cdp.serving      # whether this page's tree was being read as the question was asked: a read holds the page's main thread
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
         where = {'contextId': context} if context is not None else {}
         self.ask('Runtime.evaluate', {'expression': expression, **where}, self.on_element)
         if not self.frame: self.ask('Runtime.evaluate', {'expression': focus_tree.menu_root_expression(self.event['seq']), **where}, self.on_root)      # answered after the element's, in the order sent. A frame's elements are of another process, and its list or menu is not in the page's focus tree
+        if self.cdp.changes_every: self.read_at_the_move()
+
+    def read_at_the_move(self):
+        """On a page whose clock is held, asks for the move's tree now, behind the questions. How far the page's time has gone by the time the browser answers is the computer's to say (A11-1254). The event says so,
+        for the tree may reach the predictor ahead of it (page_events.py `on_page_event`)."""
+        self.read_at = time.time(); self.event['readAtMove'] = True
+        self.cdp._want(self.session, 'focusin')
 
     def wait_for(self, seconds):
         """Has `wait_over` called in `seconds`. Called with the lock held."""
