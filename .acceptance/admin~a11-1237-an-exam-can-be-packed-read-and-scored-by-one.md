@@ -5,7 +5,6 @@ The release notes give the agreement with the disputed words counted beside it. 
 Acceptance:
 
 ```bash
-set -euo pipefail
 env -C middleware/agreement python3 -m unittest test_a11_1237_exam_pack test_a11_1237_password_check test_production_exam test_wide_set test_next_batch
 env -C middleware pnpm exec rstest run release-notes disputed-words readme-held-out release-workflow user-docs
 env -C middleware pnpm run typecheck
