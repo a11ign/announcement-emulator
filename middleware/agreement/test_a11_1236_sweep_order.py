@@ -2,12 +2,24 @@
 
 A11-1236: which lists the fleet read before which comes from the record's `sweep` marks: a later worker reads the links before the form fields and the graphics last."""
 import os, sys, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quiet_monitoring  # noqa: E402,F401
-from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
-import measure
+import without_host_records      # noqa: E402
+import measure      # noqa: E402
+
+def setUpModule():
+    """`measure.compare` labels each unit's shape from NVDA's source, which CI's runner does not have. Nothing here reads a shape."""
+    without_host_records.setUpModule()
+    patcher = mock.patch.object(measure, 'shape_of', return_value=())
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
+tearDownModule = without_host_records.tearDownModule
+
 
 OLD = ('heading', 'landmark', 'formField', 'graphic', 'link', 'list', 'frame')      # capture protocol 24
 NEW = ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')
