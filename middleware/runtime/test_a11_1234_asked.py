@@ -2,7 +2,7 @@
 
 The page script alone in a real Chromium, and the words of the runtime with real NVDA over sample-suite/pages/a11-1234/count.html and the two timed cases of pages/a11-1142. The browser tests skip where node, playwright
 (`pnpm --dir middleware install`), a Chromium or NVDA is missing."""
-import json, pathlib, sys, types, unittest
+import json, pathlib, re, sys, tempfile, types, unittest
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
@@ -18,6 +18,7 @@ LINKS = '<a href="#a" id="a">a</a><a href="#b" id="b">b</a>'
 HELD = ('<button id="a" role="combobox" aria-expanded="false">a</button><script>const a = document.getElementById("a"); a.addEventListener("focus", () => {'
         'setTimeout(() => { const end = performance.now() + 250; while (performance.now() < end); }, 20); setTimeout(() => a.setAttribute("aria-expanded", "true"), 50); });</script>')
 UNEVEN_FRAMES = 'const later = window.setTimeout.bind(window); let odd = 0; window.requestAnimationFrame = then => later(then, (odd += 1) % 2 ? 110 : 20);\n'
+FAR_FRAMES = 'const later = window.setTimeout.bind(window); window.requestAnimationFrame = then => later(then, 200);\n'
 SLOW_FRAMES = 'const later = window.setTimeout.bind(window); window.requestAnimationFrame = then => later(then, 150);\n'      # ahead of the listener
 NO_FRAMES = 'window.requestAnimationFrame = () => 0;\n'
 
@@ -80,6 +81,9 @@ class TheReading(unittest.TestCase):
     def test_a_held_thread_is_not_a_still_page(self):
         self.assertIs(self.reading(HELD)['control']['expanded'], True)
 
+    def test_frames_always_far_apart_start_the_wait_again_once(self):
+        self.assertLess(self.reading(before=FAR_FRAMES)['waitedMs'], 700)      # 400 ms, and 800 where each such frame started it again
+
     def test_frames_far_apart_do_not_hold_every_reading_to_the_limit(self):
         for frames in (SLOW_FRAMES, UNEVEN_FRAMES): self.assertEqual(self.reading(before=frames)['ended'], 'still', frames)
 
@@ -102,6 +106,11 @@ class TheTreeOfTheAnnouncement(unittest.TestCase):
     def test_nvda_tab_is_told_from_the_newest_tree_where_the_announcement_is_not(self):
         newest = self.TREES[-1]
         told, asked = told_from(self.TREES, newest, newest['nodes'][1], {'t': 1000, 'reading': {'t': 2000, 'stillFor': 900}}, None)
+        self.assertEqual((told[0]['t'], asked[0]['t']), (1010, 1500))
+
+    def test_so_is_it_where_the_set_did_not_grow_by_the_question(self):
+        newest = self.TREES[-1]
+        told, asked = told_from(self.TREES, newest, newest['nodes'][1], {'t': 1000, 'ofKind': 1, 'reading': {'t': 2000, 'stillFor': 900, 'ofKind': 0}}, None)
         self.assertEqual((told[0]['t'], asked[0]['t']), (1010, 1500))
 
     def test_both_are_one_where_the_page_was_not_still_first(self):
@@ -184,6 +193,15 @@ class TheWords(unittest.TestCase):
         late = driven(SPOKEN, str(PYTHON), str(RUNTIME / 'main.py'), str(COUNT), json.dumps([2500]))['got'][0]
         self.assertIn('Inbox 1 new', late[-1][1], late)
         self.assertIn('Inbox, 0, new', late[-1][0], late)
+
+    def test_text_that_is_the_elements_own_children_is_said_as_of_the_question(self):
+        """The focused node is the same in both trees: only what is under it changed."""
+        with tempfile.TemporaryDirectory() as folder:
+            page = pathlib.Path(folder) / 'block.html'
+            page.write_text(re.sub(r'<a href="#inbox" id="inbox">(.*)</a>', r'<div tabindex="0" id="inbox">\1</div>', COUNT.read_text(encoding='utf-8')), encoding='utf-8')
+            asked = driven(SPOKEN, str(PYTHON), str(RUNTIME / 'main.py'), str(page), json.dumps([900]))['got'][0]
+        self.assertIn('1', asked[-1][1], asked)
+        self.assertNotIn('1', asked[-1][0], asked)
 
 
 # DRIVE of test_a11_1142 as a team's own page is: with nothing that tells the reading of the page's timers
