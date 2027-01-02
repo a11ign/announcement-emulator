@@ -4,7 +4,7 @@ Predicts what the NVDA screen reader would say, built on NVDA's open-source code
 
 **Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says.
 
-`@a11ign/foresay/core` is Foresay with no test runner. It imports nothing of Playwright, its types included. For Playwright tests, the [usage guide](usage.md) is the shorter way. What you need installed (Node, the runtime) is in the [README](../README.md).
+`@a11ign/foresay/core` is Foresay with no test runner. It imports nothing of Playwright, its types included. For Playwright tests, [the add-on](playwright.md) is the shorter way, and [moving to it](migration.md) says which versions work together. What you need installed (Node, the runtime) is in the [README](../README.md).
 
 - [A browser of Foresay's own](#a-browser-of-foresays-own)
 - [A browser you launch](#a-browser-you-launch)

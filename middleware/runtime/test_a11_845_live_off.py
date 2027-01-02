@@ -52,7 +52,7 @@ def always_reports_name(nodes):
     """Whether NVDA is told to always report the name of the page's text field."""
     field = next(node['ix'] for node in nodes if node['role'] == 'textField')
     builder = standin.Builder(standin.build_platform_tree(nodes)); builder.build()
-    return builder.buf.by_id[(builder.doc_handle, field)].attrs.get('alwaysReportName') == 'true'
+    return builder._field_of(field).attrs.get('alwaysReportName') == 'true'
 
 
 class OffFromTheAttribute(unittest.TestCase):

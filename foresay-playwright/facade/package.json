@@ -1,0 +1,56 @@
+{
+  "name": "@a11ign/foresay",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The earlier version line of Foresay: its names, re-exported from @a11ign/foresay-playwright, so that a project that imports them keeps working. Not affiliated with NV Access. A preview: the prediction is advisory, never evidence.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/a11ign/foresay.git",
+    "directory": "foresay-playwright/facade"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "default": "./core.mjs"
+    },
+    "./integration": {
+      "types": "./integration.d.ts",
+      "default": "./integration.mjs"
+    },
+    "./reporter": {
+      "types": "./reporter.d.ts",
+      "default": "./reporter.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "foresay": "./cli.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "dependencies": {
+    "@a11ign/foresay-playwright": "0.0.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.40"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

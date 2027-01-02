@@ -8,8 +8,7 @@ import { outputTo } from "../open/output.ts";
 import { printable } from "../printable/printable.ts";
 import { replayRecording } from "../recording/replay.ts";
 import type { Replayed } from "../recording/replay.types.ts";
-import { silence, warnings } from "../recording/told.ts";
-import type { SessionEvent } from "../session/session.types.ts";
+import { silence, startOf, warnings } from "../recording/told.ts";
 import type { Command, ReplayArguments } from "./commands.types.ts";
 
 export const REPLAY_OPTIONS = { recompute: { type: "boolean" }, jsonl: { type: "boolean" }, lists: { type: "boolean" } } as const;
@@ -74,10 +73,4 @@ function heading(replayed: Replayed): string[] {
   const how = predictions === "stored" ? "stored predictions" : `recomputed with engine ${recomputedWith ?? "unknown"}`;
   const from = `recorded with NVDA ${header.nvda ?? "unknown"}, engine ${header.engine ?? "unknown"}, browser ${header.browserBuild ?? "unknown"}`;
   return [...warnings(end), LABEL, how, from, ...silence(replayed)];
-}
-
-/** When the first page of `events` was opened, from which times are counted. */
-function startOf(events: SessionEvent[]): number {
-  const opened = events.find((event) => event.page?.url && event.page.url !== "about:blank");
-  return (opened ?? events[0])?.t ?? 0;
 }

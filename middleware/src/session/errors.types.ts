@@ -6,6 +6,6 @@ export type ForesayErrorCode =
   | "page-timeout" | "cancelled" | "closed" | "not-managed" | "navigation-failed" | "navigation-timeout"
   | "endpoint-not-local" | "endpoint-failed" | "page-ambiguous" | "page-missing"
   | "unsupported-schema" | "invalid-event"
-  | "recording-exists" | "recording-failed" | "recording-invalid" | "recording-unsupported";
+  | "recording-exists" | "recording-failed" | "recording-invalid" | "recording-unsupported" | "recording-incompatible";
 
 export interface ForesayErrorOptions extends ErrorOptions { pages?: PageChoice[]; }

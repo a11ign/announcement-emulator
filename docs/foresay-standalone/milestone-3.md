@@ -7,7 +7,7 @@
 - [x] Step 1: the seams between core and the Playwright files, with nothing moved.
 - [x] Step 2: the reporter runs on the public session (`observeWorker`).
 - [x] Step 3: the move into `@a11ign/foresay-playwright`.
-- [ ] Step 4: the facade for old imports, both ways of use, and the release tooling.
+- [x] Step 4: the facade for old imports, both ways of use, and the release tooling.
 
 ## What a Playwright run does differently since step 2
 
@@ -25,7 +25,7 @@ What is attached is the same. These are not:
 
 The files are in `foresay-playwright/src/`, and nothing they do changed: the made-up records of `public-surface.test.ts` give the report values held before.
 
-- `withAnnouncements`, `readListsAsNvda` and `./reporter` are the add-on's. Until step 4's facade, `@a11ign/foresay` does not give them: an import of them fails by name.
+- `withAnnouncements`, `readListsAsNvda` and `./reporter` are the add-on's. The later line of `@a11ign/foresay` does not give them, and an import of them fails by name; the earlier line (step 4) does.
 - `foresay test` runs the add-on's `test` where the add-on resolves from the folder of the config it is given or from the working directory, and says what to install where it does not.
 - `foresay doctor` says core's checks alone. Where the add-on and Playwright are installed a missing browser fails nothing, and the last line names `foresay-playwright doctor`.
 
@@ -67,9 +67,32 @@ Both on 2027-01-02, Linux x64, with the full layout of this branch.
 - `middleware/runtime/test_a11_871_runtime_ends.py`, the test of a killed run (A11-871), with `EMU_DOWNLOADS` at the layout: 11 of 11 pass, none skipped. It runs the real runtime, its sweeper and its readers, and stands in for the parent and the browser.
 - The real run of A11-871, from the packed package: the sample suite's `fixtures` project on 2 workers, `kill -9` of Playwright's main process in the middle. Before: 2 runtimes, 2 sweepers, 4 readers. 5 s after: none.
 
+## What step 4 added
+
+The changed packages: `@a11ign/foresay-playwright` (the `./facade` subpath), the new facade `foresay-playwright/facade/` (the earlier version line of `@a11ign/foresay`), and `@a11ign/foresay` (two lines of its command's help, and its user pages).
+
+Commands run, on Linux x64:
+
+```bash
+cd middleware && pnpm run typecheck && pnpm run lint
+cd ../foresay-playwright && pnpm run typecheck && pnpm run lint && pnpm exec rstest run
+python3 -m unittest discover -s middleware/ci-plan -t middleware/ci-plan -p 'test_*.py'
+middleware/bundle/build.sh linux-x64 <lean> && middleware/core-check/two-ways-check.sh <lean> <log>
+```
+
+The last one passed for the old way with npm and with pnpm, and for the new way with npm.
+
+## Exceptions
+
+Beside the ones in [facade.md](facade.md):
+
+- A project on the earlier line gets `@playwright/test` installed even where it used `open` alone, and its type declarations need Playwright's.
+- The earlier line's `doctor`, `install` and reports name the later line's version.
+- `release.yml` publishes one folder. Until it publishes the add-on and the facade too, `plan` fails where Foresay is not private.
+
 ## Not run
 
-macOS and Windows. Linux arm64.
+macOS and Windows. Linux arm64. The new way with pnpm. No release was made and nothing was published.
 
 ## Rollback
 

@@ -4,6 +4,9 @@ import { launch } from "./session/launch.ts";
 
 export type { ConnectOptions } from "./attach/connect.types.ts";
 export type { PageChoice } from "./attach/endpoint.types.ts";
+export { compareRecordings } from "./comparison/compare.ts";
+export type { ComparedPage, ComparedSide, Comparison, Difference } from "./comparison/comparison.types.ts";
+export { htmlReport } from "./html-report/report.ts";
 export { LABEL } from "./label.ts";
 export { readRecording } from "./recording/reader.ts";
 export type { Recording, RecordingEnd, RecordingGap, RecordingHeader, RecordingOptions } from "./recording/recording.types.ts";

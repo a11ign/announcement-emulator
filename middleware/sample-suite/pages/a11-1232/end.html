@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>What ends the page</title></head>
+<body>
+<!-- A11-1232 part 9: which node after the last control gives NVDA's virtual buffer a blank last line. One candidate a page (?case=), each after a content info
+     landmark whose last things are a link and a button: where the buffer ends in a blank line, the walk back from the end meets them from outside the landmark. -->
+<main><h1>What ends the page</h1><p>Text of the page.</p></main>
+<footer><p><a href="#site">Site link</a></p><p><button type="button">Get the word</button></p></footer>
+<script>
+  const make = (tag, set = () => {}) => { const node = document.createElement(tag); set(node); return node; };
+  const after = node => document.body.appendChild(node);      // the node, for a case that sets its style after
+  const frame = size => make('iframe', node => { node.width = size; node.height = size; node.style.border = '0'; });
+  const hidden = how => make('div', node => { node.style.cssText = how; node.textContent = 'Not shown'; });
+  const CASES = new Map([
+    ['none', () => {}],
+    ['empty-block', () => after(make('div'))],
+    ['empty-block-with-id', () => after(make('div', node => { node.id = 'slot'; }))],
+    ['empty-block-in-footer', () => document.querySelector('footer').appendChild(make('div', node => { node.id = 'slot'; }))],
+    ['two-empty-blocks', () => { after(make('div', node => { node.id = 'one'; })); after(make('div', node => { node.id = 'two'; })); }],
+    ['white-space', () => { after(make('span', node => { node.textContent = ' '; })); }],
+    ['no-break-space', () => { after(document.createTextNode('\u00a0')); }],
+    ['line-break', () => after(make('br'))],
+    ['empty-frame', () => after(frame(0))],
+    ['small-frame', () => after(frame(1))],
+    ['box-of-no-size', () => after(make('div', node => { node.style.cssText = 'width:0;height:0;overflow:hidden'; node.appendChild(make('span')); }))],
+    ['image-of-no-name', () => after(make('img', node => { node.alt = ''; node.width = 1; node.height = 1; node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }))],
+    ['late-hidden-box', () => addEventListener('load', () => setTimeout(() => after(hidden('visibility:hidden')), 300))],
+    // The second job: the shapes that stand after the footer of the saved pages whose buffer ends in a blank line (18120, 18124, 18166)
+    ['hidden-frame', () => after(frame(1)).style.cssText = 'position:absolute;top:0;left:0;border:0;visibility:hidden'],
+    ['hidden-presentation-frame', () => { const node = after(frame(100)); node.setAttribute('role', 'presentation'); node.setAttribute('aria-hidden', 'true'); node.tabIndex = -1; node.style.cssText = 'position:absolute;top:0;left:0;border:0;visibility:hidden'; }],
+    ['frames-not-drawn', () => { for (let i = 0; i < 2; i++) after(frame(0)).style.display = 'none'; }],
+    ['hidden-box-of-style', () => after(make('div', node => { node.style.visibility = 'hidden'; node.appendChild(make('style', sheet => { sheet.textContent = 'p{}'; })); }))],
+    ['fixed-box-not-drawn', () => after(make('div', node => { node.style.cssText = 'display:none;position:fixed;overflow:hidden'; node.appendChild(make('div')); }))],
+    ['frame-then-empty-blocks', () => { const node = after(frame(100)); node.setAttribute('aria-hidden', 'true'); node.style.visibility = 'hidden'; after(make('div', n => { n.id = 'one'; })); after(make('div', n => { n.id = 'two'; })); }],
+    ['label-over-no-break-spaces', () => after(make('div', node => { node.innerHTML = '<button type="button" aria-label="Open the help"><p style="width:0;white-space:nowrap">&nbsp;Ask a question&nbsp;</p></button>'; }))],
+    ['late-empty-block', () => addEventListener('load', () => setTimeout(() => after(make('div', node => { node.id = 'late'; })), 300))],
+  ]);
+  // The address picks by comparison, never by looking a function up: CodeQL reads a lookup by the address's word as a call the address chooses.
+  const wanted = new URLSearchParams(location.search).get('case');
+  for (const [name, add] of CASES) if (name === wanted) add();
+</script>
+</body>
+</html>

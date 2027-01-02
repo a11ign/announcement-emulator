@@ -25,7 +25,7 @@ class Facade(boot._IAccessible2_2, boot.IUnknown):
     def accChild(self, c):
         # IAccessible2 unique ID -> object (Chromium resolves a unique ID passed as childID); an unknown id is E_INVALIDARG
         if c == 0: return self
-        pn = self.world.by_ix.get(c)
+        pn = self.world.by_id.get(c)
         if pn is None: raise COMErr(-2147024809)
         return self.world.facade(pn)
     @property
@@ -33,8 +33,8 @@ class Facade(boot._IAccessible2_2, boot.IUnknown):
     def accLocation(self, c=0):
         l = self.pn.raw.get('location') or {}
         return (l.get('left', 0), l.get('top', 0), l.get('width', 0), l.get('height', 0))
-    def __eq__(self, o): return isinstance(o, Facade) and o.pn.ix == self.pn.ix
-    def __hash__(self): return hash(self.pn.ix)
+    def __eq__(self, o): return isinstance(o, Facade) and o.pn.unique_id == self.pn.unique_id
+    def __hash__(self): return hash(self.pn.unique_id)
     def relationTargetsOfType(self, rtype, maxRelations=1):
         # IAccessible2_2::relationTargetsOfType. Forward targets are read from the automation node where it has them (labelledBy) and from the
         # reverse list on the target otherwise (an error message node lists the nodes it is the error message for: `errorMessageFor`).
@@ -62,7 +62,7 @@ class Facade(boot._IAccessible2_2, boot.IUnknown):
     @property
     def states(self): return self.pn.ia2_state()
     @property
-    def uniqueID(self): return self.pn.ix
+    def uniqueID(self): return self.pn.unique_id
     @property
     def windowHandle(self): return HWND
     @property
@@ -214,7 +214,7 @@ def find_content_descendant(world, f, what):
         r = find_content_descendant(world, child, what)
         if r is None and what == 1: r = find_content_descendant(world, child, 0)
         if r is not None: return r
-    return (f.pn.ix, offset)
+    return (f.pn.unique_id, offset)
 
 
 class TableFacade:
@@ -242,9 +242,9 @@ class TableFacade:
 
 class World:
     def __init__(self, root_pn):
-        self.root = root_pn; self.by_ix = {}; self._f = {}; self._index(root_pn)
+        self.root = root_pn; self.by_ix = {}; self.by_id = {}; self._f = {}; self._index(root_pn)      # `by_id`: by the ID NVDA knows a node by; `by_ix`: by the tree's own number, which its relations and the browser session use
     def _index(self, pn):
-        self.by_ix[pn.ix] = pn
+        self.by_ix[pn.ix] = pn; self.by_id[pn.unique_id] = pn
         for k in pn.kids: self._index(k)
     FORWARD = {'labelledBy': 'labelledByIx', 'describedBy': 'describedByIx', 'details': 'detailsIx', 'error': 'errorMessageIx', 'controllerFor': 'controlsIx'}
     REVERSE = {'details': 'detailsForIx', 'error': 'errorMessageForIx', 'labelledBy': 'labelForIx', 'describedBy': 'descriptionForIx'}
