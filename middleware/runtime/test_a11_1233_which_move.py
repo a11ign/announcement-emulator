@@ -37,8 +37,10 @@ class AUsersRun(Telling):
     REPORT_FOCUS = False
 
     def test_a_users_run_records_no_number(self):
-        self.run_page(article(1), tab(10), move(11), article(10_000))
+        self.predictor.spoken_since = lambda start: ['said']      # the stand-in NVDA says nothing, and a user's run records no silent stop
+        self.run_page(dict(tree(1), doc='one'), tab(10), move(11), dict(tree(10_000, focused=3), doc='one'))
         told = [r for r in self.records if r['kind'] == 'speech' and r['cause'] == 'focus']
+        self.assertTrue(told, self.records)
         self.assertTrue(all('nth' not in r for r in told), told)
 
 

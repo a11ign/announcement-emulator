@@ -290,3 +290,16 @@ test("an expect's message presses nothing, whatever it starts with (A11-1233)", 
   assert.equal(keysPressed([message]), 0);
   assert.deepEqual(namedPresses([message]), {});
 });
+
+test("a text of just the 200 characters Playwright keeps is whole, and bounds what was typed", () => {
+  const first: Window = { title: "a", start: 0, end: 1000 };
+  const steps = [typing("a".repeat(200))];
+  assert.equal(heardElsewhere([{ window: first, steps }], [typedHeard(201, 100)]).has("character"), true);
+});
+
+test("the keys inside a team's step are counted", () => {
+  const first: Window = { title: "a", start: 0, end: 1000 };
+  const steps: StepLike[] = [{ category: "test.step", title: "sign in", steps: [press("a")] }];
+  const elsewhere = heardElsewhere([{ window: first, steps }], [typedHeard(1, 100)]);
+  assert.equal(elsewhere.has("character"), false);
+});

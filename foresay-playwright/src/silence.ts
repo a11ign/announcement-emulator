@@ -211,7 +211,7 @@ function mostOfTyping(step: StepLike): number {
 function mostOfKey(step: StepLike): number {
   const key = pressedKey(step) ?? keyPutDown(step);
   if (key === null) return mostCharacters(step.steps);
-  const base = key.split(/(?<=.)\+/).at(-1) ?? "";
+  const base = String(key.split(/(?<=.)\+/).at(-1));
   return Number(!step.error && !NAMED_KEYS.test(base) && !MODIFIERS.includes(base));
 }
 
