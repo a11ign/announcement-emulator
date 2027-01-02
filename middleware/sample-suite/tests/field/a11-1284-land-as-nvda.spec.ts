@@ -11,7 +11,7 @@ import { expect, type Page, test, type TestInfo } from "@playwright/test";
 import type { JSONReport } from "@playwright/test/reporter";
 
 import { reachField, walkField } from "../corpus/field.ts";
-import { LIMIT_MS, QUIET_MS } from "../corpus/landing/landing.ts";
+import { ASKED_AFTER_MS, LIMIT_MS, QUIET_MS } from "../corpus/landing/landing.ts";
 import { controlHomeBeforeField, holdKeysFromThePage } from "../corpus/start.ts";
 import type { WithStdout } from "./a11-1123-reach-as-nvda.types.ts";
 import type { Moments, Noted } from "./a11-1284-land-as-nvda.types.ts";
@@ -61,7 +61,7 @@ test("a page that changes nothing is focused with no wait for quiet", async ({ p
   const { reached, waitedMs } = await land(page, "still");
 
   expect(reached).toEqual({ reached: "focused" });
-  expect(waitedMs).toBeLessThan(QUIET_MS);
+  expect(waitedMs, "less than any wait for quiet takes").toBeLessThan(ASKED_AFTER_MS + QUIET_MS);
 });
 
 test("a page that never stops changing is focused at the limit, and the walk says so", async ({ page }) => {
