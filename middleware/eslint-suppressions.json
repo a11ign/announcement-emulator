@@ -2099,16 +2099,16 @@
   },
   "src/release-workflow.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 53
+      "count": 49
     },
     "clean-code/ai-no-inline-comments": {
       "count": 7
     },
     "clean-code/jsdoc-names-every-parameter": {
-      "count": 4
+      "count": 3
     },
     "clean-code/max-block-statements": {
-      "count": 6
+      "count": 5
     },
     "clean-code/name-length-matches-scope": {
       "count": 3

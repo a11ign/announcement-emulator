@@ -142,23 +142,7 @@ If something is missing or wrong, run `npx foresay-playwright doctor`, then see 
 
 ## Window size
 
-What NVDA says depends on the window the page is laid out in: what it calls `off screen`, and what a responsive layout shows or hides. So Foresay takes the window size, the viewport, as an input.
-
-The default is **1920 x 1009**, the viewport of the maximised 1920x1080 window the agreement figures below are measured against. A Chromium project that sets no `viewport` of its own is given it, in place of Playwright's 1280 x 720.
-
-```ts
-export default defineConfig(withAnnouncements(config, { viewport: { width: 1280, height: 720 } }));
-```
-
-```sh
-npx foresay test --viewport 1280x720
-```
-
-- `viewport: null`, or `--viewport none`, leaves Playwright's own default alone.
-- A viewport you wrote down is never changed: a project's own `use.viewport`, the one in your top-level `use`, and the one of a `devices[...]` descriptor all win over the default and over the option. To read such a project at another size, change that project.
-- Firefox and WebKit projects, and projects Foresay is not attached to, are left as they were.
-- A test that reads a page at another size gets a prediction that is less like what NVDA said, because NVDA read the pages in the default window.
-- The agreement figures below were measured with NVDA reading in a maximised 1920 x 1080 window, and each page was predicted at the viewport recorded with its NVDA reading.
+What NVDA says depends on the window the page is laid out in, so Foresay gives a Chromium project that sets no `viewport` of its own a window of **1920 x 1009**, the size the agreement figures below are measured at. How to set another, or keep Playwright's own, is in [Foresay in Playwright tests](https://github.com/a11ign/foresay/blob/main/middleware/docs/playwright.md#window-size).
 
 ## How far to trust it
 
@@ -231,5 +215,7 @@ Credit for that code belongs to NV Access and NVDA's contributors. The NV Access
 ## More
 
 - [Foresay without a test runner](https://github.com/a11ign/foresay/blob/main/middleware/docs/standalone.md): `foresay open`, its options, troubleshooting and limits.
+- [Foresay in Playwright tests](https://github.com/a11ign/foresay/blob/main/middleware/docs/playwright.md): the add-on, its commands, the window size and lists read as NVDA scrolls the page.
+- [Moving to the add-on](https://github.com/a11ign/foresay/blob/main/middleware/docs/migration.md): for a project that imports `withAnnouncements` from `@a11ign/foresay`, and which versions work together.
 - [Usage guide](https://github.com/a11ign/foresay/blob/main/middleware/docs/usage.md): options, environment variables, the report format, CI, and how to read a miss.
 - [For maintainers](https://github.com/a11ign/foresay/blob/main/middleware/docs/maintainers.md): how it works, how it is measured and released.

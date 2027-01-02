@@ -265,6 +265,12 @@ files attached) and the measured agreement into the release commit, the package 
 **Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/foresay`,
 workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
 
+**Three things to publish, and the workflow publishes one.** The repository holds Foresay (`middleware/`), its Playwright add-on (`foresay-playwright/`) and the facade, the earlier version line of Foresay's name (`foresay-playwright/facade/`,
+[the decision](../../docs/foresay-standalone/facade.md)). `release-per-merge.yml` publishes one folder (`lone-package-dir`), so **before the first release** it has to publish more than one, and the facade. Until then the `plan` job of `release.yml`
+fails, with a message, where Foresay is not private: a release of it without the other two would leave a project that moved to it with nothing to import `withAnnouncements` from. Whoever teaches the workflow names the folders in `plan`'s `PUBLISHED_FOLDERS`.
+No version number is chosen. The rule a release keeps: the facade's version is lower than Foresay's and outside the range the add-on accepts, and its dependency on the add-on is stamped with the add-on's version. The facade needs a dist-tag of its own: published under `preview` after Foresay, it would take the tag that `@a11ign/foresay@preview` resolves.
+`middleware/release/pack.sh` packs Foresay and the add-on; `middleware/core-check/two-ways-check.sh <bundle directory> <log>` stamps and packs all three and runs old and new ways of use from them, as `ci.yml`'s `two-ways` job does.
+
 ## Licence and credit
 
 **The package is Apache-2.0** (`LICENSE`, with a `NOTICE`; `license` in `package.json`). It holds no file of the runtime: the tarball is `dist`, `pins.json`, `supported-versions.json`, the changelog, the README, `LICENSE` and `NOTICE`, and a test (`src/package-files.test.ts`) fails if a file of the runtime gets into it. The package starts the runtime as a separate program and exchanges JSON lines with it over a pipe; it copies nothing out of the runtime and rewrites nothing in it.

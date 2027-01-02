@@ -35,6 +35,7 @@ class Reach(unittest.TestCase):
     def test_the_package_reaches_the_browser_tests_the_counts_and_the_packed_package(self):
         self.assertEqual(groups_of('middleware/src/run.ts'), {'runtime', 'agreement', 'benchmark', 'core'})
         self.assertEqual(groups_of('foresay-playwright/src/run.ts'), {'runtime', 'agreement', 'benchmark', 'core'})      # the Playwright add-on (A11-1208)
+        self.assertEqual(groups_of('foresay-playwright/facade/cli.mjs'), {'runtime', 'agreement', 'benchmark', 'core'})      # its facade, which two-ways packs
         self.assertEqual(groups_of('foresay-playwright/src/run.test.ts'), set())
         self.assertIn('runtime', groups_of('middleware/test-setup/core-from-source.mjs'))      # the runtime test of a lost reading loads it
 

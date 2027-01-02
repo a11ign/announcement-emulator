@@ -1,0 +1,142 @@
+{
+  "targets": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.mjs"
+    },
+    "./integration": {
+      "types": "./dist/integration.d.ts",
+      "default": "./dist/integration.mjs"
+    },
+    "./reporter": {
+      "types": "./dist/reporter.d.ts",
+      "default": "./dist/reporter.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "exports": {
+    ".": [
+      "FLEET_VIEWPORT",
+      "foresay",
+      "LABEL",
+      "readListsAsNvda",
+      "type Options",
+      "type Viewport",
+      "withAnnouncements"
+    ],
+    "./core": [
+      "EVENT_SCHEMA_VERSION",
+      "FLEET_VIEWPORT",
+      "foresay",
+      "ForesayError",
+      "LABEL",
+      "parseEvent",
+      "type DrainCounts",
+      "type DrainOptions",
+      "type DrainResult",
+      "type EndReason",
+      "type EventBase",
+      "type EventDetails",
+      "type EventKind",
+      "type EventListener",
+      "type EventOf",
+      "type EventPage",
+      "type EventsOptions",
+      "type ExpectedSession",
+      "type ExpectOptions",
+      "type ForesayErrorCode",
+      "type GapReason",
+      "type IncompleteReason",
+      "type LaunchOptions",
+      "type Limits",
+      "type NavigateOptions",
+      "type Ownership",
+      "type Provenance",
+      "type Readiness",
+      "type Session",
+      "type SessionEvent",
+      "type SessionOptions",
+      "type SessionPage",
+      "type SessionViewport",
+      "type StatusName",
+      "type StopListening",
+      "type Timeouts",
+      "type Viewport"
+    ],
+    "./integration": [
+      "agreementFor",
+      "ANNOTATION",
+      "ATTACH_JSON",
+      "ATTACH_TEXT",
+      "browserArgs",
+      "browserVersion",
+      "buildFor",
+      "BundleMissing",
+      "checkViewport",
+      "doctor",
+      "EVENT_KINDS",
+      "evidenceFieldsIn",
+      "findBundle",
+      "FLEET_VIEWPORT",
+      "install",
+      "LABEL",
+      "loadSupported",
+      "observeWorker",
+      "parseViewport",
+      "percent",
+      "readManifest",
+      "readPins",
+      "shapeRateFor",
+      "SOURCE_KEYS",
+      "treeSettingNote",
+      "type Agreement",
+      "type BrowserLookup",
+      "type BundleManifest",
+      "type DoctorOptions",
+      "type DrainStats",
+      "type Figure",
+      "type Heard",
+      "type Log",
+      "type ProjectCheck",
+      "type RuntimeRecord",
+      "type ShapeRate",
+      "type SupportedBuild",
+      "type SupportedVersions",
+      "type Viewport",
+      "type Where",
+      "type WorkerOptions",
+      "type WorkerSession",
+      "withListError"
+    ],
+    "./reporter": [
+      "default",
+      "NOTHING_ASKED"
+    ]
+  },
+  "options": [
+    "followNvdaFocus",
+    "scrollAsNvda",
+    "sweeps",
+    "verify",
+    "viewport"
+  ],
+  "bins": {
+    "foresay": "./dist/cli.mjs"
+  },
+  "peers": {
+    "@playwright/test": ">=1.40"
+  },
+  "peerNotes": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -32,6 +32,16 @@ a program -> core.ts: foresay.launch         -> session/ -> Chromium (pipe) and 
 files of @a11ign/foresay-playwright (foresay-playwright/)  -- `@a11ign/foresay` and `@a11ign/foresay/integration` -->  @a11ign/foresay (middleware/)
 ```
 
+The earlier version line of the name `@a11ign/foresay` is the facade ([facade.md](facade.md)), and it puts the later line beneath the add-on:
+
+```
+an old project -> @a11ign/foresay, earlier line (foresay-playwright/facade/)
+                    -- `@a11ign/foresay-playwright/facade` -->  @a11ign/foresay-playwright
+                                                                 -->  @a11ign/foresay, later line  -->  the engine
+```
+
+No package depends on itself, and no version line on an earlier one.
+
 Core imports nothing of the add-on and nothing of Playwright (`session/core.test.ts`), and the add-on names core by those two entries alone (`core-boundary.test.ts`). The commands `foresay test` and `foresay doctor` look for the installed add-on, and `test` starts the add-on's command as a program.
 
 ## Ownership today
