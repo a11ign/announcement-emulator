@@ -5,8 +5,9 @@ The account is tested from made-up browser events; the words in a real Chromium,
 import json, pathlib, tempfile, unittest
 
 from test_a11_1110_typed import NODE, driven
-from test_a11_1164_visited_links import PAGE, SITE, X, clicked, committed, started, visited
+from test_a11_1164_visited_links import OTHER, PAGE, SITE, X, clicked, committed, loaded, started, visited
 from test_a11_1223_visited_gesture import STEPS
+from test_cdp import reader
 from test_replay import HAVE, PYTHON
 
 TOLD_STATES = STEPS.replace("got[name].focus = records", "got[name].state = records.filter((r) => r.kind === 'speech' && r.cause === 'state').map((r) => r.text);\n    got[name].focus = records")
@@ -26,6 +27,11 @@ class TheAccount(unittest.TestCase):
         self.assertEqual(visited(links, X, SITE + '/never'), [X])
         self.assertGreater(links.known_while_open(), before)
 
+    def test_one_of_another_site_too(self):
+        links = started()
+        opened_in_a_tab(links, OTHER + '/y')
+        self.assertEqual(visited(links, OTHER + '/y'), [OTHER + '/y'])
+
     def test_and_both_ends_of_what_redirected_there(self):
         links = started(); links.attached('tab', 'c1', opener=PAGE, opener_frame=PAGE)
         links.starting('tab', X, 'L', 'differentDocument'); committed(links, SITE + '/ended', frame='tab', page='tab')
@@ -36,6 +42,21 @@ class TheAccount(unittest.TestCase):
         clicked(links, X, frame='inner')
         self.assertEqual(visited(links, X), [])
         self.assertEqual(links.known_while_open(), before)
+
+
+class TheReading(unittest.TestCase):
+    def navigated(self, session, frame_id):
+        """The runtime's reader, with the opener read as session `s` and a tab it opened as `t`, after `session` tells of a document in `frame_id`."""
+        c = reader(); c.target_of = {'s': PAGE, 't': 'tab'}
+        c.visited_links.attached(PAGE, 'c1'); loaded(c.visited_links, SITE + '/'); c.visited_links.attached('tab', 'c1', opener=PAGE, opener_frame=PAGE)
+        c._handle({'method': 'Page.frameNavigated', 'sessionId': session, 'params': {'frame': {'id': frame_id, 'url': X, 'securityOrigin': SITE}}})
+        return c.wanted
+
+    def test_the_opener_is_read_again_when_a_tab_takes_an_address(self):
+        self.assertEqual(self.navigated('t', 'tab')['s'], {'visited'})
+
+    def test_no_page_is_read_again_for_a_navigation_of_its_own(self):
+        self.assertEqual(self.navigated('s', PAGE), {})
 
 
 # the focus is told before the next key, as a person's is
