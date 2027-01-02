@@ -82,7 +82,7 @@ for await (const event of session.events({ since: 0 })) {
 **A debugging port gives full control of the browser, its signed-in sites included, to any program on this machine.** Start a browser with one only for as long as you need it, with a profile folder of its own.
 
 - The `endpoint` is `http://` or `ws://` on `127.0.0.1`, `[::1]` or `localhost`, with its port. There is no default and no port is scanned. No other host is taken, no redirect is followed and no proxy is used (`endpoint-not-local`, `endpoint-failed`).
-- With one page open, it is the one watched. With several, `connect` rejects with `page-ambiguous`, and its `pages` lists each page's `id` and address, without query or fragment and without its title. Name one as `page`, by its `id` or by an address that only it has. With none, or no such page: `page-missing`.
+- With one page open, it is the one watched. With several, `connect` rejects with `page-ambiguous`, and its `pages` lists each page's `id` and address, without query or fragment and without its title. Name one as `page`, by its `id` or by its whole address, query and fragment included, where only it has that one. With none, or no such page: `page-missing`.
 - No other page is attached to or read. The browser's list of open pages is asked for once, to find yours.
 - A window or tab that the page opens is not watched: a `gap` with the reason `window-opened` says that one was.
 - A connection that is lost is made again, to the same browser and page only: a `gap` with the reason `reconnected` says that what happened in between was not heard. The page then has a new `id`.

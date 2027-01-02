@@ -178,6 +178,13 @@ test("a listener that could not be taken out is told before the session's last e
   assert.match(messageOf(seen[0]), /^detach: .*until the page's next load/);
 });
 
+test("a start that fails says in its error that the listener was left", async () => {
+  using given = await endpoint();
+  const stand = standIn({ lines: [watching()], behaviour: { onQuit: [scope("left-behind")] } });
+  const rejected = connect({ endpoint: given.url, bundle: stand.bundle, timeouts: { page: 300 } });
+  await assert.rejects(rejected, (error: ForesayError) => error.code === "page-timeout" && /no page was listened on.*; the listener could not be taken out/.test(error.message));
+});
+
 test("an engine that has to be killed is said to have left its listener", async () => {
   const { session } = await attached({ behaviour: { ignoresQuit: true }, options: { timeouts: { close: 200 } } });
   await session.close();

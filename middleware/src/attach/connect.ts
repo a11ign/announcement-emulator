@@ -7,7 +7,7 @@ import { ForesayError } from "../session/errors.ts";
 import { mustBeReadable, readiness } from "../session/expect/expect.ts";
 import { provenanceOf } from "../session/provenance.ts";
 import { LiveSession } from "../session/session.ts";
-import type { Session } from "../session/session.types.ts";
+import type { Session, SessionEvent } from "../session/session.types.ts";
 import { connectSettingsOf } from "../session/settings.ts";
 import type { ConnectSettings } from "../session/settings.types.ts";
 import { EventStream } from "../session/stream.ts";
@@ -37,14 +37,25 @@ async function listenedOrClosed({ session, ready }: Attaching): Promise<void> {
     await ready.page;
   } catch (error) {
     await session.close();
-    throw asAttachFailure(error);
+    throw asAttachFailure(error, leftIn(session.history()));
   }
 }
 
-/** `error` of a start, where a browser that was never reached is the endpoint's failure: nothing was started that a browser's remedy could name. */
-function asAttachFailure(error: unknown): unknown {
-  if (!(error instanceof ForesayError) || error.code !== "browser-timeout") return error;
-  return new ForesayError("endpoint-failed", error.message.replace(/^foresay: /, ""), { cause: error });
+/** What the close of a start that failed said it left in the page, in the `events` that the caller never gets. */
+function leftIn(events: SessionEvent[]): string {
+  return events.map((event) => (event.kind === "error" && event.where === "detach" ? `; ${event.message}` : "")).join("");
+}
+
+/**
+ * `error` of a start, with what was `left` in the page said after it. A browser that was never reached is the endpoint's failure: nothing was started that a
+ * browser's remedy could name.
+ */
+function asAttachFailure(error: unknown, left: string): unknown {
+  if (!(error instanceof ForesayError)) return error;
+  const isUnreached = error.code === "browser-timeout";
+  const isAsThrown = !isUnreached && !left;
+  if (isAsThrown) return error;
+  return new ForesayError(isUnreached ? "endpoint-failed" : error.code, `${error.message.replace(/^foresay: /, "")}${left}`, { cause: error });
 }
 
 /** The session of `settings`, its engine started for the browser and the page that were `chosen`. */

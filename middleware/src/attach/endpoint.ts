@@ -16,6 +16,7 @@ const TARGET_ID = /^[\w-]+$/;
 const LOOPBACK = /^(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|::1|\[::1\]|localhost)$/;
 const BROWSERS_OWN = /^(devtools|chrome-extension):/i;
 const HIGHEST_PORT = 65_535;
+const LONGEST_TIMER = 2_147_483_647;
 /** The most of an answer that is read: a list of many tabs, their icons in it, is well within it. */
 const ANSWER_BYTES = 4 * 1024 * 1024;
 
@@ -76,7 +77,7 @@ async function namesOf(host: string, resolve: Lookup): Promise<NamedAddress[]> {
 
 /** What the browser at `at` answers to `path`, read as JSON, within the time of `bound` and unless it is cancelled. */
 async function question(at: At, path: string, bound: QuestionBound): Promise<unknown> {
-  const late = AbortSignal.timeout(bound.ms);
+  const late = lateAfter(bound.ms);
   const ends = bound.signal ? AbortSignal.any([bound.signal, late]) : late;
   try {
     return parsed(await answerOf(at, path, ends));
@@ -84,6 +85,9 @@ async function question(at: At, path: string, bound: QuestionBound): Promise<unk
     throw unanswered(error, bound, late);
   }
 }
+
+/** Aborted once `ms` have gone, or the longest a timer holds: one asked for longer fires at once, and `Infinity` is no number a timer takes. */
+const lateAfter = (ms: number): AbortSignal => AbortSignal.timeout(Math.min(ms, LONGEST_TIMER));
 
 /** What a question that failed with `error` is said to have failed by: its cancel (`signal`), its time of `ms` (`late`), or the answer. */
 function unanswered(error: unknown, { ms, signal }: QuestionBound, late: AbortSignal): unknown {
@@ -102,10 +106,10 @@ async function answerOf(at: At, path: string, signal: AbortSignal): Promise<stri
   }
 }
 
-/** Sends `asked` and resolves with its answer as its head comes. */
+/** Sends `asked` and resolves with its answer as its head comes. A connection that closes with neither an answer nor an error, as after an upgrade nobody asked for, fails. */
 function answered(asked: ReturnType<typeof request>): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
-    asked.on("response", resolve).on("error", reject);
+    asked.on("response", resolve).on("error", reject).on("close", () => reject(failed("the endpoint closed the connection with no answer")));
     asked.end();
   });
 }
@@ -161,7 +165,7 @@ function webSocketOf(version: Version | null): URL {
   return url;
 }
 
-/** The pages of `list` (`/json/list`) that can be chosen, of each its identifier and address and nothing else: no frame or worker, and no page of the browser's own. */
+/** The pages of `list` (`/json/list`) that can be chosen, of each its identifier and address and nothing else: no frame or worker, and no DevTools window or page of an extension. */
 function choosable(list: unknown): PageChoice[] {
   if (!Array.isArray(list)) throw failed("the endpoint is not a browser's: it gives no list of pages");
   return (list as (ListEntry | null)[]).map((entry) => pageOf(entry)).filter((page) => page !== null);

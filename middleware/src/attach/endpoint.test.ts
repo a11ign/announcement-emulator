@@ -113,9 +113,29 @@ test("an answer that is too large, that is no JSON or no browser's, fails", asyn
   assert.equal(BAD_ANSWERS.length, 6);
 });
 
+test("a server that switches protocols instead of answering fails, and does not hang", async () => {
+  const server = createServer();
+  server.on("request", (request, response) => { response.socket?.end("HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n"); });
+  const port = await listening(server);
+  await assertRefused(pageAtEndpoint(`http://127.0.0.1:${port}`, { ms: Infinity }), "endpoint-failed", /closed/);
+  shut(server);
+});
+
 test("an answer that never ends is given up after the time of a question", async () => {
   const endless: Reply = { body: "{", isEndless: true };
   await assert.doesNotReject(assertBadAnswer({ path: "/json/version", reply: endless, message: /did not answer within 300 ms/ }, 300));
+});
+
+test("a time limit of Infinity is no limit", async () => {
+  using given = await endpoint();
+  const chosen = await pageAtEndpoint(given.url, { ms: Infinity });
+  assert.equal(chosen.page.id, "AA11");
+});
+
+test("a time limit past what a timer holds does not end the question at once", async () => {
+  using given = await endpoint();
+  const chosen = await pageAtEndpoint(given.url, { ms: 2 ** 40 });
+  assert.equal(chosen.page.id, "AA11");
 });
 
 test("nobody listening fails", async () => {
