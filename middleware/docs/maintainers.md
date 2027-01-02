@@ -267,8 +267,8 @@ workflow `release.yml` and environment `npm-publish`. The workflow's file name i
 
 **Three things to publish, and the workflow publishes one.** The repository holds Foresay (`middleware/`), its Playwright add-on (`foresay-playwright/`) and the facade, the earlier version line of Foresay's name (`foresay-playwright/facade/`,
 [the decision](../../docs/foresay-standalone/facade.md)). `release-per-merge.yml` publishes one folder (`lone-package-dir`), so **before the first release** it has to publish more than one, and the facade. Until then the `plan` job of `release.yml`
-fails, with a message, where Foresay is not private: a release of it alone would leave a project that moved to it with nothing to import `withAnnouncements` from. Whoever teaches the workflow names the folders in `plan`'s `PUBLISHED_FOLDERS`.
-No version number is chosen. The rule a release keeps: the facade's version is lower than Foresay's and outside the range the add-on accepts, and its dependency on the add-on is stamped with the add-on's version.
+fails, with a message, where Foresay is not private: a release of it without the other two would leave a project that moved to it with nothing to import `withAnnouncements` from. Whoever teaches the workflow names the folders in `plan`'s `PUBLISHED_FOLDERS`.
+No version number is chosen. The rule a release keeps: the facade's version is lower than Foresay's and outside the range the add-on accepts, and its dependency on the add-on is stamped with the add-on's version. The facade needs a dist-tag of its own: published under `preview` after Foresay, it would take the tag that `@a11ign/foresay@preview` resolves.
 `middleware/release/pack.sh` packs Foresay and the add-on; `middleware/core-check/two-ways-check.sh <bundle directory> <log>` stamps and packs all three and runs old and new ways of use from them, as `ci.yml`'s `two-ways` job does.
 
 ## Licence and credit

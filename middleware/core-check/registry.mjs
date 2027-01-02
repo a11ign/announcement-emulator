@@ -13,19 +13,13 @@ import { join } from "node:path";
 const [folder, portFile] = process.argv.slice(2);
 const tarballs = readdirSync(folder).filter((name) => name.endsWith(".tgz"));
 
-/** What the tarball `file` is published as: its manifest, with where to fetch it from `origin` and the sum of its bytes. */
-function published(file, origin) {
-  const path = join(folder, file);
-  const manifest = JSON.parse(execFileSync("tar", ["-xzOf", path, "package/package.json"], { encoding: "utf8" }));
-  const integrity = `sha512-${createHash("sha512").update(readFileSync(path)).digest("base64")}`;
-  return { ...manifest, dist: { tarball: `${origin}/tarballs/${file}`, integrity } };
-}
+const server = createServer(answer);
+server.listen(0, "127.0.0.1", () => writeWhole(portFile, String(server.address().port)));
 
-/** The registry's document of the package `name`, or nothing where no tarball is of it. The highest version is `latest`. */
-function documentOf(name, origin) {
-  const versions = tarballs.map((file) => published(file, origin)).filter((each) => each.name === name).toSorted((a, b) => a.version.localeCompare(b.version, "en", { numeric: true }));
-  if (versions.length === 0) return undefined;
-  return { name, "dist-tags": { latest: versions.at(-1).version }, versions: Object.fromEntries(versions.map((each) => [each.version, each])) };
+/** Writes `text` to `path`: beside it first and then renamed, so that the script that waits for the file never reads half a number. */
+function writeWhole(path, text) {
+  writeFileSync(`${path}.new`, text);
+  renameSync(`${path}.new`, path);
 }
 
 function answer(request, response) {
@@ -37,9 +31,17 @@ function answer(request, response) {
   response.end(JSON.stringify(found ?? { error: "Not found" }));
 }
 
-const server = createServer(answer);
-server.listen(0, "127.0.0.1", () => {
-  // written whole and then renamed, so that the script that waits for the file never reads half a number
-  writeFileSync(`${portFile}.new`, String(server.address().port));
-  renameSync(`${portFile}.new`, portFile);
-});
+/** The registry's document of the package `name`, its tarballs fetched from `origin`, or nothing where no tarball is of it. The highest version is `latest`. */
+function documentOf(name, origin) {
+  const versions = tarballs.map((file) => published(file, origin)).filter((each) => each.name === name).toSorted((a, b) => a.version.localeCompare(b.version, "en", { numeric: true }));
+  if (versions.length === 0) return;
+  return { name, "dist-tags": { latest: versions.at(-1).version }, versions: Object.fromEntries(versions.map((each) => [each.version, each])) };
+}
+
+/** What the tarball `file` is published as: its manifest, with where to fetch it from `origin` and the sum of its bytes. */
+function published(file, origin) {
+  const path = join(folder, file);
+  const manifest = JSON.parse(execFileSync("tar", ["-xzOf", path, "package/package.json"], { encoding: "utf8" }));
+  const integrity = `sha512-${createHash("sha512").update(readFileSync(path)).digest("base64")}`;
+  return { ...manifest, dist: { tarball: `${origin}/tarballs/${file}`, integrity } };
+}

@@ -10,7 +10,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 const [name, file] = process.argv.slice(2);
 const sorted = (names) => names.toSorted((a, b) => a.localeCompare(b, "en"));
 const imports = [];
-for (const [subpath, names] of Object.entries(JSON.parse(readFileSync(file, "utf8")).exports)) await hold(`${name}${subpath.slice(1)}`, names);
+const held = Object.entries(JSON.parse(readFileSync(file, "utf8")).exports);
+for (const [subpath, names] of held) await hold(`${name}${subpath.slice(1)}`, names);
 writeFileSync("types.ts", `${imports.join("\n")}
 import { defineConfig } from "@playwright/test";
 import { withAnnouncements } from "${name}";

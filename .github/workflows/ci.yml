@@ -234,7 +234,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      ASKED: ${{ needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}
+      ASKED: ${{ (needs.changes.outputs.core == 'true' || contains(needs.changes.outputs.sample-suite-parts, '"suite"')) && !github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.ASKED == 'true'

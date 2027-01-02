@@ -20,9 +20,10 @@ Playwright support is an add-on, `@a11ign/foresay-playwright`, and `@a11ign/fore
 | `@a11ign/foresay`, later line, alone | `@a11ign/foresay`, `/core`, `npx foresay open`, `install`, `doctor` | Foresay with no Playwright. `withAnnouncements` and `/reporter` are not there: an import of them fails by name, and `foresay test` says what to install |
 | `@a11ign/foresay-playwright` with the earlier line as `@a11ign/foresay` | | Not supported: the add-on does not accept the earlier line's version |
 
-Two things differ on the earlier line:
+Three things differ on the earlier line:
 
-- **Playwright is installed with it.** The add-on needs `@playwright/test`, so npm installs it even where your project used `open` alone. To have Foresay without Playwright, move to the later line.
+- **Playwright is installed with it.** The add-on needs `@playwright/test`, so npm installs it even where your project used `open` alone. Its type declarations, `/core`'s too, need Playwright's, so a project that leaves peers out (`--omit=peer`) and type-checks with `skipLibCheck: false` fails. To have Foresay without Playwright, move to the later line.
+- **`foresay doctor`, `foresay install` and a report name the later line's version**, which is the code that runs.
 - **With pnpm, your project cannot import `@a11ign/foresay-playwright`**, which is not a dependency of its own. Go on importing `@a11ign/foresay`, or move as below.
 
 ## Move

@@ -43,6 +43,7 @@ jobs:
           sparse-checkout: |
             middleware/package.json
             foresay-playwright/package.json
+            foresay-playwright/facade/package.json
           sparse-checkout-cone-mode: false
       - name: Is the package still private
         id: private
@@ -56,13 +57,15 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "dry run only: middleware/package.json is private, so nothing is versioned and nothing is published; the checks of the night still run" | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            # Foresay must not be released without its add-on (A11-1208): a project that moved to it would have nothing to import `withAnnouncements` from.
-            addOnPrivate="$(node -p "require('./foresay-playwright/package.json').private === true")"
-            case " $PUBLISHED_FOLDERS " in *" foresay-playwright "*) published=true ;; *) published=false ;; esac
-            if [ "$addOnPrivate" = true ] || [ "$published" != true ]; then
-              echo "::error::middleware/package.json is not private, but foresay-playwright cannot be published with it (its package is private: $addOnPrivate; this workflow publishes: $PUBLISHED_FOLDERS). See middleware/docs/maintainers.md, before the first release." | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
+            # Foresay must not be released without its add-on and the facade (A11-1208): a project that moved to it, or stayed on the earlier line, would have nothing to import `withAnnouncements` from.
+            for folder in foresay-playwright foresay-playwright/facade; do
+              isPrivate="$(node -p "require('./$folder/package.json').private === true")"
+              case " $PUBLISHED_FOLDERS " in *" $folder "*) published=true ;; *) published=false ;; esac
+              if [ "$isPrivate" = true ] || [ "$published" != true ]; then
+                echo "::error::middleware/package.json is not private, but $folder cannot be published with it (its package is private: $isPrivate; this workflow publishes: $PUBLISHED_FOLDERS). See middleware/docs/maintainers.md, before the first release." | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 1
+              fi
+            done
             echo "publish=true" >> "$GITHUB_OUTPUT"
             echo "middleware/package.json is not private: this run releases" | tee -a "$GITHUB_STEP_SUMMARY"
           fi

@@ -730,7 +730,7 @@ test("A11-1208: the gate holds two-ways, which builds this change's lean bundle 
   assert.equal(runs.at(-1), `middleware/core-check/two-ways-check.sh "$RUNNER_TEMP/lean" "$RUNNER_TEMP/two-ways.log"`);
   for (const part of [job, ...stepsOf(job)]) assert.equal(part["continue-on-error"], undefined);
   assert.deepEqual([...new Set(stepsOf(job).map((step) => step.if))], ["env.ASKED == 'true'"], "a step is skipped where the change does not reach it, and nowhere else");
-  assert.equal(job.env?.ASKED, "${{ needs.changes.outputs.core == 'true' && !github.event.pull_request.draft }}");
+  assert.equal(job.env?.ASKED, `\${{ (needs.changes.outputs.core == 'true' || contains(needs.changes.outputs.sample-suite-parts, '"suite"')) && !github.event.pull_request.draft }}`, "it runs for the packed packages and for the sample suite it runs");
   assert.equal(gateEnvironment()["TWO_WAYS"], "${{ needs['two-ways'].result }}");
 });
 

@@ -61,7 +61,7 @@ project() {
   mkdir -p "$DIR" "$W/home-$NAME"
   (cd "$PACKAGE/sample-suite" && tar --exclude=node_modules --exclude=test-results --exclude=playwright-report -cf - .) | (cd "$DIR" && tar -xf -)
   # copied in, because Node resolves what a script imports from where the script is: from here it would find the workspace's packages
-  cp "$PACKAGE/core-check/two-ways-surface.mjs" "$DIR/"
+  cp "$PACKAGE/core-check/two-ways-surface.mjs" "$PACKAGE/core-check/two-ways-open.mjs" "$DIR/"
   printf '@a11ign:registry=http://127.0.0.1:%s/\n' "$(cat "$W/port")" > "$DIR/.npmrc"
   cd "$DIR"
 }
@@ -97,9 +97,13 @@ old_way() {
   in_project npx foresay > usage.txt && cat usage.txt &&
   for command in install 'open <address>' test doctor; do grep -q "^  $command" usage.txt || { echo "two-ways: foresay lists no $command"; return 1; }; done &&
   in_project npx foresay install &&
-  in_project npx foresay doctor &&
+  in_project npx foresay doctor > doctor.txt && cat doctor.txt &&
+  # Playwright's lines, which core's own `doctor` does not print
+  grep -q "Playwright $PLAYWRIGHT" doctor.txt &&
+  in_project node two-ways-open.mjs &&
   suite_passes &&
   # with no line of Foresay's in the config: the wrapper that `foresay test` writes must name a package this project can resolve
+  rm -f test-results/report.json &&
   in_project npx foresay test --config playwright.plain.config.ts --project=fixtures tests/fixtures/toolbar.spec.ts &&
   in_project node -e 'const report = require("./test-results/report.json"); const text = JSON.stringify(report); if (!text.includes("predicted-nvda-speech.json")) { console.error("two-ways: foresay test attached no predicted speech"); process.exit(1) }' &&
   echo "two-ways: old-$1 passed"
@@ -115,6 +119,9 @@ new_way() {
   in_project npx foresay install &&
   in_project npx foresay-playwright doctor &&
   suite_passes &&
+  rm -f test-results/report.json &&
+  in_project npx foresay-playwright test --config playwright.plain.config.ts --project=fixtures tests/fixtures/toolbar.spec.ts &&
+  grep -q predicted-nvda-speech.json test-results/report.json &&
   echo "two-ways: new-npm passed"
 }
 
