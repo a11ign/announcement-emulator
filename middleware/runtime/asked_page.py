@@ -16,7 +16,8 @@ class AskedPage:
     """A part of `Cdp`."""
     def ask_page(self, number, message, backend_node_id=None):
         """Tells the page numbered `number` `message`, with the element of its DOM node `backend_node_id` handed over first. An element that cannot be had is not handed over, and the helper finds none.
-        A question holds the page for its call's walk, where the document that made the call is still the page's, and `done` of that call ends the hold (cdp.py `_due`)."""
+        A question holds the page for its call's walk, where the document that made the call is still the page's, and `done` of that call ends the hold (cdp.py `_due`).
+        A message of `readChanges` tells the page nothing: it says whether a read of the held page was begun for it (`_read_what_changed`)."""
         session = self._session_of(number)
         if session is None: return
         if message.get('readChanges'): return self._read_what_changed(session)

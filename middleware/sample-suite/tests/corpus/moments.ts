@@ -25,7 +25,7 @@ export const START_MARGIN = 10;
 const ALLOWED_PER_PAGE_MS = 4;
 
 /**
- * What a paced walk by `moments`, of at most `presses` presses of Tab, adds to its test's time limit: the ages it waits for, on the three loads a page can have.
+ * What a paced walk by `moments`, of at most `presses` presses of Tab, adds to its test's time limit: the ages it waits for, on each load the page can have.
  */
 export function allowanceMs(moments: Moments, presses: number): number {
   const { reads = 0, lists = 0, escape = 0, typing = 0 } = moments;

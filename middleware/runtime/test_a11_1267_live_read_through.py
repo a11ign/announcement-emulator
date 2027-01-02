@@ -131,9 +131,10 @@ class TheWaitAheadOfALine(unittest.TestCase):
 
     def test_a_change_the_hold_kept_back_is_read_for_the_line(self):
         walk = AWaitingWalk()
-        walk.has_changed = True
+        walk.has_changed = True; walk.pages = {1: walk.page}
         walk.waits(0, now=6)
         self.assertEqual((walk.answers, walk.walk.after), ([], 6000))
+        self.assertFalse(walk.walk_is_at_work(), "the wait is for the browser: the held clock goes on where it is not busy")
         self.assertTrue(walk.read(walk.tree(6000, 'Alpha', 'Bravo')))
         self.assertEqual([answered(reply) for reply in walk.answers], [['Made', 'Bravo']])
 

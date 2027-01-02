@@ -41,7 +41,7 @@ class Asked:
 
 
 def box_age_passed(walk, now):
-    """Whether the page has the age at which the box began its first kind of list: the walk then waits no longer for the load to go quiet, which a page that never rests does not (18170; A11-1230)."""
+    """Whether the page has the age at which the box began its read-through or, with no ages for that, its first kind of list: the walk then waits no longer for the load to go quiet, which a page that never rests does not (18170; A11-1230)."""
     if walk.loaded_at is None: return False
     plan = plan_of(walk.page.url) or {}
     starts = [*(plan.get('starts') or {}).values(), *(plan.get('reads') or ())[:1]]      # the read-through's first line is before the first kind
@@ -76,9 +76,9 @@ class AskedLists:
             self.say_at_work(walk, now)
 
     def walk_is_at_work(self):
-        """Whether a walk of a live page has the runtime's next word to wait for, and nothing of the page: no question is out, and it waits for no time of the page's. A test that holds the page's clock waits for it (page_clock.py)."""
+        """Whether a walk of a live page has the runtime's next word to wait for, and nothing of the page: no question is out, no tree is on its way, and it waits for no time of the page's. A test that holds the page's clock waits for it (page_clock.py)."""
         now = clock.time.time()
-        return any(page.asked and page.asked.requests and page.asked.question is None and not page.asked.stopped and not (page.asked.due or 0) > now for page in self.pages.values())
+        return any(page.asked and page.asked.requests and page.asked.question is None and page.asked.after is None and not page.asked.stopped and not (page.asked.due or 0) > now for page in self.pages.values())
 
     def say_at_work(self, walk, now):
         """A call that waits, behind other sweeps or for the walk's next question, is told so: the helper cannot tell that from a runtime that has died. Not while a question is out, which the helper is at."""
@@ -117,7 +117,7 @@ class AskedLists:
         if not self.sweeper.send(walk.number, snap, asked=True): self.lose_sweeper()
 
     def walk_asks(self, walk, question):
-        """The walk asks for the page to be scrolled to nodes of its tree, one after another, or for a wait."""
+        """The walk asks for the page to be scrolled to a node of its tree, or for a wait."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
         if question['ask'] == 'wait': return self.begin_wait(walk, question)
         if question['fresh']: walk.began, walk.tree, walk.held, walk.unasked = clock.time.time(), walk.start, walk.start, None      # the second walk holds the tree the first began from, and what changed is told against it
