@@ -25,15 +25,17 @@ def names_of(cases):
     return found
 
 
-def case_of(phrase, names): return names.get(squash(phrase.split(', ')[0]))
+def case_of(phrase, names):
+    """The case a phrase names, in whichever of its parts: a list says the name first, a line of browse mode the role first ("link, start w 0")."""
+    return next((names[part] for part in map(squash, phrase.split(', ')) if part in names), None)
 
 
-def to_where_the_walk_ended(foresay, nvda):
-    """Foresay's Tab walk up to the stop NVDA's ended on. NVDA's walk ends where it leaves the page, and it starts on the page's first link, so it never asks that link; Foresay's walk goes round and does."""
-    if not nvda: return foresay
-    last = squash(nvda[-1].split(', ')[0])
-    at = [number for number, phrase in enumerate(foresay) if squash(phrase.split(', ')[0]) == last]
-    return foresay[:at[-1] + 1] if at else foresay
+def without_the_first_link(foresay, nvda, first):
+    """Foresay's Tab walk without the page's first link, where NVDA's walk has no stop on it: NVDA's starts on that link, so it never asks it, and Foresay's goes round and does. `first` is the first case's name.
+    No other stop is dropped, so that a walk of NVDA's that was cut short shows as stops left out."""
+    link = squash(f'start {first.removeprefix(make.PREFIX)}')
+    def is_it(phrase): return squash(phrase.split(', ')[0]) == link
+    return foresay if any(map(is_it, nvda)) else [phrase for phrase in foresay if not is_it(phrase)]
 
 
 def kind_of(nvda, foresay):
@@ -62,7 +64,9 @@ def differences(channel, nvda, foresay, names):
             order[side].append(case)
     found = []
     every = list(dict.fromkeys([*sides[0], *sides[1]]))
-    out_of_order = moved(*order) if all(len(sides[0][case]) == len(sides[1][case]) for case in every) else set()
+    # order is asked of the cases both sides say as often: the others are differences already
+    level = {case for case in every if len(sides[0].get(case, [])) == len(sides[1].get(case, []))}
+    out_of_order = moved(*([case for case in side if case in level] for side in order))
     for case in every:
         one, two = sides[0].get(case, []), sides[1].get(case, [])
         kind = kind_of(one, two) or ('order' if case in out_of_order else None)
@@ -70,13 +74,13 @@ def differences(channel, nvda, foresay, names):
     return found
 
 
-def of_page(keys, nvda, foresay, names):
-    """(the differences of one page, the cases one side has nothing of). A case's own key is answered by `own`: {case: {key: phrases}}, which a reader that presses such keys keeps."""
+def of_page(keys, nvda, foresay, names, first=None):
+    """(the differences of one page, the cases one side has nothing of). `first` is the page's first case where `foresay` is Foresay's reading, whose walk goes round (`without_the_first_link`). A case's own key is answered by `own`: {case: {key: phrases}}, which a reader that presses such keys keeps."""
     found, unread = [], set()
     for key in dict.fromkeys(entry['key'] for entry in keys if entry['key'].startswith(make.WHOLE_PAGE)):
         if key not in KEYS: raise ValueError(f'the comparison has no reading for the key {key}')
         one, two = nvda[KEYS[key]], foresay[KEYS[key]]
-        if KEYS[key] == 'tab': two = to_where_the_walk_ended(two, one)
+        if KEYS[key] == 'tab' and first: two = without_the_first_link(two, one, first)
         found += differences(key, one, two, names)
     for entry in keys:
         if entry['key'].startswith(make.WHOLE_PAGE): continue
@@ -98,6 +102,20 @@ def smallest_condition(differing, agreeing):
     return {'nearest': list(min(itertools.product(differing, agreeing), key=lambda pair: sum(pair[0][name] != pair[1][name] for name in pair[0])))}
 
 
+def unsteady_cases(keys, passes, names):
+    """The cases of a page that NVDA's passes do not say alike. A difference that is no one case's makes every case of the page one."""
+    first, *others = passes
+    if not others: raise ValueError('a page NVDA read once cannot be told to be steady: read it with two passes')
+    changed = [each for other in others for each in of_page(keys, first, other, names)[0]]
+    return {case for each in changed for case in ([each['case']] if each['case'] else names.values())}
+
+
+def unheard_cases(keys, said, names):
+    """The cases NVDA said nothing of in anything the keys ask of the whole page. Every case has its two links, so silence is a reading that failed and is not agreement."""
+    channels = {KEYS[entry['key']] for entry in keys if entry['key'] in KEYS}
+    return set(names.values()) - {case_of(phrase, names) for channel in channels for phrase in said[channel]}
+
+
 def status_of(name, unlaid, unread, unsteady, differing):
     for status, cases in (('not laid out', unlaid), ('not read', unread), ('not steady', unsteady), ('differs', differing)):
         if name in cases: return status
@@ -114,14 +132,11 @@ def compare_build(pages, manifest, nvda, foresay):
         name = page['page']
         names = names_of(entry['name'] for entry in page['cases'])
         keys = json.loads((pages / f'{name}.keys.json').read_text())
-        first, *others = nvda['pages'][name]
-        for other in others:
-            changed, _ = of_page(keys, first, other, names)
-            # a difference that is no one case's makes every case of the page one NVDA is not steady on
-            unsteady.update(case for each in changed for case in ([each['case']] if each['case'] else names.values()))
-        differs, missing = of_page(keys, first, foresay['pages'][name], names)
+        passes = nvda['pages'][name]
+        unsteady |= unsteady_cases(keys, passes, names)
+        differs, missing = of_page(keys, passes[0], foresay['pages'][name], names, first=page['cases'][0]['name'])
         found += [{**each, 'page': name} for each in differs]
-        unread |= missing
+        unread |= missing | unheard_cases(keys, passes[0], names)
     uncounted = unlaid | unread | unsteady
     found = [each for each in found if each['case'] not in uncounted]
     differing = {each['case'] for each in found if each['case']}

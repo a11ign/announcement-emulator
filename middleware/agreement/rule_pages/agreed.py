@@ -1,4 +1,4 @@
-"""Foresay run on the fixtures of a set: one DevTools read of each page in each build (`reads.py`), with no browser and no Windows (A11-1298). It needs the emulator's virtualenv and NVDA's source."""
+"""Foresay run on the fixtures of a set: one DevTools read of each page in each build (`fixtures.py`), with no browser and no Windows (A11-1298). It needs the emulator's virtualenv and NVDA's source."""
 import gzip, json, os, pathlib, subprocess, sys
 
 from rule_pages import make

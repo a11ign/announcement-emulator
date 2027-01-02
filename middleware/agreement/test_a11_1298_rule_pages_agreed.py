@@ -27,7 +27,12 @@ class GeometryCasesThatAgree(unittest.TestCase):
         cls.agreeing = {name for name, status in next(iter(compared.values()))['cases'].items() if all(build['cases'][name] == 'agrees' for build in compared.values())}
         cls.names = compare.names_of(next(iter(compared.values()))['cases'])
 
-    def of_cases_that_agree(self, phrases): return [phrase for phrase in phrases if compare.case_of(phrase, self.names) in self.agreeing]
+    def held(self, phrases):
+        """The phrases less those of a case that does not agree: what is said of no case is held too."""
+        return [phrase for phrase in phrases if compare.case_of(phrase, self.names) not in set(self.names.values()) - self.agreeing]
+
+    def test_every_geometry_case_is_held(self):
+        self.assertEqual(len(self.agreeing), 162)
 
     def test_the_lists_and_the_lines_are_nvdas(self):
         for build, pages in self.said.items():
@@ -35,7 +40,7 @@ class GeometryCasesThatAgree(unittest.TestCase):
             for page, said in pages.items():
                 for kind in LISTS:
                     with self.subTest(build=build, page=page, kind=kind):
-                        self.assertEqual(self.of_cases_that_agree(said[kind]), self.of_cases_that_agree(self.nvda[page][kind]))
+                        self.assertEqual(self.held(said[kind]), self.held(self.nvda[page][kind]))
 
     def test_the_tab_stops_are_nvdas(self):
         for build, pages in self.said.items():
@@ -46,7 +51,7 @@ class GeometryCasesThatAgree(unittest.TestCase):
                     self.assertEqual(len(said['tab']), len(heard))
                     for foresay, nvda in zip(said['tab'], heard):
                         if foresay is None: not_asked += 1
-                        elif compare.case_of(nvda, self.names) in self.agreeing: self.assertEqual(foresay, nvda)
+                        else: self.assertEqual(self.held([foresay]), self.held([nvda]))
             with self.subTest(build=build): self.assertEqual(not_asked, NOT_ASKED)
 
 

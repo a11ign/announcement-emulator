@@ -18,15 +18,16 @@ So there is no smallest condition, and no rule to name for a difference. The fig
 ## What was compared, and what was not
 
 * Compared in `comparison.json`: what the keys of each page ask, which is the three lists and the Tab walk.
-* The lines of NVDA's browse mode are kept in `nvda.json`. The corpus project reads no lines, so they are compared in the CI test alone (`../test_a11_1298_rule_pages_agreed.py`), on Foresay run over a DevTools read
+* The lines of NVDA's browse mode are kept in `nvda.json`. The corpus project reads no lines, so they are not in `comparison.json`: they are compared in the CI test alone (`../test_a11_1298_rule_pages_agreed.py`), on Foresay run over a DevTools read
   of each page: they agree too.
-* The Tab walk NVDA made ends where it leaves the page, and it starts on the page's first link, so NVDA never asked what that link says. Foresay's walk goes round and does. The comparison stops Foresay's walk
-  where NVDA's ended (`compare.to_where_the_walk_ended`): nine links of the set, one a page, are therefore compared in the lists and the lines and not in the walk.
+* The Tab walk NVDA made ends where it leaves the page, and it starts on the page's first link, so NVDA never asked what that link says. Foresay's walk goes round and does. The comparison drops that one stop from Foresay's walk
+  (`compare.without_the_first_link`): nine links of the set, one a page, are therefore compared in the lists and the lines and not in the walk.
 * In the CI test, 40 of the 402 Tab stops are not asked of Foresay: a fixed read cannot make the browser's own Tab, which scrolls to an element that is off screen and which names the scroll box. The live reading above
   compared those 40 too.
 
 ## Seen on both sides, so no difference
 
-* A `button` outside a box of `overflow: hidden` or `scroll` is a Tab stop, is not said to be `off screen` (the Tab scrolls the box) and is in the form-field list.
+* Of the buttons in the Tab walk, NVDA says `off screen` of some, most often in boxes of `overflow: hidden` and `scroll`, and of buttons `inside` and at the `edge` as well as `outside`. Foresay, in the live reading, says it of the same ones.
+  Which of them get it was not traced: no difference hangs on it.
 * An `overflow: scroll` box that spills and holds nothing focusable is a Tab stop of its own, said as `section`.
 * NVDA says `w 100` for `w100`, and so does Foresay: the comparison reads a name with no spaces.

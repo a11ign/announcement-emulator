@@ -1,7 +1,7 @@
 """A11-1298 step 1: the generator of made-up pages, its geometry set and the browser's check of the layout."""
 import base64, contextlib, io, json, pathlib, subprocess, tempfile, threading, unittest, urllib.request
 
-from rule_pages import __main__ as command, check, compare, make, read as readers, serve
+from rule_pages import __main__ as command, check, compare, make, heard, serve
 
 HERE = pathlib.Path(__file__).resolve().parent
 COMMITTED = HERE / 'pages' / 'geometry'
@@ -231,6 +231,14 @@ class ComparingAMadeUpFamily(Folder):
         self.assertEqual(answer['differences'], [])
         self.assertEqual(self.counts(), {'cases': 4, 'agree': 3, 'differ': 0, 'notSteady': 1, 'notRead': 0, 'notLaidOut': 0, 'ofNoCase': 0})
 
+    def test_a_case_nvda_said_nothing_of_is_not_read_and_never_agrees(self):
+        def silent(*said): return [phrase for phrase in said[-1] if 's10' not in phrase]
+        answer = self.compared(nvda_says=silent, foresay_says=silent)
+        self.assertEqual((self.counts()['notRead'], self.counts()['agree']), (2, 2))
+
+    def test_a_page_nvda_read_once_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'two passes'): compare.unsteady_cases([], [{}], {})
+
     def test_a_case_not_laid_out_as_meant_is_not_counted(self):
         self.unlaid = [{'case': 'case stays s20'}]
         answer = self.compared(foresay_says=lambda page, said: [phrase.replace('case stays s20, button', 'case stays s20, link') for phrase in said])
@@ -249,7 +257,7 @@ class ComparingAMadeUpFamily(Folder):
     def test_a_capture_that_failed_is_refused(self):
         (self.folder / 'job').mkdir()
         (self.folder / 'job' / 'manifest.json').write_text(json.dumps({'captures': [{'page': 'http://h/a.html', 'pass': 1, 'status': 'failed', 'file': 'a', 'error': 'no NVDA'}]}))
-        with self.assertRaisesRegex(ValueError, 'a.html pass 1 was not captured: no NVDA'): readers.nvda(self.folder / 'job')
+        with self.assertRaisesRegex(ValueError, 'a.html pass 1 was not captured: no NVDA'): heard.nvda(self.folder / 'job')
 
     def test_a_case_whose_own_key_no_reader_pressed_is_not_read_and_never_agrees(self):
         self.presses = None
@@ -268,12 +276,12 @@ class ComparingAMadeUpFamily(Folder):
         record = json.loads((job / 'only.p2.json').read_text())
         record['capture']['environment'] = {**HEARD, 'browserVersion': '157.0'}
         (job / 'only.p2.json').write_text(json.dumps(record))
-        with self.assertRaisesRegex(ValueError, '2 different sets of versions'): readers.nvda(job)
+        with self.assertRaisesRegex(ValueError, '2 different sets of versions'): heard.nvda(job)
 
     def test_a_reading_of_foresay_that_did_not_finish_is_refused(self):
         _, report = stand_in(self.folder, {'pages': [{'page': 'only', 'cases': [{'name': 'case a'}]}]})
         report.write_text(report.read_text().replace('"passed"', '"timedOut"'))
-        with self.assertRaisesRegex(ValueError, 'did not finish'): readers.foresay(report, '160')
+        with self.assertRaisesRegex(ValueError, 'did not finish'): heard.foresay(report, '160')
 
 
 class Comparison(unittest.TestCase):
@@ -285,9 +293,23 @@ class Comparison(unittest.TestCase):
         found = compare.differences('links', ['case a', 'case b', 'case c'], ['case b', 'case c', 'case a'], names)
         self.assertEqual([(each['case'], each['kind']) for each in found], [('case a', 'order')])
 
-    def test_the_walk_is_compared_to_where_nvdas_ended(self):
-        self.assertEqual(compare.to_where_the_walk_ended(['b', 'end, link', 'start'], ['b', 'end, link, focused']), ['b', 'end, link'])
-        self.assertEqual(compare.to_where_the_walk_ended(['b', 'c'], ['b', 'end']), ['b', 'c'])      # a walk that never came there is compared whole
+    def test_only_the_first_link_nvdas_walk_never_asks_is_dropped(self):
+        self.assertEqual(compare.without_the_first_link(['b', 'end a, link', 'start a, link, focused'], ['b', 'end a, link'], 'case a'), ['b', 'end a, link'])
+        self.assertEqual(compare.without_the_first_link(['start a, link'], ['start a, link'], 'case a'), ['start a, link'])
+
+    def test_a_walk_of_nvdas_cut_short_shows_as_left_out(self):
+        names = compare.names_of(['case a', 'case b'])
+        said = {'tab': ['case a, button']}
+        found, _ = compare.of_page([{'key': 'walk:tab'}], said, {'tab': ['case a, button', 'case b, button', 'start a, link']}, names, first='case a')
+        self.assertEqual([(each['case'], each['kind']) for each in found], [('case b', 'left out')])
+
+    def test_a_line_that_says_the_role_first_is_still_its_cases(self):
+        self.assertEqual(compare.case_of('link, start w 0', compare.names_of(['case w0'])), 'case w0')
+
+    def test_another_order_is_named_beside_a_case_left_out(self):
+        names = compare.names_of(['case a', 'case b', 'case c'])
+        found = compare.differences('list:links', ['case a', 'case b', 'case c'], ['case c', 'case b'], names)
+        self.assertEqual({each['kind'] for each in found}, {'left out', 'order'})
 
     def test_the_smallest_condition_is_the_fewest_values_no_agreeing_case_has(self):
         cases = [{'w': w, 'h': h} for w in (0, 1) for h in (0, 1)]

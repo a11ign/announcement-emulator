@@ -22,9 +22,9 @@ From `middleware/agreement`:
        atomaut budget run --name=rule-pages --jobs=4 -- rule_pages/read_foresay.sh rule_pages/pages/geometry <loop home> rule_pages/results/geometry
        python3 -m rule_pages compare rule_pages/results/geometry --pages rule_pages/pages/geometry
 
-   `compare` writes `results/<family>/comparison.json` and the family's counts into `figure.json`. A case is `differs`, `agrees`, `not steady` (the two passes of NVDA differ), `not read` (a key of its own that a reader did not
-   press) or `not laid out`. The figure of these pages is their own, and its aim is 100%.
-3. Keep the cases that agree as a fixed test: `python3 -m rule_pages reads rule_pages/pages/geometry --chrome <a build's Chromium> --out rule_pages/fixtures/geometry/<159|160>`.
+   `compare` writes `results/<family>/comparison.json` and the family's counts into `figure.json`. A case is `differs`, `agrees`, `not steady` (the two passes of NVDA differ), `not read` (NVDA said nothing of it, or a
+   reader did not press a key of its own) or `not laid out`. What is said of no case is in no case's status: it is counted beside them as `ofNoCase`. The figure of these pages is their own, and its aim is 100%.
+3. Keep the cases that agree as a fixed test: `python3 -m rule_pages fixtures rule_pages/pages/geometry --chrome <a build's Chromium> --out rule_pages/fixtures/geometry/<159|160>`.
    `test_a11_1298_rule_pages_agreed.py` runs Foresay on those reads, with no browser and no Windows.
 
 The geometry set's answer is [geometry.md](geometry.md).

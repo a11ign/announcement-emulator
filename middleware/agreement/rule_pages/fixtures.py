@@ -6,7 +6,7 @@ import gzip, json, pathlib, threading
 from rule_pages import check, make, serve
 
 
-def reads(pages, chrome, out):
+def make_fixtures(pages, chrome, out):
     """Writes `<out>/<page>.json.gz` for each page of the set in `pages`, and gives the browser's version."""
     pages, out, reader = pathlib.Path(pages), pathlib.Path(out), check.devtools()
     import page_raw      # the runtime's, on the path once `devtools` has put it there
