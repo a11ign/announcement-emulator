@@ -17,6 +17,7 @@ const PROBLEMS: [string, Problem][] = [
   ["timeout", { message: "It took too long.", whatToDo: "Ask again." }],
   ["cancelled", { message: "The call was cancelled.", whatToDo: "Ask again if it is still wanted." }],
   ["closed", { message: "The session is closed.", whatToDo: "Open another with open_session." }],
+  ["browser-timeout", { message: "The browser, or the page's server, did not answer in time.", whatToDo: "Check that the page's server answers, and ask again." }],
   ["browser-sandbox", { message: "The browser cannot make its sandbox on this machine.", whatToDo: "The person can set up the sandbox, or add --no-sandbox to the server's command for pages they trust." }],
   ["browser-", { message: "The browser could not be started, or it stopped.", whatToDo: `Without a display, ask for headless: true. ${DOCTOR}` }],
   ["engine-", { message: "Foresay's runtime could not be started, or it stopped.", whatToDo: `Ask the person to run \`npx foresay install\`. ${DOCTOR}` }],

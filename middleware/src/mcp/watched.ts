@@ -40,6 +40,7 @@ export class Watched {
   /** Keeps `event` where a focus change caused it: the last arrival is the last of the map. */
   private heardSpeech(event: EventOf<"speech">): void {
     if (event.cause !== "focus" || !event.page) return;
+    this.forgetClosedPages(event.page.id);
     this.focus.delete(event.page.id);
     this.focus.set(event.page.id, event);
   }
@@ -47,6 +48,7 @@ export class Watched {
   /** Keeps the list `event` where it is the newest by its own time, and not by its arrival: a dialog's list can arrive before the load's. */
   private heardList(event: EventOf<"list">): void {
     if (!event.page) return;
+    this.forgetClosedPages(event.page.id);
     const held = this.lists.get(event.page.id);
     if (!held || event.t >= held.event.t) this.lists.set(event.page.id, { event, isMissedSince: false });
   }
@@ -54,8 +56,24 @@ export class Watched {
   private heardFlag(event: EventOf<"flag">): void {
     const key = JSON.stringify([event.page?.id, event.flag, event.detail, event.source?.node]);
     if (this.flags.has(key)) return;
+    if (this.flags.size >= LIMITS.flags) this.forgetClosedPages(event.page?.id);
     if (this.flags.size < LIMITS.flags) this.flags.set(key, event);
     else this.flagsLeftOut = true;
+  }
+
+  /** Drops what is kept of the pages that have closed, but `heard`'s. A session with no page is ending, and what was kept is its last word. */
+  private forgetClosedPages(heard: number | undefined): void {
+    const open = new Set(this.session.pages().map(({ id }) => id));
+    if (open.size === 0) return;
+    const isGone = (page: number | undefined) => page !== undefined && page !== heard && !open.has(page);
+    const gone = [...this.lists.keys(), ...this.focus.keys()].filter(isGone);
+    for (const page of gone) this.forgetPage(page);
+    for (const [key, { page }] of this.flags) if (isGone(page?.id)) this.flags.delete(key);
+  }
+
+  private forgetPage(page: number): void {
+    this.lists.delete(page);
+    this.focus.delete(page);
   }
 
   private heardGap(event: EventOf<"gap">): void {
@@ -66,11 +84,11 @@ export class Watched {
   private heardStatus(event: EventOf<"status">): void {
     if (event.status !== "closed") return;
     this.endReason = event.reason ?? "closed";
-    this.add(event.incomplete ?? []);
+    this.noteIncomplete(event.incomplete ?? []);
   }
 
   /** Notes the `reasons` why something was not all told. A drain reports a loss once, so each reason is kept for the life of the session. */
-  add(reasons: IncompleteReason[]): void {
+  noteIncomplete(reasons: IncompleteReason[]): void {
     for (const reason of reasons) this.reasons.add(reason);
   }
 

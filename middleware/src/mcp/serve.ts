@@ -8,7 +8,7 @@ import { foresay } from "../core.ts";
 import { listenForStop } from "../open/stop.ts";
 import { LIMITS } from "./limits.ts";
 import type { Host, ServerSettings } from "./mcp.types.ts";
-import type { Read, Serving } from "./serve.types.ts";
+import type { Gone, Read, Serving, Streams } from "./serve.types.ts";
 import { serverFor } from "./server.ts";
 import { Sessions } from "./sessions.ts";
 
@@ -48,7 +48,7 @@ function read(commandLine: string[]): Read {
   }
 }
 
-export function settingsFrom(commandLine: string[]): ServerSettings {
+function settingsFrom(commandLine: string[]): ServerSettings {
   const { values } = parseArgs({ args: commandLine, options: OPTIONS, strict: true });
   return {
     ...(values.browser !== undefined && { executablePath: values.browser }),
@@ -75,9 +75,24 @@ async function served(settings: ServerSettings, { stdin, stdout, stderr, launch,
   const gone = () => stop.readerGone(0);
   stdin.once("end", gone).once("close", gone);
   stdout.on("error", gone);
-  const onerror = (error: Error) => { stderr.write(`foresay: ${error.name}\n`); };
-  const server = serveStdio(() => serverFor(sessions), { transport: new StdioServerTransport(stdin, stdout), onerror });
+  const server = listening(sessions, { stdin, stdout, stderr }, gone);
   return await ended({ sessions, server, stop });
+}
+
+/**
+ * The server of `sessions` over `stdin` and `stdout`, with what goes wrong said on `stderr`. The transport closes itself on a message too long to hold, and then
+ * reads no more: `gone` is called for that too.
+ */
+function listening(sessions: Sessions, { stdin, stdout, stderr }: Streams, gone: Gone) {
+  const transport = new StdioServerTransport(stdin, stdout);
+  const onerror = (error: Error) => { stderr.write(`foresay: ${error.name}\n`); };
+  const server = serveStdio(() => serverFor(sessions), { transport, onerror });
+  const closeServer = transport.onclose;
+  transport.onclose = () => {
+    closeServer?.();
+    gone();
+  };
+  return server;
 }
 
 /** Waits for what stops the `serving`, closes what it serves, and gives the exit code. */

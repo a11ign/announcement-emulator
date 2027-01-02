@@ -8,6 +8,7 @@ import { LIMITS } from "./limits.ts";
 import type { Answer } from "./mcp.types.ts";
 import type { LoadBound, Opened, Opening, Tidy } from "./opening.types.ts";
 import type { Sessions } from "./sessions.ts";
+import { Watched } from "./watched.ts";
 
 export async function openSession(sessions: Sessions, opening: Opening, signal: AbortSignal): Promise<Answer> {
   return await sessions.open(async () => await startedAndLoaded(sessions, opening, signal));
@@ -49,11 +50,13 @@ async function loaded(session: Session, url: string, bound: LoadBound): Promise<
   }
 }
 
+/** Navigates `session` to `url` within `bound`. What the session says is kept from before that: a load can say more than the history holds. */
 async function navigated(session: Session, url: string, bound: LoadBound): Promise<Opened> {
+  const watched = new Watched(session);
   const cursor = session.history().at(-1)?.seq ?? 0;
   const isLoading = await isStillLoading(session, url, bound);
   const [page] = session.pages();
-  return { session, answer: { session: session.id, page: pageAnswer(page ?? null), cursor, loading: isLoading } };
+  return { watched, answer: { session: session.id, page: pageAnswer(page ?? null), cursor, loading: isLoading } };
 }
 
 /**

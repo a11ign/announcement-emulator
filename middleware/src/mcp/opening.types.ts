@@ -1,9 +1,9 @@
-import type { Session } from "../session/session.types.ts";
 import type { Answer } from "./mcp.types.ts";
+import type { Watched } from "./watched.ts";
 
 export interface Opening { url: string; headless: boolean; }
 
-export interface Opened { session: Session; answer: Answer; }
+export interface Opened { watched: Watched; answer: Answer; }
 
 export type Tidy = () => void;
 

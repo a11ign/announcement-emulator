@@ -6,5 +6,5 @@
     "allowJs": false
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/release-notes.ts", "src/public-surface.types.ts", "src/rerun-no-runner.ts", "src/wait-for-trace.ts"]
+  "exclude": ["src/**/*.test.ts", "src/release-notes.ts", "src/public-surface.types.ts", "src/rerun-no-runner.ts", "src/wait-for-trace.ts", "src/mcp/stand-in-client.ts"]
 }

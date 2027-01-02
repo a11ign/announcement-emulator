@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { setImmediate as turn, setTimeout as sleep } from "node:timers/promises";
 
 import { LABEL } from "../label.ts";
+import { LIMITS } from "./limits.ts";
 import type { Hanging, StandIn } from "./mcp.test.types.ts";
 import { serve } from "./serve.ts";
 import { client, listed, SHOP, standIn } from "./stand-in-client.ts";
@@ -180,8 +181,8 @@ test("with no list read, the lists and flags say so after their wait, and nothin
   await server.leave();
 });
 
-function flag(session: StandIn, detail: string, node = 7): void {
-  session.stream.emit({ kind: "flag", flag: "focus-without-name", detail, page: { id: 1, url: SHOP }, source: { kind: "flag", t: 1, node } });
+function flag(session: StandIn, detail: string, { node = 7, id = 1 } = {}): void {
+  session.stream.emit({ kind: "flag", flag: "focus-without-name", detail, page: { id, url: SHOP }, source: { kind: "flag", t: 1, node } });
 }
 
 test("list_flags drains, tells each flag once, and gives every reason for what is incomplete every time", async () => {
@@ -200,7 +201,7 @@ test("list_flags drains, tells each flag once, and gives every reason for what i
   for (const answer of [first, second]) {
     assert.deepEqual([answer.complete, answer.incomplete, answer.more, answer.flags.map((found) => found.name)], [false, ["lost-events"], false, ["a button"]]);
   }
-  for (let index = 0; index < 250; index += 1) flag(session, "another", 100 + index);
+  for (let index = 0; index < 250; index += 1) flag(session, "another", { node: 100 + index });
   const capped = await server.call("list_flags", { session: session.id });
   assert.deepEqual([capped.flags.length, capped.more], [200, true]);
   await server.leave();
@@ -380,4 +381,94 @@ test("a session with no call is closed after its idle time, and any session at i
   const answer = await old.call("list_headings", { session: aged.id });
   assert.deepEqual([aged.isClosed, answer.why], [true, "age-limit"]);
   await old.leave();
+});
+
+test("a call that fails at once leaves the session idle, and so closed at its idle time", async () => {
+  const server = await client({ times: { idleMs: 100 } });
+  const { session } = await server.open();
+  const none = await server.call("current_focus", { session: session.id });
+  assert.equal(none.why, "no-focus");
+  await sleep(300);
+  assert.equal(session.isClosed, true);
+  await server.leave();
+});
+
+test("what a page said while it loaded is kept, past what the history holds", async () => {
+  const server = await client({
+    history: 10,
+    navigate: async (session) => {
+      listed(session, { headings: ["Early"] });
+      flag(session, "early");
+      for (let index = 0; index < 20; index += 1) session.say(`item ${index}`);
+    },
+  });
+  const { session } = await server.open();
+  const headings = await server.call("list_headings", { session: session.id });
+  const flags = await server.call("list_flags", { session: session.id });
+  assert.deepEqual([headings.items[0].name, flags.flags.map(({ name }) => name)], ["Early", ["early"]]);
+  await server.leave();
+});
+
+test("the flags of a page that has closed give up their places", async () => {
+  const server = await client();
+  const { session } = await server.open();
+  listed(session, { headings: [] });
+  session.open.push({ id: 2, url: SHOP });
+  for (let index = 0; index < 200; index += 1) flag(session, "popup", { node: index, id: 2 });
+  session.open.pop();
+  flag(session, "kept");
+  const answer = await server.call("list_flags", { session: session.id });
+  assert.deepEqual([answer.flags.map(({ name }) => name), answer.more], [["kept"], false]);
+  await server.leave();
+});
+
+test("a cursor past the newest event is answered with the newest", async () => {
+  const server = await client();
+  const { session } = await server.open();
+  session.say("one");
+  const read = await server.call("read_speech", { session: session.id, cursor: 100_000 });
+  assert.deepEqual([read.events, read.cursor, read.more], [[], 1, false]);
+  await server.leave();
+});
+
+test("a client that goes while a session closes is waited for, and the closing one keeps its place until then", async () => {
+  let isClosed = false;
+  const slowToClose = async () => {
+    await sleep(200);
+    isClosed = true;
+  };
+  const server = await client({ argv: ["--max-sessions", "1"], launch: async () => Object.assign(standIn(), { close: slowToClose }) });
+  const { session } = await server.call("open_session", { url: SHOP });
+  void server.call("close_session", { session });
+  await sleep(50);
+  const refused = await server.call("open_session", { url: SHOP });
+  assert.equal(refused.code, "too-many-sessions");
+  await server.leave();
+  assert.equal(isClosed, true);
+});
+
+test("a session whose load ends as the client goes is closed too", async () => {
+  const server = await client({ navigate: async () => { await sleep(150); } });
+  void server.ask("tools/call", { name: "open_session", arguments: { url: SHOP } });
+  await sleep(50);
+  await server.leave();
+  await turn();
+  assert.equal(server.sessions[0].isClosed, true);
+});
+
+test("a message too long for the transport ends the server and its sessions", async () => {
+  const server = await client();
+  const { session } = await server.open();
+  server.send({ method: "notifications/initialized", params: { padding: "x".repeat(11 * 1024 * 1024) } });
+  assert.equal(await server.exit, 0);
+  assert.equal(session.isClosed, true);
+});
+
+test("a browser that did not answer in time is not said to have stopped, and a slow server is waited for past that time", async () => {
+  const { ForesayError } = await import("../session/errors.ts");
+  const server = await client({ navigate: async () => { throw new ForesayError("browser-timeout", "no answer"); } });
+  const answer = await server.call("open_session", { url: SHOP });
+  assert.deepEqual([answer.code, answer.message], ["browser-timeout", "The browser, or the page's server, did not answer in time."]);
+  assert.ok(LIMITS.loadMs > 30_000 && LIMITS.loadMs < LIMITS.openMs);
+  await server.leave();
 });

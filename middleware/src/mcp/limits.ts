@@ -16,7 +16,8 @@ export const LIMITS = {
   openMs: 45_000,
   /** The part of an open that is kept back for the answer. */
   loadMarginMs: 500,
-  loadMs: 30_000,
+  /** Past the 30 s a browser waits for a server to answer: one that never does fails the open, and is not said to be loading. */
+  loadMs: 35_000,
   drainMs: 30_000,
   /** For each process of a session to end at a close. */
   closeMs: 1000,

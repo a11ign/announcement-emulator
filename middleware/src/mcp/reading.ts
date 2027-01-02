@@ -25,13 +25,16 @@ export async function readSpeech(watched: Watched, { cursor, waitMs }: From, sig
   return after(history, cursor);
 }
 
-/** The events of `history` after `cursor`, as many as one answer holds, and the cursor after the last that was looked at. */
+/**
+ * The events of `history` after `cursor`, as many as one answer holds, and the cursor after the last that was looked at. A `cursor` past the newest event is
+ * another session's, or made up: it is answered with the newest.
+ */
 function after(history: SessionEvent[], cursor: number): Answer {
   const later = history.filter(({ seq }) => seq > cursor);
   const all = [...missing(history, cursor), ...later.map(told).filter((event) => event !== null)];
   const events = fitting(all, LIMITS.events);
   const isMore = events.length < all.length;
-  const last = isMore ? Number(events.at(-1)?.seq) : later.at(-1)?.seq ?? cursor;
+  const last = isMore ? Number(events.at(-1)?.seq) : later.at(-1)?.seq ?? Math.min(cursor, history.at(-1)?.seq ?? 0);
   return { events, cursor: last, more: isMore };
 }
 
@@ -89,5 +92,5 @@ export async function listFlags(watched: Watched, bound: ListBound): Promise<Ans
 async function drained(watched: Watched): Promise<void> {
   if (watched.ended) return;
   const { incomplete } = await watched.session.drain({ timeoutMs: LIMITS.drainMs });
-  watched.add(incomplete);
+  watched.noteIncomplete(incomplete);
 }

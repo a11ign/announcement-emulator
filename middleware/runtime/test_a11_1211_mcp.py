@@ -12,6 +12,7 @@ from test_replay import DOWNLOADS, HAVE
 DRIVE = r"""
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -106,6 +107,8 @@ async function tab(folder) {
 }
 
 const site = await serve();
+const silent = createServer(() => {});
+await new Promise((done) => silent.listen(0, "127.0.0.1", done));
 const got = {};
 const first = await server(), second = await server();
 got.tools = (await first.client.listTools()).tools.map((tool) => tool.name).sort();
@@ -128,6 +131,10 @@ await heard(second, other.session, other.cursor, "heading, level 1, Hello");
 const closing = { started: below(first.pid), ports: debuggers(first.temporary).map((found) => found.port) };
 got.closed = await first.call("close_session", ofFirst);
 got.afterClose = { ports: await Promise.all(closing.ports.map(listening)), profiles: profiles(first.temporary), processes: (await left(closing.started)), had: [closing.started.length, closing.ports.length] };
+
+got.silent = await first.call("open_session", { url: `http://127.0.0.1:${silent.address().port}/`, headless: true });
+got.afterSilent = { profiles: profiles(first.temporary) };
+silent.closeAllConnections(); silent.close();
 
 const rounds = [];
 for (let i = 0; i < 10; i += 1) {
@@ -192,6 +199,11 @@ class ForesayMcp(unittest.TestCase):
         self.assertTrue(any('Second page, link' in text for text in got['afterTab']), got['afterTab'])
         self.assertFalse(any('heading, level 1' in text for text in got['afterTab']), 'the cursor gave the load again')
         self.assertIn('Second page, link', got['focus']['speech']['predictedText'], got['focus'])
+
+    def test_a_server_that_never_answers_fails_the_open_and_leaves_no_session(self):
+        got = self.got['silent']
+        self.assertEqual((got['isError'], got['code']), (True, 'browser-timeout'), got)
+        self.assertEqual(self.got['afterSilent']['profiles'], [])
 
     def test_two_clients_do_not_see_each_others_sessions(self):
         self.assertEqual(self.got['crossed'], ['unknown-session', 'unknown-session'])

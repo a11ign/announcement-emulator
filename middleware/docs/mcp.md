@@ -43,7 +43,7 @@ No tool presses a key, clicks, navigates an open page or runs script. You act in
 
 | tool | takes | gives |
 |---|---|---|
-| `open_session` | `url` (`http:` or `https:`), `headless` (default `false`, so a window opens) | The session, its page and a cursor from just before the load. `loading: true` where the page had not loaded in 30 s |
+| `open_session` | `url` (`http:` or `https:`), `headless` (default `false`, so a window opens) | The session, its page and a cursor from just before the load. `loading: true` where the page had not finished loading in 35 s, or when the call had to answer. A server that does not answer at all in 30 s fails the call |
 | `read_speech` | `session`, `cursor`, `waitMs` (0 to 10000) | The speech, gaps, errors and the end of the session after the cursor, and the next cursor. With `waitMs` it waits for the first new speech |
 | `current_focus` | `session` | The speech last predicted for a focus change, and its age. It asks the page nothing |
 | `list_headings`, `list_links` | `session` | The list as the page was last read, with its time and page |
@@ -54,7 +54,7 @@ A list is marked `stale: true` when the page's address has changed since it was 
 
 ## Limits
 
-An answer holds at most 100 events and 64 KB, and says `more: true` where there is more. A text longer than 4000 characters is cut, and says `cut: true`. A session keeps 200 flags and the last 1000 events; a cursor older than those gives a `gap` with the number that is missing.
+An answer holds at most 100 events, and 64 KB of events or list items (the protocol carries them twice, as text and as structure), and says `more: true` where there is more. A text longer than 4000 characters is cut, and says `cut: true`. A `cursor` past the newest event is answered with the newest. A session keeps 200 flags and the last 1000 events; a cursor older than those gives a `gap` with the number that is missing.
 
 ## What reaches the assistant
 

@@ -8,8 +8,8 @@ import type { Session } from "../session/session.types.ts";
 import { ToolFailureError } from "./failures.ts";
 import { LIMITS } from "./limits.ts";
 import type { ServerDependencies } from "./mcp.types.ts";
-import type { Entry, Start, Use } from "./sessions.types.ts";
-import { Watched } from "./watched.ts";
+import type { Call, Entry, Start, Use } from "./sessions.types.ts";
+import type { Watched } from "./watched.ts";
 
 /** How many ended sessions are remembered, to say why they ended. */
 const REMEMBERED = 20;
@@ -20,6 +20,8 @@ export class Sessions {
   readonly closing = new AbortController();
   private readonly entries = new Map<string, Entry>();
   private readonly starting = new Set<Promise<unknown>>();
+  /** The closes under way: their browsers are still there. */
+  private readonly ending = new Set<Promise<unknown>>();
   /** Why the server itself ended a session. */
   private readonly expired = new Map<string, string>();
 
@@ -29,31 +31,28 @@ export class Sessions {
 
   /** What `start` gives, counted among the sessions from before it starts. A session it starts is kept. */
   async open<Answer>(start: Start<Answer>): Promise<Answer> {
-    if (this.entries.size + this.starting.size >= this.dependencies.settings.maxSessions) throw new ToolFailureError("too-many-sessions");
-    const started = this.kept(start);
-    this.starting.add(started);
-    return await this.counted(started);
-  }
-
-  /** `started`, which stops being counted as starting once it is over. */
-  private async counted<Answer>(started: Promise<Answer>): Promise<Answer> {
-    try {
-      return await started;
-    } finally {
-      this.starting.delete(started);
-    }
+    if (this.entries.size + this.starting.size + this.ending.size >= this.dependencies.settings.maxSessions) throw new ToolFailureError("too-many-sessions");
+    return await heldIn(this.starting, this.kept(start));
   }
 
   private async kept<Answer>(start: Start<Answer>): Promise<Answer> {
-    const { session, answer } = await start();
-    this.keep(session);
+    const { watched, answer } = await start();
+    if (this.closing.signal.aborted) await this.refused(watched.session);
+    this.keep(watched);
     return answer;
   }
 
-  /** From here `session` is the server's to end. */
-  private keep(session: Session): void {
+  /** Closes a `session` that was started as the client went: nothing would close it later. */
+  private async refused(session: Session): Promise<never> {
+    await this.end(session);
+    throw new ToolFailureError("cancelled");
+  }
+
+  /** From here the session of `watched` is the server's to end. */
+  private keep(watched: Watched): void {
+    const { session } = watched;
     const life = setTimeout(() => { void this.expire(session.id, "age-limit"); }, this.dependencies.settings.lifeMs);
-    this.entries.set(session.id, { watched: new Watched(session), calls: 0, life, idle: this.idling(session.id) });
+    this.entries.set(session.id, { watched, calls: 0, life, idle: this.idling(session.id) });
   }
 
   private idling(id: string): NodeJS.Timeout {
@@ -65,13 +64,13 @@ export class Sessions {
     const entry = this.entry(id);
     entry.calls += 1;
     clearTimeout(entry.idle);
-    return await this.during(id, work(entry.watched));
+    return await this.during(id, () => work(entry.watched));
   }
 
-  /** The result of `work` on the session `id`, which is idle again once its last call is over. */
-  private async during<Answer>(id: string, work: Answer | Promise<Answer>): Promise<Answer> {
+  /** What `work` gives on the session `id`, which is idle again once its last call is over, however that call ends. */
+  private async during<Answer>(id: string, work: Call<Answer>): Promise<Answer> {
     try {
-      return await work;
+      return await work();
     } finally {
       this.over(id);
     }
@@ -108,15 +107,35 @@ export class Sessions {
     clearTimeout(idle);
     clearTimeout(life);
     this.entries.delete(id);
-    await watched.session.close();
+    await this.end(watched.session);
+  }
+
+  /** Closes `session`, counted among the sessions until its browser is gone. */
+  private async end(session: Session): Promise<void> {
+    return await heldIn(this.ending, session.close());
   }
 
   /** Cancels the starts and closes every session, side by side, with no drain; it does not wait longer than a client waits for its server. */
   async closeAll(): Promise<void> {
     this.closing.abort();
-    const all = Promise.allSettled([...this.starting, ...Array.from(this.entries.keys(), (id) => this.close(id))]);
+    for (const id of this.entries.keys()) void this.close(id);
+    const all = Promise.allSettled([...this.starting, ...this.ending]);
     const over = new AbortController();
     await Promise.race([all, sleep(LIMITS.shutdownMs, undefined, { signal: over.signal })]);
     over.abort();
+  }
+}
+
+/** What `work` gives. It is in `held`, and so counted among the sessions, until it is over. */
+async function heldIn<Answer>(held: Set<Promise<unknown>>, work: Promise<Answer>): Promise<Answer> {
+  held.add(work);
+  return await over(held, work);
+}
+
+async function over<Answer>(held: Set<Promise<unknown>>, work: Promise<Answer>): Promise<Answer> {
+  try {
+    return await work;
+  } finally {
+    held.delete(work);
   }
 }

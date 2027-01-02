@@ -84,7 +84,7 @@ function connected(launching: Launching) {
     stdin.end();
     return await exit;
   };
-  return { ...spoken(stdin, stdout), leave };
+  return { ...spoken(stdin, stdout), leave, exit };
 }
 
 /** The requests written to `stdin`, numbered, each with its answer from `stdout`. */
