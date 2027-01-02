@@ -50,7 +50,7 @@ class Place:
 def observation(place, port):
     """The one observation that would settle a place that was not recorded."""
     if place.name == BROWSER: return f"the box's own IAccessible2 answer of the element (its text, states and attributes) at that key, on page {port}"
-    if place.name in (KEY, GIVEN, BUFFER, FOCUS): return f'a capture of page {port} with `treeRecording` on'
+    if place.name in (KEY, GIVEN, BUFFER, FOCUS): return f'a capture of page {port} with `ownTreeRecording` on'
     return f'a capture of page {port} in which the reader says the unit'
 
 

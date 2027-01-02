@@ -70,12 +70,12 @@ class ThePlaces(unittest.TestCase):
 
     def test_a_side_with_no_value_is_never_equal_and_ends_with_3(self):
         theirs, ours = sides_of(page(link(2, 'Go')), page(link(2, 'Go')), 2)
-        theirs.key, theirs.nodes, theirs.target, theirs.lacks = None, None, None, 'the add-on ran with `treeRecording` off'
+        theirs.key, theirs.nodes, theirs.target, theirs.lacks = None, None, None, 'it was made without `ownTreeRecording`'
         found = walk.places_of(theirs, ours)
         self.assertEqual([statuses(found)[name] for name in places.ORDER], ['not recorded'] * 4 + ['not recorded', 'equal', 'equal'])
         judged = places.judge(found, 9)
         self.assertEqual((judged.answer, judged.status), (places.TOO_LITTLE, 3))
-        self.assertEqual(judged.observation, 'a capture of page 9 with `treeRecording` on')
+        self.assertEqual(judged.observation, 'a capture of page 9 with `ownTreeRecording` on')
 
     def test_a_visited_link_is_named_at_the_browsers_tree_with_both_values(self):
         theirs, ours = with_focus()

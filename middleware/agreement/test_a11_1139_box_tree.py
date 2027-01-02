@@ -73,7 +73,7 @@ class TheRecord(unittest.TestCase):
 
     def test_a_capture_with_no_tree_is_refused(self):
         with self.assertRaisesRegex(record.NotRecorded, 'ownNvdaRecord'): record.read({'capture': {'diagnostics': []}})
-        with self.assertRaisesRegex(record.NotRecorded, 'treeRecording'): record.read(capture([{'key': 'h', 'utterances': [said('x')]}]))
+        with self.assertRaisesRegex(record.NotRecorded, 'without `ownTreeRecording`'): record.read(capture([{'key': 'h', 'utterances': [said('x')]}]))
 
 
 class TheMarkup(unittest.TestCase):
