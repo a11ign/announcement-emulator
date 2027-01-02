@@ -133,7 +133,7 @@ class WithNvdaStoodIn(unittest.TestCase):
     def setUp(self):
         remembered = dict.fromkeys(REMEMBERED)
         self.state = types.SimpleNamespace(**{**remembered, 'lastReportedLanguage': 'de'})
-        self.page = types.SimpleNamespace(uid=1, url='http://x/', remembered={**remembered, 'lastReportedLanguage': 'en', 'oldTreeLevel': 2}, spoke_load=False, focus_uid=None)
+        self.page = types.SimpleNamespace(uid=1, url='http://x/', remembered={**remembered, 'lastReportedLanguage': 'en', 'oldTreeLevel': 2}, spoke_load=False, focus_uid=None, top_said=None)
 
     def test_nvda_tab_starts_from_the_language_the_action_left(self):
         heard_from = []

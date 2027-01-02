@@ -55,8 +55,10 @@ class ControlHomeAndFocusMode(unittest.TestCase):
     def test_it_moves_the_caret_in_browse_mode_alone(self):
         for focus_mode, caret_top in ((False, 180), (True, None)):
             with self.subTest(focus_mode=focus_mode):
-                predictor, document = Tabs(), types.SimpleNamespace(last={}, caret_top=None)
-                predictor.document_for, predictor.doc = lambda page, snap: None, types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
+                predictor, document = Tabs(), types.SimpleNamespace(last={'t': 100, 'ms': 5}, trees=[], caret_top=None, remembered=None)
+                predictor.document_for, predictor.read_from, predictor.press_control_home = lambda page, snap: None, lambda snap: None, lambda page: None
+                predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=focus_mode))
+                predictor.unrecorded = lambda action: action()
                 predictor.note_caret_to_top(document, control_home(180))
                 self.assertEqual(document.caret_top and document.caret_top['t'], caret_top)
 
