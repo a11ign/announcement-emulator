@@ -1,3 +1,4 @@
+import type { RecordingOptions } from "../recording/recording.types.ts";
 import type { DrainStats, RuntimeRecord } from "../runtime.types.ts";
 import type { Viewport } from "../viewport.types.ts";
 
@@ -142,6 +143,8 @@ export interface LaunchOptions extends SessionOptions {
   sandbox?: boolean;
   /** The size pages are laid out at. Without a window the default is the size the agreement is measured at; with one, the window's own. */
   viewport?: Viewport;
+  /** Keep the session in a file. What is typed into its pages is masked, in that file and in every event. */
+  recording?: RecordingOptions;
 }
 
 export interface ExpectOptions extends SessionOptions {

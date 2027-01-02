@@ -7,7 +7,17 @@ export interface OpenArguments {
   lists: boolean;
   jsonl: boolean;
   /** What is handed to `foresay.launch`. */
-  browsing: Pick<LaunchOptions, "headless" | "sandbox" | "sweeps" | "viewport">;
+  browsing: Pick<LaunchOptions, "headless" | "sandbox" | "sweeps" | "viewport" | "recording">;
+}
+
+export type CommandName = "open" | "record";
+
+export interface RecordValues { output?: string; force?: boolean; "with-input"?: boolean; }
+
+/** The command line of `open` or `record` as `parseArgs` reads it. */
+export interface ParsedLine {
+  values: RecordValues & { browser?: string; viewport?: string; headless?: boolean; lists?: boolean; jsonl?: boolean; "no-sandbox"?: boolean; "no-sweeps"?: boolean; };
+  positionals: string[];
 }
 
 export type Parsed = { asked: OpenArguments; problem: null; } | { asked: null; problem: string; };
@@ -63,6 +73,9 @@ export interface Watcher {
   heard: (event: SessionEvent) => void;
   stop: () => void;
 }
+
+/** Where a recording's outcome is said, and the exit code of the session it was of. */
+export interface Recorded { output: Output; code: number; }
 
 /** What the command has before it has a session. */
 export interface Command { stop: Stop; output: Output; }

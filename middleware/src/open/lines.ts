@@ -40,7 +40,7 @@ const LINES: LinesByKind = {
   speech: (event) => [`${printable(event.cause).padEnd(6)}  ${printable(event.text)}`],
   list: listLines,
   flag: (event) => [`flag    ${printable(event.flag)}: ${printable(event.detail)}`],
-  gap: (event) => [`not told (${event.reason})${event.detail ? `: ${printable(event.detail)}` : ""}${event.count ? `: ${event.count} events` : ""}`],
+  gap: (event) => [`not told (${printable(event.reason)})${event.detail ? `: ${printable(event.detail)}` : ""}${event.count ? `: ${event.count} events` : ""}`],
   error: (event) => [`error (${printable(event.where)}): ${printable(event.message)}`],
 };
 

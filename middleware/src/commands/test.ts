@@ -31,6 +31,6 @@ export const testCommand: Command = {
   usage: `  test [--viewport <width>x<height>|none] [playwright test args]
                      run your Playwright tests with the middleware attached, without changing a file: it writes a wrapper config beside yours, runs \`playwright test\` with it, and removes it
                      --viewport sets the window a chromium project with no viewport of its own is laid out in (default: the fleet's, 1920x1009; none keeps Playwright's)
-                     it is the command of ${ADD_ON}, which has to be installed where you run it, or beside the config you name`,
+                     it is the command of ${ADD_ON}, which has to be installed where you run it, or beside the config you name, unless your version of @a11ign/foresay brings it`,
   run: runTests,
 };

@@ -106,7 +106,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
         self.on_followed = on_followed      # told a `focus-followed` record once a held Tab's move is seen (tab_hold.py)
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.begun = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.begun = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.focus_answered = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
         self.visited_links = VisitedLinks()      # the links a normal profile would hold as visited (A11-1164); `visited` above is the elements the focus has been on
         self.held = {}      # a page's session -> the call whose walk it is read for alone (`ask_page`, A11-1155)
@@ -213,6 +213,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         frame = self.frames.get(session)
         page = self.target_of.get(frame['page'] if frame else session)
         if page is None: return
+        known = self.visited_links.known_while_open()
         if method == 'Page.windowOpen': self.visited_links.opening(page, params['url'])
         elif method == 'Page.frameDetached':
             if params['reason'] == 'remove': self.visited_links.removed(params['frameId'])      # `swap`: it has moved to a process of its own
@@ -224,6 +225,9 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
         else:
             held = self.visited_links.moved_within(page, params['frameId'], params['url'])
             if held: self._ask_gesture(session, page, params['frameId'], held)
+        learned = self.visited_links.pages_that_learned(known, but_for=page)
+        for held_by, target in list(self.target_of.items()):
+            if target in learned: self._want(held_by, 'visited')      # read again: the document that opened a tab has changed
 
     def _heard_gesture(self, session):
         """A key or a press that gives the page of `session` a user gesture (`gives_gesture`), heard ahead of whatever the page then did with it."""
@@ -283,7 +287,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
 
     def _forget_session(self, session):
         with self.wake:
-            for held in (self.wanted, self.begun, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended, self.held, self.calling, self.retried): held.pop(session, None)
+            for held in (self.wanted, self.begun, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended, self.focus_answered, self.held, self.calling, self.retried): held.pop(session, None)
             self.loaded.discard(session)
         for held in (self.frames, self.frame_count, self.focus_frame, self.facts_asked): held.pop(session, None)
 

@@ -47,9 +47,11 @@ class EngineProcess implements Engine {
 
   constructor(options: EngineOptions) {
     this.options = options;
-    const { file, args, env } = runtimeCommand(options.bundle, [...options.browserArgs, "--tell-pages"], options);
+    const mask = options.recording ? ["--mask-typed"] : [];
+    const { file, args, env: inherited } = runtimeCommand(options.bundle, [...options.browserArgs, "--tell-pages", ...mask], options);
+    const environment = options.recording ? recordingEnvironment(inherited, options.recording.input) : inherited;
     this.log = options.log ? openLog(options.log) : null;
-    this.child = spawn(file, args, { env, stdio: ["pipe", "pipe", this.log ?? "pipe"], detached: true }) as ChildProcessByStdio<Writable, Readable, Readable | null>;
+    this.child = spawn(file, args, { env: environment, stdio: ["pipe", "pipe", this.log ?? "pipe"], detached: true }) as ChildProcessByStdio<Writable, Readable, Readable | null>;
     this.ready = new Promise((resolve, reject) => { this.greet = (error) => (error ? reject(error) : resolve()); });
     void Promise.allSettled([this.ready]);
     this.listen();
@@ -158,6 +160,12 @@ class EngineProcess implements Engine {
     await endWithin(this.child, ms);
     await this.exited;
   }
+}
+
+/** `inherited` for a session that is recorded: the engine keeps what it is told in `input`, and nowhere a variable of the caller's names. */
+function recordingEnvironment(inherited: NodeJS.ProcessEnv, input: string | null): NodeJS.ProcessEnv {
+  const rest = Object.entries(inherited).filter(([name]) => name !== "AE_RECORD" && name !== "AE_RECORD_META");
+  return { ...Object.fromEntries(rest), ...(input && { AE_RECORD: input }) };
 }
 
 /** The file at `path`, emptied and open to be written, its folder made where it is not there. */

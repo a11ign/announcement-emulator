@@ -35,7 +35,7 @@ SERVICE="${FROZEN_SERVICE:-announcement-emulator-frozen-pages.service}"
 SERVICE_ENV="${FROZEN_SERVICE_ENV:-$HOME/.config/a11ign/${SERVICE%.service}.env}"      # FROZEN_HOME, FROZEN_BIND and FROZEN_BASE_PORT: the address is a host file, never in this public repository
 SERVICE_UNIT="${FROZEN_SERVICE_UNIT:-$HOME/.config/systemd/user/$SERVICE}"
 SERVICE_CHECKOUT="${FROZEN_SERVICE_CHECKOUT:-$HOME/.local/share/a11ign/frozen-pages-service/announcement-emulator}"
-SERVICE_SOURCE="${FROZEN_SERVICE_SOURCE:-https://github.com/a11ign/announcement-emulator.git}"
+SERVICE_SOURCE="${FROZEN_SERVICE_SOURCE:-https://github.com/a11ign/foresay.git}"
 SERVICE_REF="${FROZEN_SERVICE_REF:-origin/main}"
 # the follower (A11-941): it moves the service to $SERVICE_REF by itself, after each firing of control's timer for the `fleet` command. A service under another name (a test's) follows nothing unless told what after
 FOLLOW_SERVICE="${SERVICE%.service}-follow.service"

@@ -230,9 +230,9 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly run (`release.yml`) packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
 
 ```sh
-gh run list -R a11ign/announcement-emulator -w release.yml --status success -L 1   # note its ID, date and commit
-gh run download <ID> -R a11ign/announcement-emulator -n release-dry-run -D dry-run
-gh run download <ID> -R a11ign/announcement-emulator -n release-files -D release-files
+gh run list -R a11ign/foresay -w release.yml --status success -L 1   # note its ID, date and commit
+gh run download <ID> -R a11ign/foresay -n release-dry-run -D dry-run
+gh run download <ID> -R a11ign/foresay -n release-files -D release-files
 mkdir -p mirror && cp -R release-files/assets "mirror/v$(cat dry-run/version)"
 python3 -m http.server 8099 --bind 127.0.0.1 --directory mirror    # leave it running; use another terminal for the rest
 ```
@@ -262,8 +262,14 @@ files attached) and the measured agreement into the release commit, the package 
 `v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`../../docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
 `release.yml`. **To release by hand**, re-run the failed jobs of that night's run: it keeps its commit, and no other way starts a publish. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
 
-**Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
-(the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
+**Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/foresay`,
+workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
+
+**Three things to publish, and the workflow publishes one.** The repository holds Foresay (`middleware/`), its Playwright add-on (`foresay-playwright/`) and the facade, the earlier version line of Foresay's name (`foresay-playwright/facade/`,
+[the decision](../../docs/foresay-standalone/facade.md)). `release-per-merge.yml` publishes one folder (`lone-package-dir`), so **before the first release** it has to publish more than one, and the facade. Until then the `plan` job of `release.yml`
+fails, with a message, where Foresay is not private: a release of it without the other two would leave a project that moved to it with nothing to import `withAnnouncements` from. Whoever teaches the workflow names the folders in `plan`'s `PUBLISHED_FOLDERS`.
+No version number is chosen. The rule a release keeps: the facade's version is lower than Foresay's and outside the range the add-on accepts, and its dependency on the add-on is stamped with the add-on's version. The facade needs a dist-tag of its own: published under `preview` after Foresay, it would take the tag that `@a11ign/foresay@preview` resolves.
+`middleware/release/pack.sh` packs Foresay and the add-on; `middleware/core-check/two-ways-check.sh <bundle directory> <log>` stamps and packs all three and runs old and new ways of use from them, as `ci.yml`'s `two-ways` job does.
 
 ## Licence and credit
 

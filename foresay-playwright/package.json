@@ -5,7 +5,7 @@
   "description": "Foresay's add-on for Playwright: attaches what the NVDA screen reader is predicted to say to each test's report. Not affiliated with NV Access. A preview: the prediction is advisory, never evidence.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/a11ign/announcement-emulator.git",
+    "url": "git+https://github.com/a11ign/foresay.git",
     "directory": "foresay-playwright"
   },
   "license": "Apache-2.0",
@@ -14,6 +14,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
+    },
+    "./facade": {
+      "types": "./dist/facade.d.ts",
+      "default": "./dist/facade.mjs"
     },
     "./reporter": {
       "types": "./dist/reporter.d.ts",

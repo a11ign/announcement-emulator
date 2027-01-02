@@ -2,7 +2,7 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start. To read a page with no tests and no Playwright, see [Foresay without a test runner](standalone.md).
+**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start. For your tests, [Foresay in Playwright tests](playwright.md) is the add-on's page. To read a page with no tests and no Playwright, see [Foresay without a test runner](standalone.md).
 
 - [API and options](#api-and-options)
 - [Command line](#command-line)
@@ -37,25 +37,7 @@ The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (t
 
 ## Lists read as NVDA scrolls the page
 
-NVDA scrolls the page as its quick-navigation keys go through it: it says an element, scrolls it into view, and looks for the next one in the page as that left it. A page that loads, adds, removes or disables things as it is scrolled is heard that way. Foresay's lists are otherwise made from the page where it stands, and it scrolls nothing.
-
-```ts
-// playwright.config.ts
-export default defineConfig(withAnnouncements(config, { scrollAsNvda: true }));
-
-// in a test, where the page is ready to be read
-import { readListsAsNvda } from "@a11ign/foresay-playwright";
-await readListsAsNvda(page);
-```
-
-What the call does to your page:
-
-* It scrolls the window and the page's own scrolling boxes to each heading, link, field, graphic, landmark, list and frame that is not in view.
-* Your page's scroll handlers run, so the page may load, add, remove or disable things.
-* The page is put back where it stood when the call ends. Only the scroll is put back: what the page changed by itself stays. NVDA puts nothing back: with `readListsAsNvda(page, { leaveScrolled: true })` a carousel or a frame stays where the reading left it, for a test that goes on by keyboard from there. The window itself is still put back.
-* The test does nothing else while the call is awaited. It first scrolls the page to each line of the page, as NVDA's reading of it does, and then each element it moves to costs a scroll and a read of the page, so a long page takes minutes: raise the test's timeout for it (`test.setTimeout`). On saved copies of two heavy pages, one call took about 7 minutes (some 1,270 elements to move to, 260 of them needing a scroll) and about 13 minutes (some 1,420 and 260, on a much larger tree), with three copies reading at once on a 16-core host.
-
-The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, one walk takes over 15 minutes, or the call hears nothing from Foresay for 4 minutes: `the test stopped waiting for the runtime`), an entry of `sweepsNotMade[]` says why and your test goes on. A call that waits while Foresay is busy with another page's lists is not given up. The agreement figure in the report's header is for lists read without the option.
+The option `scrollAsNvda` and the call `readListsAsNvda(page)` are described in [Foresay in Playwright tests](playwright.md#lists-read-as-nvda-scrolls-the-page).
 
 ## Command line
 
@@ -96,7 +78,7 @@ The names keep the project's earlier name, `announcement-emulator`.
 **A mirror.** `install` fetches `<host>/v<version>/<file>`, so one mirror can hold every version you use. Fill it from a release, then point `install` at it:
 
 ```sh
-gh release download v<version> -R a11ign/announcement-emulator --dir <mirror>/v<version>
+gh release download v<version> -R a11ign/foresay --dir <mirror>/v<version>
 ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=https://mirror.example.com/foresay npx foresay install
 ```
 
