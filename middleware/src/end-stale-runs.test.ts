@@ -7,7 +7,7 @@ import { withRunsKept } from "./rerun-no-runner.ts";
 
 const NOW = new Date("2027-01-01T15:00:00Z");
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
-const REPOSITORY = "a11ign/announcement-emulator";
+const REPOSITORY = "a11ign/foresay";
 const CI = ".github/workflows/ci.yml";
 
 const run = (id: number, over: Partial<Run>): Run => ({
@@ -174,7 +174,7 @@ test("the queue is asked of GraphQL for the repository and the branch, and an an
   await github.mergeQueue("main");
   assert.equal(asked[0]?.url, "https://api.github.com/graphql");
   const { variables } = JSON.parse(asked[0]?.body ?? "{}") as Record<string, unknown>;
-  assert.deepEqual(variables, { owner: "a11ign", name: "announcement-emulator", branch: "main" });
+  assert.deepEqual(variables, { owner: "a11ign", name: "foresay", branch: "main" });
   await assert.rejects(github.mergeQueue("main"), /502/);
 });
 
