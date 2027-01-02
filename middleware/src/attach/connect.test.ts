@@ -4,12 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { oldestMajor } from "../browsers/browsers.ts";
 import { KEEPS_WHITESPACE_ALT_IMAGES } from "../launch.ts";
 import { ForesayError } from "../session/errors.ts";
 import type { ForesayErrorCode } from "../session/errors.types.ts";
 import { parseEvent } from "../session/events.ts";
 import type { EventKind, EventOf, SessionEvent } from "../session/session.types.ts";
 import type { Invocation } from "../session/stand-ins.types.ts";
+import { loadSupported } from "../supported.ts";
 import type { Script } from "./connect.test.types.ts";
 import { connect } from "./connect.ts";
 import { limitationsOf } from "./limitations.ts";
@@ -86,7 +88,26 @@ test("the page is not Foresay's to open or navigate, and a close is the only eve
   await session.close();
   const seen = await events;
   assert.deepEqual([told(seen), reasonOf(seen[0])], [["closed"], "closed"]);
+  assert.ok(!("incomplete" in (seen[0] ?? {})), "a close with no drain names nothing incomplete");
   assert.deepEqual([whereOf(session.history()), isAlive(stand.engine().pid)], [[], false]);
+});
+
+const record = (kind: string, more: object = {}) => ({ type: "record", rec: { kind, t: Date.now(), ...more } });
+
+test("the browser's build is named on what comes before the page is watched, and stays on what names none", async () => {
+  const lines = [record("start", { what: "devtools", browser: "161.0.1.2" }), watching(), numbered(0), record("speech", { page: 0, cause: "focus", text: "Buy", utterances: ["Buy"] })];
+  const { session } = await attached({ lines });
+  await session.drain();
+  const builds = session.history().filter((event) => event.source !== undefined).map((event) => [event.kind, event.browser]);
+  assert.deepEqual(builds, [["status", "161.0.1.2"], ["speech", "161.0.1.2"]]);
+  await session.close();
+});
+
+test("a message of no type the protocol has is said, also where it has a state", async () => {
+  const { session } = await attached({ lines: [...WATCHED, { type: "other", state: "watching" }] });
+  await session.drain();
+  assert.deepEqual(whereOf(session.history()), ["protocol"]);
+  await session.close();
 });
 
 test("a navigation, an opened window and a connection made again are told, and the page stays listed under its new number", async () => {
@@ -178,6 +199,13 @@ test("a listener that could not be taken out is told before the session's last e
   assert.match(messageOf(seen[0]), /^detach: .*until the page's next load/);
 });
 
+test("a start that fails says nothing of the page's own errors as if they were about the listener", async () => {
+  using given = await endpoint();
+  const stand = standIn({ lines: [record("error", { where: "engine", message: "noise" }), watching()] });
+  const rejected = connect({ endpoint: given.url, bundle: stand.bundle, timeouts: { page: 300 } });
+  await assert.rejects(rejected, (error: ForesayError) => error.code === "page-timeout" && !error.message.includes("noise"));
+});
+
 test("a start that fails says in its error that the listener was left", async () => {
   using given = await endpoint();
   const stand = standIn({ lines: [watching()], behaviour: { onQuit: [scope("left-behind")] } });
@@ -217,6 +245,11 @@ test("each flag that is missing is a limit of its own, the whitespace one only f
   assert.deepEqual(missing([], "161.0.0.1"), ["--force-renderer-accessibility", KEEPS_WHITESPACE_ALT_IMAGES, "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"]);
   assert.deepEqual([missing([], "160.0.0.1").length, missing([], "159.0.0.1").length, missing([], null).length], [5, 4, 5]);
   assert.deepEqual(missing(ALL_FLAGS, "161.0.0.1"), []);
+});
+
+test("the oldest measured browser is not called older than the measured ones", () => {
+  const oldest = oldestMajor(loadSupported().list);
+  assert.deepEqual([limitationsOf(ALL_FLAGS, `${oldest}.0.0.0`).length, limitationsOf(ALL_FLAGS, `${oldest - 1}.0.0.0`).length], [2, 3]);
 });
 
 test("of every attached page its load and the visited links are limits, and an unmeasured old browser is one", () => {
