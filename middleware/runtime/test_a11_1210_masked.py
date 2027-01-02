@@ -210,6 +210,18 @@ class AnEngineWithNoBrowser(unittest.TestCase):
         self.assertIn('TypeError', ''.join(sent))
         self.assertNotIn('Zz81', ''.join(sent))
 
+    def test_what_was_kept_before_the_text_was_known_is_hidden_as_it_is_sent(self):
+        engine, port = self.engine('--mask-typed')
+        for event in ({'e': 'keydown', 'page': 0, 't': 1, 'key': 'Tab', 'pageUrl': 'http://a/?q=Zz81secret'}, {'e': 'typed', 'page': 0, 'field': 1, 'value': 'Zz81secret'}):
+            urllib.request.urlopen(f'http://127.0.0.1:{port}/page', json.dumps(event).encode(), timeout=30).close()
+        engine.stdin.write(b'{"cmd": "drain", "id": 7}\n'); engine.stdin.flush()
+        sent = ['']
+        while '"drained"' not in sent[-1]:
+            sent.append(engine.stdout.readline().decode())
+            self.assertTrue(sent[-1], sent)
+        self.assertIn(f'http://a/?q={B * 10}'.encode('unicode_escape').decode(), sent[-1])
+        self.assertNotIn('Zz81', ''.join(sent))
+
     def test_the_command_that_ends_it_is_still_noted(self):
         with tempfile.TemporaryDirectory() as folder:
             dump = pathlib.Path(folder, 'dump')
