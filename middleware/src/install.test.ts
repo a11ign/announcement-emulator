@@ -128,7 +128,8 @@ const PINS: Pins = { version: "1.2.3", bundles: { [PLATFORM]: { file: "f.tar.xz"
 test("the bundle's source is the Release of the package's version, from the repository field, unless the mirror variable is set", () => {
   const repository = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as WithRepository).repository;
   const release = bundleSource(PINS, PLATFORM, {});
-  assert.equal(repositoryUrl(repository), "https://github.com/a11ign/foresay");  assert.equal(release.url, `${repositoryUrl(repository)}/releases/download/v1.2.3/f.tar.xz`);
+  assert.equal(repositoryUrl(repository), "https://github.com/a11ign/foresay");
+  assert.equal(release.url, `${repositoryUrl(repository)}/releases/download/v1.2.3/f.tar.xz`);
   assert.match(release.url, /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/v1\.2\.3\/f\.tar\.xz$/);
   assert.equal(release.via, "the Release v1.2.3");
   assert.equal(bundleSource(PINS, PLATFORM, {}, "http://r/v1.2.3/").url, "http://r/v1.2.3/f.tar.xz");
