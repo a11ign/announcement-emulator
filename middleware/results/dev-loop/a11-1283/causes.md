@@ -37,6 +37,20 @@ The two `formFields` units that miss are the same on both sides: none was gained
 * A box's Edge places glyphs at fractions of a pixel (`font_platform_data_win.cc`, `setSubpixel(true)`). The corpus reading's browser on Linux now runs with `--font-render-hinting=none`.
 * An installed family does not show it: fontconfig's settings for it may hint slightly and keep the fractions. The test's made page uses a web font of its own.
 
+### Reading, main 5d87dc2e beside 4b4e36ce
+
+Compute server, two readings each side, and one of each on the agents host: the same figures in all.
+
+| port | units before | units after, each build, `scrollAsNvda` off and on |
+|--|--|--|
+| 18149 | 207 of 208 | 208 of 208 |
+| 18135 | 278 of 279 | 278 of 279 |
+| 18516 | 126 of 126 | 126 of 126 |
+| 18120 | 142 of 144 | 142 of 144 (144 of 144 with `scrollAsNvda` on, before and after alike) |
+| 18166 | 357 of 358 | 357 of 358 |
+
+The one unit that changed is 18149 stops 85. The server's standing guards (18113, 18137, 18179, 18502, 18510, 18609) gained no miss.
+
 ## The other rows
 
 Their causes are in the ticket's plan, and steps 3 to 5 read them.
