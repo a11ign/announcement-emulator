@@ -151,10 +151,12 @@ jobs:
         with: { node-version: 22 }
       # the runtime bundle holds no browser: the Chromium sources and NVDA's are read at their pins, and nothing is installed on the runner for it
       - run: ${{ needs.draft.outputs.tree }}/middleware/bundle/build.sh darwin-arm64 "$RUNNER_TEMP/bundle"
-      # The package is built here and packed as `npm pack` packs it; the pin it carries is the sha256 of the bundle just built (tab-stops-macos.yml does the same).
+      # The package is built here and packed with its Playwright add-on where the commit has one (release/pack.sh); the pin it carries is the sha256 of the bundle just built (tab-stops-macos.yml does the same).
       - run: |
           node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$RUNNER_TEMP"/bundle/pin-*.json > pins.json
-          pnpm install --frozen-lockfile && pnpm run build && npm pack --pack-destination "$RUNNER_TEMP"
+          pnpm install --frozen-lockfile
+          # the commit read may be from before the add-on (A11-1208): it has no pack.sh and one package
+          if [ -f release/pack.sh ]; then sh release/pack.sh "$RUNNER_TEMP"; else pnpm run build && npm pack --pack-destination "$RUNNER_TEMP"; fi
         working-directory: ${{ needs.draft.outputs.tree }}/middleware
       - run: |
           mkdir "$RUNNER_TEMP/mirror" && ln -s "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/mirror/v$(node -p "require('./${TREE}/middleware/package.json').version")"      # a mirror lays a Release out as <host>/v<version>/<file>

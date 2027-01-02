@@ -1,0 +1,10 @@
+{
+  "extends": "@a11ign/toolchain/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowJs": false,
+    "paths": { "@a11ign/foresay": ["../middleware/src/core.ts"], "@a11ign/foresay/integration": ["../middleware/src/integration.ts"] }
+  },
+  "include": ["src/**/*.ts", "rslib.config.ts", "eslint.config.ts"]
+}

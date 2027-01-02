@@ -6,7 +6,7 @@
 
 - [x] Step 1: the seams between core and the Playwright files, with nothing moved.
 - [x] Step 2: the reporter runs on the public session (`observeWorker`).
-- [ ] Step 3: the move into `@a11ign/foresay-playwright`.
+- [x] Step 3: the move into `@a11ign/foresay-playwright`.
 - [ ] Step 4: the facade for old imports, both ways of use, and the release tooling.
 
 ## What a Playwright run does differently since step 2
@@ -21,10 +21,21 @@ What is attached is the same. These are not:
 - An engine that cannot be started at all (its log cannot be opened, say) fails no run: the report says why. Before, the reporter threw as the run began.
 - An engine that does not end 3 s after it is told to is killed with what it started.
 
+## What moved in step 3, and what a team does differently
+
+The files are in `foresay-playwright/src/`, and nothing they do changed: the made-up records of `public-surface.test.ts` give the report values held before.
+
+- `withAnnouncements`, `readListsAsNvda` and `./reporter` are the add-on's. Until step 4's facade, `@a11ign/foresay` does not give them: an import of them fails by name.
+- `foresay test` runs the add-on's `test` where the add-on resolves from the working directory, and says what to install where it does not.
+- `foresay doctor` says core's checks alone. Where the add-on is installed a missing browser fails nothing, and the last line names `foresay-playwright doctor`.
+
+Rollback: revert step 3's pull request; nothing is published.
+
 ## Check it
 
 ```bash
-cd middleware && pnpm exec rstest run src/session src/reporter src/public-surface.test.ts src/package-files.test.ts
+cd middleware && pnpm exec rstest run src/session src/public-surface.test.ts src/package-files.test.ts src/cli.test.ts src/core-package.test.ts
+cd ../foresay-playwright && pnpm exec rstest run
 ```
 
 ## Figures, before and after

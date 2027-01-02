@@ -18,14 +18,15 @@ import fnmatch, json, os, sys
 DOCUMENTS = ('.acceptance/*', 'SECURITY.md', 'docs/box-tree-*.md', 'docs/two-readers-*.md', 'docs/foresay-standalone/*.md', 'docs/rename-to-foresay/*.md')
 
 # no heavy group reads these; the `middleware` job, which runs for every change but documents alone, may. The package's own tests are rstest's, and `*` matches `/` too
-NOTHING = ('.acceptance/*', '.changeset/*', 'docs/*', 'middleware/src/*.test.ts', 'middleware/src/ci-shape.types.ts', 'middleware/test-setup/*')
+NOTHING = ('.acceptance/*', '.changeset/*', 'docs/*', 'middleware/src/*.test.ts', 'foresay-playwright/src/*.test.ts', 'middleware/src/ci-shape.types.ts', 'middleware/test-setup/private-tmp*')
 
 # a change here can change what any job does: the workflow, this plan, the pins and what is installed
-EVERYTHING = ('.github/workflows/ci.yml', 'middleware/ci-plan/*', 'pins.env', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'middleware/package.json')
+EVERYTHING = ('.github/workflows/ci.yml', 'middleware/ci-plan/*', 'pins.env', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'middleware/package.json', 'foresay-playwright/package.json')
 
 # what the runtime is built from (middleware/bundle/build.sh) and what its tests and the agreement measure share
 EMULATOR = ('emu/*', 'q2/*', 'q3/*', 'LICENSE', 'middleware/runtime/*', 'middleware/bundle/*')
-PACKAGE = ('middleware/src/*', 'middleware/rslib.config.ts', 'middleware/tsconfig*.json', 'middleware/pins.json', 'middleware/supported-versions.json')
+PACKAGE = ('middleware/src/*', 'middleware/rslib.config.ts', 'middleware/tsconfig*.json', 'middleware/pins.json', 'middleware/supported-versions.json',
+           'foresay-playwright/src/*', 'foresay-playwright/rslib.config.ts', 'foresay-playwright/tsconfig*.json', 'middleware/test-setup/core-from-source.mjs')
 MEASURE = ('middleware/agreement/*', 'middleware/sample-suite/*')
 # what the memory limits' and the readings' tests import beyond the measure itself (measure.py reads q3/shapes.py, and on from there)
 IMPORTED_BY_MEASURE = ('emu/*', 'q3/*', 'middleware/runtime/replay.py')

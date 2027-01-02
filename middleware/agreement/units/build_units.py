@@ -220,7 +220,7 @@ def spans_of(events):
 
 
 def foresay_events(prediction):
-    """The page's `DialogEvent`s as the reading's report says them (`dialogs` of the report: `opened` or `closed`, and `scope` `page` for the shared shape; src/format.ts `dialogMarksIn`)."""
+    """The page's `DialogEvent`s as the reading's report says them (`dialogs` of the report: `opened` or `closed`, and `scope` `page` for the shared shape; foresay-playwright/src/format.ts `dialogMarksIn`)."""
     marks = [m for m in (prediction or {}).get('dialogs') or [] if m.get('scope') == 'page']
     return [{**m, 'event': 'dialogOpened' if m['event'] == 'opened' else 'dialogClosed'} for m in marks]
 
