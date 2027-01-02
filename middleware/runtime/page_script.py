@@ -511,7 +511,7 @@ LISTENER = r"""(() => {
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
   const readingOf = (w, ended) => {
     const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-    return {e: 'reading', stop: w.stop, ended, ...(w.stillAt ? {stillAt: w.stillAt} : {}), ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...ofKind(w.el), ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
+    return {e: 'reading', stop: w.stop, ended, ...(w.stillSince === undefined ? {} : {stillFor: Math.round(now - w.stillSince)}), ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...ofKind(w.el), ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
   };
   // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
   const take = (ended, typedNext) => {
@@ -547,16 +547,16 @@ LISTENER = r"""(() => {
     if (waiting !== w) return;
     const began = clock(), place = placeOf(w.el), now = clock();
     // A11-1234: where more than STILL_MS passed since the last look, the page was not watched in that time (its thread was held), so it was not seen to be still: its overdue timers run before it can be. Not after
-    // two such looks in a row, or a window whose frames are that far apart would have every reading at LIMIT_MS.
+    // two such looks in a row, nor once half of LIMIT_MS has been watched: a window whose frames are always that far apart, or every other time, would have each reading at LIMIT_MS.
     const stalled = began - w.looked > STILL_MS;
-    if (place !== w.place || (stalled && !w.stalled)) { w.place = place; w.changed = now; }
+    if (place !== w.place || (stalled && !w.stalled && w.looked - w.since < LIMIT_MS / 2)) { w.place = place; w.changed = now; }
     w.stalled = stalled;
     const still = now - w.changed >= STILL_MS, heldBy = still ? awaited(w, now) : null;
     if (heldBy) w.waitedFor.add(heldBy);
     w.cost += clock() - began;
     const settled = still && !heldBy && focusing?.stop !== w.stop;      // a frame can be 100 ms from the next on a busy host
     if (settled && !w.isAsked) return take('still');
-    if (settled) w.stillAt ||= Date.now();      // on the clock of the trees: the runtime tells the focus announcement as of now, and NVDA+Tab as of the question
+    if (settled) w.stillSince ??= clock();      // the runtime tells the focus announcement as of now, and NVDA+Tab as of the question
     if (settled || heldBy) w.whenStill ||= readingOf(w, 'still');      // also what is told of a stop the focus leaves before it is asked about
     w.looked = clock();      // after the reading above: its own time is not a time the page was held
     frameWait(() => sample(w));
@@ -575,9 +575,10 @@ LISTENER = r"""(() => {
     const w = waiting;
     if (!w || !holdsFocus(w.el)) return;
     w.isAsked = true;
+    send({e: 'reading-due', stop: w.stop, ms});      // the runtime holds the move for it past the time it would answer without
     pend(unnoted(later), () => {
       if (waiting !== w) return;
-      endFocusNote('next-key');      // as before a key: the note of the focus is told ahead of the reading
+      endFocusNote('asked');      // the note of the focus is told ahead of the reading, as before a key
       take('asked');
     }, ms);
   };
@@ -585,7 +586,7 @@ LISTENER = r"""(() => {
   // after `focus`, `focusin` and `DOMFocusIn` (`document.cc` `SetFocusedElement`) and serializes it with the next frame, and NVDA reads the states live once it has that: so the note is taken again at the end of a
   // frame, which a `ResizeObserver` new to the root element says (after the frame's `requestAnimationFrame` callbacks). The second frame's, so that a task the focus posted has run, and where an agreement run notes the
   // page's timers, not before one due within BOUND_MS of the focus's handlers has run. A key or a move of the focus ends the wait, ahead of what is told of it; LIMIT_MS is the last guard. `ended` says which: `settled`,
-  // `next-key`, `acted`, `moved` or `limit`. The reading waits for it, so the two are told in this order.
+  // `next-key`, `asked`, `acted`, `moved` or `limit`. The reading waits for it, so the two are told in this order.
   const BOUND_MS = 50;      // the longest delay of a timer set at the focus whose work the fleet's NVDA still says: `expanded` at 50 ms, `collapsed` at 100 (fixtures/a11-1184/opened-nvda.json)
   const Resized = window.ResizeObserver;
   let focusing = null;      // the stop whose note is still to be taken

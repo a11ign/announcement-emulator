@@ -30,9 +30,9 @@ const NEAR_MS = 100;
 /** A page whose focus the walk finds on each of `names` in turn. */
 const focusedOn = (names: string[]) => ({ context: () => ({}), evaluate: () => Promise.resolve(names.shift() ?? "") }) as unknown as Page;
 
-/** The walk's ages after it has made a press onto each of `names`, by `moments` that are not waited for. */
-async function agesOfWalkOnto(names: string[]) {
-  const pace = new Pace({ tabs: [1000, 2000], starts: STARTS }, false);
+/** The walk's ages after it has made a press onto each of `names`, by `moments` that are not waited for, whose `starts` are given. */
+async function agesOfWalkOnto(names: string[], starts = STARTS) {
+  const pace = new Pace({ tabs: [1000, 2000], starts }, false);
   const page = focusedOn([...names]);
   noteLoad(page);
   for (const press of names.keys()) {
@@ -42,10 +42,11 @@ async function agesOfWalkOnto(names: string[]) {
   return pace.ages.map(({ press, box = press }) => [press, box]);
 }
 
-test("the walk's press that first lands where the box's first did is the box's press 0", async () => {
+test("the walk's press from which it lands where the box's first presses did is the box's press 0", async () => {
   expect(await agesOfWalkOnto(["before", "one", "two"])).toEqual([[0, -1], [1, 0], [2, 1]]);
   expect(await agesOfWalkOnto(["one", "two"]), "the walks start alike").toEqual([[0, 0], [1, 1]]);
   expect(await agesOfWalkOnto(["a", "b"]), "nothing matches").toEqual([[0, 0], [1, 1]]);
+  expect(await agesOfWalkOnto(["A", "A", "BUTTON"], [digest("A"), digest("BUTTON")]), "links that are named alike").toEqual([[0, -1], [1, 0], [2, 1]]);
   const late = [...Array.from({ length: START_MARGIN }, () => "x"), "one"];
   const ages = await agesOfWalkOnto(late);
   expect(ages.at(-1), "past the margin").toEqual([START_MARGIN, START_MARGIN]);

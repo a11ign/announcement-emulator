@@ -63,6 +63,12 @@ const focusedName = (page: Page): Promise<string> => page.evaluate(() => {
 /** A `name` as `starts` holds it, so that no word of the page is in a pages file. */
 export const digestOf = (name: string): string => createHash("sha1").update(name).digest("hex").slice(0, 12);
 
+/** The first of the walk's presses from which its `landings` are the box's `starts`, as far as the walk has come. */
+const shiftOf = (landings: string[], starts: string[]): number | undefined => {
+  const first = landings.slice(0, START_MARGIN).findIndex((_, at) => landings.slice(at, at + starts.length).every((landed, on) => landed === starts[on]));
+  return first === -1 ? undefined : first;
+};
+
 /** Lets the page's time go on until `page` has the age `asked`; one that has it is not waited for. */
 async function waitForAge(page: Page, asked: number): Promise<void> {
   const left = asked - (ageOf(page) ?? asked);
@@ -71,11 +77,18 @@ async function waitForAge(page: Page, asked: number): Promise<void> {
 
 /** The pace and the ages of one test's walk. A page with no `moments` is not paced, and notes none. */
 export class Pace {
-  readonly ages: Age[] = [];
+  private readonly made: Age[] = [];
   readonly moments: Moments | undefined;
   private readonly isPaced: boolean;
   /** how many presses this walk made before the box's first; none until one lands where that did */
   private shift: number | undefined;
+  private readonly landings: string[] = [];
+
+  /** The steps made so far, each press of Tab with the box's number for it where that is another. */
+  get ages(): Age[] {
+    const { shift } = this;
+    return this.made.map((age) => (shift && age.press !== undefined ? { ...age, box: age.press - shift } : age));
+  }
 
   /** `moments` are the page's; `isPaced` says whether the walk waits for them. */
   constructor(moments?: Moments, isPaced = isPacedRun) {
@@ -101,20 +114,21 @@ export class Pace {
   }
 
   /**
-   * After the walk's `press` of Tab on `page`: the first of its presses that lands where the box's first landed is the box's press 0 (A11-761: this walk can start one stop before the box's). A walk that matches none of
-   * its first START_MARGIN presses keeps the press number. Gives the ms from now at which the box asked NVDA+Tab of this stop: none where its records give none, where that age has passed, and while the press is not
-   * yet known to be one the box made.
+   * After the walk's `press` of Tab on `page`: the box's press 0 is the first of this walk's presses from which it lands where the box's first presses did (`shiftOf`; A11-761: this walk can start one stop before the
+   * box's). A walk that matches nothing in its first START_MARGIN presses keeps the press number. Gives the ms from now at which the box asked NVDA+Tab of this stop: none where its records give none, where that age
+   * has passed, and while no press is yet known to be the box's first.
    */
   async landed(page: Page, press: number): Promise<number | undefined> {
-    if (this.isSoughtAt(press)) {
-      if (digestOf(await focusedName(page)) !== this.moments?.starts?.[0]) return undefined;
-      this.matchAt(press);
-    }
-    return this.askedInMs(page, press - (this.shift ?? 0));
+    const starts = this.moments?.starts ?? [];
+    const isSought = starts.length > 0 && press < START_MARGIN + starts.length - 1;
+    if (isSought) await this.seekStart(page, starts);
+    const isNotYetTheBoxs = isSought && press < START_MARGIN && this.shift === undefined;
+    return isNotYetTheBoxs ? undefined : this.askedInMs(page, press - (this.shift ?? 0));
   }
 
-  private isSoughtAt(press: number): boolean {
-    return this.shift === undefined && press < START_MARGIN && !!this.moments?.starts?.length;
+  private async seekStart(page: Page, starts: string[]): Promise<void> {
+    this.landings.push(digestOf(await focusedName(page)));
+    this.shift = shiftOf(this.landings, starts);
   }
 
   private askedInMs(page: Page, boxPress: number): number | undefined {
@@ -124,12 +138,6 @@ export class Pace {
     return asked > age ? asked - age : undefined;
   }
 
-  private matchAt(press: number): void {
-    this.shift = press;
-    if (press === 0) return;
-    for (const made of this.ages) if (made.press !== undefined) made.box = made.press - press;
-  }
-
   /** Where the walk is paced, waits until `page` has the box's age at `step`; then notes the age the step is made at. */
   async reach(page: Page, step: Step): Promise<void> {
     if (!this.moments || ageOf(page) === undefined) return;
@@ -137,7 +145,7 @@ export class Pace {
     const asked = askedAge(this.moments, boxed);
     if (asked !== undefined && this.isPaced) await waitForAge(page, asked);
     const age = ageOf(page) ?? 0;
-    const made = typeof step === "string" ? { step } : { step: "tab" as const, press: step.press, ...(this.shift && { box: step.press - this.shift }) };
-    this.ages.push({ ...made, ...(asked !== undefined && { asked }), age });
+    const made = typeof step === "string" ? { step } : { step: "tab" as const, press: step.press };
+    this.made.push({ ...made, ...(asked !== undefined && { asked }), age });
   }
 }
