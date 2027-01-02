@@ -21,7 +21,7 @@ Use it two ways. **Open a page** with `npx foresay open <address>` and read the 
 
 ## Quick start: open a page
 
-*Not on npm yet: the first preview is not published, so the first line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
+*Not on npm yet: the first preview is not published, so the first line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/foresay/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
 
 ```sh
 npm i -D @a11ign/foresay@preview
@@ -30,13 +30,13 @@ npx foresay doctor                       # says which installed browser it will 
 npx foresay open https://example.com     # then use the page; Ctrl+C ends
 ```
 
-The terminal then shows one line for each announcement. `--jsonl` writes events for a program instead. Options, what the lines mean and troubleshooting are in [Foresay without a test runner](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/standalone.md).
+The terminal then shows one line for each announcement. `--jsonl` writes events for a program instead. Options, what the lines mean and troubleshooting are in [Foresay without a test runner](https://github.com/a11ign/foresay/blob/main/middleware/docs/standalone.md).
 
 ## Quick start: your Playwright tests
 
 **1. Make a project and install.** In an existing project, run only the last line.
 
-*Not on npm yet: the first preview is not published, so the last line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
+*Not on npm yet: the first preview is not published, so the last line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/foresay/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
 
 ```sh
 mkdir foresay-demo && cd foresay-demo
@@ -177,11 +177,11 @@ The figures below say how often the prediction matched, word for word, what real
 - The Linux figures were measured on x64. None has been measured on Linux arm64, and a report there says `agreement not measured`.
 - A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
 
-The table is the production exam of 2026-12-17 (the list in [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json), which every report's agreement line reads). Later exams, each on pages of its own, read as follows:
+The table is the production exam of 2026-12-17 (the list in [`supported-versions.json`](https://github.com/a11ign/foresay/blob/main/middleware/supported-versions.json), which every report's agreement line reads). Later exams, each on pages of its own, read as follows:
 
-- **2026-12-27, the last held-out reading, exam 8:** on Linux, read on saved copies of 44 fresh pages (all 44 compared), **98.8% for Chromium 160 and 98.6% for Chromium 159** (95% intervals 97.7% to 99.6% and 97.4% to 99.4%). 8,587 of the 8,643 things NVDA said were compared (99.4%); with everything left out counted as missed, the figures are 98.2% and 98.0%. macOS was not read. These figures are not in the version list, so a report still prints the table's figures. [The exam](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-8/README.md) has the details. **Its pages count as seen from then on:** a later figure on them is a development figure.
-- **2026-12-21, an earlier reading, exam 5:** on Linux, read on saved copies of 38 fresh pages (35 compared), **93.9% for Chromium 160 and 94.2% for Chromium 159** (95% intervals 92.5% to 95.3% and 92.9% to 95.6%), with the page timers stopped, which exam 4's first capture did not do, so the two figures are not the same measure. The 90% bar is met; the 2% class bar is not (`unexplained, links` 2.5%). The macOS readings of the live pages were not measured: three runs lost shards to no macOS runner. These figures are not in the version list yet, so a report still prints the table's figures. [The exam](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-5/README.md) has the details and every miss in a pattern. **Exam 5's pages were retired into the development set on 2026-12-22**, after that reading: the figures above stay the exam's, and a later figure on these pages is a development figure on seen pages.
-- **2026-12-19, an earlier reading, exam 4, an earlier build of Foresay than this one:** on Linux, 92.8% on 22 fresh pages for both Chromium 160 and Chromium 159, read on saved copies of the pages. On macOS, read on the live pages, 79.8% (Chromium 160) and 82.6% (Chromium 159) on 20 pages. **Exam 4's pages were retired into the development set on 2026-12-20:** Foresay is read on them in the development loop from then on, so a figure on them is a development figure on seen pages. [The exam](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-4/README.md) and [the earlier one](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-3/README.md) give the details. A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`), with its name added to `agreement/round.py`, to the macOS workflow and to the check of the version list's earlier rounds.
+- **2026-12-27, the last held-out reading, exam 8:** on Linux, read on saved copies of 44 fresh pages (all 44 compared), **98.8% for Chromium 160 and 98.6% for Chromium 159** (95% intervals 97.7% to 99.6% and 97.4% to 99.4%). 8,587 of the 8,643 things NVDA said were compared (99.4%); with everything left out counted as missed, the figures are 98.2% and 98.0%. macOS was not read. These figures are not in the version list, so a report still prints the table's figures. [The exam](https://github.com/a11ign/foresay/blob/main/middleware/results/production-exam-8/README.md) has the details. **Its pages count as seen from then on:** a later figure on them is a development figure.
+- **2026-12-21, an earlier reading, exam 5:** on Linux, read on saved copies of 38 fresh pages (35 compared), **93.9% for Chromium 160 and 94.2% for Chromium 159** (95% intervals 92.5% to 95.3% and 92.9% to 95.6%), with the page timers stopped, which exam 4's first capture did not do, so the two figures are not the same measure. The 90% bar is met; the 2% class bar is not (`unexplained, links` 2.5%). The macOS readings of the live pages were not measured: three runs lost shards to no macOS runner. These figures are not in the version list yet, so a report still prints the table's figures. [The exam](https://github.com/a11ign/foresay/blob/main/middleware/results/production-exam-5/README.md) has the details and every miss in a pattern. **Exam 5's pages were retired into the development set on 2026-12-22**, after that reading: the figures above stay the exam's, and a later figure on these pages is a development figure on seen pages.
+- **2026-12-19, an earlier reading, exam 4, an earlier build of Foresay than this one:** on Linux, 92.8% on 22 fresh pages for both Chromium 160 and Chromium 159, read on saved copies of the pages. On macOS, read on the live pages, 79.8% (Chromium 160) and 82.6% (Chromium 159) on 20 pages. **Exam 4's pages were retired into the development set on 2026-12-20:** Foresay is read on them in the development loop from then on, so a figure on them is a development figure on seen pages. [The exam](https://github.com/a11ign/foresay/blob/main/middleware/results/production-exam-4/README.md) and [the earlier one](https://github.com/a11ign/foresay/blob/main/middleware/results/production-exam-3/README.md) give the details. A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`), with its name added to `agreement/round.py`, to the macOS workflow and to the check of the version list's earlier rounds.
 
 ## What you get
 
@@ -193,7 +193,7 @@ Two attachments on each test (the text and the JSON above), and three kinds of f
 | `silent-dialog` | a dialog opens and nothing is predicted for it within a second |
 | `unheard-error` | an error message appears for a field and its words are not in the speech predicted within a second |
 
-**Flags never fail a test.** They are predictions too. When Foresay knows it could not tell some of a test's events, the report says how many and why. Options, environment variables, the report format and a GitHub Actions example are in the [usage guide](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md).
+**Flags never fail a test.** They are predictions too. When Foresay knows it could not tell some of a test's events, the report says how many and why. Options, environment variables, the report format and a GitHub Actions example are in the [usage guide](https://github.com/a11ign/foresay/blob/main/middleware/docs/usage.md).
 
 ## Known limits
 
@@ -213,7 +213,7 @@ Two attachments on each test (the text and the JSON above), and three kinds of f
 | `has no runtime bundle for <platform>` | There is no runtime for this platform. See [Requirements](#requirements). |
 | `tar exited 2`, after `xz: Cannot exec` | Install `xz-utils`. |
 | `has sha256 ..., and this package pins ... Nothing was unpacked` | The download was damaged or is not the right file. It is deleted: retry, and if you use a mirror, check its copy. |
-| `getaddrinfo ENOTFOUND github.com`, a timeout, or `answered 404` | The machine cannot reach the release. Use a mirror: [`ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md#environment-variables). |
+| `getaddrinfo ENOTFOUND github.com`, a timeout, or `answered 404` | The machine cannot reach the release. Use a mirror: [`ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST`](https://github.com/a11ign/foresay/blob/main/middleware/docs/usage.md#environment-variables). |
 | `Cannot use import statement outside a module`, or `require() of ES Module ... not supported` | On Node.js before 20.19 or 22.12, a CommonJS project cannot load Foresay. Set `"type": "module"` in `package.json`, name the config `playwright.config.mts`, or update Node.js. |
 | `chromium does not start` or `Executable doesn't exist` | Run `npx playwright install chromium` (on Linux with `--with-deps`). |
 | `agreement not measured for Chromium <build>` | There is no measured figure for this browser on this platform, and the speech is predicted all the same. If the line goes on to say `supported-versions.json` could not be read or is invalid, reinstall the package. |
@@ -229,6 +229,6 @@ Credit for that code belongs to NV Access and NVDA's contributors. The NV Access
 
 ## More
 
-- [Foresay without a test runner](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/standalone.md): `foresay open`, its options, troubleshooting and limits.
-- [Usage guide](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md): options, environment variables, the report format, CI, and how to read a miss.
-- [For maintainers](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md): how it works, how it is measured and released.
+- [Foresay without a test runner](https://github.com/a11ign/foresay/blob/main/middleware/docs/standalone.md): `foresay open`, its options, troubleshooting and limits.
+- [Usage guide](https://github.com/a11ign/foresay/blob/main/middleware/docs/usage.md): options, environment variables, the report format, CI, and how to read a miss.
+- [For maintainers](https://github.com/a11ign/foresay/blob/main/middleware/docs/maintainers.md): how it works, how it is measured and released.

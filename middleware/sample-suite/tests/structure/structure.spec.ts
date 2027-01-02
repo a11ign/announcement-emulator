@@ -15,6 +15,8 @@ const loadAgain: LoadAgain = async (page) => page;      // nor loads a page agai
 const loadAgainIfLeft: LoadAgainIfLeft = async (page) => page;
 /** This measurement holds no page's clock, so its `walk` is made in no step (A11-228). */
 const inOneStep: InOneStep = (walk) => walk();
+/** what passes between the read-through and the lists, as in the corpus test */
+const LOAD_SETTLE_MS = 2500;
 test.beforeEach(({ context }) => holdKeysFromThePage(context));
 
 /**
@@ -32,7 +34,7 @@ for (const { address } of pages) {
     await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(opened);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await readSideways(opened);
-    await opened.waitForTimeout(2500);
+    await opened.waitForTimeout(LOAD_SETTLE_MS);
     const page = await loadAgain(opened, address);      // where the box did (walk-start.ts, A11-991)
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The runtime's side of the protocol, as far as a session uses it. What it says comes from `behaviour.json` in the bundle: `afterReady` and `onDrain` are lines
- * written as they are, `drains` the totals of each drain in turn.
+ * written as they are but for `$MARK`, which is the mark the engine was started with, and `drains` the totals of each drain in turn.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +14,9 @@ const PAGES = ["T1", "T2", "T3"];
 
 const write = (line) => process.stdout.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
 const writeAllTo = (stream, lines = []) => { for (const line of lines) stream.write(`${line}\n`); };
-const writeAll = (lines = []) => { for (const line of lines) write(line); };
+const mark = process.argv[process.argv.indexOf("--browser-mark") + 1];
+const marked = (line) => (typeof line === "string" ? line.replaceAll("$MARK", () => mark) : line);
+const writeAll = (lines = []) => { for (const line of lines) write(marked(line)); };
 /** Writes `messages` in one write, so that they are read together, as the engine's can be. */
 const writeTogether = (messages) => { write(messages.map((message) => JSON.stringify(message)).join("\n")); };
 
@@ -29,8 +31,8 @@ function greet() {
 
 function obey(line) {
   const { cmd, id } = JSON.parse(line);
-  if (cmd === "quit") process.exit(0);
-  drain(id);
+  if (cmd !== "quit") setTimeout(() => drain(id), behaviour.drainDelayMs ?? 0);
+  else if (!behaviour.ignoresQuit) process.exit(0);
 }
 
 function drain(id) {
@@ -48,4 +50,6 @@ if (behaviour.dies) {
 }
 writeAllTo(process.stderr, behaviour.diagnostics);
 if (!behaviour.isSilent) greet();
-createInterface({ input: process.stdin }).on("line", obey).on("close", () => process.exit(0));
+const stayOn = () => setInterval(() => {}, 60_000);
+if (behaviour.ignoresQuit) stayOn();
+createInterface({ input: process.stdin }).on("line", obey).on("close", () => { if (!behaviour.ignoresQuit) process.exit(0); });

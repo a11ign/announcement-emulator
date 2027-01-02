@@ -1,6 +1,6 @@
 # Renaming this repository to `a11ign/foresay` (A11-1229)
 
-The owner's runbook. Nothing in it has been run: the repository still has its old name. What each step rests on is in [uses.md](uses.md).
+The owner's runbook. It was run on 1 January 2027 at 21:50Z. What each step rests on is in [uses.md](uses.md).
 
 ## Never create the old name again
 
@@ -182,7 +182,7 @@ With the board paused, in this order:
 
 ## The later ticket
 
-To file after the rename.
+It is A11-1270, filed after the rename.
 
 > **Foresay's repository is named by its new name where the old one still works**
 >

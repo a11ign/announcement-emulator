@@ -22,11 +22,11 @@ CHILD_END_WAIT = 1      # seconds a process of the runtime's (a sweeper, a page 
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
-PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
+PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet, starts]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
 
 
 def plan_of(url, environ=os.environ):
-    """The fleet's step plan `{caps, forward[, head, meet]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
+    """The fleet's step plan `{caps, forward[, head, meet, starts]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
     is and then without its fragment. A normal run has no such file and is swept as it always was."""
     path = environ.get(PLANS_FILE)
     if not path or not url: return None
@@ -35,7 +35,7 @@ def plan_of(url, environ=os.environ):
     except (OSError, ValueError): return None
     if not isinstance(plans, dict): return None
     plan = plans.get(url) or plans.get(url.partition('#')[0])
-    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet')) else None
+    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet', 'starts')) else None
 
 
 def sweep_snapshot(snap, modules):

@@ -23,7 +23,7 @@ function follow(name: string, from: URL, found: Reached): void {
 }
 
 /** The files, by their paths under `src`, that leave for `@a11ign/foresay-playwright` (A11-1208): core reaches none of them, and they reach core through its two entries alone. */
-const MOVES = /^(?:(?:assign|config|format|index|late-dialog|lists-as-nvda|playwright-chromium|playwright-doctor|reached|record-store|reporter|reporter-memory|run|scroll-as-nvda|silence|wrapper)(?:\.test)?(?:\.types)?|commands\/test)\.ts$/;
+const MOVES = /^(?:(?:assign|config|format|index|late-dialog|lists-as-nvda|playwright-chromium|playwright-doctor|reached|record-store|reporter|reporter-memory|run|scroll-as-nvda|silence|worker-runtime|wrapper)(?:\.test)?(?:\.types)?|commands\/test)\.ts$/;
 /** What a file that leaves may name of what stays. `commands/test.ts` keeps the shape of a command beside it. */
 const ENTRIES = new Set(["core.ts", "integration.ts", "commands/commands.types.ts"]);
 const SOURCE = new URL("../", import.meta.url);

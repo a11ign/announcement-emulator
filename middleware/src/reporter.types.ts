@@ -21,7 +21,7 @@ export type WithFailure = { failure?: string; };
 
 export type Run = { marks: string[]; };
 
-export type WithRuntimes = { runtimes: { ready: Promise<number>; stop(): Promise<void>; }[]; };
+export type WithRuntimes = { runtimes: { ready: Promise<unknown>; stop(): Promise<void>; }[]; };
 
 export interface ReporterOptions {
   bundle: string; sweeps?: boolean; verify?: boolean; followNvdaFocus?: boolean; scrollAsNvda?: boolean;

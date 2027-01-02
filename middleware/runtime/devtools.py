@@ -1,11 +1,15 @@
 """Commands to one browser over its DevTools port, the answers to them, and the script context the browser says each frame has: what the runtime's connection (cdp.py) and the connection of each page's
 reader process (page_reader.py) share."""
-import json, threading, time, urllib.request
+import functools, json, threading, time, urllib.request
 
 from wsclient import WebSocket
 
 PAGE_CLOSED = 'the page was closed'
 BROWSER_GONE = 'the browser went away'
+
+
+class EndedSession(ConnectionError):
+    """A command for a session of a connection that has ended, which was not sent: the browser has been reached again since."""
 
 
 class AtPort:
@@ -25,23 +29,38 @@ class AtPort:
 
 class Devtools:
     """One connection. Whoever extends it holds `ws`, `lock` and `next_id` (the commands are numbered as they are sent), `replies` (what waits for an answer), `wake` and `contexts` ({session: {frame: context}}), and
-    reads the socket on one thread, which hands each answer to `_answered`."""
+    reads the socket on one thread, which hands each answer to `_answered`.
+
+    A session is of the connection it was made on. `ws` is replaced when the browser is reached again, while a thread may still hold a session of the connection before: such a command is not sent, and raises `EndedSession` (A11-1268)."""
+    def _socket_for(self, session):
+        """The socket a command of `session` goes out on: `ws`, unless the session was first spoken to on another one, which raises EndedSession. Called with `lock` held."""
+        ws = self.ws
+        if session and self._socket_of.setdefault(session, ws) is not ws: raise EndedSession(BROWSER_GONE)
+        return ws
+
+    @functools.cached_property
+    def _socket_of(self):
+        """{session: the socket it was first spoken to on}. Made on first use: whoever extends this does not set it up."""
+        return {}
+
     def _send(self, method, params=None, session=None):
         with self.lock:
+            ws = self._socket_for(session)
             self.next_id += 1
             message = {'id': self.next_id, 'method': method, 'params': params or {}}
             if session: message['sessionId'] = session
-            self.ws.send(json.dumps(message))
+            ws.send(json.dumps(message))
             return self.next_id
 
     def _post(self, method, params, session, then=None):
         """Sends a command that is answered into a slot (`replies`), under the lock that numbers them; `then(message)` is called from the thread that reads the socket when the answer comes. Returns the command's number and its slot."""
         with self.lock:
+            ws = self._socket_for(session)
             self.next_id += 1
             slot = {'event': threading.Event(), 'method': method, 'session': session, **({'then': then} if then else {})}; self.replies[self.next_id] = slot
             message = {'id': self.next_id, 'method': method, 'params': params or {}}
             if session: message['sessionId'] = session
-            self.ws.send(json.dumps(message))
+            ws.send(json.dumps(message))
             return self.next_id, slot
 
     def call_many(self, commands, session=None, timeout=20):

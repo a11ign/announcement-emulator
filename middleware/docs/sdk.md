@@ -92,7 +92,7 @@ A start has three stages, each with its own time limit and error: the engine has
 
 ## Drain and close
 
-`await session.drain()` waits for everything the browser had told the engine when you asked, the lists then waiting and the flags. It promises nothing about what the page does later. It answers `{ complete, incomplete, counts }`, where `incomplete` names each reason: `timeout`, `engine-exited`, `lost-events`, `sweeps-skipped`, `sweeps-failed`. You can drain as often as you like: each answers for what is new.
+`await session.drain()` waits for everything the browser had told the engine when you asked, the lists then waiting and the flags. It promises nothing about what the page does later. It answers `{ complete, incomplete, counts }`, where `incomplete` names each reason: `timeout`, `engine-exited`, `lost-events`, `sweeps-skipped`, `sweeps-failed`. Where the engine answered, `source` holds its own totals since it started, unchanged; like an event's `source`, their shape is not stable. You can drain as often as you like: each answers for what is new.
 
 `close` ends the iterators, then the engine, then the browser and its profile if Foresay made them. It is safe to call twice, or during a drain. It does not drain first.
 
@@ -111,5 +111,7 @@ A session is not restarted. If the engine dies, the session ends with an `error`
 | `timeouts.engine`, `.browser`, `.page`, `.navigate` | 30 s | |
 | `timeouts.drain` | 60 s | |
 | `timeouts.close` | 5 s | For each process, before it is killed |
+
+A time limit of `Infinity` is no limit.
 
 Listeners are called at once and queue nothing. `sweeps: false` leaves the lists out. NVDA's speech in Chromium is the only thing predicted: no other screen reader and no other browser.

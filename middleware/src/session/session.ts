@@ -115,7 +115,7 @@ export class LiveSession implements Session {
     const stats = await this.totals(ms);
     if (stats === "timeout") return unanswered("timeout");
     if (!stats) return unanswered("engine-exited");
-    const answer = this.drains.answer(stats);
+    const answer = { ...this.drains.answer(stats), source: stats };
     return this.closing ? { ...answer, complete: false, incomplete: [...answer.incomplete, "engine-exited"] } : answer;
   }
 

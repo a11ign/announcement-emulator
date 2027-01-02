@@ -13,11 +13,11 @@ export async function bounded<T>(work: Promise<T>, bound: Bound): Promise<T> {
   }
 }
 
-/** Rejects when the time of `bound` has gone, when its signal is aborted, or when the wait is `over`, which its caller no longer hears. */
+/** With a time of `Infinity` no timer is set, as `setTimeout` fires at once for a delay it cannot hold. Rejects when the time of `bound` has gone, when its signal is aborted, or when the wait is `over`, which its caller no longer hears. */
 async function expiry(bound: Bound, over: AbortSignal): Promise<never> {
   const { ms, code, what, signal } = bound;
   const late = new AbortController();
-  const timer = setTimeout(() => late.abort(), ms);
+  const timer = ms === Infinity ? undefined : setTimeout(() => late.abort(), ms);
   const ends = AbortSignal.any([late.signal, over, ...(signal ? [signal] : [])]);
   if (!ends.aborted) await once(ends, "abort");
   clearTimeout(timer);

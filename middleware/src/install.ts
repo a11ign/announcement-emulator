@@ -13,7 +13,7 @@ import type { Pins } from "./pins.types.ts";
 /** The Release of a version: the toolchain tags the package `v<version>`, and a Release serves its assets under `releases/download/<tag>/`. */
 export const releaseBaseUrl = (repository: unknown, version: string): string => `${repositoryUrl(repository)}/releases/download/v${version}/`;
 
-/** The `repository` of a package.json, as a plain https URL without a trailing slash or `.git`: `git+https://github.com/a11ign/announcement-emulator.git` is `https://github.com/a11ign/announcement-emulator`. */
+/** The `repository` of a package.json, as a plain https URL without a trailing slash or `.git`: `git+https://github.com/a11ign/foresay.git` is `https://github.com/a11ign/foresay`. */
 export function repositoryUrl(repository: unknown): string {
   const raw = typeof repository === "string" ? repository : (repository as WithUrl | undefined)?.url;
   const url = typeof raw === "string" ? raw.trim().replace(/^git\+/, "").replace(/^git:\/\//, "https://").replace(/\/+$/, "").replace(/\.git$/, "") : "";

@@ -25,7 +25,8 @@
       "--browser-mark",
       "<mark>",
       "--profiles",
-      "<tmp>"
+      "<tmp>",
+      "--tell-pages"
     ]
   },
   "attachments": [

@@ -22,6 +22,10 @@ export interface Behaviour {
   neverReaches?: boolean;
   neverListens?: boolean;
   neverDrains?: boolean;
+  /** How long it takes to answer a drain. */
+  drainDelayMs?: number;
+  /** It does not end when told to, nor at the end of its stdin. */
+  ignoresQuit?: boolean;
   diesOnDrain?: boolean;
   onDrain?: unknown[][];
   drains?: Partial<Record<string, number>>[];

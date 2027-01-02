@@ -12,7 +12,9 @@ import type { RepositoryLinksResult, WithDescription } from "./user-docs.types.t
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 /** How the npm page links to the repository: `docs/` and `results/` are not packed, so a relative link there would be broken. */
-const REPOSITORY_FILES = "https://github.com/a11ign/announcement-emulator/blob/main/";
+const REPOSITORY_FILES = "https://github.com/a11ign/foresay/blob/main/";
+/** A link into this repository under either name: GitHub redirects the earlier one, so such a link works, but the link check reads only `REPOSITORY_FILES`. */
+const LINK_INTO_REPOSITORY = /github(usercontent)?\.com\/a11ign\/(foresay|announcement-emulator)\/(blob|tree|raw|main)\b/;
 const MAINTAINERS_PAGES = new Set(["maintainers.md", "release-candidate-0.1.0.md", "rules.md"]);
 const USER_PAGES = ["README.md", ...readdirSync(join(PACKAGE, "docs")).filter((name) => name.endsWith(".md") && !MAINTAINERS_PAGES.has(name)).map((name) => `docs/${name}`)];
 
@@ -85,9 +87,13 @@ test("every link of a user page into the repository names a file that is there, 
   }
 });
 
+test("a link by the repository's earlier name counts as a link into it, as one by its new name does", () => {
+  for (const name of ["announcement-emulator", "foresay"]) assert.match(`https://github.com/a11ign/${name}/blob/main/README.md`, LINK_INTO_REPOSITORY);
+});
+
 test("a user page links to the repository's files at main, which is what the link check reads", () => {
   for (const page of USER_PAGES) {
-    const elsewhere = linksIn(page).filter((link) => /github(usercontent)?\.com\/a11ign\/announcement-emulator\/(blob|tree|raw|main)\b/.test(link) && !link.startsWith(REPOSITORY_FILES));
+    const elsewhere = linksIn(page).filter((link) => LINK_INTO_REPOSITORY.test(link) && !link.startsWith(REPOSITORY_FILES));
     assert.deepEqual(elsewhere, [], page);
   }
 });

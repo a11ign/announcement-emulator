@@ -26,7 +26,7 @@ FORMATS = ('gz', 'xz', 'zst')
 CHOOSABLE = ('xz', 'zst')
 # The spike's bundle (A11-208, Q7): unpacked MB by part, and the archive as tar.gz in MB, for each platform. Its Python was the full install-only build, its NVDA source and a second copy of it as the overlay.
 SPIKE = {'Chrome': 400, 'Browser libraries': 11, 'Python': 278, 'NVDA': 149, 'Total': 838, 'Archive': {'linux-x64': 298, 'darwin-arm64': 242}}
-# A11-230's bundle (a11ign/announcement-emulator#15: no browser, the full install-only Python, NVDA's source and a second copy of it), measured by unpacking its archive: darwin-arm64 from CI run 40184473231's
+# A11-230's bundle (a11ign/foresay#15: no browser, the full install-only Python, NVDA's source and a second copy of it), measured by unpacking its archive: darwin-arm64 from CI run 40184473231's
 # artifact, linux-x64 built from the commit before this one. The linux build was made from a `git archive`, which has no .git for the list of this repository's runtime files, so its runtime parts here are the
 # darwin bundle's, the same files.
 RUNTIME_A11_230 = {'Runtime (this repository)': 407165 + 14162}      # the companion extension's 14,162 bytes were a part of their own then; the bundle carries no extension now (A11-229), so they are counted in the runtime
