@@ -1,7 +1,7 @@
 import { type ElementHandle, expect, type FrameLocator, type Locator, type Page, selectors } from "@playwright/test";
 
 import type { FieldReach, Pressed, Scrolled } from "./field.types.ts";
-import { watchLanding } from "./landing.ts";
+import { watchLanding } from "./landing/landing.ts";
 import { agreementRun, readingEnded } from "./reading.ts";
 import { scrollToAsNvda } from "./scroll-as-nvda.ts";
 

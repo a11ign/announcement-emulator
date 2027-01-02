@@ -11,7 +11,7 @@ import { expect, type Page, test, type TestInfo } from "@playwright/test";
 import type { JSONReport } from "@playwright/test/reporter";
 
 import { reachField, walkField } from "../corpus/field.ts";
-import { LIMIT_MS, QUIET_MS } from "../corpus/landing.ts";
+import { LIMIT_MS, QUIET_MS } from "../corpus/landing/landing.ts";
 import type { WithStdout } from "./a11-1123-reach-as-nvda.types.ts";
 import type { Moments, Noted } from "./a11-1284-land-as-nvda.types.ts";
 
