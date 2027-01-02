@@ -12,9 +12,10 @@ None of the rules that guess what a scroll changed is applied (predictor/scrolli
 import time
 
 from predictor.nvda import SweepSession
+from predictor.trees import address_of
 from sweeper import SWEEP_GUARD, as_walked, census_of, plan_of, read_through_of, walk_mark
 
-SAID_BY_NO_KEY = ('location', 'offscreen')      # what a scroll moves and no quick-navigation key says (rules.md `sweep-scroll`)
+SAID_BY_NO_KEY = ('location', 'unclippedLocation', 'clippedBy', 'clippedShut', 'offscreen')      # what a scroll moves and no quick-navigation key says: a box, what cuts it off (read for a focus move alone) and whether it is in the window (rules.md `sweep-scroll`)
 WAIT_ALLOWED = 4      # seconds of the computer's clock that one second waited for on the page's is allowed: a held clock moves in drawn steps (moments.ts `ALLOWED_PER_PAGE_MS`)
 CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
 
@@ -27,9 +28,10 @@ def what_a_list_says(node):
 
 
 def changes(before, after):
-    """What of the tree `after` differs from `before`, for the walk to take up (`applied`), or None where nothing a list can say has changed: `{count, nodes: [[place, node]], tree}`."""
+    """What of the tree `after` differs from `before`, for the walk to take up (`applied`), or None where nothing a list can say has changed: `{count, nodes: [[place, node]], tree}`.
+    `before` is the tree the walk holds: a node that moved while nothing was sent has its old box there, so it is sent with the next change."""
     old, new = before['nodes'], after['nodes']
-    if len(old) == len(new) and before.get('focusIx') == after.get('focusIx') and all(what_a_list_says(a) == what_a_list_says(b) for a, b in zip(old, new)): return None
+    if len(old) == len(new) and before.get('focusIx') == after.get('focusIx') and address_of(before) == address_of(after) and all(what_a_list_says(a) == what_a_list_says(b) for a, b in zip(old, new)): return None
     return {'count': len(new), 'nodes': [[place, node] for place, node in enumerate(new) if place >= len(old) or old[place] != node], 'tree': {key: value for key, value in after.items() if key != 'nodes' and not key.startswith('_')}}
 
 
