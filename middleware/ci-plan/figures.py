@@ -46,12 +46,17 @@ def counted(runs, jobs_of):
     return dict(totals)
 
 
+def checked_as(name):
+    """The job `name` as it is compared between the two events: `python`'s shards are one check, as a pull request deals them over one and the queue over two."""
+    return 'python' if name.startswith('python (') else name
+
+
 def found_by_the_queue_alone(runs, jobs_of):
     """The names of the jobs that failed in a queue run of `ci` and in no run of it on the pull request."""
     failed = {'merge_group': set(), 'pull_request': set()}
     for run in runs:
         if run['name'] != 'ci' or run['event'] not in failed: continue
-        failed[run['event']] |= {job['name'] for job in jobs_of(run) if job['conclusion'] in ('failure', 'timed_out') and job['name'] != 'gate'}
+        failed[run['event']] |= {checked_as(job['name']) for job in jobs_of(run) if job['conclusion'] in ('failure', 'timed_out') and job['name'] != 'gate'}
     return sorted(failed['merge_group'] - failed['pull_request'])
 
 

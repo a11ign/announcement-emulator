@@ -1,10 +1,11 @@
-"""Runs the agreement measure's tests side by side, one process for each group of a module's tests, as many at once as the lease of `atomaut budget run` has jobs, and without one as there are cores: `python3 side_by_side.py [folder of tests]`.
+"""Runs the agreement measure's tests side by side, one process for each group of a module's tests, as many at once as the lease of `atomaut budget run` has jobs, and without one as there are cores: `python3 side_by_side.py [folder of tests] [--shard <n>/<of>]`.
+With `--shard` the groups are dealt in turn over <of> runs, on as many computers, and this is the <n>th: together they run every test once (A11-1263).
 
 One process took 14 minutes in CI, which every pull request waits for twice (its own checks and the merge queue). A group is at most `GROUP` tests of one module, in their order, and no class that fits in one is cut.
 Each group's log is printed whole when it ends. The run fails when a group fails, and when the groups together ran another number of tests than were found: a group that ends early must not pass as a short one.
 A module that shares something with the whole computer, such as a fixed port or the list of its processes, says so with `RUNS_ALONE = '<why>'`: it runs after the others, with nothing beside it.
 """
-import os, re, subprocess, sys, time, unittest
+import argparse, os, re, subprocess, sys, time, unittest
 from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 
@@ -44,6 +45,13 @@ def groups(ids, size=GROUP):
     return made
 
 
+def dealt(made, shard):
+    """The groups of `made` that shard `shard`, as `<n>/<of>`, runs: every <of>th, from the <n>th."""
+    n, of = map(int, shard.split('/'))
+    if not 1 <= n <= of: sys.exit(f'there is no shard {shard}')
+    return made[n - 1::of]
+
+
 def runs_alone(group): return hasattr(sys.modules.get(module_of(group[0])), 'RUNS_ALONE')
 
 
@@ -76,9 +84,9 @@ def results(made, start):
     for group in alone: yield group, run(group, start)
 
 
-def main(start):
-    ids = found(start)
-    made, failed, ran, slowest = groups(ids), [], 0, []
+def main(start, shard='1/1'):
+    made, failed, ran, slowest = dealt(groups(found(start)), shard), [], 0, []
+    ids = [name for group in made for name in group]
     for group, (passed, count, log, seconds) in results(made, start):
         print(log, flush=True)
         ran += count
@@ -90,4 +98,13 @@ def main(start):
     return 1 if failed or not ids or ran != len(ids) else 0
 
 
-if __name__ == '__main__': sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(__file__))))
+def asked(argv):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('folder', nargs='?', default=os.path.dirname(__file__))
+    parser.add_argument('--shard', default='1/1')
+    return parser.parse_args(argv)
+
+
+if __name__ == '__main__':
+    given = asked(sys.argv[1:])
+    sys.exit(main(os.path.abspath(given.folder), given.shard))

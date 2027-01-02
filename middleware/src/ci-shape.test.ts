@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -29,6 +29,7 @@ const SPIKE = "middleware-spike.yml";
 const NOT_ON_PULL_REQUEST = "github.event_name != 'pull_request'";
 const RELEASE = "release.yml";
 const AUTO_ARM = "auto-arm.yml";
+const END_STALE = "end-stale-runs.yml";
 /** The workflows that a fleet capture window starts by committing a stamp file (A11-229, A11-230, A11-234). */
 const MEASUREMENTS = names.filter((name) => workflow(name).on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
 
@@ -81,8 +82,8 @@ function runModeJob(event: string): Record<string, WithInclude> {
 // ---- 1: a new push cancels the run it supersedes
 
 test("every workflow with a pull_request trigger has a concurrency group of the pull request that cancels on pull_request", () => {
-  // auto-arm.yml (A11-536) is the one exception: its `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7).
-  const withPullRequest = names.filter((name) => name !== AUTO_ARM && "pull_request" in (workflow(name).on ?? {}));
+  // auto-arm.yml (A11-536) and end-stale-runs.yml (A11-1263) are the exceptions: the first's `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7), and each run of the second looks at every pull request's runs.
+  const withPullRequest = names.filter((name) => name !== AUTO_ARM && name !== END_STALE && "pull_request" in (workflow(name).on ?? {}));
   assert.ok(withPullRequest.includes("ci.yml") && withPullRequest.includes(SPIKE) && withPullRequest.includes("release-dry-run.yml"), withPullRequest.join(", "));
   for (const name of withPullRequest) {
     const concurrency = workflow(name).concurrency ?? assert.fail(`${name} has no concurrency`);
@@ -108,6 +109,61 @@ test("A11-1263: every job of a scheduled workflow ends by saying what failed and
 
 /** Whether `step` is the one that reports a failed night. */
 const isReport = (step?: Step) => step?.run === "node middleware/src/nightly-report.ts" && step.if === "failure() && github.event_name == 'schedule'";
+
+/** `text` with each `${{ a || (b == 1 && c) }}` in it replaced by the first of its alternatives that holds in `context`. */
+const filled = (text: string, context: object): string =>
+  text.replaceAll(/\$\{\{ (.*?) \}\}/g, (_, expression: string) => String(expression.split(" || ").map((alternative) => allOf(context, alternative)).find(Boolean) ?? ""));
+
+/** What the `&&` chain `chain` gives in `context`, as Actions reads it: its last term, or the first one that does not hold. */
+function allOf(context: object, chain: string): unknown {
+  const values = chain.replaceAll(/[()]/g, "").split(" && ").map((term) => termOf(context, term));
+  return values.find((value) => !value) ?? values.at(-1);
+}
+
+/** The value in `context` of the path `term`, or whether it equals what follows `==` in it. */
+function termOf(context: object, term: string): unknown {
+  const [path = "", expected] = term.split(" == ", 2);
+  const value = valueAt(context, path);
+  return expected === undefined ? value : String(value) === expected;
+}
+
+/** What `context` holds at the dotted `path`. */
+function valueAt(context: unknown, path: string): unknown {
+  let at = context;
+  for (const key of path.split(".")) at = (at as Record<string, unknown> | undefined)?.[key];
+  return at;
+}
+
+test("A11-1263: two builds of one merge-queue entry are in one concurrency group of ci.yml that cancels, and two entries are not", () => {
+  const { group = "", "cancel-in-progress": cancel } = workflow("ci.yml").concurrency ?? {};
+  const build = (number: number, base: string, attempt = 1) => filled(group, {
+    github: { run_attempt: attempt, event: { merge_group: { head_commit: { message: `Merge pull request #${number} from a11ign/b\n\ntitle` } } }, ref: `refs/heads/gh-readonly-queue/main/pr-${number}-${base}` },
+  });
+  assert.equal(build(541, "50c132a4"), build(541, "aebd9205"));
+  assert.notEqual(build(541, "50c132a4"), build(533, "50c132a4"));
+  assert.notEqual(build(541, "50c132a4", 2), build(541, "aebd9205"), "an old build run again by hand must not end the current one");
+  assert.match(String(cancel), /github\.event_name == 'merge_group'/);
+});
+
+test("A11-1263: end-stale-runs.yml starts when a pull request closes or leaves the queue, and by hand, and one sweep runs at a time", () => {
+  const { on = {}, concurrency } = workflow(END_STALE);
+  assert.deepEqual(Object.keys(on).toSorted((a, b) => a.localeCompare(b)), ["pull_request", "workflow_dispatch"]);
+  assert.deepEqual(on.pull_request, { types: ["closed", "dequeued"] });
+  assert.deepEqual(concurrency, { group: "end-stale-runs", "cancel-in-progress": false });
+});
+
+test("A11-1263: end-stale-runs.yml runs the default branch's script with the right to cancel and read only, writes no value into a script, and has a time limit", () => {
+  assert.deepEqual((workflow(END_STALE) as WithPermissions).permissions, {});
+  const job = new Map(jobsOf(END_STALE)).get("sweep") ?? assert.fail("end-stale-runs.yml has no job sweep");
+  assert.deepEqual(job.permissions, { actions: "write", contents: "read", "pull-requests": "read" });
+  assert.equal(job["timeout-minutes"], 5);
+  const [first] = stepsOf(job);
+  const checkout = (first?.with ?? {}) as Record<string, unknown>;
+  assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
+  assert.equal(checkout["persist-credentials"], false);
+  assert.deepEqual(stepsOf(job).flatMap((step) => step.run ?? []), ["node middleware/src/end-stale-runs.ts"]);
+  assert.match(String(checkout["sparse-checkout"]), /src\/end-stale-runs\.ts\n.*src\/rerun-no-runner\.ts/s, "a module the script loads is not checked out");
+});
 
 test("a nightly, a dispatch and a release run of the spike and of the dry run are never cancelled", () => {
   for (const name of [SPIKE, "release-dry-run.yml"]) assert.match(String(workflow(name).concurrency!["cancel-in-progress"]), /github\.event_name == 'pull_request'/, name);
@@ -456,8 +512,25 @@ test("A11-1263: a pull request starts no more jobs than its place allows", () =>
   const changed = reached("pull_request", ["middleware/runtime/predictor/predictor.py"]);
   assert.match(changed, /^sample-suite-parts=\[\]$/m, "the sample suite is not reached");
   const started = jobsOf("ci.yml").filter(([name]) => name !== "sample-suite")
-    .reduce((count, [, job]) => count + ((job.strategy?.matrix as unknown as WithShard | undefined)?.shard.length ?? 1), 0);
+    .reduce((count, [name, job]) => count + (name === "python" ? 1 : (job.strategy?.matrix as unknown as WithShard | undefined)?.shard.length ?? 1), 0);
   assert.equal(started, JOBS_OF_A_RUNTIME_CHANGE);
+});
+
+const IN_THE_QUEUE_TEN = "${{ github.event_name == 'merge_group' && 10 || 30 }}";
+
+test("A11-1263: a merge-queue entry has 10 minutes for python and each part of sample-suite, and deals python over two shards, where a pull request has one job", () => {
+  for (const name of ["python", "sample-suite"]) assert.equal(ciJob(name)["timeout-minutes"], IN_THE_QUEUE_TEN, name);
+  const python = ciJob("python");
+  assert.equal((python.strategy?.matrix as unknown as Expressed | undefined)?.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1]') }}");
+  assert.equal(stepsOf(python).at(-1)?.run, "python3 middleware/agreement/side_by_side.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}");
+});
+
+test("A11-1263: the two memory tests of about 5 minutes run in parts of their own, and the suite's tests on 3 workers", () => {
+  const steps = stepsOf(ciJob("sample-suite"));
+  const partOf = (text: string) => steps.find((step) => step.run?.includes(text))?.if;
+  assert.equal(partOf("test_a11_1057_two_copies.py"), "matrix.part == 'memory-limit'");
+  assert.equal(partOf("test_a11_1181_tab_ended.py"), "matrix.part == 'readings-and-keys'");
+  assert.equal(steps.find((step) => step.run === "pnpm run test:sample-suite")?.env?.WORKERS, "3");
 });
 
 /** The names of the sample suite's projects, as `base.config.ts` gives them to Playwright. */
