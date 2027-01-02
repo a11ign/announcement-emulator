@@ -10,6 +10,7 @@
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
+    python3 production_exam.py pack       <records dir> <exam results dir> <exam home>                       step 1's records, packed in the home: three files of them to the results folder, and no archive (`pack -h`, A11-1237)
     python3 production_exam.py leave-out  <results dir>                                                      moves what may not be committed into left-out/ beside it, and names each (A11-1144)
     python3 production_exam.py exam-pages <frozen.json>    <records dir> <out dir>                          the exam's pages: the lost pages out, a reserve in each one's place (A11-798)
     python3 production_exam.py unquoted   <file.json> <server's address> <out.json>                          a file as it is committed: no page title, no quoted reason, no server address (A11-1031)
@@ -19,7 +20,7 @@
     python3 production_exam.py cut-to-exam <frozen-pages.json> <exam home>                                   cuts the home's frozen-pages-real.json to the exam's pages; the first cut keeps it as frozen-pages-real-all.json, and a later list that did not come from that one as -all-2.json
 
 A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
-import argparse, collections, json, os, re, shlex, shutil, subprocess, sys, urllib.parse
+import argparse, collections, json, os, re, shlex, shutil, subprocess, sys, tempfile, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -30,6 +31,7 @@ import measure       # noqa: E402
 import reading_turn       # noqa: E402
 import round2_records as records       # noqa: E402
 import select_round_pages       # noqa: E402
+import summarize_readings       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
@@ -55,17 +57,17 @@ const [chrome, answers, ...urls] = process.argv.slice(1);
   const browser = await chromium.launch({ executablePath: chrome });
   const found = answers && fs.existsSync(answers) ? JSON.parse(fs.readFileSync(answers, "utf8")) : {};
   const todo = urls.filter((url) => typeof found[url] !== "boolean");      // null is a page not loaded, which a stopped run leaves behind: load it again
-  let next = 0;
+  let next = 0, asked = todo;
   const worker = async () => {
-    for (let i = next++; i < todo.length; i = next++) {
+    for (let i = next++; i < asked.length; i = next++) {
       const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
       try {
         const page = await context.newPage();
-        await page.goto(todo[i], { waitUntil: "load", timeout: 45000 });
+        await page.goto(asked[i], { waitUntil: "load", timeout: 45000 });
         await page.waitForTimeout(3000);
-        found[todo[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
+        found[asked[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
       } catch (error) {
-        found[todo[i]] = null;
+        found[asked[i]] = null;
       } finally {
         await context.close();
       }
@@ -76,7 +78,10 @@ const [chrome, answers, ...urls] = process.argv.slice(1);
     }
   };
   // it mostly waits for its page: 8 at once where memory allows, as page_answers.mjs gives the other checks
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
+  const readAll = () => Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
+  await readAll();
+  next = 0, asked = todo.filter((url) => found[url] === null);      // a page that did not load is loaded once more (A11-1237)
+  await readAll();
   await browser.close();
   process.stdout.write(JSON.stringify(Object.fromEntries(urls.map((url) => [url, found[url]]))));
 })();
@@ -154,10 +159,16 @@ def password_fields(addresses, chrome, answers=''):
 
 # ---- the first 30 that pass
 
+# the gate has no password test, so a page the check could not load would be taken without ever being checked for one (A11-1237)
+NOT_CHECKED = 'not checked for a password field: the page did not load'
+
+
 def refused_for(page, gate_reasons, logins):
-    """Why a selected page is not one of the exam's, or None. A page the password check could not load is left to the gate, which loads it again."""
+    """Why a selected page is not one of the exam's, or None. The gate's own reason comes before `NOT_CHECKED`."""
     if logins.get(page['address']): return 'needs a login: a visible password field'
-    return gate_reasons.get(page['address'])
+    gate_reason = gate_reasons.get(page['address'])
+    if gate_reason: return gate_reason
+    return NOT_CHECKED if logins.get(page['address']) is None else None
 
 
 def by_live_address(logins, frozen):
@@ -453,6 +464,43 @@ def keep(score, out):
     with open(os.path.join(out, 'pages.md'), 'w', encoding='utf-8') as f: f.write(page_table(score, sample, builds))
 
 
+# ---- step 1's records stay in the exam's home (A11-1237)
+
+CHECKOUT = os.path.dirname(os.path.dirname(HERE))
+# `tidy_exams.py` keeps `records*` of a home, and removes `pack/`
+EXAM_ARCHIVE = 'records-archive'
+COMMITTED_OF_ARCHIVE = (records.MANIFEST, records.JOBS)
+FLEET_READINGS = 'fleet-readings.json'
+
+
+def in_checkout(path): return os.path.commonpath([os.path.realpath(path), os.path.realpath(CHECKOUT)]) == os.path.realpath(CHECKOUT)
+
+
+def write_fleet_readings(archive_dir):
+    """The `fleet-readings.json` of the packed records, beside their archive."""
+    with tempfile.TemporaryDirectory() as unpacked:
+        records.unpack(archive_dir, unpacked)
+        write_json(os.path.join(archive_dir, FLEET_READINGS), summarize_readings.fleet(unpacked))
+
+
+def pack_command(a):
+    """Packs the records of the pages of <results>/held-out-pages.json into <home>/records-archive, which stays on this host, and writes fleet-records.sha256, fleet-job.json and fleet-readings.json to <results>. The archive must be
+    the one fleet-records.sha256 names, and `score` writes that file from the pages it is given: run this on the exam's final pages, and again if held-out-pages.json changes before the score."""
+    if in_checkout(a.home): raise SystemExit(f'production_exam.py: {a.home} is in the checkout: the archive stays out of the repository. Nothing was written.')
+    archive_dir = os.path.join(a.home, EXAM_ARCHIVE)
+    os.makedirs(archive_dir, exist_ok=True)
+    shutil.copyfile(os.path.join(a.results, records.PAGES), os.path.join(archive_dir, records.PAGES))
+    print(records.pack(a.records, archive_dir, host_only=True))
+    write_fleet_readings(archive_dir)
+    leaving = (*COMMITTED_OF_ARCHIVE, FLEET_READINGS)
+    refused = [f'{name}: {line}' for name in leaving for line in records.held_back(os.path.join(archive_dir, name))]
+    if refused:
+        print(f'production_exam.py: nothing was copied to {a.results}:\n  ' + '\n  '.join(refused), file=sys.stderr)
+        return 1
+    for name in leaving: copy_whole(os.path.join(archive_dir, name), os.path.join(a.results, name))
+    return 0
+
+
 # ---- what leaves the host
 
 def left_out_of(results): return os.path.join(os.path.dirname(os.path.abspath(results)), 'left-out')
@@ -733,6 +781,7 @@ COMMANDS = {
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'leave-out': (leave_out_command, ('results',)),
+    'pack': (pack_command, ('records', 'results', 'home')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
     'unquoted': (lambda a: write_json(a.out, unquoted(load(a.file), a.server)), ('file', 'server', 'out')),
@@ -744,8 +793,8 @@ COMMANDS = {
 
 def parser():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
-    for name, (_, arguments) in COMMANDS.items():
-        p = sub.add_parser(name)
+    for name, (run, arguments) in COMMANDS.items():
+        p = sub.add_parser(name, description=run.__doc__)
         for argument in arguments: p.add_argument(argument)
     sub.add_parser('sizing').add_argument('meminfo', nargs='?', default='/proc/meminfo')
     return ap

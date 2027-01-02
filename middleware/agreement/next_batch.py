@@ -16,6 +16,7 @@ import dev_loop as loop            # noqa: E402
 import miss_groups as mg           # noqa: E402
 import nvda_rules as rules         # noqa: E402
 import only_pages                  # noqa: E402
+from production_exam import EXAM_ARCHIVE      # noqa: E402
 import reading_turn                # noqa: E402
 import round2_records as records   # noqa: E402
 import snapshot_homes              # noqa: E402
@@ -526,8 +527,8 @@ def test_lines(units, exam):
     ports = ','.join(str(port) for port in sorted({u['port'] for u in units if u['port'] and u not in of_exam}))
     without = sum(not u['port'] for u in units)
     lines = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`.', mg.COMPARE_ON_PAGES.format(ports=ports)] if ports else []
-    if of_exam: lines.append(f"- {distinct(of_exam)} of the units are on pages of {exam.name}, which are not in the development set: read them from a scratch checkout with `results/{exam.name} snapshots={exam.name}` "
-                             "added to `middleware/results/dev-loop/rounds.txt` and the exam's fleet records unpacked, and commit neither.")
+    if of_exam: lines.append(f"- {distinct(of_exam)} of the units are on pages of {exam.name}, which are not in the development set: this line has to be merged into `{SCORED_ROUNDS}` first, and `--only` then reads them: "
+                             f"`results/{exam.name} secondary asked snapshots={exam.name} kept={exam.name}/{EXAM_ARCHIVE}`.")
     if without: lines.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them.')
     return ['## How to test', '', *lines, '- Make small generated pages that exercise the rule from every side. No full pass.', '- The rule gets a unit test that fails without it.',
             '- A unit where the boxes saw a different page is not fixed by a rule: say so in the closing note.', '- The fix commit carries the `Rule:` line at the head of this text.', '']

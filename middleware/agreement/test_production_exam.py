@@ -55,12 +55,13 @@ class TakeFirst(unittest.TestCase):
         sample = [page(n) for n in range(40)]
         gate = {'kept': [p['address'] for p in sample if p not in (sample[2], sample[5])], 'dropped': [{'address': sample[2]['address'], 'reason': 'another title'}]}
         taken = pe.take_first_passing({'sample': sample, 'rejected': []}, gate, {**{p['address']: False for p in sample}, sample[0]['address']: True, sample[1]['address']: None})
-        self.assertEqual([p['address'] for p in taken['sample']], [sample[n]['address'] for n in [1, 3, 4, *range(6, 33)]])
+        self.assertEqual([p['address'] for p in taken['sample']], [sample[n]['address'] for n in [3, 4, *range(6, 34)]])
         why = {r['url']: r['why'] for r in taken['rejected']}
         self.assertEqual(why[sample[0]['url']], 'needs a login: a visible password field')
+        self.assertEqual(why[sample[1]['url']], 'not checked for a password field: the page did not load')
         self.assertEqual(why[sample[2]['url']], 'the frozen gate: another title')
         self.assertEqual(why[sample[5]['url']], 'the frozen gate did not read it')
-        self.assertEqual(why[sample[33]['url']], 'passed, after the first 30')
+        self.assertEqual(why[sample[34]['url']], 'passed, after the first 30')
         self.assertEqual(len(why) + len(taken['sample']), 40)
 
 
@@ -95,12 +96,12 @@ class PasswordCheckJoin(unittest.TestCase):
         self.assertIn('2 pages the gate kept have no answer', str(stopped.exception))
         self.assertNotIn('example', str(stopped.exception))
 
-    def test_a_page_that_could_not_be_loaded_is_left_to_the_gate_and_one_the_gate_turned_away_needs_no_answer(self):
-        sample = [page(1), page(2), page(3)]
-        gate = {'kept': [sample[0]['address']], 'dropped': [{'address': sample[1]['address'], 'reason': 'x'}]}
-        taken = self.take(sample, gate, {sample[0]['address']: None})
-        self.assertEqual([p['address'] for p in taken['sample']], [sample[0]['address']])
-        self.assertEqual([r['why'] for r in taken['rejected']], ['the frozen gate: x', 'the frozen gate did not read it'])
+    def test_a_page_that_could_not_be_loaded_is_refused_and_the_gates_own_reason_comes_first(self):
+        sample = [page(1), page(2), page(3), page(4)]
+        gate = {'kept': [sample[0]['address'], sample[3]['address']], 'dropped': [{'address': sample[1]['address'], 'reason': 'x'}]}
+        taken = self.take(sample, gate, {sample[0]['address']: None, sample[1]['address']: None, sample[3]['address']: False})
+        self.assertEqual([p['address'] for p in taken['sample']], [sample[3]['address']])
+        self.assertEqual([r['why'] for r in taken['rejected']], ['not checked for a password field: the page did not load', 'the frozen gate: x', 'the frozen gate did not read it'])
 
 
 class TakeInTurn(unittest.TestCase):

@@ -458,7 +458,9 @@ class Report(Host):
         self.assertIn('| all | 1 on 1 | 1 on 1 | 2 on 1 | 2 on 1 |', self.text)
         text = found['tickets'][0]['description']
         self.assertIn('- 19001 stops 0, 1 (of production-exam-10)\n', text)
-        self.assertIn('results/production-exam-10 snapshots=production-exam-10', text)
+        self.assertIn('has to be merged into `middleware/results/dev-loop/rounds.txt` first', text)
+        self.assertIn('`results/production-exam-10 secondary asked snapshots=production-exam-10 kept=production-exam-10/records-archive`', text)
+        self.assertNotIn('scratch checkout', text)
         self.assertIn('--only 18001`', text)
         self.assertIn(os.path.join(self.home, '.local', 'share', 'a11ign', 'production-exam-10', 'units', 'units.jsonl'), text)
 
@@ -470,6 +472,15 @@ class Report(Host):
         self.assertNotIn('scratch checkout', '\n'.join(lines))
         where = nb.records_of({'round': 'production-exam-10', 'address': 'http://capture-host:19001/'})
         self.assertIn(os.path.join(self.home, '.local', 'share', 'a11ign', 'production-exam-10', 'scored-results', 'fleet-job.json'), ''.join(where))
+
+    def test_the_line_a_text_asks_for_is_one_rounds_txt_takes(self):
+        """A11-1237."""
+        unit = {**row(0, 'thing, link', 'link', port=19001), 'source': 'production-exam-10'}
+        lines = nb.test_lines([unit], types.SimpleNamespace(name='production-exam-10'))
+        asked = next(line for line in lines if 'has to be merged' in line).split('`')[-2]
+        write(os.path.join(self.repository, 'middleware', 'results', 'dev-loop', 'rounds.txt'), asked + '\n')
+        found = nb.listed_round('production-exam-10')
+        self.assertEqual((found.snapshots, found.kept), ('production-exam-10', f'production-exam-10/{nb.EXAM_ARCHIVE}'))
 
     def test_an_exam_without_its_table_is_said_and_the_pass_is_counted_alone(self):
         self.a_batch(); self.an_exam(3, [], table=False)
@@ -492,6 +503,15 @@ class Report(Host):
         self.reported(agreed(0), missed(0))
         self.assertNotIn('thing', self.said)
         self.assertIn('1 units lost', self.said)
+
+
+class NewestExam(unittest.TestCase):
+    """A11-1237: a scored exam is always in rounds.txt, so `--only` reads its pages from any checkout. The pull request that commits a score adds the line."""
+    def test_the_newest_exam_with_a_committed_linux_figure_is_in_rounds_txt_with_its_snapshots(self):
+        scored = [(int(match[1]), name) for name in os.listdir(nb.results_of('.')) if (match := nb.EXAM.fullmatch(name)) and nb.rates_of(name)]
+        newest = max(scored)[1]
+        found = nb.listed_round(newest)
+        self.assertTrue(found and found.snapshots, f'{newest} has no line with `snapshots=` in {nb.SCORED_ROUNDS}')
 
 
 if __name__ == '__main__': unittest.main()

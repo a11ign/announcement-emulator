@@ -111,7 +111,9 @@ def page_refusal(page, gate_kept, logins, live_checks, copy_checks):
     """Why a gated page is not one of the set, or None. `page` holds its live address and its copy's."""
     if page['live'] not in gate_kept: return 'frozen gate'
     if logins.get(page['address']): return 'login wall'
-    return check_refusal(live_checks.get(page['live'])) or check_refusal(copy_checks.get(page['address']))
+    found = check_refusal(live_checks.get(page['live'])) or check_refusal(copy_checks.get(page['address']))
+    if found: return found
+    return 'password field not checked' if logins.get(page['address']) is None else None      # as exam 8's `refused_for` (A11-1237)
 
 
 def passing(home):
