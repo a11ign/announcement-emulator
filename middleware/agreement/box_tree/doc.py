@@ -38,6 +38,8 @@ class BoxDoc(livepage.LivePage):
         if edit: edit(buffer)
         focused = None if self.b is None else self.focus_ix
         self.world = BoxWorld(nodes.build(buffer, chain, self.address))
+        self._uids = None      # of the world before, as `LiveDoc.refresh` forgets them
+        self._raised_from = self.world      # `LiveDoc.settle` offers the state changes since this tree; there is no later one to read
         self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = None; L.world = self.world
         self._reach_objects(self.world)
         first = self.b is None
