@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- A11-1234: what a paced walk tells the page's reading, with no Foresay attached: the page stands in for its two functions (runtime/page_script.py `__aeReading` and `__aeAsked`). The box's walk begins at `one`, a stop after this one's. -->
+<!-- A11-1234: what a paced walk tells the page's reading, with no Foresay attached: the page stands in for its two functions (runtime/page_script.py `__aeReading` and `__aeAskReading`). The box's walk begins at `one`, a stop after this one's. -->
 <html lang="en"><head><title>Asked</title></head><body>
 <a href="#1" id="before">before</a>
 <a href="#2" id="one">one</a>
@@ -9,7 +9,7 @@
   let until = 0;
   const note = (step, age) => { fetch(`/note?step=${step}&age=${Math.round(age)}`); };
   window.__aeReading = () => performance.now() < until;
-  window.__aeAsked = (ms) => { until = performance.now() + ms; note(document.activeElement.id, until); };
+  window.__aeAskReading = (ms) => { until = performance.now() + ms; note(document.activeElement.id, until); };
   document.addEventListener('keydown', () => { if (window.__aeReading()) note('early', performance.now()); });
 </script>
 </body></html>

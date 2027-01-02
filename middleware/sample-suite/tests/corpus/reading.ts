@@ -8,9 +8,8 @@ import type { FrameTask, PageBeingRead } from "./reading.types.ts";
 /**
  * The fleet goes on after a key only once the page is still (screenreader-worker `waitForScrollToSettle`, `SCROLL_STABLE_MS` 100, `SCROLL_MAX_MS` 1000), then has NVDA say where it is. A key pressed while the page still
  * moves is one the fleet never pressed. So in an agreement run the walk's next key waits for the middleware's reading (runtime/page_script.py `__aeReading`), which ends once the scroll and the focused element have been
- * still for 100 ms and nothing the focus set off is still to come (a timer, ./focus-timers.ts; an animation or transition), or at 1 s, or, where the walk is paced and the box's records say when it asked, then
- * (A11-1234). A page that does not move has had it within the walk's pace, and waits no
- * longer (A11-1058, A11-1128).
+ * still for 100 ms and nothing the focus set off is still to come (a timer, ./focus-timers.ts; an animation or transition), or at 1 s. A page that does not move has had it within the walk's pace, and waits no
+ * longer (A11-1058, A11-1128). Where the walk is paced and the box's records say when it asked NVDA+Tab, the reading ends then instead (A11-1234).
  */
 export const agreementRun = !!process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS;
 const READING_GUARD_MS = 2000;      // past the reading's own 1 s limit: only a frame that cannot answer gets this far
@@ -24,9 +23,9 @@ export async function readingEnded(page: Page, askInMs = 0): Promise<void> {
   await eachFocusedFrame(page, (frame) => frameReadingEnded(page, frame, guardMs));
 }
 
-/** Tells the reading under way of the focused element of `page` that NVDA+Tab is asked of it in `ms` (runtime/page_script.py `__aeAsked`, A11-1234). */
+/** Tells the reading under way of the focused element of `page` that NVDA+Tab is asked of it in `ms` (runtime/page_script.py `__aeAskReading`, A11-1234). */
 export async function askReading(page: Page, ms: number): Promise<void> {
-  await eachFocusedFrame(page, (frame) => frame.evaluate((askInMs) => { (globalThis as PageBeingRead).__aeAsked?.(askInMs); }, ms));
+  await eachFocusedFrame(page, (frame) => frame.evaluate((askInMs) => { (globalThis as PageBeingRead).__aeAskReading?.(askInMs); }, ms));
 }
 
 /** Does `work` in each frame of `page` on the way down to the one that holds the focus. */

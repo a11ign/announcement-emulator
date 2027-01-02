@@ -1,5 +1,5 @@
-/** The page's ages, in ms since its latest load, at which the box made each step of the walk (agreement/capture_viewport.py `recorded_moments`, A11-1230). */
 /**
+ * The page's ages, in ms since its latest load, at which the box made each step of the walk (agreement/capture_viewport.py `recorded_moments`, A11-1230).
  * `asks`: for each press of `tabs`, the age at which the box sent NVDA+Tab, `null` where it sent none. `starts`: a digest of what each of the box's first presses landed on (moments.ts `digestOf`), in order (A11-1234).
  */
 export type Moments = { lists?: number; tabs?: number[]; tabGap?: number; asks?: (number | null)[]; starts?: string[]; escape?: number; typing?: number; reloadedBeforeEscape?: boolean; };

@@ -79,7 +79,7 @@ class PageEvents:
         self.events_until(waiting['t'], early=True)
 
     def note_reading_due(self, event):
-        """When the reading of a stop is to come, where NVDA+Tab was asked of it later than its page was still (page_script.py `__aeAsked`, A11-1234): the move is held for it until then, and LATE_FOCUS_MS more."""
+        """When the reading of a stop is to come, where NVDA+Tab was asked of it later than its page was still (page_script.py `__aeAskReading`, A11-1234): the move is held for it until then, and LATE_FOCUS_MS more."""
         waiting = self.waiting_focus(event)
         if waiting is not None: waiting['readingDue'] = event['t'] + event['ms']
 

@@ -571,7 +571,7 @@ LISTENER = r"""(() => {
   };
   // A11-1234: in a paced agreement run, NVDA+Tab is asked of the stop `ms` from now, where the box asked it (sample-suite `tests/corpus/reading.ts`). The reading then ends at that moment, not once the page is still,
   // and LIMIT_MS does not end it first: the box asks later than that of a page whose lines keep changing. A key or a move of the focus still ends it ahead of that.
-  window.__aeAsked = ms => {
+  window.__aeAskReading = ms => {
     const w = waiting;
     if (!w || !holdsFocus(w.el)) return;
     w.isAsked = true;
@@ -915,7 +915,7 @@ LISTENER = r"""(() => {
     document.removeEventListener('load', onFrameLoad, true);
     for (const ref of listenedTrees) { const tree = ref.deref(); if (tree) { tree.removeEventListener('focus', onFocusBegun, true); tree.removeEventListener('focusin', onFocus, true); } }
     for (const ref of framesHeard) ref.deref()?.removeEventListener('load', onHeardFrameLoad);
-    for (const name of ['__aeKeys', '__aeFocused', '__aeTakeRemadeCount', '__aeTakeRemadeElements', '__aeReading', '__aeAsked', '__aeProbe', '__aeCommit', '__aeRenew', '__aeHear', '__aeCure', '__aeStop']) delete window[name];
+    for (const name of ['__aeKeys', '__aeFocused', '__aeTakeRemadeCount', '__aeTakeRemadeElements', '__aeReading', '__aeAskReading', '__aeProbe', '__aeCommit', '__aeRenew', '__aeHear', '__aeCure', '__aeStop']) delete window[name];
   };
   watch(new MutationObserver(() => {
     alive = false; dispatch(new Event(ALIVE));

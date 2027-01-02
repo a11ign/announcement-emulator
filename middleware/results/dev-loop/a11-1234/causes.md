@@ -13,7 +13,7 @@ A held thread is the same mistake in a run whose page notes no timers, as a team
 
 | What | Where | Test |
 |---|---|---|
-| The reading ends when the box asked, and the focus announcement is still told as of the page's first stillness | `page_script.py` `__aeAsked`, `predictor/as_at_focus.py` `as_first_still`, `walk.ts` | `runtime/test_a11_1234_asked.py`, `fixtures/a11-1234-asked.spec.ts` |
+| The reading ends when the box asked, and the focus announcement is still told as of the page's first stillness | `page_script.py` `__aeAskReading`, `predictor/as_at_focus.py` `as_first_still`, `walk.ts` | `runtime/test_a11_1234_asked.py`, `fixtures/a11-1234-asked.spec.ts` |
 | The box's ages are matched by where the walks land | `moments.ts` `Pace.landed`, `step_ages.py` | `agreement/test_a11_1234_press_shift.py`, `fixtures/a11-1234-asked.spec.ts` |
 | A stalled page is not a still one | `page_script.py` `sample` | `runtime/test_a11_1234_asked.py` (`AHeldThreadWithNoTimerNotes`) |
 
@@ -28,7 +28,7 @@ The press that matched was waited for by the walk's own number, as nothing says 
 | 18634 stops 22 and 23, a running count | Step 2 | The rule is in place, and shown on `pages/a11-1234/count.html`; the box's ask ages come with step 2 |
 | Strip's arrow (`pages/a11-1199/strip.html`) | Step 2 | Waits for A11-1252 and A11-1267, which hold the code |
 | Form fields walked again from the caret | Step 2 | `q3/sweep.py` is held by the same two |
-| A held thread in a user's run | Mended | `AHeldThreadWithNoTimerNotes`. The reading is used only where the run reports NVDA+Tab (`ANNOUNCEMENT_EMULATOR_REPORT_FOCUS`); no other run says anything of it |
+| A held thread in a run with no timer notes | Mended | `AHeldThreadWithNoTimerNotes`. The reading is used only where the run reports NVDA+Tab (`ANNOUNCEMENT_EMULATOR_REPORT_FOCUS`); no other run says anything of it |
 | 18166 `formFields` 0 | Gone | A11-1265: `runtime/test_a11_1265_blank_last_line.py`, `../a11-1265/causes.md` |
 | 18602 `graphics` 3 | Gone with `scrollAsNvda` on | The plan's reading of passes `a11-1230-s2-final-all2` and `a11-1265-final`. With the option off Foresay does not scroll, so the row is still missed there |
 | A silent Tab, 18107 stops 15 and 21 | Gone | A11-1227: `runtime/test_a11_1227_tree_after_the_key.py` |
@@ -44,4 +44,4 @@ A page held by `Emulation.setVirtualTimePolicy`, its time moved 5 s before each 
 
 ## Not measured
 
-A user's run has no box to follow, so it keeps the stillness rule. Whether NVDA on an equally busy computer would say the same as Foresay now does after a held thread has not been measured.
+A run on a team's own page has no box to follow, so it keeps the stillness rule. Whether NVDA on an equally busy computer would say the same as Foresay now does after a held thread has not been measured.

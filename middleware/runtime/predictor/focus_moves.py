@@ -99,7 +99,7 @@ class FocusMoves:
             if self.report_focus: asked = as_noted(*asked_of, reading or noted, backend, typed_at, other=noted, turn_end=turn_end, earlier=event)
             snap, node = as_noted(snap, node, noted, backend, typed_at, other=reading, turn_end=turn_end, earlier=event)
         self.read_from(focused_in(snap, node))
-        if asked is None or asked_live is None and asked[1] == node: return snap, node, None
+        if asked is None or (asked_live is None and asked[1] == node): return snap, node, None
         again = focused_in(*asked)
 
         def before_repeat():

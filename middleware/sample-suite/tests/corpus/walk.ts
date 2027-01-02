@@ -30,7 +30,8 @@ const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.
 
 /**
  * The stops a walk of `page` met, as `tag#id:text` of the element that had the focus after each of its `tabs` presses (`""` where none did), and whether the first three stops came again on the way (`"cycled"`) or had
- * not by the cap (`"cap"`). With `waitForReading` each press waits for the reading of its stop; `beforeTab` is done before each press. `afterTab` gives the ms after which the stop's reading is to end, where it is told; the reading hears it at once, ahead of the pace's wait, in which a still page would have ended it.
+ * not by the cap (`"cap"`). With `waitForReading` each press waits for the reading of its stop; `beforeTab` is done before each press. `afterTab` gives the
+ * ms after which the stop's reading is to end, where it is told; the reading hears it at once, ahead of the pace's wait, in which a still page would have ended it.
  */
 export async function tabThrough(page: Page, { waitForReading = agreementRun, tabs = MAX_STOPS, beforeTab = async (_press: number) => {}, afterTab = async (_press: number): Promise<number | undefined> => undefined } = {}): Promise<Walk> {
   const stops: string[] = [];

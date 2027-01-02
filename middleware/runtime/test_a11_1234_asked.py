@@ -1,4 +1,4 @@
-"""A11-1234: a stop's reading (page_script.py `sample`) ends where NVDA+Tab is asked of it when a paced run says when (`__aeAsked`), and a page whose thread was held is not taken for a still one.
+"""A11-1234: a stop's reading (page_script.py `sample`) ends where NVDA+Tab is asked of it when a paced run says when (`__aeAskReading`), and a page whose thread was held is not taken for a still one.
 
 The page script alone in a real Chromium, and the words of the runtime with real NVDA over sample-suite/pages/a11-1234/count.html and the two timed cases of pages/a11-1142. The browser tests skip where node, playwright
 (`pnpm --dir middleware install`), a Chromium or NVDA is missing."""
@@ -35,7 +35,7 @@ const [LISTENER, PAGE, ASK, THEN] = process.argv.slice(1);
   await page.route('http://site.test/', route => route.fulfill({contentType: 'text/html', body: PAGE}));
   await page.goto('http://site.test/');
   await page.keyboard.press('Tab');
-  if (ASK) await page.evaluate(ms => window.__aeAsked(ms), Number(ASK));
+  if (ASK) await page.evaluate(ms => window.__aeAskReading(ms), Number(ASK));
   if (THEN === 'key') await page.keyboard.press('Shift+F2');
   if (THEN === 'move') await page.evaluate(() => new Promise(done => setTimeout(() => { document.getElementById('b').focus(); done(); }, 400)));
   await page.waitForTimeout(2500);
@@ -156,7 +156,7 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await page.keyboard.press('Tab');
     await page.waitForFunction(() => !window.__aeReading());
     await page.keyboard.press('Tab');
-    if (ask) await page.evaluate((ms) => window.__aeAsked(ms), ask);
+    if (ask) await page.evaluate((ms) => window.__aeAskReading(ms), ask);
     await page.waitForFunction(() => document.getElementById('count').textContent === '1' && !window.__aeReading());
     const onward = until((m) => m.type === 'record' && m.rec.kind === 'speech' && m.rec.cause === 'focus' && m.rec.text.includes('Onward'));
     await page.keyboard.press('Tab');
