@@ -28,7 +28,7 @@ The write-up is `docs/announcement-emulator-spike.md`, with Dates, Q1, Q2, Q3, G
 - `q1/`, `q2/` the first two questions' probes.
 - `q3/` the third (`q3/replay/` and `q3/gate/` have the procedures for the scripted replay and for the Gate's re-run, each with a `RUNBOOK.md`): the fleet's sweep re-implemented over the emulator (`sweep.py`, `emulate.py`), the measure (`measure.py`, `shapes.py`, `split.py`), and `results/`.
 - `middleware/` the Playwright middleware (A11-208), the npm package `@a11ign/foresay`: Foresay with no test runner, its runtime (`middleware/runtime/`), the runtime bundle's build (`middleware/bundle/`), a sample suite, and the agreement measurement against the fleet. The write-up is `docs/playwright-middleware-spike.md`.
-- `foresay-playwright/` Foresay's add-on for Playwright, the npm package `@a11ign/foresay-playwright`: `withAnnouncements`, the reporter, the lists read as NVDA scrolls them, and the `foresay-playwright` command.
+- `foresay-playwright/` Foresay's add-on for Playwright, the npm package `@a11ign/foresay-playwright`: `withAnnouncements`, the reporter, the lists read as NVDA scrolls them, and the `foresay-playwright` command. Its `facade/` is the earlier version line of `@a11ign/foresay`, which re-exports the add-on.
 - `pins.env` every revision the emulator is measured with, read by `setup.sh` and by the bundle build.
 - `setup.sh` builds what is not here.
 
