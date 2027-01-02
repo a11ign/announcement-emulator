@@ -41,8 +41,8 @@ test("the pages held are the npm page and every page of docs/ that is not for ma
   assert.deepEqual(USER_PAGES.toSorted((a, b) => a.localeCompare(b, "en")), ["docs/migration.md", "docs/playwright.md", "docs/recordings.md", "docs/sdk.md", "docs/standalone.md", "docs/usage.md", "README.md"]);
 });
 
-test("the user pages and the npm summary name no ticket, decision record or person of the team, and no spike", () => {
-  const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i, /published nowhere/i];
+test("the user pages and the npm summary name no ticket, decision record or person of the team, no spike and no fleet", () => {
+  const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i, /published nowhere/i, /\bfleet\b/i];
   // package.json's `description` is what npm shows in a search and above the page.
   const { description } = JSON.parse(read("package.json")) as WithDescription;
   for (const [where, text] of [...USER_PAGES.map((page) => [page, read(page)]), ["package.json description", description]] as [string, string][]) {
