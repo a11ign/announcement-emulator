@@ -1,5 +1,7 @@
 export interface ReplayArguments { path: string; recompute?: boolean; jsonl?: boolean; lists?: boolean; }
 
+export interface ReportArguments { path: string; isForced: boolean; }
+
 export interface Command {
   name: string;
   /** Its lines of the usage text: the synopsis and what it does. */

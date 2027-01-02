@@ -8,6 +8,8 @@ A recording keeps what Foresay predicted in a session, so that you can read it a
 
 - [Record and replay](#record-and-replay)
 - [Predicting again](#predicting-again)
+- [Compare two recordings](#compare-two-recordings)
+- [A report to read in a browser](#a-report-to-read-in-a-browser)
 - [From the SDK](#from-the-sdk)
 - [What is masked](#what-is-masked)
 - [What can remain](#what-can-remain)
@@ -49,10 +51,44 @@ npx foresay replay checkout.foresay --recompute
 
 `--with-input` keeps **the whole of every page you visit** as the engine read it, masked as below. The file is much larger and much more sensitive. It cannot be run again if the installed runtime reads another version of these rows, or if the session ended before all of them were written.
 
+## Compare two recordings
+
+```sh
+npx foresay diff before.foresay after.foresay
+```
+
+`diff` prints what the second recording predicts differently, page by page: `+` for a line that is added, `-` for one that is left out, and `~` for one that is in both at another place. It exits 0 for no difference, 1 for a difference, and 2 where the two cannot be compared.
+
+```
+page /
+  - focus   Save, button
+  + focus   Help, link
+  - list    headings: Sign in, heading, level 2
+  ~ list    formFields: Save, button
+```
+
+- Pages are matched by their path, in the order they were shown. The host and the port are named above the differences and do not count, so a site served on your machine can be compared with the same site elsewhere. Of a `file:` address the file's name counts.
+- Within a page, the announcements, the flags and each list are compared separately. A line matches one with the same words, the same cause and the same element.
+- Times are not compared.
+- Two recordings made with another viewport, one with lists and one with `--no-sweeps`, or of another version of the file format, are refused. Another runtime, NVDA release or browser is allowed, and each is named: comparing them is a use of `diff`.
+- A recording that is not whole is compared, with a warning first. What is missing from it can look like a line that was left out.
+- Each recording codes the query values of an address afresh. Where a page shows its own address as text, that line differs between any two recordings.
+- A page with very many changed lines, about 6,000 against 6,000, is too large to compare, and `diff` says so.
+
+## A report to read in a browser
+
+```sh
+npx foresay report checkout.foresay --format html
+```
+
+`report` writes `checkout.foresay.html` and prints its path. The page shows where the recording came from, and for each page its announcements, flags and gaps in a table, and its lists. A page that is there already is not written over; `--force` replaces it.
+
+The report is one file with no script, link, form or image, and it forbids the browser to load anything. It holds what the recording holds, so **it is as sensitive as the recording**: it too is made readable by you alone, and it stays until you delete it.
+
 ## From the SDK
 
 ```ts
-import { foresay, readRecording, replayRecording } from "@a11ign/foresay/core";
+import { compareRecordings, foresay, htmlReport, readRecording, replayRecording } from "@a11ign/foresay/core";
 
 const session = await foresay.launch({ recording: { path: "checkout.foresay" } });
 try {
@@ -64,7 +100,13 @@ try {
 
 const { header, events, end } = await readRecording("checkout.foresay");
 const again = await replayRecording("checkout.foresay", { recompute: false });
+
+const comparison = compareRecordings(await readRecording("before.foresay"), await readRecording("after.foresay"));
+console.log(comparison.added, comparison.omitted, comparison.moved, comparison.pages);
+const page = htmlReport(await readRecording("checkout.foresay"));   // a string; write it where you keep such files
 ```
+
+`compareRecordings` throws a `ForesayError` with the code `recording-incompatible` where the two cannot be compared.
 
 `recording` takes `path`, `withInput` and `overwrite`. A file that cannot be written refuses the launch before a browser opens. A write that fails later is an `error` event with `where: "recording"`, and the session goes on.
 
