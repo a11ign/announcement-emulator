@@ -299,6 +299,7 @@ class Recording:
     replayed up to there.
     The file is made for this recording (`claim`): `path` is the name it was given, which is not the name asked for where that one was taken."""
     VERSION = 2
+    on_lost = None      # with --mask-typed: told once that the file takes no more, and the run goes on without it. Without it a failed write raises, as it always has
 
     def __init__(self, path, **meta):
         self.path = claim(path); self.packed = self.path.endswith('.gz'); self.row = None
@@ -314,8 +315,17 @@ class Recording:
         row, self.row = self.row, None
         if row is None: return
         extra = {k: v for k, v in {'clock': row['clock'], 'predict': row['predict'], **row['extra']}.items() if v or v == 0}
-        self.file.write(row['head'][:-1] + ''.join(f',"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in extra.items()) + '}\n')
-        if row['ends'] and self.packed: self.file.mark()
+        self.kept(lambda file: file.write(row['head'][:-1] + ''.join(f',"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in extra.items()) + '}\n'))
+        if row['ends'] and self.packed and self.file: self.file.mark()
+
+    def kept(self, work):
+        """Does `work` on the file, unless it was given up."""
+        if self.file is None: return
+        try: work(self.file)
+        except OSError as e:
+            if not self.on_lost: raise
+            self.file = None
+            self.on_lost(e)
 
     def clock(self): return self.read(time.time(), 'clock')
 
@@ -328,7 +338,7 @@ class Recording:
     def answered(self, **fields):
         if self.row is not None: self.row['extra'].update(fields)
 
-    def close(self): self.flush(); self.file.close()
+    def close(self): self.flush(); self.kept(lambda file: file.close())
 
     def join(self, timeout):
         """Waits, after `close`, for a packed file's end to be written."""
@@ -384,6 +394,7 @@ def main():
     from predictor.predictor import Predictor
     record = open_recording(args)      # %p: this process's number, so that each runtime's recording is told by its name
     if record: clock.time = RecordedTime(record)
+    if record and mask: record.on_lost = lambda error: tell_failure(send, 'input', error)
     predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper, scroll_as_nvda=args.scroll_as_nvda)
     cdp = None
     finder = browser_finder(args)

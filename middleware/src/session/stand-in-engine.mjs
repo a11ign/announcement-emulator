@@ -43,7 +43,9 @@ function drain(id) {
   if (!behaviour.neverDrains) write({ type: "drained", id, stats });
 }
 
-writeFileSync(join(bundle, "engine.json"), JSON.stringify({ pid: process.pid, args: process.argv.slice(2) }));
+const { AE_RECORD: kept, AE_RECORD_META: meta } = process.env;
+writeFileSync(join(bundle, "engine.json"), JSON.stringify({ pid: process.pid, args: process.argv.slice(2), kept, meta }));
+if (kept && behaviour.input) writeFileSync(kept, behaviour.input.map((row) => `${typeof row === "string" ? row : JSON.stringify(row)}\n`).join(""));
 if (behaviour.dies) {
   process.stderr.write(behaviour.dies);
   process.exit(3);

@@ -61,6 +61,7 @@ export class LiveSession implements Session {
 
   async navigate(url: string, options: NavigateOptions = {}): Promise<void> {
     this.mustBeOpen();
+    this.parts.recorder?.moved();
     await this.unlessClosed(this.parts.browser.navigate(url, options, this.ending.signal));
   }
 
@@ -78,6 +79,7 @@ export class LiveSession implements Session {
 
   async openPage(): Promise<SessionPage> {
     this.mustBeOpen();
+    this.parts.recorder?.moved();
     return await this.unlessClosed(this.parts.browser.openPage(this.ending.signal));
   }
 
@@ -104,10 +106,16 @@ export class LiveSession implements Session {
 
   private async sharedDrain(ms: number): Promise<DrainResult> {
     try {
-      return await this.drainOnce(ms);
+      return this.noted(await this.drainOnce(ms));
     } finally {
       this.draining = null;
     }
+  }
+
+  /** `result`, once the recording has been told of it. */
+  private noted(result: DrainResult): DrainResult {
+    this.parts.recorder?.drained(result);
+    return result;
   }
 
   /** One drain, `ms` long at most. A close while the engine drains ends the engine's wait, so what it then answers is not all of it. */
@@ -134,7 +142,7 @@ export class LiveSession implements Session {
     return this.closing;
   }
 
-  /** Ends the iterators, then the engine, then the browser and its profile, as `reason` says why, with what a last drain found `incomplete`. It begins after the caller holds `closing`, so a listener of the end may close too. */
+  /** Ends the iterators, then the engine, then the browser and its profile, then ends the recording, as `reason` says why, with what a last drain found `incomplete`. It begins after the caller holds `closing`, so a listener of the end may close too. */
   private async shutDown(reason: EndReason, incomplete: IncompleteReason[] = []): Promise<void> {
     const { engine, browser, stream, timeouts } = this.parts;
     this.reason = reason === "closed" && this.isBrowserGone ? "browser-closed" : reason;
@@ -145,6 +153,7 @@ export class LiveSession implements Session {
     browser.leave?.(reason);
     await engine.stop(timeouts.close);
     await browser.close(timeouts.close);
+    await this.parts.recorder?.finish();
   }
 
   private mustBeOpen(): void {
