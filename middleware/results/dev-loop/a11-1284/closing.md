@@ -11,7 +11,7 @@ In pass `batch-jan2` (main `0521aeaf`) Foresay said "off screen" of the typed fi
 
 ## The rule
 
-The walk's field step (`sample-suite/tests/corpus`) is Escape, Escape, NVDA's Control+Home, the scroll to the field, the worker's wait, the focus. The wait (`landing/landing.ts`, agreement runs only) looks 100 ms of page time after the scroll for a change or an image on its way. If there is one, it waits for 300 ms without one, 1 s at most (`page-caught-up.ts` `CATCH_UP_BOUNDS`, copied), and `test-field.json` says where the limit was reached. It then waits, 5 s at most, for the field to stand in one place, so that a smooth scroll ends before the focus. The readings below were made with that limit at 1 s, which under load cut a scroll of 5,000 px short in `a11-1123`'s smooth-box test (2 of 100 runs; 200 of 200 pass at 5 s). The limit differs only for a field still moving after 1 s. The predictor is unchanged.
+The walk's field step (`sample-suite/tests/corpus`) is Escape, Escape, NVDA's Control+Home, the scroll to the field, the worker's wait, the focus. The wait (`landing/landing.ts`, agreement runs only) looks 100 ms of page time after the scroll for a change or an image on its way. If there is one, it waits for 300 ms without one, 1 s at most (`page-caught-up.ts` `CATCH_UP_BOUNDS`, copied), and `test-field.json` says where the limit was reached. It then waits, 5 s at most, for the field to stand in one place, so that a smooth scroll ends before the focus. The first six readings below were made with that limit at 1 s, which under load cut a scroll of 5,000 px short in `a11-1123`'s smooth-box test (2 of 100 runs; 200 of 200 pass at 5 s). The limit differs only for a field still moving after 1 s. The last three read the code with 5 s (`394e4ae8`). The predictor is unchanged.
 
 ## Readings
 
@@ -27,6 +27,16 @@ The ten pages 18114, 18686, 18108, 18115, 18117, 18145, 18527, 18705, 18112 and 
 The 29 pages (the 27 with an "off screen" in either side's words, and 18112 and 18688) were read once with each of two commits (`a11-1284-change-all`, `a11-1284-final-all`). The final code adds the wait for the field to come to rest.
 
 @@ALL@@
+
+## The final code (`394e4ae8`, 5 s)
+
+| reading | against | result |
+| --- | --- | --- |
+| `a11-1284-head-ten` | `a11-1284-base-ten` | no unit lost; the two `field` units gained |
+| `a11-1284-head-all` | `a11-1284-base-all` | no unit lost; 8031 of 8037 on both builds |
+| `a11-1284-head-vs-jan2` | `batch-jan2` itself | one unit that agreed there misses: 18511 `formFields` 20 on 160 |
+
+That one unit is the one above that comes and goes: `head-all`, of the same commit, has it on both builds, and the base code alone misses it in `a11-1284-base-18511`. No other miss of the 29 pages and 6 guards, with `scrollAsNvda` off or on, agreed in `batch-jan2`.
 
 ## Decisions
 
