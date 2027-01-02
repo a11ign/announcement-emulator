@@ -7,5 +7,6 @@ The test needs Playwright's Chromium and, once, the boxes' fonts from GitHub; CI
 Acceptance:
 
 ```bash
-(cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts --project=field a11-1283-letter)
+pnpm --dir middleware exec rstest run src/box-fonts.test.ts
+pnpm --dir middleware exec playwright test --config sample-suite/playwright.plain.config.ts --project=field a11-1283-letter
 ```
