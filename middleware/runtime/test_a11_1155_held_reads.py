@@ -15,7 +15,7 @@ def a_cdp():
     cdp = Cdp.__new__(Cdp); cdp.begun = {}
     cdp.wake = threading.Condition(); cdp.out = threading.Lock(); cdp.stopped = False; cdp.outbox = []
     cdp.calling, cdp.retried = {}, {}
-    cdp.wanted, cdp.held, cdp.hints, cdp.visited, cdp.contexts, cdp.heard_load, cdp.read_ended = {}, {}, {}, {}, {}, {}, {}
+    cdp.wanted, cdp.held, cdp.hints, cdp.visited, cdp.contexts, cdp.heard_load, cdp.read_ended, cdp.focus_answered = {}, {}, {}, {}, {}, {}, {}, {}
     cdp.loaded, cdp.serving, cdp.installed = set(), set(), set()
     cdp.frames, cdp.frame_count, cdp.focus_frame, cdp.facts_asked, cdp.url_of, cdp.tree_threads = {}, {}, {}, {}, {}, {}
     cdp.generation = 1; cdp.target_of = {'s': 'T'}; cdp.page_numbers = {(1, 'T'): 0}; cdp.reads = collections.Counter(); cdp.heard_answers = set()

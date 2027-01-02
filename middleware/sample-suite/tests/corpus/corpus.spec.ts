@@ -8,7 +8,7 @@ import { watchBrowserEnd } from "./browser-end.ts";
 import type { WatchedBrowser } from "./browser-end.types.ts";
 import { during, isPageClockHeld, letGo, test } from "./clock/page-clock.ts";
 import type { InOneStep, Listed, Page } from "./corpus.types.ts";
-import { reachField, typeInto as typeText, walkField } from "./field.ts";
+import { reachField, typeInto as typeText, walkField as chooseField } from "./field.ts";
 import { noteFocusTimers } from "./focus-timers.ts";
 import { stopWatching, takeNotes } from "./left.ts";
 import { phaseNow, TAB_LIMIT_MB, watchMemory } from "./memory.ts";
@@ -17,7 +17,7 @@ import { allowanceMs, isPacedRun, Pace } from "./moments.ts";
 import { openPage } from "./open.ts";
 import { readThrough } from "./read-through.ts";
 import { scrollThrough } from "./settle.ts";
-import { holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
+import { controlHomeBeforeField, holdKeysFromThePage, startAtDocumentStart } from "./start.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import * as walkFile from "./walk.ts";
 import type { Walk } from "./walk.types.ts";
@@ -151,6 +151,11 @@ const loadAgainWhereLeft = async (page: BrowserPage, address: string, { hasLeft 
  * Above the constants too: the structure and large projects make no step.
  */
 const inOneStep: InOneStep = (walk) => (isPageClockHeld ? test.step("the walk", walk) : walk());
+/** The walk's field in `page`, from where the box's edit-field key starts: its `Control+Home` puts the caret and the scroll at the document's start, wherever the last Tab left them (`_set_selection`, browseMode.py:1973; A11-1284, 18114). */
+const walkField = async (page: BrowserPage) => {
+  await controlHomeBeforeField(page);
+  return chooseField(page);
+};
 /** Types `typed` into `field`. Where the walk holds the page's clock, the page is then given a second of its own: nothing goes on in it unless the walk waits. */
 const typeInto = async (field: Parameters<typeof typeText>[0], typed: string) => {
   await walking.pace.reach(field.page(), "typing");

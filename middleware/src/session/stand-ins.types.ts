@@ -31,6 +31,8 @@ export interface Behaviour {
   drains?: Partial<Record<string, number>>[];
   /** How many of its pages the engine says it listens in. */
   pages?: number;
+  /** Rows the engine keeps in the file `AE_RECORD` names, where it names one. */
+  input?: unknown[];
   /** Lines the engine writes to stderr. */
   diagnostics?: string[];
   /** The browser ends as it starts and says nothing. */
@@ -44,7 +46,7 @@ export interface Behaviour {
 }
 
 /** How a stand-in was started. */
-export interface Invocation { pid: number; args: string[]; }
+export interface Invocation { pid: number; args: string[]; kept?: string; meta?: string; }
 
 export interface StandIns {
   options: LaunchOptions;

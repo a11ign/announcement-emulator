@@ -21,7 +21,7 @@ export function settingsOf(options: LaunchOptions): Settings {
   mustNotBeCancelled(options);
   const { headless = false, sandbox = true } = options;
   const found = { executable: executableOf(options), viewport: viewportOf(options) };
-  return { ...found, headless, sandbox, ...shared(options) };
+  return { ...found, headless, sandbox, recording: options.recording, ...shared(options) };
 }
 
 /** What the `options` for a browser somebody else launches come to, refused before anything is started. */
@@ -51,7 +51,7 @@ function executableOf({ executablePath }: LaunchOptions): string {
   throw new ForesayError("browser-missing", problem);
 }
 
-function bundleOf({ bundle }: SessionOptions): string {
+export function bundleOf({ bundle }: SessionOptions): string {
   const { version } = readPins();
   const found = bundle ?? findBundle(version);
   if (found) return found;

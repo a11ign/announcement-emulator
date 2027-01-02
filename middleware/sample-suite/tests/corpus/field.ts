@@ -1,6 +1,7 @@
 import { type ElementHandle, expect, type FrameLocator, type Locator, type Page, selectors } from "@playwright/test";
 
-import type { FieldReach, Pressed } from "./field.types.ts";
+import type { FieldReach, Pressed, Scrolled } from "./field.types.ts";
+import { watchLanding } from "./landing/landing.ts";
 import { agreementRun, readingEnded } from "./reading.ts";
 import { scrollToAsNvda } from "./scroll-as-nvda.ts";
 
@@ -217,26 +218,42 @@ async function readOnlyValueOf(field: Locator): Promise<string | null> {
 }
 
 /**
- * The walk's field, reached as the fleet's edit-field key reaches it: scrolled to, focused and never clicked (A11-1113, A11-1123). In focus mode NVDA focuses what it lands on (`BrowseModeDocumentTreeInterceptor._set_selection`,
- * browseMode.py), so Chromium puts back the selection that an earlier Tab made there (`AXNodeObject::OnNativeFocusAction`, ax_node_object.cc:6975/6994). A click puts a caret there instead.
+ * The walk's field, reached as the fleet's edit-field key reaches it: scrolled to, focused and never clicked (A11-1113, A11-1123). Its NVDA+Space then focuses what it landed on (`_focusLastFocusableObject`,
+ * browseMode.py:744-755), so Chromium puts back the selection that an earlier Tab made there (`AXNodeObject::OnNativeFocusAction`, ax_node_object.cc:6975/6994). A click puts a caret there instead.
  */
 export const FIELD_WAIT_MS = 10_000;      // for each call that waits for the field, so that a page that has lost it does not hold the test until the test's own limit
 
-/** Scrolls to `field` and focuses it (`"unfocused"` where neither it nor anything around it takes the focus); `"none"` where the page has no such field. In an agreement run it returns once the reading of the field
- * has ended (./reading.ts): the fleet presses NVDA's focus-mode key and NVDA+Tab before it types (screenreader-worker `landOnControl`, `probeTypedFeedback`), and a key typed while the page still moves ends the reading
- * where NVDA never had it (A11-1123: 18112's header slides back in once the page is at the top). */
+/** Scrolls to `field` and focuses it (`"unfocused"` where neither it nor anything around it takes the focus); `"none"` where the page has no such field. In an agreement run it waits between the two for a page that
+ * the scroll changed (./landing.ts, A11-1284; `isAtLimit` where it never stopped), and returns once the reading of the field has ended (./reading.ts): the fleet presses NVDA's focus-mode key and NVDA+Tab before it
+ * types (screenreader-worker `landOnControl`, `probeTypedFeedback`), and a key typed while the page still moves ends the reading where NVDA never had it (A11-1123: 18112's header slides back in once the page is at the top). */
 export async function reachField(field: Locator, { waitForReading = agreementRun } = {}): Promise<FieldReach> {
   if (!(await field.count())) return { reached: "none" };
   // held from before the scroll, which can show a field that comes before this one and move what `field` answers to
   const held = (await field.elementHandle({ timeout: FIELD_WAIT_MS })) as ElementHandle<Element>;
   await leaveWhereHeld(held);
-  await scrollToAsNvda(held);
+  const isAtLimit = await scrollAndLand(held, { page: field.page(), isAgreement: waitForReading });
   // a page that draws the field again as it is scrolled to has only the locator to say which it is now
-  const focused = (await held.evaluate((element) => element.isConnected))
+  const focused = (await isStillThere(held))
     ? await held.evaluate(focusItOrAround)
     : await field.evaluate(focusItOrAround, undefined, { timeout: FIELD_WAIT_MS });
   if (waitForReading) await readingEnded(field.page());
-  return { reached: focused ? "focused" : "unfocused" };
+  return { reached: focused ? "focused" : "unfocused", ...(isAtLimit && { isAtLimit }) };
+}
+
+/** Scrolls to `held` as NVDA does. In an agreement run (`isAgreement`) it then waits for a `page` that the scroll changed and for `held` to come to rest, and says whether it never stopped. */
+async function scrollAndLand(held: ElementHandle<Element>, { page, isAgreement }: Scrolled): Promise<boolean> {
+  const landed = isAgreement ? await watchLanding(page, held) : null;
+  await scrollToAsNvda(held);
+  return (await landed?.()) ?? false;
+}
+
+/** Whether `held` is still in its page. False also where the page has gone to another document, which the wait before the focus gives a page time to do. */
+async function isStillThere(held: ElementHandle<Element>): Promise<boolean> {
+  try {
+    return await held.evaluate((element) => element.isConnected);
+  } catch {
+    return false;
+  }
 }
 
 /** Focuses `element`, else the nearest element around it that takes the focus, through shadow roots, and says whether one did: NVDA focuses the focusable object that holds what it lands on
