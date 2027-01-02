@@ -84,4 +84,17 @@ test("the packed core is installed, type-checked and run with no Playwright", ()
   writeFileSync(join(folder, "run.mjs"), RUN);
   const said = ran({ command: process.execPath, args: ["run.mjs", standIns(folder)], folder });
   assert.deepEqual(JSON.parse(said), { complete: true, status: "closed" });
+  onlyTheServerNamesTheMcpSdk(folder, standIns(folder));
 });
+
+/** The MCP SDK is bundled in one chunk, which neither the root nor another command loads: with that chunk broken, the script of `folder`, given its `options`, and the command line still run, and `mcp` does not. */
+function onlyTheServerNamesTheMcpSdk(folder: string, options: string): void {
+  const built = join(folder, "node_modules", "@a11ign", "foresay", "dist");
+  const naming = readdirSync(built).filter((name) => name.endsWith(".mjs") && readFileSync(join(built, name), "utf8").includes("modelcontextprotocol"));
+  assert.deepEqual(naming, ["serve.mjs"]);
+  writeFileSync(join(built, "serve.mjs"), "throw new Error('the server was loaded');\n");
+  ran({ command: process.execPath, args: ["run.mjs", options], folder });
+  ran({ command: process.execPath, args: [join(built, "cli.mjs")], folder });
+  const server = spawnSync(process.execPath, [join(built, "cli.mjs"), "mcp"], { cwd: folder, encoding: "utf8" });
+  assert.match(server.stderr, /the server was loaded/);
+}

@@ -13,6 +13,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { parseEvent } from "@a11ign/foresay/core";
 
+import { overMcp } from "./core-check-mcp.mjs";
 import { serve } from "./test-site/serve.mjs";
 
 const WAIT_MS = 60_000;
@@ -33,6 +34,7 @@ async function check(site) {
 async function checkOn(url) {
   await readByKeys(url);
   await recordAndCompare(url);
+  await overMcp(url, { processOf, until, waitedFor, below, nothingLeft, sandbox: SANDBOX, onLoad: ON_LOAD });
   await failedStart();
   testSaysWhatToInstall();
 }
@@ -83,7 +85,12 @@ function done(code, ...arguments_) {
 
 /** `foresay open`, or the `command` given, on `address` as a process of its own: what it has written, and its exit code when it has ended. */
 function open(address, command = ["open"]) {
-  const child = spawn(process.execPath, [CLI, ...command, address, "--headless", "--jsonl", ...SANDBOX], { stdio: ["ignore", "pipe", "pipe"] });
+  return processOf([...command, address, "--headless", "--jsonl", ...SANDBOX]);
+}
+
+/** `foresay` with `arguments_` as a process of its own. */
+function processOf(arguments_) {
+  const child = spawn(process.execPath, [CLI, ...arguments_], { stdio: ["pipe", "pipe", "pipe"] });
   const run = { child, out: "", err: "", started: performance.now() };
   child.stdout.on("data", (data) => { run.out += data; });
   child.stderr.on("data", (data) => { run.err += data; });

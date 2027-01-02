@@ -55,7 +55,8 @@ const profileOf = (started: Invocation): string => flagged(started, "--user-data
 const ofKind = <K extends EventKind>(events: SessionEvent[], kind: K): EventOf<K>[] => events.filter((event): event is EventOf<K> => event.kind === kind);
 
 const asksFor = (given: StandIns, wanted: string): number => given.asked().filter(({ method }) => method === wanted).length;
-/** The profiles that are there. A host may leave a link to a folder it moved elsewhere, which leads nowhere once the folder is removed. */
+process.env.TMPDIR = mkdtempSync(join(tmpdir(), "ae-session-tmp-"));
+/** The profiles in this file's own temporary folder, as the run's is shared with files that make some. A link to a moved folder that is gone is not one. */
 const profiles = (): string[] => readdirSync(tmpdir()).filter((name) => name.startsWith("foresay-profile-") && existsSync(join(tmpdir(), name))).toSorted((a, b) => a.localeCompare(b));
 
 /** Nothing of a session of `given` is left: neither process, nor the profile. */

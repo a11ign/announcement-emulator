@@ -32,7 +32,7 @@ for _ in $(seq 1 50); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/v$VERSION
 
 # a user's machine: an empty project, and of Node's tools node, npm and npx alone
 for tool in node npm npx; do ln -s "$(command -v "$tool")" "$W/bin/$tool"; done
-cp "$PACKAGE/core-check/core-check.mjs" "$W/project/"
+cp "$PACKAGE/core-check/core-check.mjs" "$PACKAGE/core-check/core-check-mcp.mjs" "$W/project/"
 cp -R "$PACKAGE/test-site" "$W/project/test-site"
 printf '{ "name": "core-check", "private": true, "type": "module" }\n' > "$W/project/package.json"
 user() {
