@@ -666,6 +666,98 @@ class Serve(Served):
             with self.assertRaisesRegex(ValueError, 'every interface'): fp.servers_for(self.path('snapshots'), bind, 0)
 
 
+class RecordedPortsByPlace(Served):
+    """A11-1241: `serve --base-port` numbers by place, so a home that lost a snapshot would put its other pages on other pages' recorded ports."""
+    ADDRESSES = [f'https://example.test/{name}' for name in ('one', 'two', 'three')]
+
+    def setUp(self):
+        super().setUp()
+        for i, address in enumerate(self.ADDRESSES):
+            fp.build(self.write(f'page-00{i}.har', har()), self.path('snapshots', f'page-00{i}'), address)
+        self.base = self.free_block()
+
+    def free_block(self):
+        for base in range(21000, 29000, 10):
+            held = []
+            try:
+                for port in range(base, base + len(self.ADDRESSES)): held.append(socket.create_server(('127.0.0.1', port)))
+                return base
+            except OSError: pass
+            finally:
+                for each in held: each.close()
+        self.fail('no free ports')
+
+    def record(self, *folder):
+        self.write(os.path.join(*folder, 'serve.json'), {'pages': [{'address': address, 'port': self.base + i} for i, address in enumerate(self.ADDRESSES)]})
+
+    def start(self, base_port=None, out=('serve.json',)):
+        """(the first line the server says, the server). A server that ends says none."""
+        errors = open(self.path('errors.log'), 'w'); self.addCleanup(errors.close)
+        server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', str(self.base if base_port is None else base_port), '--out', self.path(*out)],
+                                  stdout=subprocess.PIPE, stderr=errors, text=True)
+        def stop():
+            if server.poll() is None: server.kill(); server.wait()
+            server.stdout.close()
+        self.addCleanup(stop)
+        return server.stdout.readline().strip(), server
+
+    def said(self):
+        with open(self.path('errors.log')) as f: return f.read()
+
+    def assertRefused(self, record_folder, **start):
+        line, server = self.start(**start)
+        self.assertEqual((line, server.wait(timeout=30) != 0), ('', True))
+        self.assertIn(f'{record_folder}/serve.json records other pages or ports', self.said())
+        self.assertIn('--recorded', self.said())
+        for port in range(self.base, self.base + len(self.ADDRESSES)):
+            with self.assertRaises(OSError): socket.create_connection(('127.0.0.1', port), timeout=5)
+
+    def test_a_home_that_lost_a_snapshot_is_not_renumbered(self):
+        self.record()
+        shutil.rmtree(self.path('snapshots', 'page-000'))
+        self.assertRefused(self.root)
+
+    def test_the_record_beside_the_snapshots_counts_where_out_is_elsewhere(self):
+        self.record()
+        shutil.rmtree(self.path('snapshots', 'page-000'))
+        self.assertRefused(self.root, out=('elsewhere', 'serve.json'))
+
+    def test_the_record_beside_out_counts_too(self):
+        self.record('elsewhere')
+        shutil.rmtree(self.path('snapshots', 'page-000'))
+        self.assertRefused(self.path('elsewhere'), out=('elsewhere', 'serve.json'))
+
+    def test_a_home_as_it_was_recorded_is_served_and_nothing_is_said(self):
+        self.record()
+        self.assertTrue(self.start()[0].startswith('ready 3 pages'))
+        self.assertNotIn('serve.json', self.said())
+
+    def test_a_first_start_is_served_and_says_that_the_pages_are_numbered_by_place(self):
+        self.assertTrue(self.start()[0].startswith('ready 3 pages'), self.said())
+        self.assertIn(f'numbered by place from port {self.base}', self.said())
+
+    def test_links_to_a_homes_snapshots_in_a_folder_of_their_own_are_served_on_any_ports(self):
+        os.rename(self.path('snapshots'), self.path('kept'))
+        self.write('serve.json', {'pages': [{'address': self.ADDRESSES[0], 'port': self.base + 100}]})      # the home's record, beside kept/
+        os.makedirs(self.path('own', 'snapshots'))
+        for name in os.listdir(self.path('kept')): os.symlink(self.path('kept', name), self.path('own', 'snapshots', name))
+        os.rename(self.path('own'), self.path('elsewhere'))
+        server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('elsewhere', 'snapshots'), '--bind', '127.0.0.1', '--base-port', str(self.base), '--out', self.path('elsewhere', 'serve.json')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.addCleanup(server.stdout.close); self.addCleanup(server.wait); self.addCleanup(server.kill)
+        self.assertTrue(server.stdout.readline().startswith('ready 3 pages'))
+        self.assertEqual(self.get(self.base, '/guide/?lang=en')[0], 200)
+
+    def test_ephemeral_ports_with_nothing_recorded_say_nothing_of_numbering(self):
+        self.assertTrue(self.start(base_port=0)[0].startswith('ready 3 pages'), self.said())
+        self.assertNotIn('numbered by place', self.said())
+
+    def test_ephemeral_ports_are_given_whatever_is_recorded(self):
+        self.record()
+        shutil.rmtree(self.path('snapshots', 'page-000'))
+        self.assertTrue(self.start(base_port=0)[0].startswith('ready 2 pages'), self.said())
+        self.assertNotIn('numbered by place', self.said())
+
+
 class HungUp(Served):
     """A browser that closes the connection before it is done is no fault and is not logged; any other exception still is."""
     LARGE = 32 * 1024 * 1024     # bytes: more than the socket buffers hold, so the server is still writing when the client goes
