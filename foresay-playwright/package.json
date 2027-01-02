@@ -15,6 +15,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
+    "./facade": {
+      "types": "./dist/facade.d.ts",
+      "default": "./dist/facade.mjs"
+    },
     "./reporter": {
       "types": "./dist/reporter.d.ts",
       "default": "./dist/reporter.mjs"

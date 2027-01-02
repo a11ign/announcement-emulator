@@ -3,7 +3,7 @@ type Trigger = { paths?: string[]; types?: string[]; branches?: string[]; workfl
 export type Step = { "continue-on-error"?: boolean; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; "working-directory"?: string; with?: { name?: string; identity?: string; "fetch-depth"?: number; }; };
 
 export type Job = {
-  "timeout-minutes"?: number | string; "continue-on-error"?: boolean; if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string; }; };
+  "timeout-minutes"?: number | string; "continue-on-error"?: boolean; if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; env?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string; }; };
 type Concurrency = { group?: string; "cancel-in-progress"?: boolean | string; };
 
 export type Workflow = { name?: string; on?: Record<string, Trigger>; concurrency?: Concurrency; jobs?: Record<string, Job>; };

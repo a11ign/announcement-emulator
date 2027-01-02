@@ -15,6 +15,6 @@ function runDoctor(): number {
 
 export const doctorCommand: Command = {
   name: "doctor",
-  usage: "  doctor             say where the runtime is and whether its parts start, and which installed browser a session without Playwright would use",
+  usage: "  doctor             say where the runtime is and whether its parts start, and which installed browser a session without Playwright would use (what your Playwright tests run in is `foresay-playwright doctor`'s to say)",
   run: runDoctor,
 };

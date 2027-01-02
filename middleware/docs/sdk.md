@@ -4,10 +4,11 @@ Predicts what the NVDA screen reader would say, built on NVDA's open-source code
 
 **Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says.
 
-`@a11ign/foresay/core` is Foresay with no test runner. It imports nothing of Playwright, its types included. For Playwright tests, the [usage guide](usage.md) is the shorter way. What you need installed (Node, the runtime) is in the [README](../README.md).
+`@a11ign/foresay/core` is Foresay with no test runner. It imports nothing of Playwright, its types included. For Playwright tests, [the add-on](playwright.md) is the shorter way, and [moving to it](migration.md) says which versions work together. What you need installed (Node, the runtime) is in the [README](../README.md).
 
 - [A browser of Foresay's own](#a-browser-of-foresays-own)
 - [A browser you launch](#a-browser-you-launch)
+- [A browser that is open already](#a-browser-that-is-open-already)
 - [Events](#events)
 - [Readiness](#readiness)
 - [Drain and close](#drain-and-close)
@@ -65,6 +66,33 @@ await browser.close();
 - The browser is found in the profile folder Playwright makes for it, under the temporary folder of the process that launches it. If that is another process with another temporary folder, give it as `profiles`. A browser with a folder of your own (`launchPersistentContext`) is not found, nor is one you connect to (`connect`, `connectOverCDP`).
 - Foresay sets no window size here. For the size the agreement is measured at, pass `FLEET_VIEWPORT` as your context's `viewport`.
 
+## A browser that is open already
+
+```ts
+import { foresay } from "@a11ign/foresay/core";
+
+const session = await foresay.connect({ endpoint: "http://127.0.0.1:9222" });
+for await (const event of session.events({ since: 0 })) {
+  if (event.kind === "speech") console.log(event.text);
+}
+```
+
+`connect` watches **one page** of a browser on this machine that was started with a debugging port, and resolves once that page is listened on. The page may already have been read from by then: `events({ since: 0 })` and `history()` give what came before your listener.
+
+**A debugging port gives full control of the browser, its signed-in sites included, to any program on this machine.** Start a browser with one only for as long as you need it, with a profile folder of its own.
+
+- The `endpoint` is `http://` or `ws://` on `127.0.0.1`, `[::1]` or `localhost`, with its port. There is no default and no port is scanned. No other host is taken, no redirect is followed and no proxy is used (`endpoint-not-local`, `endpoint-failed`).
+- With one page open, it is the one watched. With several, `connect` rejects with `page-ambiguous`, and its `pages` lists each page's `id` and address, without query or fragment and without its title. Name one as `page`, by its `id` or by its whole address, query and fragment included, where only it has that one. With none, or no such page: `page-missing`.
+- No other page is attached to or read. The browser's list of open pages is asked for once, to find yours.
+- A window or tab that the page opens is not watched: a `gap` with the reason `window-opened` says that one was.
+- A connection that is lost is made again, to the same browser and page only: a `gap` with the reason `reconnected` says that what happened in between was not heard. The page then has a new `id`.
+- The session ends with `page-closed` when the page closes, and with `browser-closed` when the browser is gone or another one has its port.
+- `navigate` and `openPage` reject with `not-managed`.
+
+The `session` event's `limitations` says what is limited: the page's load was not heard, links visited before are not known, and each launch argument that Foresay starts its own browser with and yours was started without.
+
+`close` takes Foresay's listener out of the page and leaves the browser, its profile and its tabs. A page that cannot run script at that moment (an open dialog, a busy page), or whose engine was killed, keeps an idle listener that reports to nobody until its next load; a browser that has stopped reading its connection keeps it until it reads again. Where Foresay can tell, it says so in an `error` event with `where: "detach"`. Foresay never answers your dialog.
+
 ## Events
 
 `session.on(kind, listener)` calls you as events come and returns what stops it. `session.events()` is an async iterator over all of them, and `session.history()` is what is kept.
@@ -77,7 +105,7 @@ await browser.close();
 | `list` | The headings, links, form fields and other lists of a page |
 | `flag` | Something that looks wrong, such as a focused control with no name |
 | `observation` | What the page did that is no speech |
-| `gap` | What is missing: an event lost, a list skipped or failed, events dropped from a full queue, the engine gone |
+| `gap` | What is missing: an event lost, a list skipped or failed, events dropped from a full queue, the engine gone, a window that is not watched, a connection that was lost |
 | `error` | What went wrong, and where |
 
 Every event has `v` (the schema version, 1), `session`, `seq` (from 1, with no holes: the order of delivery), `t` (epoch milliseconds) with its `clock`, `page`, `prediction` (`predicted` or `none`) and `browser`. `t` can go back, because a late event keeps its own time; it says so with `late: true`. The field `source` is the engine's own record. Its shape is not stable.
@@ -100,7 +128,7 @@ A session is not restarted. If the engine dies, the session ends with an `error`
 
 ## Who owns what
 
-`session.owns` says it: `{ browser, profile }`. With `launch` both are true, and `close` ends the browser and removes its profile. With `expectBrowser` both are false, and the browser is yours.
+`session.owns` says it: `{ browser, profile }`. With `launch` both are true, and `close` ends the browser and removes its profile. With `expectBrowser` and `connect` both are false, and the browser is yours.
 
 ## Limits
 

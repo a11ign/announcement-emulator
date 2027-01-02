@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import type { Rates } from "./disputed-words.types.ts";
-import type { Coverage } from "./readme-held-out.types.ts";
+import type { Coverage, LinuxFigures, MacosRates } from "./readme-held-out.types.ts";
 import { percent } from "./supported.ts";
 
 const MIDDLEWARE = fileURLToPath(new URL("..", import.meta.url));
@@ -22,11 +22,40 @@ const buildsOf = (exam: string) => {
 };
 const examNumbers = readdirSync(RESULTS).filter((name) => /^production-exam-\d+$/.test(name) && buildsOf(name).length > 0).map((name) => Number(name.slice(EXAM_PREFIX.length)));
 
+/** The sentences are whole: one percent stands in more than one of them, so a figure alone would be found in the wrong one (A11-1260). */
+function exam7Sentences(): string[] {
+  const exam = "production-exam-7";
+  const newer = figuresOf(exam, "160.0.8195.19"), older = figuresOf(exam, "159.0.8154.6");
+  const newerMacos = macosOf(exam, "160.0.8195.19"), olderMacos = macosOf(exam, "159.0.8154.6");
+  const intervals = /^\| 95% interval[^|]*\| (?<newer>[^|]+?) \| (?<older>[^|]+?) \|$/m.exec(readFileSync(join(RESULTS, exam, "README.md"), "utf8"))?.groups;
+  assert.ok(intervals, "the exam's Linux intervals");
+  return [
+    `**${newer.figure} for Chromium 160 and ${older.figure} for Chromium 159** (95% intervals ${intervals.newer} and ${intervals.older})`,
+    `${newer.inFigure} of the ${newer.all} things NVDA said were compared (${newer.coverage})`,
+    `counted as missed, the figures are ${newer.leftOutMissed} and ${older.leftOutMissed}`,
+    `${newerMacos.figure} for Chromium 160 on ${newerMacos.pages} pages and ${olderMacos.figure} for Chromium 159 on ${olderMacos.pages} pages`,
+    `with ${newerMacos.covered} and ${olderMacos.covered} of what NVDA said compared`,
+  ];
+}
+
 /** What the README's line has to say of the build `build` of the exam in the folder `exam`. */
-function figuresOf(exam: string, build: string): string[] {
+function figuresOf(exam: string, build: string): LinuxFigures {
   const { headline } = read(ratesFile(exam, build)) as Required<Rates>;
   const { inFigure, all } = (read(exam, "coverage.json") as Coverage).readings[build] ?? { inFigure: 0, all: 0 };
-  return [percent(headline.agreed / headline.units), inFigure.toLocaleString("en-US"), all.toLocaleString("en-US"), percent(inFigure / all), percent(headline.agreed / all)];
+  return { figure: percent(headline.agreed / headline.units), inFigure: inFigure.toLocaleString("en-US"), all: all.toLocaleString("en-US"), coverage: percent(inFigure / all), leftOutMissed: percent(headline.agreed / all) };
+}
+
+/** The macOS reading of the build `build` of the exam in the folder `exam`. Its share is of all the units NVDA said, as on Linux: `coverage-macos.json`'s own `all` holds only the pages that were compared. */
+function macosOf(exam: string, build: string) {
+  const { headline, pages } = read(exam, "held-out", build, "devtools-macos", "rates.json") as MacosRates;
+  const { all } = (read(exam, "coverage.json") as Coverage).readings[build] ?? { all: 0 };
+  return { figure: percent(headline.agreed / headline.units), pages, covered: percent(headline.units / all) };
+}
+
+/** `line` says every figure of every build of the exam in the folder `exam`. */
+function assertSaysFigures(line: string, exam: string): void {
+  const expected = buildsOf(exam).flatMap((build) => Object.values(figuresOf(exam, build)));
+  for (const said of expected) assert.ok(line.includes(said), said);
 }
 
 test("the README's last held-out reading names the newest exam, with each build's figure and its coverage", () => {
@@ -35,8 +64,15 @@ test("the README's last held-out reading names the newest exam, with each build'
   assert.ok(line, "no line names the last held-out reading");
   assert.ok(line.includes(`exam ${newest}:`), `the line does not name exam ${newest}`);
   assert.ok(line.includes(`results/${exam}/README.md`), "no link to the exam");
-  const expected = buildsOf(exam).flatMap((build) => figuresOf(exam, build));
-  for (const said of expected) assert.ok(line.includes(said), said);
+  assertSaysFigures(line, exam);
+});
+
+test("the README gives exam 7's Linux and macOS figures and what each covers", () => {
+  const line = README.split("\n").find((text) => text.includes("results/production-exam-7/README.md"));
+  assert.ok(line, "no line links to exam 7");
+  assert.deepEqual(buildsOf("production-exam-7").toSorted((a, b) => a.localeCompare(b, "en")), ["159.0.8154.6", "160.0.8195.19"], "the sentences below name these builds and no other");
+  assertSaysFigures(line, "production-exam-7");
+  for (const said of exam7Sentences()) assert.ok(line.includes(said), said);
 });
 
 /** The rate of exam 3, whose figures are the README's table, of one `build` and tree `source` with disputed words counted, as a whole number of percent. */

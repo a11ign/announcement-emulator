@@ -2,7 +2,7 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start. To read a page with no tests and no Playwright, see [Foresay without a test runner](standalone.md).
+**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start. For your tests, [Foresay in Playwright tests](playwright.md) is the add-on's page. To read a page with no tests and no Playwright, see [Foresay without a test runner](standalone.md).
 
 - [API and options](#api-and-options)
 - [Command line](#command-line)
@@ -37,25 +37,7 @@ The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (t
 
 ## Lists read as NVDA scrolls the page
 
-NVDA scrolls the page as its quick-navigation keys go through it: it says an element, scrolls it into view, and looks for the next one in the page as that left it. A page that loads, adds, removes or disables things as it is scrolled is heard that way. Foresay's lists are otherwise made from the page where it stands, and it scrolls nothing.
-
-```ts
-// playwright.config.ts
-export default defineConfig(withAnnouncements(config, { scrollAsNvda: true }));
-
-// in a test, where the page is ready to be read
-import { readListsAsNvda } from "@a11ign/foresay-playwright";
-await readListsAsNvda(page);
-```
-
-What the call does to your page:
-
-* It scrolls the window and the page's own scrolling boxes to each heading, link, field, graphic, landmark, list and frame that is not in view.
-* Your page's scroll handlers run, so the page may load, add, remove or disable things.
-* The page is put back where it stood when the call ends. Only the scroll is put back: what the page changed by itself stays. NVDA puts nothing back: with `readListsAsNvda(page, { leaveScrolled: true })` a carousel or a frame stays where the reading left it, for a test that goes on by keyboard from there. The window itself is still put back.
-* The test does nothing else while the call is awaited. It first scrolls the page to each line of the page, as NVDA's reading of it does, and then each element it moves to costs a scroll and a read of the page, so a long page takes minutes: raise the test's timeout for it (`test.setTimeout`). On saved copies of two heavy pages, one call took about 7 minutes (some 1,270 elements to move to, 260 of them needing a scroll) and about 13 minutes (some 1,420 and 260, on a much larger tree), with three copies reading at once on a 16-core host.
-
-The lists it reads are one more entry of `sweeps[]`, with the trigger `asked`; the other entries are as they are without the option. With the option off the call returns at once and touches nothing. It works on a Chromium page with `sweeps` on. Where the walk cannot be finished (the page navigates or closes, one walk takes over 15 minutes, or the call hears nothing from Foresay for 4 minutes: `the test stopped waiting for the runtime`), an entry of `sweepsNotMade[]` says why and your test goes on. A call that waits while Foresay is busy with another page's lists is not given up. The agreement figure in the report's header is for lists read without the option.
+The option `scrollAsNvda` and the call `readListsAsNvda(page)` are described in [Foresay in Playwright tests](playwright.md#lists-read-as-nvda-scrolls-the-page).
 
 ## Command line
 
@@ -147,7 +129,7 @@ When a page opens a dialog of its own while the test is running (a signup offer 
 +1.71s  dialog opened at step 3: Join our list
 ```
 
-`step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. Only a dialog that is marked as one (`role="dialog"` or `role="alertdialog"`) and as modal (`aria-modal="true"`) is told; one inside a frame says `(in a frame)`. The line is a fact about the page, as the fleet's captures record it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
+`step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. Only a dialog that is marked as one (`role="dialog"` or `role="alertdialog"`) and as modal (`aria-modal="true"`) is told; one inside a frame says `(in a frame)`. The line is a fact about the page, as our recordings of NVDA note it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
 
 A frame of another site that takes the focus, as a signup offer that covers the page does, is read too: while the focus is in it, each Tab stop inside the frame is predicted as it is in the page, and the first one says the frame's dialog by its role and name (`Sign Up via Text for Offers, frame, Sign up for texts, dialog`). Only the frame that holds the focus is read. This matters where the browser runs the frame in a process of its own (site isolation): a frame in the page's own process was always part of the page's tree.
 
@@ -161,14 +143,15 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `treeSource` | `devtools` |
 | `agreement` | `line` (the header's sentence), `measured`, `chromium`, `source`, and where measured `playwright`, `agreement`, `units`, `date`, `figure`, `population`, `ceiling`, `shapes` |
 | `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
-| `dialogs[]` | a dialog that opened or closed while the test ran: `atMs`, `scope` (`page`, `frame` or `native`), `event` (`opened` or `closed`), `step`, `name`, `modal`, and for a page dialog `role`, `focusMovedIn` and `trigger` (the same fields the fleet's capture records) |
+| `dialogs[]` | a dialog that opened or closed while the test ran: `atMs`, `scope` (`page`, `frame` or `native`), `event` (`opened` or `closed`), `step`, `name`, `modal`, and for a page dialog `role`, `focusMovedIn` and `trigger` (the same fields our recordings of NVDA have) |
 | `tabDifferences[]` | present only when there is one: a key at which NVDA's Tab lands on another element than the browser's: `atMs`, `nvda` and `browser` (role, name and `uid`, the runtime's own number for the element, of each); `browser` is `null` where the browser's Tab moved no focus |
 | `focusFollowed[]` | present only when there is one, with `followNvdaFocus`: a Tab at which your test's focus was moved: `atMs` and `node` (role, name and `uid`) |
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
 | `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name. The cause `not-echoed` is a key typed into a field where Foresay has NVDA in browse mode (after an `Escape`, say, or a date or time field), so it predicts no echo of it. The cause `unheard` is a key your test pressed that the page never told Foresay of (below): it has `byKey`, the presses by name |
-| `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
+| `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard`, `untyped` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted`, and for `untyped` `charactersTyped` |
+| `startedLate` | present only when the test pressed a key or opened a page before Foresay was listening (below): `lateByMs` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
 
 ### A test that is nearly silent
@@ -177,7 +160,7 @@ A test whose prediction is almost empty, when the page was not, says so, and sti
 
 > WARNING: this prediction is nearly silent. The test pressed 162 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.
 
-It is one of two causes, and the sentence says which. `unheard`: the test pressed at least 3 keys and the runtime heard none, or at least 10 and it heard fewer than half. The presses are counted from Playwright's own steps (`Press "Tab"`, `keyboard.press`, `locator.press`; typing and key down or up are not counted, so the count is a lower bound), because anything the page or the runtime kept can be lost by the same fault. `untold`: the runtime heard at least 10 focus moves of the page and predicted speech for, or reported as lost, fewer than 20% of them. A page that keeps the focus in one place on purpose raises neither.
+It is one of three causes, and the sentence says which. `unheard`: the test pressed at least 3 keys and the runtime heard none, or at least 10 and it heard fewer than half. The presses are counted from Playwright's own steps (`Press "Tab"`, `keyboard.press`, `locator.press`; typing and key down or up are not counted, so the count is a lower bound), because anything the page or the runtime kept can be lost by the same fault. `untyped`: the test typed (`keyboard.type`, `pressSequentially`) and no character at all was heard on its pages; `fill` presses no key and is not counted, and nothing is claimed where a worker heard more characters than its tests typed. Its sentence begins `typed speech is missing here`. `untold`: the runtime heard at least 10 focus moves of the page and predicted speech for, or reported as lost, fewer than 20% of them. A page that keeps the focus in one place on purpose raises none of them.
 
 A test is judged only when a page of the test reached the runtime (or the runtime attached to the browser while it ran), the runtime's bundle counts what it heard (a bundle built before this report has no such count, and nothing is said), and the runtime did not fail. A test that presses no keys, or that the runtime never reached (a Firefox or WebKit project, a browser the test launches itself), reads as it did. The warning is about Foresay and not about your page, so it is not counted in `flags`, and the saved readings show the same page whole when it is read again: run the test again before you read anything into it.
 
@@ -187,9 +170,17 @@ A press can be lost before Foresay hears it, when its listener is not yet in the
 
 Only keys that type nothing are compared (`Tab`, `Enter`, `Escape`, `Home`, `End`, `PageUp`, `PageDown`, the arrows, `F1` to `F12`, with their modifiers), as your test's Playwright steps press them; a press that failed is not counted. Nothing is claimed where Foresay cannot tell which test lost the key: of a key that some test of the same worker heard more often than it pressed it (a page several tests share), no test of that worker is said to have lost one. A key pressed while the focus is in a frame that runs no script (an `iframe` sandboxed without `allow-scripts`) is never heard, and is said so.
 
+### A test that began before Foresay was listening
+
+Foresay can reach a worker's browser seconds after the worker's first test began, on a busy machine above all. A Chromium test that pressed or typed a key, or loaded a page (`goto`, `setContent`, `reload`, back and forward), before then says so, and still passes:
+
+> WARNING: Foresay started listening 1.2 s after this test first pressed a key or opened a page, so what the test did before then is not predicted here.
+
+The text attachment has the line under `test:`, the Playwright report gets an annotation `late-start: ...`, the JSON has `startedLate`, `run.json` counts `startedLateTests`, and the terminal names each such test (5 at most, then a count). Each step is judged by when it began: a test that only started before Foresay was listening is not named, and nor is one that only made a page.
+
 ### The run's summary
 
-`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
+`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `unheardKeys`, `nearlySilentTests`, `startedLateTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
 
 ### Flags
 

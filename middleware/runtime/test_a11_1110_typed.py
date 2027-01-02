@@ -245,7 +245,7 @@ class Speak(unittest.TestCase):
         p.spoken_since = lambda start: []
         p.repeat_focus = lambda page: done.append("NVDA+Tab") or ''
         with mock.patch.object(speaking, 'going_on_with', lambda page: contextlib.nullcontext()):
-            p.speak('focus', 0, None, {}, lambda: done.append('announced'), report=True, before_repeat=lambda: done.append('second tree'))
+            p.speak('focus', 0, types.SimpleNamespace(), {}, lambda: done.append('announced'), report=True, before_repeat=lambda: done.append('second tree'))
         self.assertEqual(done, ['announced', 'second tree', 'NVDA+Tab'])
 
 

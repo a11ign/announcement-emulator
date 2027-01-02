@@ -7,7 +7,7 @@ import type { Readable, Writable } from "node:stream";
 import { printable } from "../printable/printable.ts";
 import { runtimeCommand } from "../runtime.ts";
 import type { DrainStats, Message, RuntimeRecord } from "../runtime.types.ts";
-import type { Answer, Engine, EngineOptions, Greeting } from "./engine.types.ts";
+import type { Answer, Engine, EngineOptions, Greeting, ScopeNews } from "./engine.types.ts";
 import { ForesayError } from "./errors.ts";
 import { endWithin, finished } from "./process.ts";
 
@@ -105,6 +105,7 @@ class EngineProcess implements Engine {
     if (message.type === "ready") this.greeted(message);
     else if (message.type === "record" && isRecord(message.rec)) this.options.onRecord(message.rec);
     else if (message.type === "page" && typeof message.page === "number") this.page(message.page, message);
+    else if (message.type === "scope" && typeof message.state === "string") this.options.onScope?.(message as unknown as ScopeNews);
     else if (message.type === "drained" && typeof message.id === "number") this.drained(message.id, message.stats as DrainStats);
     else return false;
     return true;

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { WithBuilds, WithCron, WithSha256File, Workflow } from "./release-workflow.types.ts";
+import type { PlanInputs, Planned, PlanStep, SparseStep, WithBuilds, WithCron, WithSha256File, Workflow } from "./release-workflow.types.ts";
 
 // The release is rehearsed on every pull request that changes it (release-dry-run.yml), and the scripts it runs are tested here on scratch copies with fixture files: no network, no bundle, no browser.
 // The workflows are read as YAML and never as words, so a comment that explains why there is no `id-token: write` cannot satisfy a search for one.
@@ -98,41 +98,76 @@ test("the bundles release.yml attaches are the artifact release-bundles.yml uplo
   assert.equal(workflow("release-dry-run.yml").jobs!.bundles!.uses, "./.github/workflows/release-bundles.yml");
 });
 
-/** The `plan` job's script, run in a scratch directory whose middleware/package.json is the fixture. */
-function plan(packageJson: string | undefined) {
+/** The `plan` job's script run over each manifest: `core`, `addOn` and `facade`, each missing where there is none. `published` is the folders the workflow publishes. */
+function plan({ core, addOn = '{ "private": true }', facade = addOn, published }: PlanInputs) {
   const root = mkdtempSync(join(tmpdir(), "ae-plan-"));
-  if (packageJson !== undefined) { mkdirSync(join(root, "middleware")); writeFileSync(join(root, "middleware/package.json"), packageJson); }
+  writeManifest(root, "middleware", core);
+  writeManifest(root, "foresay-playwright", addOn);
+  writeManifest(root, "foresay-playwright/facade", facade);
   const output = join(root, "output"), summary = join(root, "summary");
   writeFileSync(output, ""); writeFileSync(summary, "");
-  const step = RELEASE.jobs!.plan!.steps!.find((s) => s.id === "private") ?? assert.fail("plan has no step `private`");
-  const done = spawnSync("bash", ["-eo", "pipefail", "-c", step.run!], { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary } });
+  const step = planStep();
+  const environment = { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary, PUBLISHED_FOLDERS: published ?? step.env.PUBLISHED_FOLDERS };
+  const done = spawnSync("bash", ["-eo", "pipefail", "-c", step.run], { cwd: root, encoding: "utf8", env: environment });
   return { done, output: readFileSync(output, "utf8").trim(), summary: readFileSync(summary, "utf8") };
 }
 
+function writeManifest(root: string, folder: string, json: string | undefined) {
+  if (json === undefined) return;
+  mkdirSync(join(root, folder), { recursive: true });
+  writeFileSync(join(root, folder, "package.json"), json);
+}
+
+const planSteps = () => RELEASE.jobs?.plan?.steps ?? assert.fail("release.yml has no job `plan` with steps");
+const planStep = () => (planSteps().find((s) => s.id === "private") ?? assert.fail("plan has no step `private`")) as PlanStep;
+
+/** All three folders, as the workflow would publish them once it publishes more than one. */
+const ALL = "middleware foresay-playwright foresay-playwright/facade";
+
 test("plan reports a dry run for a private package, and no release follows", () => {
-  const { done, output, summary } = plan('{ "name": "x", "private": true }');
+  const { done, output, summary } = plan({ core: '{ "name": "x", "private": true }' });
   assert.equal(done.status, 0, done.stderr);
   assert.equal(output, "publish=false");
   assert.match(summary, /dry run only: middleware\/package\.json is private/);
   assert.equal(RELEASE.jobs!.plan!.outputs!.publish, "${{ steps.private.outputs.publish }}");
 });
 
-test("plan reports publish for a package that is not private, whether the field is false or gone", () => {
+test("plan reports publish where no package is private and all three folders are published, whether the field is false or gone", () => {
   for (const json of ['{ "name": "x", "private": false }', '{ "name": "x" }']) {
-    const { done, output, summary } = plan(json);
+    const { done, output, summary } = plan({ core: json, addOn: json, published: ALL });
     assert.equal(done.status, 0, done.stderr);
     assert.equal(output, "publish=true", json);
     assert.match(summary, /is not private: this run releases/);
   }
 });
 
-test("plan fails, and sets no output, when the package.json is missing or unreadable, so a release never starts for want of an answer", () => {
-  for (const json of [undefined, "{ not json"]) {
-    const { done, output } = plan(json);
-    assert.notEqual(done.status, 0);
-    assert.equal(output, "");
-  }
+test("A11-1208: plan fails, and sets no output, where Foresay is not private and the add-on or the facade cannot be published with it: it is private, or the workflow does not publish its folder", () => {
+  const open = '{ "name": "x" }', closed = '{ "private": true }';
+  const withoutFacade = [{ core: open, addOn: open, facade: closed, published: ALL }, { core: open, addOn: open, published: "middleware foresay-playwright" }];
+  for (const inputs of [{ core: open, published: ALL }, { core: open, addOn: open }, ...withoutFacade]) assertRefused(plan(inputs));
 });
+
+function assertRefused({ done, output, summary }: Planned) {
+  assert.equal(done.status, 1, done.stdout);
+  assert.equal(output, "");
+  assert.match(summary, /foresay-playwright(\/facade)? cannot be published with it/);
+}
+
+test("A11-1208: the folders plan says are published are the release job's, and it checks out every manifest it reads", () => {
+  assert.equal(planStep().env.PUBLISHED_FOLDERS, RELEASE.jobs?.release?.with?.["lone-package-dir"]);
+  const [checkout] = planSteps() as unknown as SparseStep[];
+  assert.deepEqual(checkout?.with["sparse-checkout"].trim().split("\n", Number.MAX_SAFE_INTEGER), ["middleware/package.json", "foresay-playwright/package.json", "foresay-playwright/facade/package.json"]);
+});
+
+test("plan fails, and sets no output, when a package.json is missing or unreadable, so a release never starts for want of an answer", () => {
+  const unreadableAddOns = ["", "{ not json"].map((manifest) => ({ core: '{ "name": "x" }', addOn: manifest, published: ALL }));
+  for (const inputs of [...[undefined, "{ not json"].map((core) => ({ core })), ...unreadableAddOns]) assertFailed(plan(inputs));
+});
+
+function assertFailed({ done, output }: Planned) {
+  assert.notEqual(done.status, 0);
+  assert.equal(output, "");
+}
 
 // ---- after-version.sh and gather.sh, on scratch copies
 

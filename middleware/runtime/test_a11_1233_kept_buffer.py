@@ -63,7 +63,8 @@ found = {
     'no ids': read_again(changed({first: state(first, focused=True)}, uids=False), uids=False),
 }
 found['bits'] = {name: 'IAccessible::state_%d' % standin.CONST[constant] for name, constant in (('focus', 'STATE_SYSTEM_FOCUSED'), ('off the screen', 'STATE_SYSTEM_OFFSCREEN'))}
-found['buttons'] = [base['nodes'][at]['ix'] for at in (first, last)]
+world = nvda.live.LiveDoc(session=predictor_nvda.SnapshotSession(base)).world
+found['buttons'] = [world.by_ix[base['nodes'][at]['ix']].unique_id for at in (first, last)]      # a field is known by its node's ID, not its place in the list (A11-1254)
 print(json.dumps(found))"""
 
 
@@ -76,15 +77,15 @@ class KeptBuffer(unittest.TestCase):
         assert out.returncode == 0, out.stderr[-2000:]
         cls.found = json.loads(out.stdout.splitlines()[-1])
 
-    def attributes(self, case, ix):
-        """The attributes of the field the buffer of `case` has for the node `ix`."""
+    def attributes(self, case, unique_id):
+        """The attributes of the field the buffer of `case` has for the node NVDA knows as `unique_id`."""
         waiting = [self.found[case]['read']['fields']]
         while waiting:
             field = waiting.pop()
             if len(field) == 2: continue      # a text
-            if field[0] == ix: return field[3]
+            if field[0] == unique_id: return field[3]
             waiting += field[4]
-        raise AssertionError(f'no field of the node {ix}')
+        raise AssertionError(f'no field of the node {unique_id}')
 
     def holding(self, case, bit):
         """How many fields of the buffer of `case` have the state `bit`."""

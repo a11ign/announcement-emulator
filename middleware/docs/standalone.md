@@ -15,6 +15,8 @@ Predicts what the NVDA screen reader would say, built on NVDA's open-source code
 - [Troubleshooting](#troubleshooting)
 - [Limits](#limits)
 
+To keep what is predicted in a file, to compare two such files, or to read one as a page, see [Recordings](recordings.md).
+
 ## What you need
 
 - **Node.js 20 or later.**

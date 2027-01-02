@@ -41,4 +41,7 @@ Nothing predicted changes: the engine's words, order, flags and lost counts for 
 - **Engine**: the Python runtime (`middleware/runtime/main.py`) that reads the browser and predicts the speech.
 - **Managed page**: a page Foresay opened, which it may navigate and close.
 - **Owned**: a browser or profile the session made, and so ends.
+- **Recording**: one session kept in a file, opt-in and advisory.
+- **Replay**: showing the predictions a recording holds, as they were made.
+- **Recompute**: running the engine again over what a recording kept of what the engine was told. Speech alone cannot give it.
 - **Gap**: something that happened and is not in the events: a lost event, a sweep not made, an event dropped from a full queue.

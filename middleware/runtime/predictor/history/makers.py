@@ -71,7 +71,7 @@ def node_at(frame, world):
         local = frame.f_locals
         attrs, stack, obj = local.get('attrs'), local.get('newControlFieldStack'), local.get('obj', local.get('self'))
         field = attrs if isinstance(attrs, dict) and 'controlIdentifier_ID' in attrs else (stack[-1] if stack and 'controlIdentifier_ID' in stack[-1] else None)
-        if field is not None: return world.by_ix.get(int(field['controlIdentifier_ID'])) if world else None
+        if field is not None: return world.by_id.get(int(field['controlIdentifier_ID'])) if world else None
         facade = getattr(obj, '__dict__', {}).get('IAccessibleObject')
         if facade is not None: return facade.pn
         frame = frame.f_back

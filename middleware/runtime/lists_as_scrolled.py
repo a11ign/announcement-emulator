@@ -42,7 +42,7 @@ def applied(snap, changed):
 
 
 class LiveSession(SweepSession):
-    """A sweep's session whose scrolls reach the page. A node has one number through the whole walk: the buffer finds the caret, and the containers it has said, by that number, and each read of a tree numbers its
+    """A sweep's session whose scrolls reach the page. A node has one number through the whole walk: the walk names the nodes it scrolls to by that number, and each read of a tree numbers its
     nodes afresh. A node keeps the number it had first, and a new one takes a new number."""
     def __init__(self, snap, ask):
         super().__init__(snap)

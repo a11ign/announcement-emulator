@@ -45,13 +45,14 @@ export function observing(settings: ExpectSettings, mark: string = randomUUID())
   const browser = new ExpectedBrowser({ stream, provenance });
   const onReady = () => { stream.emit({ kind: "status", status: "engine-ready" }); };
   const engine = engineFor(settings, { mark, browser, onReady, onRecord: (record) => browser.hear(record, (heard) => session.record(heard)) });
-  const ready = readiness({ settings, engine, browser, stream, close: () => session.close() });
+  const unreached = "no browser with the session's `launchArgs` was reached";
+  const ready = readiness({ settings, engine, browser, stream, close: () => session.close(), unreached });
   const session: ObservingSession = Object.assign(new LiveSession({ id, engine, browser, ready, stream, timeouts: settings.timeouts }), { launchArgs: [...launchArguments] });
   return { session, ready, engine };
 }
 
 /** A `bundle` whose provenance cannot be told is refused here, before anything is started: later it would be asked for as the engine's output is read. */
-function mustBeReadable(bundle: string): void {
+export function mustBeReadable(bundle: string): void {
   try {
     provenanceOf({ bundle, flags: [], build: null, viewport: null });
   } catch (error) {
@@ -69,7 +70,7 @@ function engineFor({ bundle, sweeps, profiles, runner }: ExpectSettings, { mark,
 }
 
 /** The three stages of `stages`, each timed from the one before it. */
-function readiness(stages: Stages): Readiness {
+export function readiness(stages: Stages): Readiness {
   const engine = booted(stages);
   const browser = reached(stages, engine);
   const page = listened(stages, browser);
@@ -85,7 +86,7 @@ async function booted({ settings, engine }: Stages): Promise<void> {
 /** As `stages` say: a browser that is not reached once the engine has booted (`boot`), or a wait that is cancelled, ends the session before this rejects. */
 async function reached(stages: Stages, boot: Promise<void>): Promise<void> {
   const { timeouts, signal } = stages.settings;
-  const bound = { ms: timeouts.browser, code: "browser-timeout", what: "no browser with the session's `launchArgs` was reached", signal } as const;
+  const bound = { ms: timeouts.browser, code: "browser-timeout", what: stages.unreached, signal } as const;
   const wait = after(boot, () => bounded(stages.browser.reached.done, bound));
   await endedOnFailure(saidWhenLate(wait, stages.stream), stages.close);
 }

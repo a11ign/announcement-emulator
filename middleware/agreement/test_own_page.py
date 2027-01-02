@@ -239,8 +239,8 @@ class TheRepeatedReading(unittest.TestCase):
     def test_the_second_test_takes_the_place_of_the_first_whether_it_is_valid_or_not(self):
         for second, valid in ((GOOD, True), ({**BAD, 'sweeps': [{**BAD['sweeps'][0], 'nearlyEmpty': {'treeNodes': 9}}]}, False)):
             first, again = report(spec(ONE, BAD), spec(TWO, GOOD)), report(spec(ONE, second))
-            joined, run = dl.merge_runs([first, again], [{'tests': 2, 'lostEvents': 1, 'unheardKeys': 0, 'nearlySilentTests': 1, 'browserNotReachedTests': 0, 'workers': [1]}, {'tests': 1, 'lostEvents': 2, 'unheardKeys': 3, 'nearlySilentTests': 1, 'browserNotReachedTests': 2, 'workers': [2]}])
-            self.assertEqual((run['nearlySilentTests'], run['browserNotReachedTests']), (2, 2))
+            joined, run = dl.merge_runs([first, again], [{'tests': 2, 'lostEvents': 1, 'unheardKeys': 0, 'nearlySilentTests': 1, 'browserNotReachedTests': 0, 'startedLateTests': 1, 'workers': [1]}, {'tests': 1, 'lostEvents': 2, 'unheardKeys': 3, 'nearlySilentTests': 1, 'browserNotReachedTests': 2, 'startedLateTests': 2, 'workers': [2]}])
+            self.assertEqual((run['nearlySilentTests'], run['browserNotReachedTests'], run['startedLateTests']), (2, 2, 3))
             self.assertEqual([(a, own_page.prediction_in(s)) for a, s in own_page.specs(joined)], [(TWO, GOOD), (ONE, second)])
             self.assertEqual((run['tests'], run['lostEvents'], run['unheardKeys'], run['workers']), (3, 3, 3, [1, 2]))
             self.assertEqual(own_page.repeats(first, again), [{'address': ONE, 'reasons': own_page.contradicts(BAD), 'valid': valid}])

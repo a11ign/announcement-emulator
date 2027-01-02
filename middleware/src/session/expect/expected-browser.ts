@@ -98,10 +98,10 @@ export class ExpectedBrowser implements SessionBrowser {
   close(): Promise<void> { return Promise.resolve(); }
 }
 
-const notManaged = () => new ForesayError("not-managed", "Foresay did not start this browser: open and navigate its pages with what launched it");
+export const notManaged = () => new ForesayError("not-managed", "Foresay did not start this browser: open and navigate its pages with what launched it");
 
 /** A promise that is settled from outside, and that no program is ended for not awaiting. */
-function arrival(): Arrival {
+export function arrival(): Arrival {
   const settle: Settle = { arrive: never, fail: never };
   const done = new Promise<void>((resolve, reject) => { Object.assign(settle, { arrive: resolve, fail: reject }); });
   void Promise.allSettled([done]);
