@@ -125,7 +125,7 @@ LISTENER = r"""(() => {
       return true;
     } catch (x) { return null; }
   };
-  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, where its kind has a position in a set. The tree is read some time
+  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, and again with the reading, where its kind has a position in a set. The tree is read some time
   // later, when a page that loads more as the focus scrolls it may hold a larger set (predict.py `set_as_at_focus`, A11-991).
   const IN_SET_TAGS = ['article', 'li', 'option', 'dt'], IN_SET_ROLES = ['article', 'comment', 'listitem', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'tab', 'term', 'treeitem'];
   const ofKind = el => {
@@ -205,8 +205,10 @@ LISTENER = r"""(() => {
   };
   const controlNote = el => {
     try {
-      const input = el.localName === 'input', host = el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
-      const field = el.localName === 'textarea' || (input && TYPED_INTO.test(el.type)) || host, ticked = input && (el.type === 'checkbox' || el.type === 'radio');
+      const input = el.localName === 'input', textarea = el.localName === 'textarea';
+      // An input and a textarea are never an editing host (`AXNodeObject::IsEditableRoot`, ax_node_object.cc:5217): what they hold is their `value`, and an input has no text inside it
+      const host = !input && !textarea && el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable);
+      const field = textarea || (input && TYPED_INTO.test(el.type)) || host, ticked = input && (el.type === 'checkbox' || el.type === 'radio');
       const control = statesOf(el, ticked);      // the flags first: they are all small, so the strings are what MOST leaves out
       // Kept only where the note still fits
       const holdIn = into => (name, text) => {
@@ -270,8 +272,18 @@ LISTENER = r"""(() => {
   };
   // Whether the fixed boxes inside `n` are placed in it, and scroll with it, as page_dom.py `holds_fixed` says of one.
   const holdsFixed = n => {
-    const style = getComputedStyle(n);
-    return ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter'].some(name => style[name] && style[name] !== 'none') || /paint|layout|strict|content/.test(style.contain) || /transform|translate|rotate|scale|perspective|filter/.test(style.willChange);
+    const style = getComputedStyle(n), tag = n.localName.toLowerCase(), display = style.display;
+    if (display === 'contents') return false;
+    if (tag === 'foreignobject' || tag === 'input' || tag === 'textarea' || tag === 'marquee') return true;
+    const hinted = (style.willChange || '').split(', ').map(name => name.replace(/^-webkit-(?=(filter|transform|transform-style|perspective)$)/, ''));
+    const isSet = names => names.some(name => (style.getPropertyValue(name) || 'none') !== 'none'), willChange = names => names.some(name => hinted.includes(name));
+    const filters = ['filter', 'backdrop-filter'], transforms = ['transform', 'translate', 'rotate', 'scale', 'perspective', 'offset-path'];
+    if (tag !== 'html' && (isSet(filters) || willChange(filters))) return true;
+    if (/^(inline|inline list-item|ruby|ruby-text)$/.test(display) && tag !== 'fieldset') return false;
+    if (isSet(transforms) || willChange([...transforms, 'transform-style', 'offset-position']) || style.getPropertyValue('transform-style') === 'preserve-3d'
+        || !/^(normal|auto)?$/.test(style.getPropertyValue('offset-position'))) return true;
+    return !/^table-(row|row-group|header-group|footer-group)$/.test(display)
+      && (/paint|layout|strict|content/.test(style.contain) || (style.getPropertyValue('content-visibility') || 'visible') !== 'visible' || willChange(['contain']));
   };
   // Where in `boxes` (an element and those round it) the outermost box that scrolls the element is, else 0, the element. An absolute box gets past every static one above it, and a fixed one past every one that does
   // not hold fixed boxes: such a box holds none of it.
@@ -306,7 +318,7 @@ LISTENER = r"""(() => {
   // where an agreement run notes them), and while a finite animation or transition of the element or of what is around it runs or waits out its delay (`animation`). `waitedFor` says which held a still page.
   const STILL_MS = 100, LIMIT_MS = 1000;      // its SCROLL_STABLE_MS and SCROLL_MAX_MS
   const frameWait = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window), clock = performance.now.bind(performance);
-  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility', 'font-size'];      // as page_raw.py STYLES names them
+  const READ_STYLES = ['display', 'visibility', 'position', 'overflow-x', 'overflow-y', 'transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change', 'float', 'content-visibility', 'transform-style', 'offset-path', 'offset-position', 'font-size'];      // as page_raw.py STYLES names them
   const MOST_HELD = 500;      // the most nodes read of what an element holds
   const flatParent = n => n.assignedSlot || n.parentElement || hostOf(n);
   const flatChildren = n => n.shadowRoot ? [...n.shadowRoot.childNodes] : n.localName === 'slot' && n.assignedNodes().length ? n.assignedNodes() : [...n.childNodes];
@@ -499,7 +511,7 @@ LISTENER = r"""(() => {
   const placeOf = el => { const at = el.getBoundingClientRect(), view = viewportOf(); return [scrollX, scrollY, view.pageX, view.pageY, at.x, at.y, at.width, at.height].join(); };
   const readingOf = (w, ended) => {
     const began = clock(), note = controlNote(w.el), read = boxesFor(w.el), next = w.forward ? theNext(w.el) : null, now = clock();
-    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
+    return {e: 'reading', stop: w.stop, ended, ...(w.waitedFor.size ? {waitedFor: [...w.waitedFor]} : {}), ...note, ...ofKind(w.el), ...read, viewport: viewportOf(), next, waitedMs: Math.round(now - w.since), costMs: Math.round((w.cost + now - began) * 100) / 100};
   };
   // `typedNext`: the key that ended the wait types into a field. The reading says so itself, as the runtime may tell the stop on it before the key's own message has come in (A11-1110: 18505)
   const take = (ended, typedNext) => {
@@ -772,7 +784,7 @@ LISTENER = r"""(() => {
       let h = Math.round((r.x + sx) * 64);
       h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
       h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
-      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float, cs.contentVisibility]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange, cs.float, cs.contentVisibility, cs.transformStyle, cs.offsetPath, cs.offsetPosition]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
       boxes[i] = h;
       if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
       if (el === focus) active = i;
