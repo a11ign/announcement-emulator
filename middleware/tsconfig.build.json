@@ -1,5 +1,5 @@
 {
-  "extends": "@a11ign/toolchain/tsconfig.base.json",
+  "extends": "@hey-proxie/toolchain/tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
     "noEmit": true,
