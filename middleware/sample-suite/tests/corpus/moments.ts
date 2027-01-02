@@ -63,9 +63,9 @@ const focusedName = (page: Page): Promise<string> => page.evaluate(() => {
 /** A `name` as `starts` holds it, so that no word of the page is in a pages file. */
 export const digestOf = (name: string): string => createHash("sha1").update(name).digest("hex").slice(0, 12);
 
-/** The first of the walk's presses from which its `landings` are the box's `starts`, as far as the walk has come. */
+/** The first of the walk's presses from which its `landings` are all of the box's `starts`: none while the walk has made too few presses to tell. */
 const shiftOf = (landings: string[], starts: string[]): number | undefined => {
-  const first = landings.slice(0, START_MARGIN).findIndex((_, at) => landings.slice(at, at + starts.length).every((landed, on) => landed === starts[on]));
+  const first = landings.slice(0, START_MARGIN).findIndex((_, at) => starts.every((start, on) => landings[at + on] === start));
   return first === -1 ? undefined : first;
 };
 

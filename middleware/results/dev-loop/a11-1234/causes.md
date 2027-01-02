@@ -19,7 +19,7 @@ A held thread is the same mistake in a run whose page notes no timers, as a team
 
 **The corpus is not changed by the first two yet.** No pages file has `asks` or `starts`: step 2 writes them from the box's captures. Until then 18634 stops 22 and 23 are as they were.
 
-The press that matched was waited for by the walk's own number, as nothing says before a press where it lands: the box's first press is made one gap late, and the walk is back on the box's ages once it has passed them.
+The press that matched was waited for by the walk's own number, as nothing says before a press where it lands: the box's first press is made one gap late, and the walk is back on the box's ages once it has passed them. A start counts as found only once the walk has landed on all of `starts`, so with two of them the box's first press is told no ask age, and that stop is read once the page is still.
 
 ## Each part of the ticket
 

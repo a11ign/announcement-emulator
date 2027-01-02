@@ -45,6 +45,7 @@ async function agesOfWalkOnto(names: string[], starts = STARTS) {
 test("the walk's press from which it lands where the box's first presses did is the box's press 0", async () => {
   expect(await agesOfWalkOnto(["before", "one", "two"])).toEqual([[0, -1], [1, 0], [2, 1]]);
   expect(await agesOfWalkOnto(["one", "two"]), "the walks start alike").toEqual([[0, 0], [1, 1]]);
+  expect(await agesOfWalkOnto(["before", "one"]), "the first of the box's two presses alone is no match").toEqual([[0, 0], [1, 1]]);
   expect(await agesOfWalkOnto(["a", "b"]), "nothing matches").toEqual([[0, 0], [1, 1]]);
   expect(await agesOfWalkOnto(["A", "A", "BUTTON"], [digest("A"), digest("BUTTON")]), "links that are named alike").toEqual([[0, -1], [1, 0], [2, 1]]);
   const late = [...Array.from({ length: START_MARGIN }, () => "x"), "one"];
@@ -58,8 +59,8 @@ test("a paced walk tells each stop when the box asked of it, and presses no Tab 
   test.setTimeout(600_000);
   const { origin, told, server } = await servePage();
   await closingAfter(server, walkMadePage(info, origin));
-  expect(told.map((note) => note.step), "not the stop before the box's first, nor one it asked nothing of, and no Tab while a reading was under way").toEqual(["one", "two"]);
-  for (const [at, note] of told.entries()) expect(Math.abs(note.age - (ASKS[at] ?? 0)), `${note.step} asked at ${note.age} ms`).toBeLessThanOrEqual(NEAR_MS);
+  expect(told.map((note) => note.step), "not a stop before the walk is known to be at the box's, nor one it asked nothing of, and no Tab while a reading was under way").toEqual(["two"]);
+  for (const note of told) expect(Math.abs(note.age - (ASKS[1] ?? 0)), `${note.step} asked at ${note.age} ms`).toBeLessThanOrEqual(NEAR_MS);
 });
 
 async function closingAfter(server: Server, work: Promise<void>): Promise<void> {
