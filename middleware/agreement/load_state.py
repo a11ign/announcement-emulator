@@ -3,7 +3,7 @@
     python3 load_state.py list <round dir> ...      for each round: how many of its records give each answer, and the names of those whose load did not end
 
 A record's diagnostics give one of three answers:
-  did not end   the worker gave up waiting for the load event (`pageLoadTimedOut`), or a reload before the Tab walk or the presses (`walkStartReload`, `pressStartReload`) did;
+  did not end   the worker gave up waiting for the load event (`pageLoadTimedOut`), or one of its reloads did (`RELOADS`);
   ended         the load is marked (`pageLoaded`, or `browserReused` for a window that was navigated) and nothing above is;
   not known     neither: most captures by a worker before capture protocol 49, which could not log the timeout. Its absence says nothing of them.
 Those three marks are read wherever they are in the record, a recovered capture's discarded attempt's too."""
@@ -15,12 +15,18 @@ sys.path.insert(0, HERE)
 DID_NOT_END, ENDED, NOT_KNOWN = 'did not end', 'ended', 'not known'
 TIMED_OUT = 'pageLoadTimedOut'
 LOADED = ('pageLoaded', 'browserReused')
-RELOADS = ('walkStartReload', 'pressStartReload')
+# the marks of every reload the worker makes (A11-1236): screenreader-worker's `RELOAD_MARKS`, src/walk-start-reload.ts, copied and not imported (ADR 0045)
+RELOADS = ('walkStartReload', 'revealStartReload', 'contextStartReload', 'pressStartReload', 'sweepStartReload', 'afterPressReload', 'keyboardReturn')
+NESTED = {'keyboardReturn': 'reload'}      # the mark that holds its reload's record under a key of its own
 NO_LOAD_EVENT = 'Page.loadEventFired'      # what the worker's error names when a load it waited for never came
 
 
 def did_not_end(mark):
-    return mark.get('event') == TIMED_OUT or (mark.get('event') in RELOADS and NO_LOAD_EVENT in (mark.get('error') or ''))
+    event = mark.get('event')
+    if event == TIMED_OUT: return True
+    if event not in RELOADS: return False
+    reload = (mark.get(NESTED[event]) or {}) if event in NESTED else mark
+    return NO_LOAD_EVENT in (reload.get('error') or '')
 
 
 def load_state(record):

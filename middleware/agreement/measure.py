@@ -34,7 +34,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   loaded    a page where the load of either fleet capture that is read did not end (load_state.py, A11-967) is `other page state` too, on every round. A record that does not say is not one of them.
   leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
             them while it reads the form fields, so a list that is not empty on the oracle capture says that what was read from then on was not of the page as loaded: that page's `formFields`, `graphics`,
-            `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602). `title`, `headings` and `landmarks` are read before the
+            `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602; `order of the sweep` takes back those swept before the form fields). `title`, `headings` and `landmarks` are read before the
             first press and are still compared. An empty list says all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and
             changes nothing.
   pressed   from round four (A11-620), a first capture that says nothing of `leftOpen` (capture protocol 24 records none) and whose `interaction.stateChanges` has a press that read `expanded` afterwards has its `formFields`,
@@ -45,6 +45,9 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             given with and without them (`agreement.txt`, `rates.json`'s `pressedOpen` and `headlineWithPressedOpen`, `bars`). A `leftOpen` the record has, an empty list included, is read as it always was.
             A record of capture protocol 25 or later is read from its `leftOpen` only, and a page whose banner was open on one side only keeps its own reason and has no press set aside.
             Rounds one to three keep the figures they were measured with.
+  order of the sweep  from A11-1236, which lists were read before which comes from the record's `sweep` marks and not from one worker's order: a later worker sweeps the links before the form fields and the graphics last. So
+            under `leftOpen` and `pressed` the lists swept before the form fields are compared, and `moved` counts the walks the record made before a container list. A record with no marks is read in the old order. Figures
+            published before A11-1236 keep the figures they were measured with.
   late      from round three, a page whose `load` went quiet and that then changed what a sweep lists (a widget drawn after the quiet, A11-609) is swept again, once: that sweep says `late` and has the load's
             own time, and its lists are the page's, the last of them where there are several. A report without one is read as it always was: the first sweep stands, and round two's figures stay as they
             were measured.
@@ -335,16 +338,32 @@ def budget_walks(record, predictions, counted):
     return budgeted, followed_lists(budgeted, plan, predictions)
 
 
+def sweep_order(record):
+    """The lists in the order the record's worker swept them, by its `sweep` marks, and [] where it has none. The order has changed between workers, so it is read from the record (A11-1236)."""
+    marks = (((record or {}).get('capture') or {}).get('diagnostics')) or []
+    lists = {label: ch for ch, label in sweep_plans.LABELS.items()}
+    return list(dict.fromkeys(lists[m['type']] for m in marks if m.get('event') == 'sweep' and m.get('type') in lists))
+
+
+def read_after_a_press(channels, order):
+    """Those of `channels` (`READ_AFTER_A_PRESS`, `READ_WHILE_OPEN`) that a sweep in `order` read from its first press on: the sweep presses while it reads the form fields, so what it swept before them was read of the page as loaded.
+    All of them where `order` does not say when the form fields were read."""
+    before = order[:order.index('formFields')] if 'formFields' in order else []
+    return [ch for ch in channels if ch not in before]
+
+
 def moved_walks(record, plan, predictions, counted):
     """{list: [its planned list in each of `predictions`]} for the `CONTAINER_LISTS` the fleet walked after an earlier walk stopped on `budget`, where their own walk did not (A11-909): each is compared with the walk the fleet
     made, under its plan. The landmarks are walked from where the headings left the caret; the lists and frames from the top (screenreader-worker `anchorFirst`, sweep.structure_sweep). A list is left out, and compared as it always was,
     where an earlier `budget` walk went on in a way the model does not make, its own walk gave up on a limit, any run holds no walk of the plan, or the record has no plan."""
     stopped = budget_sweeps(record, plan)
+    order = sweep_order(record)
     unfinished = unfinished_sweeps(record)
     runs = [planned_lists(run, plan) for run in predictions]
     moved = {}
     for ch in CONTAINER_LISTS:
-        earlier = [walk for walk in LISTS[:LISTS.index(ch)] if walk in stopped]
+        walks = order if ch in order else LISTS
+        earlier = [walk for walk in walks[:walks.index(ch)] if walk in stopped]
         if not earlier or not counted(ch) or ch in stopped or ch in unfinished: continue
         if not all(sweep_plans.walks_forward(plan, walk, stopped[walk]) for walk in earlier): continue
         if all(run is not None and ch in run for run in runs): moved[ch] = [run[ch] for run in runs]
@@ -352,7 +371,7 @@ def moved_walks(record, plan, predictions, counted):
 
 
 FIELD_REACHED = ('clicked', 'focused')      # what a walk's `test-field.json` says where it got to its field (sample-suite/tests/corpus/field.ts)
-TEXT_FIELD_ROLES = ('textField', 'searchBox')
+TEXT_FIELD_ROLES = ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton')      # the runtime's text fields (middleware/runtime/node_facts.py `TEXT_FIELDS`)
 
 
 def reached_text_field(prediction, last_move):
@@ -576,11 +595,11 @@ def second_reading(fleet, runs):
 LOAD_DID_NOT_END = "the page's load did not end"
 
 
-def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), load_did_not_end=False):
+def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), load_did_not_end=False, order=()):
     """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only, or when `load_did_not_end`, a
     fleet capture's page having not finished loading (A11-967). `walks_left_open` is each
     fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channels read after the sweep pressed a disclosure. A capture that says nothing of it (protocol 24) has only what it
-    pressed (`walks_pressed_open`, `pressed_open`, A11-620), and `setAside` is then the sweep's lists. `reason` says each thing that set units aside."""
+    pressed (`walks_pressed_open`, `pressed_open`, A11-620), and `setAside` is then the sweep's lists. `order` is the first capture's `sweep_order`, which says what of either was read before the press. `reason` says each thing that set units aside."""
     status = {'status': 'comparable', 'unstable': [], 'bannerState': banner, 'leftOpen': {'fleet': walks_left_open}}
     fleet, passive, reasons = banner['fleet'][0], banner['passive'][0], []
     if banner_state.differ(fleet, passive):
@@ -590,11 +609,11 @@ def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), lo
         status['status'] = banner_state.OTHER_PAGE_STATE
         reasons.append(LOAD_DID_NOT_END)
     if walks_left_open[0]:
-        status['setAside'] = list(READ_AFTER_A_PRESS)
+        status['setAside'] = read_after_a_press(READ_AFTER_A_PRESS, order)
         reasons.append(left_open_reason(walks_left_open[0]))
     elif walks_left_open[0] is None and walks_pressed_open[0] and status['status'] == 'comparable':      # a page whose whole reading is set aside for its banner has nothing more to say of its lists
         status['pressedOpen'] = {'fleet': list(walks_pressed_open)}
-        status['setAside'] = list(READ_WHILE_OPEN)
+        status['setAside'] = read_after_a_press(READ_WHILE_OPEN, order)
         reasons.append(pressed_open_reason(walks_pressed_open[0]))
     if reasons: status['reason'] = '; '.join(reasons)
     return status
@@ -738,7 +757,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         unloaded = any(load_state.load_state(record) == load_state.DID_NOT_END for record, channels in ((f1, c1), (f2, c2)) if channels is not None)      # a failed second capture is not read
-        status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None], unloaded)
+        status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None], unloaded, sweep_order(f1))
         if identity: status[address]['servedBy'] = identity
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         kept = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind

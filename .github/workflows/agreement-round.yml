@@ -80,7 +80,7 @@ jobs:
                 CORPUS_PAGES="$pages" npx playwright test --project=corpus || true
                 finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
                 # a run in another Chromium build than its row names is not kept: the check is made before anything is copied
-                node -e 'const w = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).workers; if (!w.length || !w.every((x) => x.startup?.chromium === process.argv[2])) { console.error("the run reports another Chromium build than " + process.argv[2]); process.exit(1) }' test-results/announcement-emulator/run.json "$build"
+                python3 "$GITHUB_WORKSPACE/middleware/agreement/ran_in_build.py" test-results "$build"
                 dest="$RUNNER_TEMP/runs/$set/$build/devtools-$n"
                 mkdir -p "$dest"
                 cp test-results/report.json "$dest/report.json"

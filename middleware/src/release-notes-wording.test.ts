@@ -19,8 +19,8 @@ test("the Measured agreement section uses none of the team's internal words", ()
 test("the section says what was compared with, and what the last two columns hold", () => {
   const section = notes();
   assert.ok(section.includes("Agreement is the share of real NVDA announcements, recorded with Microsoft Edge on Windows, that the predicted speech matches, "));
-  assert.ok(section.includes("\n| Chromium | Playwright | Tree source | Agreement | Units | Measured | Pages | Two NVDA readings agree on | Edge version |\n"));
-  assert.ok(section.includes(`\n#### Agreement by build and tree source\n\n"Two NVDA readings agree on" is how often two NVDA readings of the same pages match each other. "Edge version" is the Microsoft Edge those readings were made with.\n\n| Chromium |`));
+  assert.ok(section.includes("\n| Chromium | Playwright | Tree source | Agreement | With disputed words counted | Units | Measured | Pages | Two NVDA readings agree on | Edge version |\n"));
+  assert.ok(section.includes(`\n#### Agreement by build and tree source\n\nAgreement leaves out the announcements on which the two NVDA readings of a page disagreed, so it and "Two NVDA readings agree on" have different bases. "With disputed words counted" is the agreement with those announcements counted too.\n\n"Two NVDA readings agree on" is how often two NVDA readings of the same pages match each other. "Edge version" is the Microsoft Edge those readings were made with.\n\n| Chromium |`));
 });
 
 // A pending changeset's text is printed in the same notes as the section, above it.

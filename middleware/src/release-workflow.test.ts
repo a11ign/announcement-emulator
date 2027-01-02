@@ -141,7 +141,7 @@ const fileOf = (platform: string) => `announcement-emulator-bundle-${platform}.t
 /** A copy of the files after-version.sh runs, with a changelog whose newest entry is 1.2.3, and a release-files directory laid out as release-bundles.yml lays it. `listed` are the sums SHA256SUMS holds. */
 function scratch(listed: Record<string, string> = SUMS) {
   const root = mkdtempSync(join(tmpdir(), "ae-release-"));
-  for (const path of ["middleware/release/after-version.sh", "middleware/bundle/write-pins.mjs", "middleware/src/release-notes.ts", "middleware/src/supported.ts", "middleware/supported-versions.json", "pins.env", "middleware/results/playwright-versions/fleet-readings.json"]) {
+  for (const path of ["middleware/release/after-version.sh", "middleware/bundle/write-pins.mjs", "middleware/src/release-notes.ts", "middleware/src/disputed-words.ts", "middleware/src/supported.ts", "middleware/supported-versions.json", "pins.env", "middleware/results/playwright-versions/fleet-readings.json"]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     cpSync(join(REPOSITORY, path), join(root, path));
   }

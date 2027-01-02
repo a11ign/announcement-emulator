@@ -27,7 +27,8 @@ From the job's own report (`selfAgreement`), over its 3 passes, this set's pages
 ## What is odd in this set
 
 * 15 of the 16 units that differ are on 18516.
-* No `servedBy` in `fleet-job.json`: nothing recorded what served the pages to this job, so `measure.py` cannot set a page aside as `served by different code` for these captures.
+* `servedBy` in `fleet-job.json` was not written by the job, which does not know the page server. It was filled from the server's log (A11-1236): all 54 captures, each served by commit `cabfe243`. From the repository root, on the host that holds the log:
+  `python3 middleware/agreement/served_by.py fill middleware/results/production-exam-4-nvda-2026-3-2 ~/.local/share/a11ign/production-exam-4-a11-765/served-log.jsonl`. A later job packed without `frozen_pages.py collect --served-log` records it the same way.
 * `load_state.py` says `ended` for every record.
 * `buffer_state.py` says `not rebuilt` for every record: the worker marks `browseBufferFresh` (a new window) and a `bufferQuiet` wait, and asks for no NVDA+F5. A11-992's rule, that a recapture with no rebuild is void, was made for the earlier worker, and the owner accepted these sets.
 * A figure scored against these records is not comparable with one scored before them.
