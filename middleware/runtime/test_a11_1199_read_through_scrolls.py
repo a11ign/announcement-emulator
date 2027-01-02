@@ -1,5 +1,5 @@
 """A11-1199: the walk of a live page (`readListsAsNvda`, rules.md `sweep-scroll`) gives the page every scroll of the read-through, in order, before its first quick-navigation key. Since A11-1267 each is asked at its own
-caret move (test_a11_1267_live_read_through.py); a question of several nodes is still answered as it was, for the recordings that hold one.
+caret move (test_a11_1267_live_read_through.py); the runtime still answers a question of several nodes as it did, which the walk no longer asks.
 
 Each caret move of NVDA's ends in `obj.scrollIntoView()` (browseMode.py `_set_selection`, `:1973`), a jump's and each Down arrow's of the read-through (cursorManager.py `script_moveByLine_forward`, `:444`) alike,
 so a page that disables, enables or draws something on a scroll has done it for every place the read-through passed. The last class reads generated pages (sample-suite/pages/a11-1199) with real NVDA through the package's

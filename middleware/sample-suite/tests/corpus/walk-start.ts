@@ -1,6 +1,6 @@
 import { type Page, test } from "@playwright/test";
 
-import { calmPage } from "./as-captured.ts";
+import { asCaptured, calmPage } from "./as-captured.ts";
 import { during } from "./clock/page-clock.ts";
 import { stopWatching } from "./left.ts";
 import { openPage, REST_CAP_MS } from "./open.ts";
@@ -26,13 +26,14 @@ export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStar
 }
 
 /**
- * Loads `address` again in `page` for the reading of the live page (A11-1267), and scrolls it through as the first load was: nothing has moved its strips, as nothing had on the box when its read-through began.
+ * Loads `address` again in `page` for the reading of the live page (A11-1267), and does to it what was done to the first load (as-captured.ts, and the scroll through it): nothing has moved its strips, as nothing had on the box when its read-through began.
  * Gives the page that holds it. The caller waits for the age at which the box began.
  */
 export async function loadAgainForTheReadThrough(page: Page, address: string): Promise<Page> {
-  const { timeout } = test.info();      // 0: none, and none is set
+  const { timeout } = test.info();
   if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
   const loaded = await loadAgain(page, address, { settleMs: 0 });
+  await asCaptured(loaded);
   await scrollThrough(loaded);
   return loaded;
 }

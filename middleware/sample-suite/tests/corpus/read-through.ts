@@ -10,6 +10,7 @@ import { hasRepeatingTimer } from "./turning.ts";
  * page is not scrolled. A strip is moved only on a page that turns, one with a live repeating timer (turning.ts `watchTimers`): the move is there to stop the turning. On 18685, a page at rest, the boxes' video strip was
  * where the page put it, and our move left it on another view than they read (A11-972; 18662 has a strip each way, results/dev-loop/a11-972/closing.md). Only a box the reader of the page can scroll is moved (`auto` or `scroll`): a page's wrapper that clips what is drawn past its side (`hidden`) is left where it is.
  * Nothing here knows about a screen reader, a site or a carousel library.
+ * It stands in for the read-through for the default lists alone: where it moved a strip, the reading of the live page is of a load of its own (corpus.spec.ts, A11-1267).
  */
 export const MAX_STRIPS = 20;
 export const MAX_PIECES = 100;      // of one strip: what its edge cuts is looked for among these, in document order

@@ -141,8 +141,10 @@ class AskedLists:
         walk.kind_ages[walk.waiting_for['kind']] = [walk.waiting_for['atAge'], round(clock.time.time() * 1000 - walk.loaded_at)]
 
     def end_line_wait(self, walk):
-        """A line asks nothing of the page: the walk takes what a change of the page's own has had read since its last question, if anything. A read for each of the read-through's lines would take most of a walk."""
+        """A line scrolls nothing. What the page has changed by itself since its last read is read for this line, or taken up where it has been read (A11-1267). A read for each of the read-through's lines would take
+        most of a walk."""
         walk.due = None
+        if walk.unasked is None and self.ask_page(walk.page_uid, {'id': walk.ident, 'readChanges': True}): return self.await_tree(walk, int(clock.time.time() * 1000))
         snap, walk.unasked = walk.unasked, None
         self.answer_walk(walk, None if snap is None else taken(walk, snap))
 
@@ -176,7 +178,11 @@ class AskedLists:
         if walk.ahead: return self.scroll_next(walk)
         if not walk.moved: return self.answer_walk(walk, None)
         # no later than the runtime heard of it: a page whose clock is a little ahead (`stamp_time`) would date the scroll after the one read it asks for
-        walk.after = event['t'] if arrived is None else min(event['t'], int(arrived * 1000)); walk.waiting = clock.time.time(); walk.reads += 1
+        self.await_tree(walk, event['t'] if arrived is None else min(event['t'], int(arrived * 1000)))
+
+    def await_tree(self, walk, after):
+        """The walk waits for a tree read from the time `after` on."""
+        walk.after = after; walk.waiting = clock.time.time(); walk.reads += 1
 
     def walk_left(self, page, event):
         """The helper has left without `done`: the walk, or the call that has none yet, ends for that reason."""
@@ -220,7 +226,7 @@ class AskedLists:
         """The walk will not be made: told as `sweep-skipped`, and the page's call is answered."""
         if walk.stopped: return
         walk.stopped = reason
-        if walk.question is not None or walk.due is not None: walk.question = walk.due = None; self.sweeper.answer(walk.number, {'stop': reason})
+        if walk.question is not None or walk.due is not None or walk.after is not None: walk.question = walk.due = walk.after = None; self.sweeper.answer(walk.number, {'stop': reason})
         if walk in self.pending_sweeps: self.pending_sweeps.remove(walk)
         self.record_not_made(walk.page_uid, walk.url, walk.requests[0] if walk.requests else Request('asked', walk.t, walk.t), reason)
         self.end_call(walk)

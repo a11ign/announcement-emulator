@@ -112,7 +112,8 @@ def walk_as_scrolled(snap, modules, ask):
 def one_walk(snap, modules, ask, plan, fresh, starts=None, reads=None):
     """The read-through over `snap` and then the sweeps, both over the page as they scroll it. A tree read `fresh` is one the page was put back for, which the first scroll of the read-through asks.
     `starts` are the page's ages at which the kinds begin, and `reads` those at which the read-through comes to each line (`wait_until`)."""
-    deadline = time.time() + SWEEP_GUARD + WAIT_ALLOWED * max(starts.values(), default=0) / 1000 if starts else time.time() + SWEEP_GUARD
+    latest = max([*(starts or {}).values(), *(reads or ())], default=0)      # the last age that is waited for
+    deadline = time.time() + SWEEP_GUARD + WAIT_ALLOWED * latest / 1000
     session = LiveSession(snap, ask)
     session.live, session.fresh = True, fresh
     def wait_for_line(doc, step):

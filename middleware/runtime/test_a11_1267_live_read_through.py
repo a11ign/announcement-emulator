@@ -11,6 +11,7 @@ sys.path.insert(0, str(RUNTIME))
 from predictor.asked import Asked, AskedLists, box_age_passed
 from test_a11_1110_typed import driven
 from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON
+from test_a11_1155_held_reads import a_cdp, reads, said
 from test_replay import DOWNLOADS
 
 # a walk over made trees, whose page answers each scroll from `script`: the words of the read-through, and what was asked
@@ -86,11 +87,15 @@ class AWaitingWalk(AskedLists):
     def __init__(self, age=0):
         self.answers, self.asked = [], []
         self.sweeper = mock.Mock(answer=lambda number, reply: self.answers.append(reply))
-        self.ask_page = lambda *message: self.asked.append(message)
+        self.ask_page = self.page_asked; self.has_changed = False      # whether the page says it has changed since its last read
         self.page = mock.Mock(uid=1, url='https://made.test/', root_uid='a')
         self.page.asked = self.walk = Asked(self.page, 'call', 0, 0, age)
         self.walk.start = self.walk.tree = self.walk.held = self.tree(1, 'Alpha')
         self.walk.url = self.page.url; self.walk.requests = [mock.Mock()]; self.walk.began = 0
+
+    def page_asked(self, number, message, node=None):
+        if message.get('readChanges'): return self.has_changed
+        self.asked.append(message)
 
     def tree(self, t, *names):
         nodes = [{'ix': 0, 'uid': 'a', 'role': 'rootWebArea', 'name': 'Made', 'state': {}, 'childrenIx': list(range(1, len(names) + 1))}]
@@ -123,6 +128,34 @@ class TheWaitAheadOfALine(unittest.TestCase):
         self.assertTrue(walk.read(walk.tree(2, 'Alpha', 'Bravo')))
         walk.end_wait(walk.walk); walk.waits(0)
         self.assertEqual([answered(reply) for reply in walk.answers], [['Made', 'Bravo'], None])
+
+    def test_a_change_the_hold_kept_back_is_read_for_the_line(self):
+        walk = AWaitingWalk()
+        walk.has_changed = True
+        walk.waits(0, now=6)
+        self.assertEqual((walk.answers, walk.walk.after), ([], 6000))
+        self.assertTrue(walk.read(walk.tree(6000, 'Alpha', 'Bravo')))
+        self.assertEqual([answered(reply) for reply in walk.answers], [['Made', 'Bravo']])
+
+    def test_a_walk_stopped_while_it_waits_for_that_tree_tells_the_sweeper(self):
+        walk = AWaitingWalk()
+        walk.has_changed = True
+        walk.waits(0)
+        walk.record_not_made = mock.Mock(); walk.pending_sweeps = []
+        walk.stop_walk(walk.walk, 'the page navigated')
+        self.assertEqual(walk.answers, [{'stop': 'the page navigated'}])
+
+    def test_a_held_page_is_read_for_a_line_only_where_it_told_of_a_change(self):
+        cdp = a_cdp()
+        said(cdp, e='asked-lists', id='call'); cdp.wanted.clear()
+        cdp.ask_page(0, {'id': 'call', 'n': 1})
+        walk = AWaitingWalk()
+        walk.walk.ident, walk.walk.page_uid, walk.ask_page = 'call', 0, cdp.ask_page
+        walk.waits(0)
+        self.assertEqual((reads(cdp), walk.answers), ([], [{'tree': None}]))
+        said(cdp, e='tick', why='mutation')
+        walk.waits(0)
+        self.assertEqual((reads(cdp), len(walk.answers)), ([['asked-scrolled', 'mutation']], 1))
 
     def test_a_line_whose_age_has_passed_is_read_at_once(self):
         walk = AWaitingWalk()

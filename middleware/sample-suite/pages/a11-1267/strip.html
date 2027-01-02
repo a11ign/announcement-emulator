@@ -7,6 +7,8 @@
 <script>
   // The page stands in for the runtime: it hears the test ask for its lists, tells the server where its strip stood and how old it was then, and answers that the reading is done.
   const strip = document.getElementById("strip");
+  let escapes = 0;
+  addEventListener("keydown", (event) => { if (event.key === "Escape") escapes += 1; });
   let timer = setInterval(() => {}, 1000);
   strip.addEventListener("scroll", () => clearInterval(timer));
   // The walk stays in the page: a page it leaves is loaded again before Escape, which is no load of the reading's.
@@ -14,7 +16,7 @@
   window.__ae = (said) => {
     const { e, id, age } = JSON.parse(said);
     if (e !== "asked-lists") return;
-    fetch(`/note?${new URLSearchParams({ page: location.pathname, step: "asked", age, shown: strip ? String(strip.scrollLeft) : "" })}`, { keepalive: true });
+    fetch(`/note?${new URLSearchParams({ page: location.pathname, step: "asked", age, escapes, shown: strip ? String(strip.scrollLeft) : "" })}`, { keepalive: true });
     window.__aeAsked = { id, done: true };
   };
 </script>

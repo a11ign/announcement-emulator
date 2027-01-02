@@ -244,7 +244,7 @@ def go_where_the_read_through_ends(walker, sweep, deadline, before=None):
     reading ended (q3/sweep.py `read_through`) and the keys it pressed."""
     sweep.anchor_to_top(walker)
     anchored = walker.actions
-    _, reason = sweep.read_through(walker, deadline=deadline, before=before)
+    _, reason = sweep.read_through(walker, deadline=deadline, **({'before': before} if before else {}))      # a walk of one tree has nothing to wait for
     reading = {'stop': reason, 'steps': walker.actions - anchored}
     if reason in ('deadline', 'stepError'): walker.perform('control+end')
     return reading
