@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import type { BuildsOfResult, Claims, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
+import type { BuildsOfResult, Claims, Expressed, Job, NamedExamOver, Narrowed, Policy, PullRequestEventOver, ReviewEventOver, Row, Step, StepShape, Strategy, TraceRunsOver, Tsconfig, WithDirectoryUse, WithEnv as WithEnvironment, WithInclude, WithMatrix, WithName, WithOn, WithOutputs, WithPermissions, WithScripts, WithShard, Workflow } from "./ci-shape.types.ts";
 import { COMPARE_STEP } from "./wait-for-trace.ts";
 
 // CI runs only what a change needs (A11-260). Every workflow in .github/workflows is read as YAML and never as words, so a comment that explains a rule cannot satisfy a search for it. The spike's matrices are made by
@@ -508,12 +508,30 @@ test("A11-1263: the job that runs the emulator's gate tests has the whole histor
   assert.deepEqual(runs.map(([name, job]) => [name, stepsOf(job)[0]?.with?.["fetch-depth"]]), [["middleware", 0]]);
 });
 
+/** `python`'s matrix is made by an expression, and is one job on a pull request, as the test of its shards says. */
 test("A11-1263: a pull request starts no more jobs than its place allows", () => {
   const changed = reached("pull_request", ["middleware/runtime/predictor/predictor.py"]);
   assert.match(changed, /^sample-suite-parts=\[\]$/m, "the sample suite is not reached");
   const started = jobsOf("ci.yml").filter(([name]) => name !== "sample-suite")
-    .reduce((count, [, job]) => count + ((job.strategy?.matrix as unknown as WithShard | undefined)?.shard.length ?? 1), 0);
+    .reduce((count, [name, job]) => count + (name === "python" ? 1 : (job.strategy?.matrix as unknown as WithShard | undefined)?.shard.length ?? 1), 0);
   assert.equal(started, JOBS_OF_A_RUNTIME_CHANGE);
+});
+
+const IN_THE_QUEUE_TEN = "${{ github.event_name == 'merge_group' && 10 || 30 }}";
+
+test("A11-1263: a merge-queue entry has 10 minutes for python and each part of sample-suite, and deals python over two shards, where a pull request has one job", () => {
+  for (const name of ["python", "sample-suite"]) assert.equal(ciJob(name)["timeout-minutes"], IN_THE_QUEUE_TEN, name);
+  const python = ciJob("python");
+  assert.equal((python.strategy?.matrix as unknown as Expressed | undefined)?.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1]') }}");
+  assert.equal(stepsOf(python).at(-1)?.run, "python3 middleware/agreement/side_by_side.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}");
+});
+
+test("A11-1263: the two memory tests of about 5 minutes run in parts of their own, and the suite's tests on 3 workers", () => {
+  const steps = stepsOf(ciJob("sample-suite"));
+  const partOf = (text: string) => steps.find((step) => step.run?.includes(text))?.if;
+  assert.equal(partOf("test_a11_1057_two_copies.py"), "matrix.part == 'memory-limit'");
+  assert.equal(partOf("test_a11_1181_tab_ended.py"), "matrix.part == 'readings-and-keys'");
+  assert.equal(steps.find((step) => step.run === "pnpm run test:sample-suite")?.env?.WORKERS, "3");
 });
 
 /** The names of the sample suite's projects, as `base.config.ts` gives them to Playwright. */

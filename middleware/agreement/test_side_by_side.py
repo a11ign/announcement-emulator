@@ -63,6 +63,35 @@ class Alone(unittest.TestCase):
         self.assertEqual((sorted(order[:2]), order[2]), (['b.X.test_00', 'c.X.test_00'], 'a.X.test_00'))
 
 
+class Shards(unittest.TestCase):
+    def run_shard(self, shard):
+        with tempfile.TemporaryDirectory() as start:
+            for n in range(3):
+                with open(os.path.join(start, f'test_made_{n}.py'), 'w') as f: f.write(MODULE.replace('{}', 'pass'))
+            done = subprocess.run([sys.executable, side_by_side.__file__, os.path.realpath(start), '--shard', shard], capture_output=True, text=True)
+            return done.returncode, done.stdout + done.stderr
+
+    def test_every_group_is_in_one_shard(self):
+        made = [[n] for n in range(7)]
+        shards = [side_by_side.dealt(made, f'{n}/3') for n in (1, 2, 3)]
+        self.assertEqual(shards, [[[0], [3], [6]], [[1], [4]], [[2], [5]]])
+
+    def test_a_shard_runs_its_own_tests_and_counts_against_those(self):
+        for shard, ran in (('1/2', '4 of 4 tests ran in 2 groups'), ('2/2', '2 of 2 tests ran in 1 groups')):
+            code, said = self.run_shard(shard)
+            self.assertEqual(code, 0, said)
+            self.assertIn(ran, said)
+
+    def test_a_shard_that_there_is_none_of_fails(self):
+        for shard in ('0/2', '3/2'):
+            code, said = self.run_shard(shard)
+            self.assertEqual(code, 1, said)
+            self.assertIn(f'there is no shard {shard}', said)
+
+    def test_a_shard_with_no_group_fails(self):
+        self.assertEqual(self.run_shard('4/4')[0], 1)
+
+
 class ARun(unittest.TestCase):
     def told(self, second):
         with tempfile.TemporaryDirectory() as start:

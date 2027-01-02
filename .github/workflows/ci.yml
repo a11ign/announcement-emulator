@@ -113,13 +113,19 @@ jobs:
     needs: changes
     if: needs.changes.outputs.documents-only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The queue's limit is 10 minutes (A11-1263). The tests are CPU-bound (about 24 minutes of groups on 4 cores, a third of them `test_dev_loop`, which runs the real loop), so one machine took up to 11:
+    # a merge-queue entry deals them over two shards. A pull request keeps one job.
+    timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1]') }}
     steps:
       # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       # side by side, as this suite is the job's longest step by far; it fails when a group fails or a test did not run
-      - run: python3 middleware/agreement/side_by_side.py
+      - run: python3 middleware/agreement/side_by_side.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}
         if: needs.changes.outputs.agreement == 'true'
 
   # What needs NVDA's source and installs no browser, in one job (A11-1263), as each part is short and they build the same layout. Each step runs where its group is reached, and after a step before it failed, so
@@ -248,7 +254,7 @@ jobs:
     needs: [changes, middleware]
     if: needs.changes.outputs.sample-suite-parts != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
     # Three parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
     # Every step below names its part: a step without one runs in all three. A pull request runs only the parts its change reaches (middleware/ci-plan/reach.py).
     strategy:
@@ -266,16 +272,15 @@ jobs:
         with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # 3 workers of the runner's 4 cores (A11-1263): its 22 minutes of tests took 12 minutes with the configuration's 2
       - if: matrix.part == 'suite'
+        env:
+          WORKERS: '3'
         run: pnpm run test:sample-suite
       # Two copies of the corpus walk under a memory limit each, a page that grows without end in one (A11-1057): real scopes and a real Chromium, and a skip fails the step.
       - name: The copy's memory limit, in a real Chromium
         if: matrix.part == 'memory-limit'
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1057_two_copies.py' -v
-      # A tab the kernel ends at the copy's limit, in each step of a page's reading (A11-1181): the same rule for a skip.
-      - name: A tab ended at the limit in each step of a reading, in a real Chromium
-        if: matrix.part == 'memory-limit'
-        run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1181_tab_ended.py' -v
       # A reading whose first pages all fail with one error in the test's own code ends at once (A11-1125): a real dev_loop.sh, Playwright and Chromium, and a skip fails the step.
       - name: A reading whose pages all fail alike, in a real Chromium
         if: matrix.part == 'readings-and-keys'
@@ -288,6 +293,11 @@ jobs:
           (cd agreement && python3 -m unittest -v two_readers.test_keys) > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
+      # A tab the kernel ends at the copy's limit, in each step of a page's reading (A11-1181): a skip fails the step, as above.
+      # It runs in this part and not beside the one above, as each takes about 5 minutes and a part has 10 (A11-1263).
+      - name: A tab ended at the limit in each step of a reading, in a real Chromium
+        if: matrix.part == 'readings-and-keys'
+        run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1181_tab_ended.py' -v
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && matrix.part == 'suite'
         with:
