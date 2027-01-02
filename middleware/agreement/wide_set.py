@@ -113,7 +113,7 @@ def page_refusal(page, gate_kept, logins, live_checks, copy_checks):
     if logins.get(page['address']): return 'login wall'
     found = check_refusal(live_checks.get(page['live'])) or check_refusal(copy_checks.get(page['address']))
     if found: return found
-    return 'password field not checked' if logins.get(page['address']) is None else None      # as exam 8's `refused_for` (A11-1237)
+    return 'password field not checked' if logins.get(page['address']) is None else None      # as `production_exam.refused_for` (A11-1237)
 
 
 def passing(home):

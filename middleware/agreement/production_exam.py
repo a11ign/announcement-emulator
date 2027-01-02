@@ -57,31 +57,32 @@ const [chrome, answers, ...urls] = process.argv.slice(1);
   const browser = await chromium.launch({ executablePath: chrome });
   const found = answers && fs.existsSync(answers) ? JSON.parse(fs.readFileSync(answers, "utf8")) : {};
   const todo = urls.filter((url) => typeof found[url] !== "boolean");      // null is a page not loaded, which a stopped run leaves behind: load it again
-  let next = 0, asked = todo;
-  const worker = async () => {
-    for (let i = next++; i < asked.length; i = next++) {
-      const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
-      try {
-        const page = await context.newPage();
-        await page.goto(asked[i], { waitUntil: "load", timeout: 45000 });
-        await page.waitForTimeout(3000);
-        found[asked[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
-      } catch (error) {
-        found[asked[i]] = null;
-      } finally {
-        await context.close();
+  const readAll = async (asked) => {
+    let next = 0;
+    const worker = async () => {
+      for (let i = next++; i < asked.length; i = next++) {
+        const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
+        try {
+          const page = await context.newPage();
+          await page.goto(asked[i], { waitUntil: "load", timeout: 45000 });
+          await page.waitForTimeout(3000);
+          found[asked[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
+        } catch (error) {
+          found[asked[i]] = null;
+        } finally {
+          await context.close();
+        }
+        if (answers) {
+          fs.writeFileSync(`${answers}.partial`, JSON.stringify(found));
+          fs.renameSync(`${answers}.partial`, answers);
+        }
       }
-      if (answers) {
-        fs.writeFileSync(`${answers}.partial`, JSON.stringify(found));
-        fs.renameSync(`${answers}.partial`, answers);
-      }
-    }
+    };
+    // it mostly waits for its page: 8 at once where memory allows, as page_answers.mjs gives the other checks
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
   };
-  // it mostly waits for its page: 8 at once where memory allows, as page_answers.mjs gives the other checks
-  const readAll = () => Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
-  await readAll();
-  next = 0, asked = todo.filter((url) => found[url] === null);      // a page that did not load is loaded once more (A11-1237)
-  await readAll();
+  await readAll(todo);
+  await readAll(todo.filter((url) => found[url] === null));      // a page that did not load is loaded once more (A11-1237)
   await browser.close();
   process.stdout.write(JSON.stringify(Object.fromEntries(urls.map((url) => [url, found[url]]))));
 })();
@@ -469,8 +470,9 @@ def keep(score, out):
 CHECKOUT = os.path.dirname(os.path.dirname(HERE))
 # `tidy_exams.py` keeps `records*` of a home, and removes `pack/`
 EXAM_ARCHIVE = 'records-archive'
-COMMITTED_OF_ARCHIVE = (records.MANIFEST, records.JOBS)
 FLEET_READINGS = 'fleet-readings.json'
+# what of step 1's records is committed; the archive is not
+LEAVING = (records.MANIFEST, records.JOBS, FLEET_READINGS)
 
 
 def in_checkout(path): return os.path.commonpath([os.path.realpath(path), os.path.realpath(CHECKOUT)]) == os.path.realpath(CHECKOUT)
@@ -492,12 +494,11 @@ def pack_command(a):
     shutil.copyfile(os.path.join(a.results, records.PAGES), os.path.join(archive_dir, records.PAGES))
     print(records.pack(a.records, archive_dir, host_only=True))
     write_fleet_readings(archive_dir)
-    leaving = (*COMMITTED_OF_ARCHIVE, FLEET_READINGS)
-    refused = [f'{name}: {line}' for name in leaving for line in records.held_back(os.path.join(archive_dir, name))]
+    refused = [f'{name}: {line}' for name in LEAVING for line in records.held_back(os.path.join(archive_dir, name))]
     if refused:
         print(f'production_exam.py: nothing was copied to {a.results}:\n  ' + '\n  '.join(refused), file=sys.stderr)
         return 1
-    for name in leaving: copy_whole(os.path.join(archive_dir, name), os.path.join(a.results, name))
+    for name in LEAVING: copy_whole(os.path.join(archive_dir, name), os.path.join(a.results, name))
     return 0
 
 

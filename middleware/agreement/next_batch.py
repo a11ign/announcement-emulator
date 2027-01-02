@@ -528,7 +528,7 @@ def test_lines(units, exam):
     without = sum(not u['port'] for u in units)
     lines = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`.', mg.COMPARE_ON_PAGES.format(ports=ports)] if ports else []
     if of_exam: lines.append(f"- {distinct(of_exam)} of the units are on pages of {exam.name}, which are not in the development set: this line has to be merged into `{SCORED_ROUNDS}` first, and `--only` then reads them: "
-                             f"`results/{exam.name} secondary asked snapshots={exam.name} kept={exam.name}/{EXAM_ARCHIVE}`.")
+                             f"`results/{exam.name} secondary asked snapshots={exam.name} kept={exam.name}/{EXAM_ARCHIVE}`. That folder is the one `production_exam.py pack` makes in the exam's home.")
     if without: lines.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them.')
     return ['## How to test', '', *lines, '- Make small generated pages that exercise the rule from every side. No full pass.', '- The rule gets a unit test that fails without it.',
             '- A unit where the boxes saw a different page is not fixed by a rule: say so in the closing note.', '- The fix commit carries the `Rule:` line at the head of this text.', '']

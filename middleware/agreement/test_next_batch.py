@@ -477,7 +477,7 @@ class Report(Host):
         """A11-1237."""
         unit = {**row(0, 'thing, link', 'link', port=19001), 'source': 'production-exam-10'}
         lines = nb.test_lines([unit], types.SimpleNamespace(name='production-exam-10'))
-        asked = next(line for line in lines if 'has to be merged' in line).split('`')[-2]
+        asked = next(line for line in lines if 'has to be merged' in line).split('`')[-4]
         write(os.path.join(self.repository, 'middleware', 'results', 'dev-loop', 'rounds.txt'), asked + '\n')
         found = nb.listed_round('production-exam-10')
         self.assertEqual((found.snapshots, found.kept), ('production-exam-10', f'production-exam-10/{nb.EXAM_ARCHIVE}'))
