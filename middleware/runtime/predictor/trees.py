@@ -45,13 +45,9 @@ def without_elements(snap, uids):
     return renumbered_tree(dict(snap, nodes=[without_children(n, gone) for n in snap['nodes']]), {})
 
 
-BLANK_LINE_UID = -1      # no node of a browser's tree has it
-
-
-def with_a_blank_last_line(snap, holder):
-    """`snap` with a text of one blank as the last thing in the node of the uid `holder`, which NVDA's buffer gives a line of its own."""
-    blank = {'ix': 0, 'depth': 1, 'uid': BLANK_LINE_UID, 'role': 'staticText', 'name': ' ', 'indexInParent': 0}
-    return with_parts(snap, {by_uid(snap)[holder]['ix']: [(None, {0: blank}, 0)]})
+def rendered_without_text(snap, uids):
+    """`snap` with the nodes of `uids` marked as ones NVDA wrote no text in (`RENDERED_WITHOUT_TEXT`); `snap` is not changed."""
+    return dict(snap, nodes=[dict(node, **{RENDERED_WITHOUT_TEXT: True}) if node['uid'] in uids else node for node in snap['nodes']])
 
 
 def renumbered_tree(snap, parts):
