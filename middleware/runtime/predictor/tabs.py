@@ -227,9 +227,6 @@ class Tabs:
         try:
             self.document_for(page, snap)
             if self.doc.b.passThrough: return
-            if page.caret_top is not None and getattr(self.doc, 'top_said', None) is not page.caret_top:      # another document was built since the key: what NVDA said of the top is said to this one
-                self.muted(lambda: self.press_control_home(tree_in_force(page.trees, page.caret_top['t']) or page.last, page.caret_top))
-                self.read_from(snap)
             self.doc.refresh()
             if page.caret_top is not None: self.caret_to_top(snap)
             self.doc.world.focus_cb = asked.append
@@ -277,19 +274,11 @@ class Tabs:
         self.document_for(page, snap)
         if not self.doc.b.passThrough:
             page.caret_top = event
+            page.top_said = {'t': event['t'], 'tree': snap}      # the tree itself: `drop_trees` keeps few, and a document built later says the top from this one
             start = len(self.driver.SPY.sequences)
-            try:
-                with going_on_with(page): self.press_control_home(snap, event); self.driver._flush()
-            except Exception as error: self.emit({'kind': 'error', 't': event['t'], 'where': 'top-said', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for
+            with going_on_with(page): self.press_control_home(page); self.driver._flush()
             del self.driver.SPY.sequences[start:]
         self.read_from(page.last)
-
-    def press_control_home(self, snap, key):
-        """NVDA's own Control+Home on the document in use, over the tree `snap`, for the `keydown` `key`. The document is marked as having said that key's top line: one built later has not."""
-        self.doc.top_said = key
-        self.read_from(snap)
-        self.doc.refresh()
-        self.driver.press(self.doc.b, 'control+home')
 
     def caret_to_top(self, snap):
         """NVDA's caret at the top, and the document for its focus: the override is asked whether the caret is in the focused node, and from the top it is in none that a page's script or load focused further down."""

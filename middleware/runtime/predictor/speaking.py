@@ -28,6 +28,7 @@ class Speaking:
         """Run `action` (something NVDA does) and record what it said. With `report`, and the runtime started to measure agreement, also what NVDA says when asked to repeat the focus (NVDA+Tab),
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
         `before_repeat` has the document read what NVDA+Tab reads, where that is not what `action` read. `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
+        if cause == 'focus': page.top_said = None      # NVDA compares what it says next with this stop, not with the top
         start = len(self.driver.SPY.sequences); t0 = clock.time.perf_counter()
         with going_on_with(page):
             action(); self.driver._flush()
@@ -66,7 +67,7 @@ class Speaking:
     def document_for(self, page, snap, at_root=False):
         """The NVDA document for this page's snapshot: the one in use when it is the same page, else a new one, built without a sound, with the focus where the page last had it
         (the document itself for a page that has just loaded). Where the page's load was told and the focus is on the document, what NVDA has said of the elements round it is heard again, unheard: else the
-        first stop after it says what was said at the load."""
+        first stop after it says what was said at the load. Where Control+Home said the page's top and no stop has been told since (`top_said`), a new document is told that too (`say_the_top_again`)."""
         if self.doc is not None and self.doc_page == page.uid:
             self.read_from(snap)
             return self.doc
@@ -77,7 +78,22 @@ class Speaking:
         if f is not None and f['role'] != 'rootWebArea':
             self.muted(lambda: (self.doc.set_focus(self.doc.obj(f['ix'])), self.doc.b.event_gainFocus(self.doc.obj(f['ix']), lambda: None)))      # focus mode if the focus is in a field, as NVDA decides on the event
         elif page.spoke_load: self.muted(lambda: self.load_speech(self.doc))
+        if getattr(page, 'top_said', None) and not self.doc.b.passThrough: self.say_the_top_again(page, snap)      # after the focus: it was there before the key
         return self.doc
+
+    def say_the_top_again(self, page, snap):
+        """What NVDA's Control+Home said (`Tabs.note_caret_to_top`), said unheard to a document built since; it is left reading `snap`."""
+        self.muted(lambda: self.press_control_home(page))
+        self.read_from(snap)
+        self.doc.refresh()
+
+    def press_control_home(self, page):
+        """NVDA's own Control+Home on the document in use, over the tree in force at the key (`page.top_said`)."""
+        try:
+            self.read_from(page.top_said['tree'])
+            self.doc.refresh()
+            self.driver.press(self.doc.b, 'control+home')
+        except Exception as error: self.emit({'kind': 'error', 't': page.top_said['t'], 'where': 'top-said', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for
 
     def read_from(self, snap):
         """Have the document in use read this tree of its page."""

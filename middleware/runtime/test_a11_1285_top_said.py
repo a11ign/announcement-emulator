@@ -4,6 +4,7 @@ release-2026.3.2), and Control+Home speaks the top line (cursorManager.py:526, :
 Real NVDA runs here, on trees of the test's own (ADR 0021)."""
 import types, unittest
 
+from predictor.speaking import Speaking
 from predictor.tabs import Tabs
 
 from test_aria_hidden import HAVE
@@ -60,6 +61,8 @@ def errors(records): return [r for r in records if r['kind'] == 'error']
 
 
 HOME = ('page', control_home(180))
+OTHER, OUTSIDE = 'http://pages.test/other', link(30, 'Wind')
+ELSEWHERE = ('snap', tree(words(40, 'Elsewhere'), t=190, page=2, url=OTHER))      # another page is read, and NVDA's document with it
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -100,13 +103,42 @@ class WhatControlHomeSaid(unittest.TestCase):
 
     def test_it_is_still_compared_with_after_another_page_has_been_read(self):
         """The document is then built again, with the focus on a link outside the container: nothing else tells it what NVDA said of the top."""
-        other, outside = 'http://pages.test/other', link(30, 'Wind')
+        for kind in KINDS:
+            with self.subTest(kind[2]): self.check(self.with_a_link_outside(kind, HOME, ELSEWHERE, ('page', tab(200)), ('page', focusin(20, 201))), False, kind)
+
+    def test_a_focus_move_without_tab_is_compared_with_it_after_another_page(self):
+        """No Tab: the move is told through a document that was built again."""
+        for kind in KINDS:
+            with self.subTest(kind[2]): self.check(self.with_a_link_outside(kind, HOME, ELSEWHERE, ('page', focusin(20, 201))), False, kind)
+
+    def test_another_page_read_between_the_tab_and_its_move_changes_nothing(self):
+        for kind in KINDS:
+            with self.subTest(kind[2]): self.check(self.with_a_link_outside(kind, HOME, ('page', tab(185)), ELSEWHERE, ('page', focusin(20, 201))), False, kind)
+
+    def test_after_a_stop_it_is_that_stop_and_not_the_top_that_is_compared_with(self):
+        """The focus has moved on to another link outside, so NVDA last spoke there, and the container is new to it."""
+        other_link = link(31, 'Waves')
         for kind in KINDS:
             with self.subTest(kind[2]):
-                body = (*round_both(kind), outside)
-                feed = [('snap', tree(TOP, STOP, outside)), ('page', focusin(30, 120)), ('snap', tree(TOP, STOP, outside, t=130, focus=30)), ('snap', tree(*body, t=150, focus=30)), HOME,
-                        ('snap', tree(words(40, 'Elsewhere'), t=190, page=2, url=other)), ('page', tab(200)), ('page', focusin(20, 201)), ('snap', tree(*body, t=300, focus=20))]
-                self.check(feed, False, kind)
+                body = (*round_both(kind), OUTSIDE, other_link)
+                feed = [('snap', tree(TOP, STOP, OUTSIDE, other_link)), ('page', focusin(30, 120)), ('snap', tree(TOP, STOP, OUTSIDE, other_link, t=130, focus=30)), ('snap', tree(*body, t=150, focus=30)), HOME,
+                        ('page', focusin(31, 182)), ('snap', tree(*body, t=185, focus=31)), ELSEWHERE, ('page', focusin(20, 201)), ('snap', tree(*body, t=300, focus=20))]
+                self.check(feed, True, kind)
+
+    def test_the_top_is_said_from_the_keys_tree_after_the_trees_of_then_are_dropped(self):
+        for kind in KINDS:
+            with self.subTest(kind[2]):
+                bare, late = (TOP, STOP, OUTSIDE), (*round_both(kind), OUTSIDE)
+                feed = [('snap', tree(*bare)), ('page', focusin(30, 120)), ('snap', tree(*bare, t=130, focus=30)), ('snap', tree(*bare, t=150, focus=30)), HOME,
+                        *[('snap', tree(*late, t=t, focus=30)) for t in range(5000, 5800, 100)], ('snap', tree(words(40, 'Elsewhere'), t=5800, page=2, url=OTHER)),
+                        ('page', tab(6000)), ('page', focusin(20, 6001)), ('snap', tree(*late, t=6100, focus=20))]
+                self.check(feed, True, kind)
+
+    def with_a_link_outside(self, kind, *events):
+        """A link outside the container has the focus as the container is put round the rest; `events` follow."""
+        body = (*round_both(kind), OUTSIDE)
+        return [('snap', tree(TOP, STOP, OUTSIDE)), ('page', focusin(30, 120)), ('snap', tree(TOP, STOP, OUTSIDE, t=130, focus=30)), ('snap', tree(*body, t=150, focus=30)), *events,
+                ('snap', tree(*body, t=300, focus=20))]
 
 
     def test_a_language_the_top_line_said_is_not_said_again(self):
@@ -121,13 +153,13 @@ class WhatControlHomeSaid(unittest.TestCase):
 
 class TheKeysWords(unittest.TestCase):
     def press(self, control_home_of_nvda):
-        """`note_caret_to_top` on a stand-in, whose Control+Home is `control_home_of_nvda`: (the page, the trees read after, the records, what NVDA has been heard to say)."""
+        """`note_caret_to_top` on a stand-in, whose Control+Home is `control_home_of_nvda`: (the page, the trees read, the records, what NVDA has been heard to say)."""
         page, read, records, said = types.SimpleNamespace(last={'t': 100, 'ms': 5}, trees=[], caret_top=None, remembered=None, uid=1, url=URL), [], [], ['said before']
         predictor = Tabs()
         predictor.document_for, predictor.read_from, predictor.emit = lambda page, snap: None, read.append, records.append
-        predictor.press_control_home = lambda snap, key: control_home_of_nvda(said)
-        predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=False))
-        predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=said), _flush=lambda: None)
+        predictor.doc = types.SimpleNamespace(b=types.SimpleNamespace(passThrough=False), refresh=lambda: None)
+        predictor.driver = types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=said), _flush=lambda: None, press=lambda b, key: control_home_of_nvda(said))
+        predictor.press_control_home = types.MethodType(Speaking.press_control_home, predictor)
         predictor.note_caret_to_top(page, control_home(180))
         return page, read, records, said
 
@@ -140,7 +172,7 @@ class TheKeysWords(unittest.TestCase):
             said.append('half a line')
             raise ValueError('made tree')
         page, read, records, said = self.press(fails)
-        self.assertEqual((page.caret_top['t'], read, said, [(r['where'], r['message']) for r in records]), (180, [page.last], ['said before'], [('top-said', 'ValueError: made tree')]))
+        self.assertEqual((page.caret_top['t'], read[-1], said, [(r['t'], r['where'], r['message']) for r in records]), (180, page.last, ['said before'], [(180, 'top-said', 'ValueError: made tree')]))
 
 
 if __name__ == '__main__': unittest.main()
