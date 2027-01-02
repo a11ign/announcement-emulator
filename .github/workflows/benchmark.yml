@@ -42,7 +42,7 @@ jobs:
         working-directory: middleware
       - name: Build the full layout
         run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
-      # as ci.yml's benchmark-quick: where the base pins another NVDA, its code runs on its own
+      # as ci.yml's counts in runtime-nvda: where the base pins another NVDA, its code runs on its own
       - name: The base's own layout, where its pins differ
         env:
           BASE: ${{ inputs.base }}

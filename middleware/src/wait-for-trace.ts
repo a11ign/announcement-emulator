@@ -1,5 +1,5 @@
 /**
- * Waits for the three `trace` jobs of middleware-spike on a pull request's head, for the `keep-lists` job of ci.yml, which `gate` needs (A11-836). Passes when all three lists are up to date, and fails
+ * Waits for the three `trace` jobs of middleware-spike on a pull request's head, for the `gate` job of ci.yml (A11-836). Passes when all three lists are up to date, and fails
  * with the artifacts to commit when one is not.
  *
  *     node middleware/src/wait-for-trace.ts        with GITHUB_REPOSITORY, GITHUB_TOKEN and HEAD_SHA (the pull request's head) set
@@ -21,7 +21,7 @@ const GRACE_MINUTES = 10;
 /** The longest wait: rerun-no-runner's waits are 225 minutes, and each of its tries takes up to 15 more. */
 export const MAX_MINUTES = 330;
 /** rerun-no-runner reruns the spike's run and never this one, so a wait that failed for want of a runner stays failed. */
-const RERUN_THIS = "Once the traces have passed, rerun this `keep-lists` job: nothing else does.";
+const RERUN_THIS = "Once the traces have passed, rerun this `gate` job: nothing else does.";
 const MAX_API_ERRORS = 5;
 
 export type TraceJob = Job & { html_url: string; steps?: { name: string; conclusion: string | null }[] };

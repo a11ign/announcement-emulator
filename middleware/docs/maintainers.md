@@ -187,7 +187,7 @@ records the files imported or opened, and the imports that failed, which NVDA's 
 made on Linux by `trace.sh --system-tests`). `bundle/lean.py` prunes to it, and `build.sh` refuses to build without it.
 
 **To refresh the three lists: push the change, let `gate` fail, run `middleware/bundle/refresh-keep.sh` and commit.** A pull request that changes what decides the lists (`bundle/keep_inputs.py`: `pins.env`, `bundle/keep/`, the trace tool)
-builds and traces all three platforms, macOS included, and `gate` waits for the traces (`keep-lists` in `ci.yml`). No other pull request runs anything of `middleware-spike.yml`. The script takes the three `keep-<platform>` artifacts of one run (the newest of your commit, or the run id you name), and writes all three lists or none.
+builds and traces all three platforms, macOS included, and `gate` of `ci.yml` waits for the traces. No other pull request runs anything of `middleware-spike.yml`. The script takes the three `keep-<platform>` artifacts of one run (the newest of your commit, or the run id you name), and writes all three lists or none.
 A change to the runtime alone that reads something new is met by the nightly run, on `main`: its `trace` jobs go red and upload all three lists. `keep/nvda-system-tests.txt` is not one of the three: `trace.sh --system-tests` makes it, on Linux.
 
 The nightly run says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
