@@ -119,14 +119,30 @@ test("a `--viewport` that is not a size stops the run and says what to write, an
   }
 });
 
+test("the command alone prints the usage and exits 0, and an unknown one exits 1", () => {
+  const alone = foresay([], project()), unknown = foresay(["tset"], project());
+  assert.deepEqual([alone.status, unknown.status], [0, 1]);
+  assert.match(unknown.stdout, /^foresay-playwright <command>$/m);
+});
+
+test("a `.mts` config gets a TypeScript wrapper", () => {
+  const directory = project();
+  writeFileSync(join(directory, "playwright.config.mts"), "export default {};\n");
+  assert.deepEqual(handedOn(["--config", "playwright.config.mts"], directory), ["test", "--config", ".foresay.config.ts"]);
+});
+
+test("a `--config` that names no file is handed to Playwright, which says so, and stops nothing here", () => {
+  assert.deepEqual(handedOn(["--config", "missing.config.ts"]), ["test", "--config", ".foresay.config.ts"]);
+});
+
 test("`test` exits with the code of the run", () => {
   const directory = project();
   writeFileSync(join(directory, "node_modules", "@playwright", "test", "cli.js"), "process.exit(3);\n");
   assert.equal(foresay(["test", "--config", "mine.config.ts"], directory).status, 3);
 });
 
-function foresay(commandLine: string[], cwd: string, environment: Record<string, string> = {}) {
-  return spawnSync(process.execPath, [...RUN, ...commandLine], { cwd, encoding: "utf8", env: { ...process.env, ...environment } });
+function foresay(commandLine: string[], cwd: string) {
+  return spawnSync(process.execPath, [...RUN, ...commandLine], { cwd, encoding: "utf8" });
 }
 
 test("the usage names the flag", () => {

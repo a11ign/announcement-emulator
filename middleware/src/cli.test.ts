@@ -46,6 +46,13 @@ test("`foresay test` runs the add-on's `test` over the same arguments where the 
   assert.deepEqual(JSON.parse(ran), ["test", "--config=mine.config.ts", "--headed"]);
 });
 
+test("`foresay test` uses the add-on of the folder it is run in where the config's folder has none, and what it says is seen", () => {
+  const project = withAddOn('console.log("said by the add-on");\n');
+  const done = foresay(["test", "--config", join(folder(), "playwright.config.ts")], project);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^said by the add-on$/m);
+});
+
 test("`foresay test` uses the add-on installed beside the config it is given, from a folder above", () => {
   const project = withAddOn("process.exit(3);\n"), above = join(project, "..");
   for (const flag of [["--config", join(project, "playwright.config.ts")], [`--config=${project}`], ["-c", project]]) {
@@ -61,6 +68,8 @@ test("`foresay doctor` fails on a missing browser with no add-on or no Playwrigh
   assert.equal(alone.status, 1, alone.stdout);
   assert.match(alone.stdout, /^FAIL browser without Playwright: /m);
   assert.doesNotMatch(alone.stdout, /foresay-playwright/);
+  const playwrightAlone = foresay(["doctor"], withPlaywright(folder()), environment);
+  assert.equal(playwrightAlone.status, 1, playwrightAlone.stdout);
   const bare = foresay(["doctor"], withAddOn(""), environment);
   assert.equal(bare.status, 1, bare.stdout);
   const project = withPlaywright(withAddOn(""));
