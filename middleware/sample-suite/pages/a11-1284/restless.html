@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A page that never stops changing</title>
+<style>body { margin: 0 } input { display: block; width: 200px; height: 20px; margin: 0; padding: 0; border: 0 }</style>
+<label>Email <input id="field"></label>
+<p id="ticks">0</p>
+<script>setInterval(() => { ticks.firstChild.data = String(Number(ticks.textContent) + 1); }, 20);</script>
+</html>

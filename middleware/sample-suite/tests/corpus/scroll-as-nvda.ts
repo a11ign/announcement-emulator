@@ -2,10 +2,10 @@ import type { ElementHandle } from "@playwright/test";
 
 import type { Box, PageWithScrolled, PartOfResult, Shown, WithinOptions } from "./scroll-as-nvda.types.ts";
 
-// NVDA scrolls what its caret lands on into view before it focuses it (browseMode.py:1973, then :1985), and a script's `focus()` does not scroll as that does: it takes a partly hidden field to the nearest edge, and not
+// NVDA scrolls what its caret lands on into view before it focuses it (browseMode.py:1973; NVDA+Space then focuses it, :791), and a script's `focus()` does not scroll as that does: it takes a partly hidden field to the nearest edge, and not
 // at all sideways (element.cc:9219). So the walk scrolls its field as Chromium does for NVDA, box by box (A11-1123).
 
-/** Scrolls to `target` as NVDA does to what it lands on (browseMode.py:1973, then :1985), through every frame that holds it. Gives whether a box was moved. */
+/** Scrolls to `target` as NVDA does to what it lands on (browseMode.py:1973), through every frame that holds it. Gives whether a box was moved. */
 export async function scrollToAsNvda(target: ElementHandle<Node>): Promise<boolean> {
   let element = target;
   let frame = (await element.ownerFrame())!;
