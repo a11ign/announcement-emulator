@@ -96,6 +96,11 @@ test("speech that names no page is kept, and the blank page's own status makes n
   assert.ok(!page.includes("about:blank"));
 });
 
+test("what the blank page said before the first page is not in the report", () => {
+  const blank = event({ text: "said by the blank page", page: { id: 0, url: "about:blank" }, t: 1 });
+  assert.ok(!htmlReport(recording([blank, event({ t: 1000 })])).includes("said by the blank page"));
+});
+
 test("warnings come first, and an empty recording says that nothing was predicted and that this proves nothing", () => {
   const page = htmlReport(recording([], { end: { complete: false, incomplete: ["timeout"], fullyMasked: false } }));
   for (const words of ["! this recording is incomplete", NOT_MASKED, NOTHING]) assert.ok(page.includes(words), words);
