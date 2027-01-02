@@ -109,6 +109,21 @@ class ABusyBrowser(unittest.TestCase):
         self.named(1)
         self.assertEqual(self.told[0]['backendNodeId'], 41)
 
+    def test_a_name_or_node_answered_late_holds_the_moves_queued_behind_it(self):
+        self.focus(1); self.focus(2); self.element(1); self.c.wanted.clear()
+        self.clock.passes(WAIT - 0.1)
+        self.named(1); self.told.clear(); self.c.wanted.clear()      # the told move asks for a read, which would hold the next one by itself
+        self.clock.passes(0.3)
+        self.assertEqual(self.told, [])
+
+    def test_an_error_is_not_the_browser_answering(self):
+        """It can be the socket's own, as the browser goes."""
+        self.focus(1); self.focus(2); self.element(1); self.c.wanted.clear()
+        self.clock.passes(WAIT - 0.1)
+        self.c._handle({'id': self.asked('DOM.describeNode', '"obj-1"')[0]['id'], 'error': {'message': 'Target closed'}})
+        self.clock.passes(0.3)
+        self.assertIn('timeout', [event.get('resolution') for event in self.told])
+
     def test_a_queued_move_ends_one_wait_after_the_browser_last_answered(self):
         self.focus(1); self.focus(2); asked = self.began
         self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
