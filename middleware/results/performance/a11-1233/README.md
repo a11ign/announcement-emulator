@@ -17,7 +17,7 @@ Base with the wait, 3 runs: lost 0, 40, 80; unheard 0, 0, 31; drain 192, 80, 70 
 
 ## With and without the wait for a queued move
 
-The buffer kept in both; alternated.
+The buffer kept in both; alternated. "With" is a first form of the change, which did not wait on a later move's answers.
 
 | run | lost without | lost with | drain s without / with |
 |---|---|---|---|
@@ -28,8 +28,17 @@ The buffer kept in both; alternated.
 
 No key was unheard in these 8 runs.
 
+## As merged
+
+| | lost events | unheard keys | drain s | p95 event to prediction s |
+|---|---|---|---|---|
+| with the 3 s wait, 4 runs | 0, 0, 0, 0 | 0, 0, 0, 0 | 38, 41, 39, 22 | 39, 29, 27, 14 |
+| no wait, 3 runs | 0, 0, 0 | 2, 1, 2 | 37, 51, 52 | 16, 36, 21 |
+
+Every unheard key of the runs with no wait is a first or second Tab of the first test, pressed before Foresay was listening. Step 4 has the report say so.
+
 ## What is left
 
-* **Not 0 yet.** With both changes, lost events were 0 to 7 in most runs, and one run of 11 lost 52 events and left 82 keys unheard. In that run the runtime's recording holds 418 of the second page's 500 keydowns: the others never reached it before the page closed, 2 s after its last Tab. The loss is between the browser and the runtime, not in speech.
-* Before the change to `resolution.py`, runs with the buffer kept also had 9 unheard keys in one of 4.
-* The first Tab of a test can be pressed before Foresay is listening (1 unheard key in runs with no wait). Step 4 has the report say so.
+* **The first Tabs of a run**, as above.
+* **A loss between the browser and the runtime, seen once.** In one run of the first form (with the wait) 52 events were lost and 82 keys unheard: the runtime's recording holds 418 of the second page's 500 keydowns, so the others never reached it before the page closed, 2 s after its last Tab. No prediction was dropped. It did not recur in the 7 runs above.
+* **Speech still runs behind the Tabs** by up to 50 s on this loaded host. Nothing is dropped for it.
