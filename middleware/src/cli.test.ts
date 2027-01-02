@@ -130,3 +130,9 @@ test("the usage names the flag", () => {
   const done = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
   assert.match(done.stdout, /--viewport <width>x<height>\|none/);
 });
+
+test("the usage, which holds the help of every command, does not call the capture machines the fleet", () => {
+  const done = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
+  assert.match(done.stdout, /the size the agreement figures are measured at/);
+  assert.doesNotMatch(done.stdout, /\bfleet/i);
+});

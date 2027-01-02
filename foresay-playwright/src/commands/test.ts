@@ -19,7 +19,7 @@ export const testCommandOf = (packageName: string): Command => ({
   name: "test",
   usage: `  test [--viewport <width>x<height>|none] [playwright test args]
                      run your Playwright tests with the middleware attached, without changing a file: it writes a wrapper config beside yours, runs \`playwright test\` with it, and removes it
-                     --viewport sets the window a chromium project with no viewport of its own is laid out in (default: the fleet's, 1920x1009; none keeps Playwright's)`,
+                     --viewport sets the window a chromium project with no viewport of its own is laid out in (default: 1920x1009, the size the agreement figures are measured at; none keeps Playwright's)`,
   run: (commandLine) => runTests(commandLine, packageName),
 });
 
