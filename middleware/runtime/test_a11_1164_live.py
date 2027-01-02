@@ -85,7 +85,8 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     if (!already) await open();
     await attached;
     got[name] = {documents: [], focus: []};
-    for (const [what, value] of already ? steps.slice(1) : steps) {
+    const todo = already ? steps.slice(1) : steps;
+    for (const [at, [what, value]] of todo.entries()) {
       if (what === 'press' || what === 'measure') await listening;
       if (what === 'context') await open();
       else if (what === 'press') await page.keyboard.press(value);
@@ -116,7 +117,8 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
         else if (what === 'reload') await page.reload();
         else { const followed = popup ? null : page.waitForEvent('load'); await page.click(value); await followed; }
         if (popup) await (await popup).waitForLoadState();
-        await page.waitForTimeout(1500);      // the load has gone quiet
+        // The load has gone quiet, unless a key comes next: the links list of a document is taken when its load goes quiet, by the same 1.5 s (`STATE_QUIET`), so a key that is to be in it is pressed before that (A11-1269)
+        if (todo[at + 1]?.[0] !== 'press') await page.waitForTimeout(1500);
       }
     }
     await drain();
