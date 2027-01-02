@@ -28,6 +28,10 @@ The browser says which element a focus move was of some page time after the move
 
 On a held page the tree is now asked for when the move is heard (rule `held-move-tree`).
 
+Two readings with the mend (`a11-1254-s3-n1` and `-n2`, commit `96436f43`, compute server) say the same on 18634 and 18514, in both browser versions: every told line and every sweep's lists. Two readings are the Decision's bar, not proof that no run will differ.
+
+18514 (159) also differed in the four readings of main, in its focus and landmark lines. It is the second row above.
+
 ## Left: not this cause
 
 | page (build) | one value | the other | what is known |

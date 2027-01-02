@@ -23,7 +23,7 @@ class Resolution:
         self.frame = cdp.frames.get(session); self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
         self.page = self.frame['page'] if self.frame else session      # whose tree reads hold the question up: a frame's tree is read with its page's
         self.timer = None; self.waited_for_a_read = False; self.as_of = ({}, None)
-        self.read_at = None      # the page's time the move's tree was asked for, on a held page (`start`)
+        self.read_at = None      # the page's time the move's tree was asked for, on a held page (`read_at_the_move`)
 
     def start(self, context):
         self.context = context; self.began = time.monotonic()
