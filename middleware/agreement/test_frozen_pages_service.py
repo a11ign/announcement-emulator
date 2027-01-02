@@ -145,6 +145,15 @@ class AHomeTheServiceStandsIn(Hosted):
         self.assertFalse(os.path.exists(os.path.join(self.home, 'serve.json')))
 
 
+class ServiceSource(unittest.TestCase):
+    def test_the_services_clone_is_made_from_the_repository_by_its_current_name(self):
+        with open(SCRIPT) as f:
+            line = next(line for line in f if line.startswith('SERVICE_SOURCE='))
+        environment = {k: v for k, v in os.environ.items() if k != 'FROZEN_SERVICE_SOURCE'}
+        run = subprocess.run(['sh', '-c', line + 'echo "$SERVICE_SOURCE"'], capture_output=True, text=True, env=environment, check=True)
+        self.assertEqual(run.stdout.strip(), 'https://github.com/a11ign/foresay.git')
+
+
 class Own(Hosted):
     def test_own_refuses_the_services_home_but_not_another(self):
         self.service_home(); self.systemd(True); make_snapshots(self.home)

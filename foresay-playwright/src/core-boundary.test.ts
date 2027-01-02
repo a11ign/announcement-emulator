@@ -16,3 +16,8 @@ test("a file of the add-on names Foresay by its root or its integration entry, a
   assert.deepEqual(named.filter(([, name]) => name.startsWith("@a11ign/") && !ENTRIES.has(name)), []);
   assert.deepEqual(named.filter(([file, name]) => name.startsWith(".") && !new URL(name, new URL(file, SOURCE)).href.startsWith(SOURCE.href)), []);
 });
+
+test("the add-on's package names the repository by its current name, not one GitHub only redirects (A11-1270)", () => {
+  const { repository } = JSON.parse(readFileSync(new URL("../package.json", SOURCE), "utf8")) as Record<"repository", Record<"url", string>>;
+  assert.equal(repository.url, "git+https://github.com/a11ign/foresay.git");
+});
