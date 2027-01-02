@@ -268,7 +268,18 @@ class Tabs:
         browseMode.py:2132: the caret was not last moved by the focus). In focus mode the key is the field's."""
         if not (event.get('ctrl') and event.get('key') == 'Home') or event.get('shift') or event.get('alt') or event.get('meta') or page.last is None: return
         self.document_for(page, page.last)
-        if not self.doc.b.passThrough: page.caret_top = event
+        if self.doc.b.passThrough: return
+        page.caret_top = event
+        try: self.hear_the_top_unsaid()
+        except Exception as error: self.emit({'kind': 'error', 't': event['t'], 'where': 'control-home', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for
+
+    def hear_the_top_unsaid(self):
+        """NVDA's own script says the line its caret lands on (`cursorManager.py` `_caretMovementScriptHelper`) and remembers the containers said there: a stop inside them does not say them again (A11-1254). The words are
+        no part of the run's speech, and unlike what `muted` runs, what is said here stays remembered: the reader heard it."""
+        self.doc.refresh()
+        start = len(self.driver.SPY.sequences)
+        self.driver.press(self.doc.b, 'control+home'); self.driver._flush()
+        del self.driver.SPY.sequences[start:]
 
     def caret_to_top(self, snap):
         """NVDA's caret at the top, and the document for its focus: the override is asked whether the caret is in the focused node, and from the top it is in none that a page's script or load focused further down."""
