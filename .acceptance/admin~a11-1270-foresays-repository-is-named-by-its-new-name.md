@@ -6,6 +6,7 @@ Acceptance:
 
 ```bash
 pnpm --dir middleware exec rstest run src/ci-shape.test.ts src/install.test.ts src/end-stale-runs.test.ts
+pnpm --dir foresay-playwright exec rstest run src/core-boundary.test.ts
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p test_frozen_pages_service.py -k ServiceSource
 sh -n middleware/agreement/frozen_pages.sh
 bash -c "! git grep -I -l 'a11ign/announcement-emulator' -- ':!middleware/results' ':!.acceptance' ':!docs/rename-to-foresay' ':!.changeset/name-and-licence-foresay.md' ':!docs/playwright-middleware-spike.md' ':!docs/release-decisions.md' ':!middleware/docs/release-candidate-0.1.0.md' ':!middleware/src/rerun-no-runner.fixtures.json'"
