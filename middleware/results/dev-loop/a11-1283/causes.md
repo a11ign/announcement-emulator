@@ -31,6 +31,12 @@ The server's standing guards (18113, 18137, 18179, 18502, 18510, 18609) gained n
 
 The two `formFields` units that miss are the same on both sides: none was gained or lost. The standing guards, read in the same two passes, gained no miss.
 
+## 18149, stops 85 (step 2)
+
+* The page draws its field in a 14 px fixed-width web font: 8.4 px a letter. Linux's headless shell hints to full by default and rounds that to 8, so the same 46 letters are 368 px here and 386.4 px unhinted, and one more word fitted on the first line.
+* A box's Edge places glyphs at fractions of a pixel (`font_platform_data_win.cc`, `setSubpixel(true)`). The corpus reading's browser on Linux now runs with `--font-render-hinting=none`.
+* An installed family does not show it: fontconfig's settings for it may hint slightly and keep the fractions. The test's made page uses a web font of its own.
+
 ## The other rows
 
-Their causes are in the ticket's plan, and steps 2 to 5 read them.
+Their causes are in the ticket's plan, and steps 3 to 5 read them.
