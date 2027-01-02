@@ -118,8 +118,11 @@ def home_of(bundle):
 
 def installed(build):
     """The bundles of the browser build `build` on this host, the newest first, without those of a home whose bundle is being built."""
-    found = glob.glob(os.path.expanduser(INSTALLED.format(glob.escape(build))))
-    return sorted((f for f in found if not os.path.exists(os.path.join(home_of(f), 'build.unfinished'))), key=os.path.getmtime, reverse=True)
+    found = []
+    for folder in glob.glob(os.path.expanduser(INSTALLED.format(glob.escape(build)))):
+        if os.path.exists(os.path.join(home_of(folder), 'build.unfinished')): continue
+        with contextlib.suppress(OSError): found.append((os.path.getmtime(folder), folder))      # a reading may delete one while it is looked at
+    return [folder for _, folder in sorted(found, reverse=True)]
 
 
 class Store:

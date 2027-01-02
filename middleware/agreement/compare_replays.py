@@ -136,6 +136,15 @@ def bundle_by_hand(bundles, home, build, needed, folder):
     return bundles.take(folder, build, lambda *_: folder), lines
 
 
+def taken_if_it_holds(bundles, folder, build, identity, needed):
+    """The installed bundle `folder` taken into the store, (the folder there, the hash); None where it is of another NVDA or Python or lacks a needed file, or went or changed as it was taken."""
+    def holds(bundle): return bundle_store.identity(bundle) == identity and not bundle_store.lacks(bundle, needed)
+    if not holds(folder): return None
+    try: taken = bundles.take(bundle_store.home_of(folder), build, lambda *_: folder)
+    except (SystemExit, OSError): return None      # a reading deletes and installs the bundle of its home as it starts
+    return taken if holds(taken[0]) else None      # the copy, which may be of a build made since the look
+
+
 def bundle_for(bundles, home, build, needed, by_hand=None):
     """((the folder, the hash) of the bundle both sides replay the recordings of `build` in `home` with, the lines that say why it is not the recorded one)."""
     if by_hand: return bundle_by_hand(bundles, home, build, needed, by_hand)
@@ -145,9 +154,8 @@ def bundle_for(bundles, home, build, needed, by_hand=None):
     said = f'the recorded bundle of {build} in {home} {lacking_words(missing)}'
     recorded = bundle_store.identity(entry)
     for folder in bundle_store.installed(build) if recorded else []:
-        if bundle_store.identity(folder) == recorded and not bundle_store.lacks(folder, needed):
-            other = bundle_store.home_of(folder)
-            return bundles.take(other, build, lambda *_: folder), [f'{said}: both sides replay with the one of {other}']
+        taken = taken_if_it_holds(bundles, folder, build, recorded, needed)
+        if taken: return taken, [f'{said}: both sides replay with the one of {bundle_store.home_of(folder)}']
     raise Refused(f'{said}, and no installed bundle of {nvda_and_python(recorded)} holds them all.\n'
                   'Build one with middleware/bundle/build.sh linux-x64 <folder>, unpack the archive and give --bundle <the unpacked folder>.')
 

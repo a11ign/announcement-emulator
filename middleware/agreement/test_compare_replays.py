@@ -451,6 +451,22 @@ class OfBothSides(Host):
             self.assertEqual((code, self.replays()), (2, []), out + err)
             self.assertIn(words, err)
 
+    def test_one_that_goes_or_is_rebuilt_as_it_is_taken_is_passed_over(self):
+        home = os.path.join(self.d, '.local', 'share', 'a11ign')
+        going, rebuilt, whole = (self.installed(name, KEPT, age=age) for name, age in (('going', 10), ('rebuilt', 20), ('whole', 30)))
+        without = self.bundle_at(os.path.join(self.d, 'without'))      # what a rebuild left in the place of `rebuilt`
+        recorded = self.bundle
+        class Bundles:
+            def take(self, of, build, find):
+                folder = find(of, build)
+                if folder == going: raise SystemExit('it went')
+                if folder == rebuilt: return without, 'its hash'
+                return (recorded, 'recorded') if of != os.path.join(home, 'whole') else (folder, 'whole')
+        with mock.patch.dict(os.environ, {'HOME': self.d}):
+            chosen, lines = cr.bundle_for(Bundles(), self.home, BUILD, {KEPT})
+        self.assertEqual(chosen, (whole, 'whole'))
+        self.assertIn(os.path.join(home, 'whole'), lines[0])
+
     def test_a_commits_keep_list_is_the_commits_and_a_tree_with_none_needs_nothing(self):
         self.assertIsNone(cr.keep_list_of('HEAD', self.base))
         self.assertIsNone(cr.keep_list_of(self.base, self.base))

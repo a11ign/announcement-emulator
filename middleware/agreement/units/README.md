@@ -90,10 +90,10 @@ The fleet's capture records each page dialog that opens or closes during its wal
 `view-<build>-<reading>.html` lists the misses by page, most first, the fleet's words and Foresay's side by side with the differing words marked. It also lists, uncounted, the units whose fleet captures differ and whose
 first capture Foresay did not say. The frozen copy's link opens at the stop's words while the server runs. The development pages are served by the shared service `announcement-emulator-frozen-pages.service` on the agents host (`sh agreement/frozen_pages.sh serving` exits 0 when it is up); a run never starts or stops it (`middleware/results/frozen-pages/README.md`, "The shared server").
 
-An exam serves its own pages, from its own home and from port 18300:
+An exam serves its own pages, from its own home, each on the port its `serve.json` records (`--recorded`; a base port that would move one is refused, A11-1241):
 
 ```sh
-FROZEN_HOME=<the exam's home> sh agreement/frozen_pages.sh serve-start --own "$(python3 -c 'import json,os,sys; print(json.load(open(os.path.join(sys.argv[1], "serve.json")))["bind"])' "<the exam's home>")" 18300
+FROZEN_HOME=<the exam's home> sh agreement/frozen_pages.sh serve-start --own --recorded "$(python3 -c 'import json,os,sys; print(json.load(open(os.path.join(sys.argv[1], "serve.json")))["bind"])' "<the exam's home>")" 18300
 ```
 
 ## What the element columns do not say
