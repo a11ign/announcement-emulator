@@ -10,7 +10,7 @@ None of the rules that guess what a scroll changed is applied (predictor/scrolli
 import time
 
 from predictor.nvda import SweepSession
-from sweeper import SWEEP_GUARD, as_walked, plan_of, read_through_of, walk_mark
+from sweeper import SWEEP_GUARD, as_walked, census_of, plan_of, read_through_of, walk_mark
 
 SAID_BY_NO_KEY = ('location', 'offscreen')      # what a scroll moves and no quick-navigation key says (rules.md `sweep-scroll`)
 CUT_SHORT = ('budget', 'cap')      # a direction of a planned walk that ended on its steps: its list is not the whole of the kind
@@ -103,7 +103,7 @@ def one_walk(snap, modules, ask, plan, fresh):
     session.live, session.fresh = True, fresh
     doc.go_live()
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
-    census = {k: v for k, v in doc.census().items() if k != 'roles'}
+    census = census_of(doc)
     if session.stopped: return {'stopped': session.stopped}
     kept = {key: value for key, value in snap.items() if key == 'nodes' or key in ('focusIx', 'url', 'title', 'viewport', 'sel', 'rootedAt', 'hiddenLineBreaks')}
     structure, marks, errors = as_walked(kept, modules, deadline, structure, marks, walker.errors, plan)      # the landmarks' words are of the tree with its line breaks (A11-1101), which no scroll is part of

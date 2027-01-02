@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the
 from predictor.nvda import SweepSession, boot_nvda
 from predictor.speech_state import start_from
 from predictor.trees import with_parts, without_elements, with_a_blank_last_line
+from predictor.walks import OUTSIDE_ROLES
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
 SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
@@ -38,6 +39,14 @@ def plan_of(url, environ=os.environ):
     return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet')) else None
 
 
+def census_of(doc):
+    """The counts of the tree a sweep is made from: its headings, links, graphics and landmarks, which are what the fleet's own census is compared with, and its form fields and lists (A11-1236), by which a reading knows that
+    an empty list of one of them from a walk that did not finish is not the page's (agreement/own_page.py)."""
+    counted = doc.census()
+    roles = counted.get('roles', {})
+    return {**{k: v for k, v in counted.items() if k != 'roles'}, **{name: sum(roles.get(role, 0) for role in OUTSIDE_ROLES[of]) for name, of in (('formField', 'formFields'), ('list', 'lists'))}}
+
+
 def sweep_snapshot(snap, modules):
     """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predictor.nvda.boot_nvda`).
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
@@ -53,7 +62,7 @@ def sweep_snapshot(snap, modules):
         shown = with_top_links_shown(snap)
         session, doc, walker, reading = read_through_of(shown, modules, deadline - time.time())
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True)
-    census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
+    census = census_of(doc)
     structure, marks, errors = as_walked(shown, modules, deadline, structure, marks, walker.errors)
     counts = {k: len(v) for k, v in structure.items()}
     plan = plan_of(snap.get('url'))

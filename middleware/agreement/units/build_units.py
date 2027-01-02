@@ -193,9 +193,9 @@ def says_off_screen(text): return None if text is None else OFF_SCREEN in text
 
 
 def control_of(phrase):
-    """Which control a phrase is of: its name; where it has none that can be read off it (a role said first, a landmark), all of it that is not a state."""
-    name = split.name_of(phrase)
-    return name if name and name not in SAID_BESIDE else ', '.join(part for part in phrase.split(', ') if part not in SAID_BESIDE)
+    """Which control a phrase is of: its name; where it has none that can be read off it (a role said first, a landmark), all of it. The states come off first: one said before the role would be read as part of the name."""
+    kept = ', '.join(part for part in phrase.split(', ') if part not in SAID_BESIDE)
+    return split.name_of(kept) or kept
 
 
 # ---- the modal dialogs of the two sides (A11-742)

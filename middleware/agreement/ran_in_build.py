@@ -1,6 +1,6 @@
-"""Whether a run of the corpus was a reading in one Chromium build (A11-1212). Asked by production_exam.sh, by the reading step of production-exam.yml and by merge_shards.py.
+"""Whether a run of the corpus was a reading in one Chromium build (A11-1212). Asked by every script and workflow that keeps a run (A11-1236), by merge_shards.py, and by dev_loop.py when it joins batches.
 
-    python3 ran_in_build.py <test-results folder> <chromium build>      exit 0 where it was
+    python3 ran_in_build.py <folder> <chromium build>      exit 0 where it was; the folder is a run's test-results, or one where its run.json was kept beside its report.json
 
 Foresay's reporter starts one runtime for each configured worker, and Playwright gives a worker a browser only when it has a test for it: a run of fewer pages than workers leaves workers that name no build. Such a worker is
 idle: no build, no failure, and no test in the run's report. A worker's place in run.json is the `parallelIndex` of its tests' results (middleware/src/reporter.ts), so this holds within one run and not in a joined one. A worker
@@ -42,8 +42,12 @@ def load(*path):
 def main(argv):
     results, build = argv
     report = os.path.join(results, 'report.json')
+    kept = os.path.join(results, 'run.json')
+    run = load(kept) if os.path.exists(kept) else load(results, 'announcement-emulator', 'run.json')
     # a run that left no report excuses no worker; what needs the report says that it is missing
-    return 0 if ran_in(load(report) if os.path.exists(report) else None, load(results, 'announcement-emulator', 'run.json'), build) else 1
+    if ran_in(load(report) if os.path.exists(report) else None, run, build): return 0
+    print(f'ran_in_build.py: the run reports another Chromium build than {build} (or none)', file=sys.stderr)
+    return 1
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_viewport             # noqa: E402
 import lost_pages                   # noqa: E402
+import ran_in_build                 # noqa: E402
 from own_page import merge_runs, narrowed      # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
@@ -253,11 +254,20 @@ def write_batches(pages_file, size, folder):
     return names
 
 
+def without_idle_workers(report, run):
+    """A batch's run.json with only the workers that had a test of its report; one that names no workers is left as it is."""
+    if 'workers' not in run: return run
+    return {**run, 'workers': ran_in_build.busy_workers(report, run)}
+
+
 def merge_folders(folders, results):
-    """`merge_runs` of the `report.json` and `run.json` kept in `folders`, written as a suite's run leaves them under `results`."""
+    """`merge_runs` of the `report.json` and `run.json` kept in `folders`, written as a suite's run leaves them under `results`. Each batch's idle workers (ran_in_build.py) are left out here, the last place where a
+    worker's place still says which tests were its own."""
     def load(folder, name):
         with open(os.path.join(folder, name), encoding='utf-8') as f: return json.load(f)
-    report, run = merge_runs([load(d, 'report.json') for d in folders], [load(d, 'run.json') for d in folders])
+    reports = [load(d, 'report.json') for d in folders]
+    runs = [load(d, 'run.json') for d in folders]
+    report, run = merge_runs(reports, [without_idle_workers(report, run) for report, run in zip(reports, runs)])
     os.makedirs(os.path.join(results, 'announcement-emulator'), exist_ok=True)
     for path, value in (('report.json', report), (os.path.join('announcement-emulator', 'run.json'), run)):
         with open(os.path.join(results, path), 'w', encoding='utf-8') as f: json.dump(value, f)
