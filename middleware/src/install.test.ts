@@ -138,15 +138,15 @@ test("the bundle's source is the Release of the package's version, from the repo
 });
 
 test("the Release's URL is a pure function of the repository field and the version", () => {
-  const base = "https://github.com/a11ign/announcement-emulator/releases/download/v1.2.3/";
+  const base = "https://github.com/a11ign/foresay/releases/download/v1.2.3/";
   for (const repository of [
-    "git+https://github.com/a11ign/announcement-emulator.git",
-    "https://github.com/a11ign/announcement-emulator",
-    "https://github.com/a11ign/announcement-emulator/",
-    "git://github.com/a11ign/announcement-emulator.git",
-    { type: "git", url: "git+https://github.com/a11ign/announcement-emulator.git", directory: "middleware" },
+    "git+https://github.com/a11ign/foresay.git",
+    "https://github.com/a11ign/foresay",
+    "https://github.com/a11ign/foresay/",
+    "git://github.com/a11ign/foresay.git",
+    { type: "git", url: "git+https://github.com/a11ign/foresay.git", directory: "middleware" },
   ]) assert.equal(releaseBaseUrl(repository, "1.2.3"), base, JSON.stringify(repository));
-  for (const repository of [undefined, "", "a11ign/announcement-emulator", "git@github.com:a11ign/announcement-emulator.git", { type: "git" }]) assert.throws(() => releaseBaseUrl(repository, "1.2.3"), /no `repository` URL.*ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST/, JSON.stringify(repository));
+  for (const repository of [undefined, "", "a11ign/foresay", "git@github.com:a11ign/foresay.git", { type: "git" }]) assert.throws(() => releaseBaseUrl(repository, "1.2.3"), /no `repository` URL.*ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST/, JSON.stringify(repository));
 });
 
 test("for a platform with no bundle the install says what there is, and how to use a bundle of your own", () => {

@@ -11,13 +11,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
 import capture_fleet       # noqa: E402
 import capture_viewport    # noqa: E402
+import sweep_plans         # noqa: E402
 import round2_records      # noqa: E402
 import silent_readings     # noqa: E402
 
 TOLERANCE_MS = 100
 RECORD = re.compile(r'capture-host-(\d+)-.*\.f(\d+)\.json')      # capture_fleet.py file_name of a saved page: its port is the page's number
-STEPS = {'lists': 'lists', 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
+KINDS = {f'{label} list': label for label in ('heading', 'landmark', 'link', 'formField', 'list', 'frame', 'graphic')}      # in the order the lists are walked
+STEPS = {'lists': 'lists', **KINDS, 'first Tab': 'tab', 'later Tabs': 'tab', 'Escape': 'escape', 'typing': 'typing'}      # a row's kind of step, and what a walk and `moments` call it
+REPORTED = 'predicted-nvda-speech.json'      # the attachment of a test that holds its sweeps (src/format.ts)
 LATE, EARLY, NOT_MADE = 'the walk came to the step after its age', 'the step was made before its age, with no wait for it', 'the walk did not make the step'
+AGAIN = 'Pages whose paced walk ran out of its step plan (the ages are of that walk; lists outside the plan are of a second one, which waits for none)'
 
 
 def box_ages(round_dir):
@@ -26,8 +30,24 @@ def box_ages(round_dir):
     found = collections.defaultdict(lambda: [None] * capture_fleet.PASSES)
     for name, body in held.items():
         named = RECORD.fullmatch(name)
-        if named: found[int(named[1])][int(named[2]) - 1] = capture_viewport.recorded_moments(json.loads(body))
+        if named: found[int(named[1])][int(named[2]) - 1] = box_moments(json.loads(body))
     return dict(found)
+
+
+def box_moments(record):
+    """capture_viewport.py `recorded_moments` of a record, with the age at which it began each kind of list under that kind (`KINDS`)."""
+    moments = capture_viewport.recorded_moments(record)
+    return moments and {**moments, **sweep_plans.start_ages(record)}
+
+
+def kind_ages(result):
+    """The page's ages at which one walk began each kind of list, as its report says (`kindAges`: the box's age and its own). None with `scrollAsNvda` off."""
+    report = silent_readings.attachment(result, REPORTED)
+    asked = [sweep for sweep in (report or {}).get('sweeps', []) if sweep.get('trigger') == 'asked' and 'kindAges' in (sweep.get('planned') or {})]
+    if not asked: return []
+    planned = asked[-1]['planned']
+    again = {'again': True} if planned.get('listedAgain') else {}
+    return [{'step': kind, 'age': own, **again} for kind, (_, own) in planned['kindAges'].items()]
 
 
 def walk_ages(reports):
@@ -39,7 +59,7 @@ def walk_ages(reports):
         for suite in report.get('suites', []):
             for title, _, result in silent_readings.results(suite):
                 ages = silent_readings.attachment(result, 'test-moments.json')
-                if ages is not None: found[(silent_readings.page_of(title), build)] = ages
+                if ages is not None: found[(silent_readings.page_of(title), build)] = ages + kind_ages(result)
     return found
 
 
@@ -82,7 +102,9 @@ def rows(boxes, readings, ports=None):
             box = box_cell(first, kind, press)
             if box is None: continue
             ages = {name: age_at(walks.get((port, build), []), kind, press) for name, walks in readings.items()}
-            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[last], box)})
+            if kind in KINDS and set(ages.values()) == {None}: continue      # no reading walked the kinds one by one
+            again = kind in KINDS and any(a.get('again') for a in readings[last].get((port, build), []))
+            found.append({'page': port, 'build': build, 'kind': kind, 'press': press, 'box': box, 'second': box_cell(second, kind, press), 'ages': ages, 'reason': reason(ages[last], box), **({'again': True} if again else {})})
     return found
 
 
@@ -97,6 +119,8 @@ def table(found, names):
     within = {name: sum(1 for row in found if row['ages'][name] is not None and abs(row['ages'][name] - row['box']) <= TOLERANCE_MS) for name in names}
     lines += ['', f"Within {TOLERANCE_MS} ms of the first capture, of {len(found)} rows: " + ', '.join(f'{name} {n}' for name, n in within.items()) + '.']
     for why, count in collections.Counter(row['reason'] for row in found if row['reason']).most_common(): lines.append(f'Over, {why}: {count} rows.')
+    again = sorted({row['page'] for row in found if row.get('again')})
+    if again: lines.append(f"{AGAIN}: {', '.join(map(str, again))}.")
     return '\n'.join(lines) + '\n'
 
 

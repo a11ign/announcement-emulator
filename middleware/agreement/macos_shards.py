@@ -9,7 +9,7 @@ GitHub drops a queued macOS job that it cannot serve for about 15 minutes, so a 
 `<dir>/<build>` is the shards root `merge_shards.py` takes. A folder holds the shards of one run only, and a shard that is there is never written again."""
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
-REPOSITORY = 'a11ign/announcement-emulator'
+REPOSITORY = 'a11ign/foresay'
 SHARD_JOB = re.compile(r'^reading \((?P<build>[^,]+), [^,]+, (?P<shard>\d+)\)$')
 READ, NO_RUNNER, FAILED, WAITING = 'read', 'no runner', 'failed', 'waiting'
 

@@ -202,6 +202,10 @@ class PageConnection(Devtools):
         threading.Thread(target=self._receive, daemon=True, name='cdp').start()
 
     def attach(self, target):
+        """Attaches to the page `target` once this connection has been told that it is a page: this one can have been made after the runtime's was cut, and nothing is sent to a page that has not been looked at on the connection that speaks to it (A11-1268)."""
+        [looked] = self.call_many([('Target.getTargetInfo', {'targetId': target})], timeout=ATTACH_LIMIT)
+        info = looked['targetInfo']
+        if info['targetId'] != target or info['type'] != 'page': raise RuntimeError(PAGE_CLOSED)
         [found] = self.call_many([('Target.attachToTarget', {'targetId': target, 'flatten': True})], timeout=ATTACH_LIMIT)
         self.session = found['sessionId']
 

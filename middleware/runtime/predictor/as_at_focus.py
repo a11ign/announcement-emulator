@@ -59,12 +59,22 @@ def not_yet_shut(trees, snap, node, event):
 
 
 def set_grown_by_the_question(trees, node, event):
-    """True where the tree in force at the page's `reading`, which is NVDA+Tab's moment, already has the element's set as large as `node` has it. NVDA asks the element live then, its cache emptied after every pump
-    (`source/core.py:1036`, `invalidateCaches`), so the size it says there is not the one at the focus (A11-1232)."""
+    """True where the element's set is as large as `node` has it at the page's `reading`, which is NVDA+Tab's moment. NVDA asks the element live then, its cache emptied after every pump (`source/core.py:1036`,
+    `invalidateCaches`), so the size it says there is not the one at the focus (A11-1232). The page counts the elements of the element's kind at both moments (`ofKind`), which tells it where no tree had been read
+    by then; for a reading without the count, the tree in force at it does."""
     reading = event.get('reading')
-    then = None if reading is None else tree_in_force(trees, reading['t'])
+    if reading is None: return False
+    if 'ofKind' in reading and 'ofKind' in event: return grown_by_the_count(trees, node, event, reading['ofKind'])
+    then = tree_in_force(trees, reading['t'])
     was = None if then is None else node_of(then, node['uid'])
     return was is not None and was.get('setSize') == node.get('setSize')
+
+
+def grown_by_the_count(trees, node, event, counted):
+    """True where the page had, by the count `counted`, added at least as many elements of the kind since the focus as the set of `node` has grown by since the tree in force at the focus."""
+    before = tree_in_force(trees, event['t'])
+    was = None if before is None else node_of(before, node['uid'])
+    return was is not None and counted - event['ofKind'] >= (node.get('setSize') or 0) - (was.get('setSize') or 0)
 
 
 def of_kind(snap, tag, role): return sum(n.get('htmlTag') == tag and n.get('role') == role for n in snap['nodes'])

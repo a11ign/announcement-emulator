@@ -1,4 +1,6 @@
-# announcement-emulator
+# foresay
+
+**Never create a repository called `announcement-emulator` in the `a11ign` organisation again**, not even for a moment. This repository had that name, and GitHub's redirect from it would then end for good, for every old link, clone and commit address.
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 

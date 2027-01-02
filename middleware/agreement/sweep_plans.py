@@ -23,19 +23,33 @@ LABELS = {'headings': 'heading', 'landmarks': 'landmark', 'formFields': 'formFie
 def whole(n): return isinstance(n, int) and not isinstance(n, bool) and n >= 0
 
 
+def diagnostics_of(record): return (((record or {}).get('capture') or {}).get('diagnostics')) or []
+
+
+def plan_marks(diagnostics):
+    """[(index, mark)] of the `sweepStepPlan`s made from a page's census."""
+    return [(at, e) for at, e in enumerate(diagnostics) if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
+
+
+def last_attempt(diagnostics):
+    """The marks of the last attempt's sweeps: a recovered capture can hold a discarded attempt's before them (A11-865). The worker marks `documentReady` before its sweeps and the plan after them; all the marks where it made no plan."""
+    planned = plan_marks(diagnostics)
+    end = planned[-1][0] if planned else len(diagnostics)
+    began_at = max((at for at, e in enumerate(diagnostics[:end]) if isinstance(e, dict) and e.get('event') == 'documentReady'), default=0)
+    return diagnostics[began_at:]
+
+
 def step_plan(record):
     """`{caps, forward[, head, meet]}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
     was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide. `head` is `{type: True}` for each type whose `sweep` mark has a `head`, whatever stop sent it to the top, and the plan has no such key where none has:
     a record made before A11-810 gives the plan it always gave. `meet` is `{type: census count or None}` for each type whose mark has a `meeting`: its walk from the top watched for the walk back (A11-804)."""
-    diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []
-    marks = [(at, e) for at, e in enumerate(diagnostics) if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
+    diagnostics = diagnostics_of(record)
+    marks = plan_marks(diagnostics)
     if not marks: return None
-    planned_at, last_plan = marks[-1]
+    _, last_plan = marks[-1]
     caps = {label: cap for label, cap in last_plan['caps'].items() if whole(cap)}
     if not caps: return None
-    # the last attempt's sweeps only: a recovered capture can hold a discarded attempt's before them (A11-865). The worker marks `documentReady` before its sweeps and the plan after them.
-    began_at = max((at for at, e in enumerate(diagnostics[:planned_at]) if isinstance(e, dict) and e.get('event') == 'documentReady'), default=0)
-    sweeps = [e for e in diagnostics[began_at:] if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str)]
+    sweeps = [e for e in last_attempt(diagnostics) if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str)]
     forward = {}
     for e in sweeps:
         if e['type'] in caps and e.get('prevStop') == 'budget' and e['type'] not in forward and e.get('forward') is not None: forward[e['type']] = e['forward']
@@ -43,6 +57,21 @@ def step_plan(record):
     census = last_plan.get('census') if isinstance(last_plan.get('census'), dict) else {}
     meet = {e['type']: census_of(census, e['type']) for e in sweeps if 'meeting' in e}
     return {'caps': caps, 'forward': forward, **({'head': head} if head else {}), **({'meet': meet} if meet else {})}
+
+
+def kind_starts(record):
+    """`{type: ms}` on the capture's clock: when the walk of each kind of list began, by its `sweep` mark, which is written as it ends and holds the time of each direction. The last attempt's alone (`last_attempt`)."""
+    return {e['type']: e['atMs'] - e['prevMs'] - e.get('nextMs', 0) for e in last_attempt(diagnostics_of(record)) if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str) and 'prevMs' in e}
+
+
+def start_ages(record):
+    """`{type: ms}`: the page's age, since its latest load (two_readers/moments.py `loads`), at which each kind's walk began (A11-1230); a kind the record holds no time for, or no load before, is left out."""
+    starts = kind_starts(record)
+    if not starts: return {}
+    from two_readers import moments      # here and not above: it reads measure, which reads this
+    loads = moments.loads(record['capture'])
+    before = {kind: [load for load in loads if load <= at] for kind, at in starts.items()}
+    return {kind: round(at - max(before[kind])) for kind, at in starts.items() if before[kind]}
 
 
 def census_of(census, label):
@@ -58,12 +87,16 @@ def walks_forward(plan, channel, stops):
     return plan['forward'].get(LABELS[channel]) in sweep.PLANNED_FORWARD_WALKS
 
 
-def plans_for(pages, records_of):
-    """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order."""
+def plans_for(pages, records_of, environ=os.environ):
+    """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order. For a run that holds the page's clock
+    (`AE_PAGE_CLOCK`), a plan also has the first capture's `starts`, at which the walk begins each kind of list (A11-1230): by the real clock the waits would cost minutes. `starts` is no part of `step_plan`, which measure.py compares."""
     found = {}
     for page in pages['sample']:
-        plans = [plan for plan in map(step_plan, records_of(page)) if plan]
-        if plans: found[page.get('url') or page['address']] = plans[0]
+        records = records_of(page)
+        plans = [plan for plan in map(step_plan, records) if plan]
+        if not plans: continue
+        starts = start_ages(records[0]) if environ.get('AE_PAGE_CLOCK') == '1' else {}
+        found[page.get('url') or page['address']] = {**plans[0], **({'starts': starts} if starts else {})}
     return found
 
 
