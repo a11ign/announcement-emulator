@@ -2,6 +2,8 @@
 
 The development loop reads the whole set, as a secondary one, with `dev_loop.sh <out> --full "<why>" --also wide-set-1` ([the loop's page](../dev-loop/README.md#rounds-kept-on-this-host-a11-1238)). The commands below score a batch as a held-out set.
 
+**The four homes hold fewer snapshots than their `serve.json` lists** (counted 2027-01-02: a 98 of 117, b 208 of 236, c 225 of 253, d 199 of 223). A removed page's port stays unused, so a server of a home's own pages is started with `--recorded`: `FROZEN_HOME=$H sh agreement/frozen_pages.sh serve-start --own --recorded <bind> <first port>`. A copy of a home takes its `serve.json` along with `snapshots/`: without it, pages are numbered by place and other sites answer on the recorded ports (A11-1241).
+
 Proven on batch a's first ten pages, Chromium 160, on 2026-12-27. No figure is reported from that run. `H` is the batch's home on the host, `middleware/` the working directory, and the batch's server is running.
 
 ```sh

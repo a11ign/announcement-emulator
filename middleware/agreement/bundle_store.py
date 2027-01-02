@@ -8,13 +8,18 @@ beside `replay-answers`, shared by all runs, and use that:
     with bundle_store.held() as store:
         folder, digest = store.take(home, build, replay_pass.bundle_of)
 
+What a bundle holds is asked here too (A11-1241): a recorded pass's own bundle may be older than a tree that replays with it.
+
 On leaving, the least recently used entries go until the store holds no more than STORE_LIMIT, but never one that a run holds."""
-import contextlib, fcntl, hashlib, json, os, shutil, sys, time
+import contextlib, fcntl, glob, hashlib, json, os, shutil, sys, time
 
 STORE = '~/.local/share/a11ign/replay-bundles'
 STORE_LIMIT = 2 * 1024 ** 3
 SOURCE_WAIT = 120      # seconds a run waits while a build is putting the bundle of its home in place
 CHANGED_TRIES = 3      # of a source that changed while it was copied, with no build to wait for
+INSTALLED = '~/.local/share/a11ign/*/cache/{}/*-linux-x64'      # the bundles installed on this host, for one browser build
+TRACED = ('nvda-src/', 'python/')      # of a keep list: what is the bundle's own. The rest is the tree's
+MATHCAT = tuple(f'nvda-src/include/nvda-mathcat/assets/{name}' for name in ('libmathcat_py.so', 'Rules'))      # opened from Rust, which no trace sees (lean.py, ALWAYS)
 
 
 class Damaged(SystemExit): pass      # an entry that is not what its name says and that another run holds: waiting for a build does not help
@@ -81,6 +86,40 @@ def copy_whole(source, entry, digest):
         if not (bundle_hash(writing) == digest == bundle_hash(source)): raise Changing(f'{source} changed while it was copied')
         os.rename(writing, entry)
     finally: shutil.rmtree(writing, ignore_errors=True)
+
+
+def needed_by(keep_list, starts_mathcat):
+    """The paths a tree needs of a bundle: what its keep list (the text of middleware/bundle/keep/linux-x64.txt) names of NVDA and Python, and MathCAT's assets where the tree starts it. None needed with no list."""
+    if keep_list is None: return set()
+    listed = {line.strip() for line in keep_list.splitlines() if line.strip().startswith(TRACED)}
+    return listed | set(MATHCAT if starts_mathcat else ())
+
+
+def lacks(folder, needed):
+    """The paths of `needed` that the bundle `folder` does not hold, sorted. A `.py` is also held by its `.pyc` (lean.py ships the standard library so)."""
+    def held(name):
+        path = os.path.join(folder, name)
+        return os.path.exists(path) or (name.endswith('.py') and os.path.exists(path + 'c'))
+    return sorted(name for name in needed if not held(name))
+
+
+def identity(folder):
+    """(NVDA's commit, Python's version) of a bundle, as its bundle.json says; None where it does not."""
+    try:
+        with open(os.path.join(folder, 'bundle.json'), encoding='utf-8') as f: told = json.load(f)
+        return told['nvda']['commit'], told['python']
+    except (OSError, ValueError, KeyError, TypeError): return None
+
+
+def home_of(bundle):
+    """The loop's home of an installed bundle (`<home>/cache/<build>/<version>-linux-x64`)."""
+    return os.path.dirname(os.path.dirname(os.path.dirname(bundle)))
+
+
+def installed(build):
+    """The bundles of the browser build `build` on this host, the newest first, without those of a home whose bundle is being built."""
+    found = glob.glob(os.path.expanduser(INSTALLED.format(glob.escape(build))))
+    return sorted((f for f in found if not os.path.exists(os.path.join(home_of(f), 'build.unfinished'))), key=os.path.getmtime, reverse=True)
 
 
 class Store:

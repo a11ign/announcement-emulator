@@ -2,15 +2,19 @@
 
     python3 compare_replays.py <base> [<other>] --recordings <pass>[:<port>,<port>...]... [--no-plans]
     python3 compare_replays.py <base> [<other>] --changed [--recordings <pass>]
+    ... [--bundle <folder>]
 
 <base> and <other> are each a commit or the folder of a checkout; <other> is this script's checkout when it is not given. <pass> is a folder of $DEV_LOOP_HOME/readings, or a path; with ports, the recordings that hold those pages
 are replayed, each from its own rows alone (A11-1047, runtime/page_rows.py), and each answer is kept by page. A whole pass, asked for or by no --recordings at all (recordings/current), is refused unless --whole "<why>" says why (A11-1034). --changed picks the pages the changed code can answer differently on
-(changed_pages.py). Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
+(changed_pages.py).
+
+Both sides replay with one bundle: the recorded pass's own wherever it holds what both trees name (their keep lists, and MathCAT's assets), else the newest installed one of the same NVDA and Python that does, and the run says so (A11-1241).
+--bundle names it by hand: an unpacked bundle, of any NVDA. Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
 
 Call it directly: it asks the board for its own lease, and only when there is something to replay. While a full pass or an exam is being read it waits for that to end (A11-1036). What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
 """
-import argparse, collections, contextlib, difflib, fcntl, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
+import argparse, collections, contextlib, difflib, fcntl, functools, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -25,6 +29,7 @@ import reading_turn                # noqa: E402
 import replay_pass as rp           # noqa: E402
 from bundle_store import file_hash, hashes_under, private, tree_hash      # noqa: E402
 
+KEEP_LIST = 'middleware/bundle/keep/linux-x64.txt'      # of a side: what it needs of a bundle. Not counted in the key, which has the bundle's own hash
 COUNTED = ('middleware/runtime', 'emu', 'q2', 'q3')      # every folder of the repository a replay loads from, as the runtime bundle lays it out: all their files are in the key, but the tests
 FORMAT = 2      # raised when what is stored, or what the key is made of, changes
 REPLAY_ARGS = ('--report-focus',)
@@ -91,6 +96,60 @@ def export(spec, into):
 def key_of(side, bundle, rows, plans, args=REPLAY_ARGS):
     """What a page's answer is remembered by: everything that can change it. `rows` is the hash of the page's cut rows, so a recording that gains or loses another page keeps this one's answer."""
     return rp.sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'rows': rows, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
+
+
+# ---- the bundle of both sides (A11-1241)
+
+def keep_list_of(spec, repo):
+    """The text of the keep list of the side `spec` (a checkout's folder or a commit of `repo`), or None where it has none."""
+    if os.path.isdir(spec):
+        path = os.path.join(git(spec, 'rev-parse', '--show-toplevel').decode().strip(), KEEP_LIST)
+        if not os.path.exists(path): return None
+        with open(path, encoding='utf-8') as f: return f.read()
+    if not git(repo, 'ls-tree', spec, '--', KEEP_LIST): return None
+    return git(repo, 'show', f'{spec}:{KEEP_LIST}').decode()
+
+
+def needed_by_both(specs, sides):
+    """The paths of a bundle that either side needs: {name: spec} and {name: Side}."""
+    return set().union(*(bundle_store.needed_by(keep_list_of(spec, REPO), 'emu/mathcat_standin.py' in sides[name].hashes) for name, spec in specs.items()))
+
+
+def lacking_words(missing): return f'lacks {len(missing)} files that these trees need, such as {", ".join(missing[:3])}'
+
+
+def nvda_and_python(identity): return 'an NVDA and a Python it does not say' if identity is None else f'NVDA {identity[0][:8]} and Python {identity[1]}'
+
+
+def bundle_by_hand(bundles, home, build, needed, folder):
+    """What `bundle_for` answers where --bundle names `folder`."""
+    folder = os.path.abspath(folder)
+    if not os.path.exists(os.path.join(folder, 'python', 'bin', 'python3')): raise Refused(f'--bundle {folder} is no unpacked bundle: it has no python/bin/python3')
+    missing = bundle_store.lacks(folder, needed)
+    if missing: raise Refused(f'--bundle {folder} {lacking_words(missing)}')
+    lines = []
+    try: recorded = bundle_store.identity(rp.bundle_of(home, build))
+    except SystemExit: pass      # the recorded pass's bundle is gone: there is nothing to tell it apart from
+    else:
+        given = bundle_store.identity(folder)
+        if given != recorded: lines.append(f'--bundle is of {nvda_and_python(given)}, and the recorded bundle of {build} in {home} is of {nvda_and_python(recorded)}')
+    return bundles.take(folder, build, lambda *_: folder), lines
+
+
+def bundle_for(bundles, home, build, needed, by_hand=None):
+    """((the folder, the hash) of the bundle both sides replay the recordings of `build` in `home` with, the lines that say why it is not the recorded one)."""
+    if by_hand: return bundle_by_hand(bundles, home, build, needed, by_hand)
+    entry, digest = bundles.take(home, build, rp.bundle_of)
+    missing = bundle_store.lacks(entry, needed)
+    if not missing: return (entry, digest), []
+    said = f'the recorded bundle of {build} in {home} {lacking_words(missing)}'
+    recorded = bundle_store.identity(entry)
+    for folder in bundle_store.installed(build) if recorded else []:
+        if bundle_store.identity(folder) == recorded and not bundle_store.lacks(folder, needed):
+            other = bundle_store.home_of(folder)
+            return bundles.take(other, build, lambda *_: folder), [f'{said}: both sides replay with the one of {other}']
+    raise Refused(f'{said}, and no installed bundle of {nvda_and_python(recorded)} holds them all.\n'
+                  'Build one with middleware/bundle/build.sh linux-x64 <folder>, unpack the archive and give --bundle <the unpacked folder>.')
 
 
 # ---- the pages of a recording
@@ -484,9 +543,9 @@ def write_missing_cuts(store, planned, digests, into):
     return True
 
 
-def plan_the_run(recordings, every_page, sides, use_plans, work, store, bundles):
-    """(a `Planned` for each page asked for of `recordings` (each with the ports asked of it), the longest first; the lines of what is left out), or None where there is a recording to read and no lease yet. Every page of a pass in `every_page` is
-    asked for. A `Planned`'s `recording` is the page's: `path` is its cut rows, which are written only where an answer is missing."""
+def plan_the_run(recordings, every_page, sides, use_plans, work, store, bundle_of_build):
+    """(a `Planned` for each page asked for of `recordings` (each with the ports asked of it), the longest first; the lines of what is left out, and of a bundle that is not the recorded one), or None where there is a recording to read and no lease yet. Every page of a pass in `every_page` is
+    asked for. `bundle_of_build(home, build)` is `bundle_for`'s, asked once for each. A `Planned`'s `recording` is the page's: `path` is its cut rows, which are written only where an answer is missing."""
     digests = {recording: file_hash(recording.path) for recording in recordings}
     asked = {recording: None if recording.readings in every_page else set(recording.ports) for recording in recordings}
     into = os.path.join(work, 'cuts')
@@ -494,8 +553,13 @@ def plan_the_run(recordings, every_page, sides, use_plans, work, store, bundles)
     if cuts is None: return None
     left_out = missing_pages(recordings, asked, cuts)
     planned = []      # (the bytes of the page's rows, its recording, its `Planned`)
+    chosen = {}
     for recording in recordings:
-        bundle, bundle_hash = bundles.take(os.path.dirname(os.path.dirname(recording.readings)), recording.build, rp.bundle_of)
+        of = os.path.dirname(os.path.dirname(recording.readings)), recording.build
+        if of not in chosen:
+            chosen[of] = bundle_of_build(*of)
+            left_out = [*chosen[of][1], *left_out]
+        bundle, bundle_hash = chosen[of][0]
         for page in cuts[recording]:
             if not wanted_of(asked, recording, page): continue
             plans, plans_hash = plans_of(os.path.join(recording.readings, rp.SWEEP_PLANS), set(page.ports), work) if use_plans else (None, None)
@@ -566,7 +630,8 @@ def compare(a, work, store, started):
     refuse_options(a)
     stay_in_use(a.recordings)
     if a.whole is None and not a.changed: refuse_a_whole_pass(a.recordings)
-    sides = {name: export(spec, os.path.join(work, name)) for name, spec in (('base', a.base), ('other', a.other or REPO))}
+    specs = {'base': a.base, 'other': a.other or REPO}
+    sides = {name: export(spec, os.path.join(work, name)) for name, spec in specs.items()}
     used, whole = set(), [] if a.whole is None else [f'whole pass: {a.whole.strip()}']
     if a.changed:
         found = changed_pages.changes(sides['base'], sides['other'])
@@ -584,7 +649,8 @@ def compare(a, work, store, started):
     if old: raise Refused('recorded without the runtime\'s own clock, so a replay is not twice the same: ' + '; '.join(old))
     with bundle_store.held() as bundles:      # until the last replay has ended
         every_page = set() if a.changed else {readings for readings, ports in passes_asked_for(a.recordings).items() if ports is None}
-        planned = plan_the_run(recordings, every_page, sides, not a.no_plans, work, store, bundles)
+        bundle_of_build = functools.partial(bundle_for, bundles, needed=needed_by_both(specs, sides), by_hand=a.bundle)
+        planned = plan_the_run(recordings, every_page, sides, not a.no_plans, work, store, bundle_of_build)
         if planned is None: return None
         planned, left_out = planned
         answers, missing = look_up(store, planned, sides)
@@ -602,7 +668,7 @@ def compare(a, work, store, started):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('base'); ap.add_argument('other', nargs='?'); ap.add_argument('--recordings', action='append'); ap.add_argument('--no-plans', action='store_true')
-    ap.add_argument('--changed', action='store_true'); ap.add_argument('--whole', metavar='<why>')
+    ap.add_argument('--changed', action='store_true'); ap.add_argument('--whole', metavar='<why>'); ap.add_argument('--bundle', metavar='<folder>')
     a = ap.parse_args(argv)
     started = time.monotonic()
     try:

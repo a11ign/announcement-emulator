@@ -1,6 +1,6 @@
 """A downloads folder whose NVDA is not the pinned one (A11-1017): the tests that boot NVDA skip and say why, and setup.sh's checkout script brings such a folder to the pin.
 Temporary folders and local git repositories only: no network, and nothing built."""
-import contextlib, io, os, pathlib, stat, subprocess, sys, tempfile, unittest
+import contextlib, io, os, pathlib, shutil, stat, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -117,8 +117,35 @@ class PinnedCheckout(unittest.TestCase):
         self.upstream.mkdir(); git(self.upstream, 'init', '-q')
         self.old = commit(self.upstream, 'old')
 
-    def checkout(self, revision):
-        return subprocess.run(['sh', str(ROOT / 'emu' / 'pinned_checkout.sh'), str(self.folder), self.upstream.as_uri(), revision], capture_output=True, text=True)
+    def checkout(self, revision, **env):
+        return subprocess.run(['sh', str(ROOT / 'emu' / 'pinned_checkout.sh'), str(self.folder), self.upstream.as_uri(), revision], capture_output=True, text=True,
+                              env={**os.environ, 'FETCH_PAUSE_SECONDS': '0', **env})
+
+    def failing_fetches(self, times):
+        """A PATH on which the first `times` fetches fail with git's status 128 and words of their own, and `sleep` only notes what it was given; the files that note the fetches and the pauses."""
+        stubs, fetches, pauses = (self.folder.parent / name for name in ('stubs', 'fetches', 'pauses'))
+        stubs.mkdir()
+        (stubs / 'git').write_text(f'#!/bin/sh\ncase " $* " in *" fetch "*) echo x >> "{fetches}"\n  [ "$(grep -c x "{fetches}")" -gt {times} ] || {{ echo "fatal: the connection was lost" >&2; exit 128; }} ;;\nesac\nexec "{shutil.which("git")}" "$@"\n')
+        (stubs / 'sleep').write_text(f'#!/bin/sh\necho "$1" >> "{pauses}"\n')
+        for stub in stubs.iterdir(): stub.chmod(0o755)
+        return f"{stubs}{os.pathsep}{os.environ['PATH']}", fetches, pauses
+
+    def test_a_fetch_that_fails_is_made_again_after_a_growing_pause(self):
+        path, fetches, pauses = self.failing_fetches(2)
+        done = self.checkout(self.old, PATH=path, FETCH_PAUSE_SECONDS='')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(git(self.folder, 'rev-parse', 'HEAD'), self.old)
+        self.assertEqual((fetches.read_text().split(), pauses.read_text().split()), (['x'] * 3, ['2', '4']))
+        for number in (1, 2): self.assertIn(f'try {number} of 5', done.stderr)
+        self.assertNotIn('try 3 of 5', done.stderr)
+
+    def test_a_fetch_that_always_fails_is_tried_five_times_and_ends_with_gits_status_and_words(self):
+        path, fetches, pauses = self.failing_fetches(99)
+        done = self.checkout(self.old, PATH=path, FETCH_PAUSE_SECONDS='')
+        self.assertEqual(done.returncode, 128, done.stderr)
+        self.assertEqual((fetches.read_text().split(), pauses.read_text().split()), (['x'] * 5, ['2', '4', '8', '16']))
+        self.assertIn('fatal: the connection was lost', done.stderr)
+        self.assertIn('try 5 of 5', done.stderr)
 
     def test_a_folder_that_is_not_there_is_cloned_at_the_revision(self):
         commit(self.upstream, 'newer')
