@@ -358,6 +358,92 @@ class MovingEveryHome(Following):
         with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
         self.assertEqual((code, self.head()), (0, target), said)
 
+    def edit_the_rule(self, parts, rounds):
+        """One commit that changes what a folder of rounds.txt may be, and rounds.txt with it. The module's size changes too: Python takes the running server's bytecode for a source of the same size written in the same second."""
+        for name, text in (('middleware/agreement/snapshot_homes.py', None), ('middleware/results/dev-loop/rounds.txt', rounds)):
+            path = os.path.join(self.source, name)
+            if text is None:
+                with open(path) as f: old = f.read()
+                self.assertIn('SNAPSHOT_PARTS, KEPT_PARTS = 2, 3', old)
+                text = old.replace('SNAPSHOT_PARTS, KEPT_PARTS = 2, 3', f'SNAPSHOT_PARTS, KEPT_PARTS = {parts}, 3  # of another size')
+            with open(path, 'w') as f: f.write(text)
+        git(self.source, 'commit', '--quiet', '-am', 'the rule and the rounds')
+        return git(self.source, 'rev-parse', 'HEAD')
+
+    # A11-1271: the follower under test keeps the rule of two names, and each target has its own
+    ONLY_THE_TARGET_READS = (3, 'results/exam snapshots=exam\nresults/deep snapshots=a/b/c\n')
+
+    def test_a_rounds_file_that_only_the_targets_code_reads_is_moved_to(self):
+        target = self.edit_the_rule(*self.ONLY_THE_TARGET_READS)
+        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual((code, self.restarts(), self.head()), (0, 1, target), said)
+        self.assertEqual((self.served()['server']['commit'], self.exam_server()['commit']), (target, target))
+
+    def test_a_rounds_file_that_the_targets_own_code_refuses_is_not_moved_to(self):
+        target = self.edit_the_rule(1, 'results/exam snapshots=exam\nresults/deep snapshots=a/b\n')
+        code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('its rounds.txt cannot be read: ValueError: snapshots=a/b', said)
+        self.assert_nothing_moved()
+        self.assertEqual(self.state()['failed'], target)
+
+    def test_a_home_lost_at_a_target_only_its_own_code_reads_is_noticed(self):
+        edit(self.source, 'frozen_pages.py', 'if self.base_port is None: return', "if self.base_port is None: raise ValueError('broken')\n        if self.base_port is None: return")
+        self.edit_the_rule(*self.ONLY_THE_TARGET_READS)
+        with mock.patch.object(follow, 'START_SECONDS', 10), mock.patch.object(follow, 'wait_until_serving', wraps=follow.wait_until_serving) as waited: code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertEqual([call.args[3] for call in waited.call_args_list], [[self.home, self.exam]] * 2)      # the target's homes, then those to go back to
+        self.assertIn('from exam within 10 s', said)
+        self.assertIn(f'went back to {self.first[:8]}', said)
+        self.assertEqual((self.restarts(), self.head(), self.served()['server']['commit'], self.exam_server()['commit']), (2, self.first, self.first, self.first))
+
+    def test_a_target_with_no_homes_module_or_no_rounds_file_names_no_other_home(self):
+        copy = self.path('older')
+        module, rounds = os.path.join(copy, 'middleware', 'agreement', 'snapshot_homes.py'), follow.rounds_file(copy)
+        for path in (module, rounds): os.makedirs(os.path.dirname(path))
+        with open(rounds, 'w') as f: f.write('results/exam snapshots=exam\n')
+        self.assertEqual(follow.homes_named_by(copy, self.home), ([], None))
+        os.remove(rounds)
+        with open(module, 'w') as f: f.write('raise SystemExit("not asked")\n')
+        self.assertEqual(follow.homes_named_by(copy, self.home), ([], None))
+
+    def test_the_answer_is_read_past_what_the_targets_module_prints_and_its_absence_is_a_refusal(self):
+        copy = self.path('chatty')
+        module, rounds = os.path.join(copy, 'middleware', 'agreement', 'snapshot_homes.py'), follow.rounds_file(copy)
+        for path in (module, rounds): os.makedirs(os.path.dirname(path))
+        with open(rounds, 'w') as f: f.write('')
+        with open(module, 'w') as f: f.write("print('loaded')\ndef extra_homes(rounds_file, first): return ['other']\n")
+        self.assertEqual(follow.homes_named_by(copy, self.home), (['other'], None))
+        with open(module, 'w') as f: f.write('raise SystemExit(0)\n')
+        homes, unread = follow.homes_named_by(copy, self.home)
+        self.assertEqual((homes, bool(unread)), ([], True))
+        with open(module, 'w') as f: f.write('raise SystemExit(3)\n')
+        homes, unread = follow.homes_named_by(copy, self.home)
+        self.assertIn('exited 3', unread)
+
+    def test_a_target_whose_answer_is_not_the_one_asked_for_is_recorded_as_failed(self):
+        target = edit(self.source, 'snapshot_homes.py', 'import collections,', "import atexit\natexit.register(print, 'goodbye')      # printed after the answer\nimport collections,")
+        code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('its rounds.txt cannot be read: its code did not answer as asked: goodbye', said)
+        self.assert_nothing_moved()
+        self.assertEqual(self.state()['failed'], target)
+
+    def test_a_last_line_of_json_that_is_no_pair_is_a_refusal(self):
+        copy = self.path('odd')
+        module, rounds = os.path.join(copy, 'middleware', 'agreement', 'snapshot_homes.py'), follow.rounds_file(copy)
+        for path in (module, rounds): os.makedirs(os.path.dirname(path))
+        with open(rounds, 'w') as f: f.write('')
+        for line in ('5', '[1, 2, 3]'):
+            with open(module, 'w') as f: f.write(f"import os\nprint('{line}', flush=True)\nos._exit(0)\n")
+            self.assertEqual(follow.homes_named_by(copy, self.home), ([], f'its code did not answer as asked: {line}'))
+
+    def test_the_targets_module_is_asked_though_the_follower_runs_beside_its_own(self):
+        """The follower's unit has the old middleware/agreement as its working directory, which a child Python would import from."""
+        target = self.edit_the_rule(*self.ONLY_THE_TARGET_READS)
+        with contextlib.chdir(os.path.join(self.checkout, 'middleware', 'agreement')), mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual((code, self.head()), (0, target), said)
+
     def test_a_server_that_does_not_bring_another_home_up_is_put_back(self):
         edit(self.source, 'frozen_pages.py', 'if self.base_port is None: return', "if self.base_port is None: raise ValueError('broken')\n        if self.base_port is None: return")
         with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()

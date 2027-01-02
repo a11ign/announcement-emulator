@@ -8,6 +8,17 @@ from page_script import LISTENER, MASKING_LISTENER
 LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are replaced as it is run (`Cdp._run_listener`)
 
 
+def answered_without_error(message, tries, ask_again, lost):
+    """Whether `message` is an answer. An error is asked again, `ask_again(tries left)`, as a target whose documents are replaced under a command gives one; after the last try `lost` is said on stderr. A page or browser that
+    has gone is not asked again."""
+    error = (message.get('error') or {}).get('message')
+    if error is None: return True
+    if error not in (PAGE_CLOSED, BROWSER_GONE):
+        if tries > 1: ask_again(tries - 1)
+        else: print(f'{lost}: {error}', file=sys.stderr)
+    return False
+
+
 class FrameListening:
     """A part of `Cdp`: putting the script in pages and frames, and hearing from a frame."""
     follow = False      # until `Cdp.__init__` says otherwise
@@ -28,6 +39,7 @@ class FrameListening:
         self._send('Runtime.addBinding', {'name': '__ae'}, session)
         self._send('Accessibility.enable', {}, session)      # the browser then says when a node it was asked about has changed (nodesUpdated) and when a document has loaded (loadComplete), and answers getChildAXNodes
         self._send('Page.enable', {}, session)      # the script below is run on each new document only while the Page domain is enabled
+        self._ask_documents(session, target)      # a document that committed before that is told by no `Page.frameNavigated`
         self._enable_holds(session)
         self._for_new_documents(session)
         self._run_listener(session)      # the document already there
@@ -52,22 +64,27 @@ class FrameListening:
         self._send('Runtime.addBinding', {'name': '__ae'}, session)
         self._send('Accessibility.enable', {}, session)
         self._send('Page.enable', {}, session)
+        self._ask_documents(session, self.target_of.get(page_session))
         self._enable_holds(session)
         self._for_new_documents(session)
         self._run_listener(session)
         self._check_frames(session)      # a frame of another site that was there before this connection has frames of its own already
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
 
+    def _ask_documents(self, session, page, tries=LISTEN_TRIES):
+        """Asks which documents the target of `session` holds, for the account of the links followed (`VisitedLinks.already_holds`, A11-1269). It is asked after `Page.enable`, so every commit from then on is told and none falls
+        between the two. An error is asked again as `_run_listener`'s is."""
+        def answered(message):
+            if answered_without_error(message, tries, lambda left: self._ask_documents(session, page, left), 'the documents of a page or frame could not be asked for, and what is followed from it is not said as visited'):
+                self.visited_links.already_holds(page, message['result']['frameTree'])
+        self._post('Page.getFrameTree', {}, session, then=answered)
+
     def _run_listener(self, session, tries=LISTEN_TRIES):
         """Runs LISTENER in the document the target has, and again if that document was replaced under it (A11-807). A page can begin to navigate before the commands sent to hold it have taken effect: the new document is then made
         before `addScriptToEvaluateOnNewDocument` covers it, and the navigation ends this evaluate with an error. Nothing else would listen on that document, and the page would be heard from its frames only. The script runs once in a
-        document (`__aeKeys`), so to run it again is no change where it ran. A page or browser that has gone is not asked again."""
+        document (`__aeKeys`), so to run it again is no change where it ran."""
         def answered(message):
-            error = (message.get('error') or {}).get('message')
-            if error is None: return self._tell_listening(session)
-            if error in (PAGE_CLOSED, BROWSER_GONE): return
-            if tries > 1: self._run_listener(session, tries - 1)
-            else: print(f'a page or frame could not be listened on, and what it does is not heard: {error}', file=sys.stderr)
+            if answered_without_error(message, tries, lambda left: self._run_listener(session, left), 'a page or frame could not be listened on, and what it does is not heard'): self._tell_listening(session)
         self._post('Runtime.evaluate', {'expression': self.listener}, session, then=answered)
 
     def _tell_listening(self, session):
