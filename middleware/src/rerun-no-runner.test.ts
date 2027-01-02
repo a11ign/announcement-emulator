@@ -196,15 +196,51 @@ test("a run with no pull request is rerun, and its last try is written in the su
   assert.match(result.lines[0]!, /no open pull request to say it on: no runner for/);
 });
 
-test("release.yml's runs and runs that passed are not looked at", async () => {
-  for (const over of [{ path: ".github/workflows/release.yml" }, { path: ".github/workflows/release.yml@refs/heads/main" }, { conclusion: "success" }]) {
-    const one = recorded("noRunner");
-    Object.assign(one.run, over);
+test("runs that passed are not looked at", async () => {
+  const one = recorded("noRunner");
+  one.run.conclusion = "success";
+  const github = fake([one]);
+  assert.deepEqual((await sweep(github.api, LATER)).lines, []);
+  assert.equal(github.reads.length, 1);
+  assert.deepEqual(github.writes, []);
+});
+
+/** Run 51062588657 as one of release.yml's nights. */
+const releaseNight = () => {
+  const one = recorded("noRunner");
+  Object.assign(one.run, { path: ".github/workflows/release.yml@refs/heads/main", event: "schedule" });
+  return one;
+};
+
+test("A11-1263: in release.yml's night, the spike's macOS `trace` without a runner is rerun beside a real failure, as it is in the spike's own run", async () => {
+  const one = besideAFailure("spike / trace (darwin-arm64, macos-latest)");
+  Object.assign(one.run, { path: ".github/workflows/release.yml@refs/heads/main", event: "schedule" });
+  const github = fake([one]);
+  await sweep(github.api, LATER);
+  assert.deepEqual(github.writes.map((w) => w.path), [RERUN]);
+});
+
+test("A11-1263: only release.yml's jobs under `spike` make a keep list: nothing is rerun beside a real failure for another job or another workflow", async () => {
+  const others = [["release.yml", "other / trace (darwin-arm64, macos-latest)"], ["release-dry-run.yml", "spike / trace (darwin-arm64, macos-latest)"]] as const;
+  const writes = await Promise.all(others.map(async ([file, name]) => {
+    const one = besideAFailure(name);
+    Object.assign(one.run, { path: `.github/workflows/${file}`, event: "schedule" });
     const github = fake([one]);
-    assert.deepEqual((await sweep(github.api, LATER)).lines, []);
-    assert.equal(github.reads.length, 1);
-    assert.deepEqual(github.writes, []);
-  }
+    await sweep(github.api, LATER);
+    return github.writes.map((w) => w.path);
+  }));
+  assert.deepEqual(writes.flat().filter((path) => path === RERUN), []);
+});
+
+test("A11-1263: a night's run of release.yml is rerun, unless any later night stands after it, so that an older commit is not released after a newer one", async () => {
+  const alone = fake([releaseNight()]);
+  await sweep(alone.api, LATER);
+  assert.deepEqual(alone.writes.map((w) => w.path), [RERUN]);
+  const { run } = releaseNight();
+  const passed = fake([releaseNight()], { later: [{ ...run, id: run.id + 1, head_sha: "a-newer-commit", conclusion: "success" }] });
+  const { lines } = await sweep(passed.api, LATER);
+  assert.match(lines.join("\n"), /not rerun: a later run of this workflow/);
+  assert.deepEqual(passed.writes, []);
 });
 
 test("the sweep asks for the completed runs of the last 24 hours", async () => {

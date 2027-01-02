@@ -193,10 +193,12 @@ A change to the runtime alone that reads something new is met by the nightly run
 The nightly run says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
 and the `trace` job fails when a run reads a file the committed list lacks.
 
-**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run, on a dispatch and for a release, and fails unless the outputs
+**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on all three platforms, in the nightly run and on a dispatch, and fails unless the outputs
 are the same bytes (the clock, `ms`, is left out, because two runs of one layout differ in it). `demo` also reports, test by test, where the live suite's predicted speech or flags differ between the lean bundle and the full layout (`compare_live.py`; a report and not a failure, because a live run's timing moves a quick test's last event).
 
-**A night that fails.** Each job of `middleware-spike.yml` and `release-dry-run.yml` ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
+**The nightly run** is `release.yml`, at 03:17 UTC (GitHub often starts a scheduled run hours late): it calls `middleware-spike.yml` and `release-dry-run.yml`, which have no schedule of their own, on one commit of `main`.
+
+**A night that fails.** Each job of `middleware-spike.yml`, `release-dry-run.yml` and `release.yml` itself (`release-report` speaks for its `release` job) ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
 
 **Compression** is measured on every build (`bundle/sizes.py formats`): gzip, xz and zstd, each archive's size and its median unpack time with the host's `tar -xf`. The bundle ships in the smaller of xz and zstd that unpacks
 in 5 s or less on both runners; `bundle-format` fails if `build.sh`'s default is any other. **`install` needs a `tar` that reads xz**: macOS's does, and a GNU tar needs the `xz` program (`xz-utils`), which a minimal container
@@ -219,16 +221,16 @@ The user's variables are explained in [`usage.md`](usage.md#environment-variable
 | `ANNOUNCEMENT_EMULATOR_SWEEPS=0` | no sweeps |
 | `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS` | set to anything, the runtime is started with `--report-focus`: each focus move's record also carries what the other focus report would have said (`repeatFocus`, `repeatFocusShape` in the JSON attachment). `bundle/trace.sh` and the `transcripts` job replay with and without it |
 | `ANNOUNCEMENT_EMULATOR_RUN` | not for a person to set: the reporter writes it in Playwright's main process, and the config reads it in each worker (the bundle, the report directory and each worker's ports) |
-| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`) |
+| `AE_PAGE_CLOCK=1` | an agreement run on Linux holds each page's clock (`sample-suite/tests/corpus/clock/page-clock.ts`), so that a page reads the same however busy the computer is. Unset, pages go by the real time. A page of the pages file that has `moments` (`agreement/capture_viewport.py`) is then walked at the box's ages of it (`sample-suite/tests/corpus/moments.ts`). Two fields of `moments` are about NVDA+Tab (A11-1234): `asks`, for each press of `tabs` the age at which the box sent it (`null` for none), at which the walk ends that stop's reading; and `starts`, a digest of what each of the box's first presses landed on (`digestOf` of the name its focus log gives), by which the walk finds which of its own presses is the box's first. No command writes either yet |
 | `AE_SWEEP_PLANS` | not for a person to set: `dev_loop.sh` names in it the file of the box's step plan of each page (`agreement/sweep_plans.py`). Made under `AE_PAGE_CLOCK=1`, a plan also has `starts`, and `readListsAsNvda` then begins each kind of list at the page's age at which the box did, and at once where that has passed (`runtime/lists_as_scrolled.py`, A11-1230) |
 | `ANNOUNCEMENT_EMULATOR_TREE` | ignored: the DevTools port is the only tree source, on every operating system (A11-229). A run that finds it set prints one line saying so, and goes on |
 
 ## Try a build before the first release
 
-Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly `release-dry-run` workflow packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
+Nothing is on npm yet, so `npm i -D @a11ign/foresay@preview` finds nothing. The nightly run (`release.yml`) packs the package and builds the bundles whose sums its `pins.json` names; a successful run's artifacts stay for 14 days.
 
 ```sh
-gh run list -R a11ign/announcement-emulator -w release-dry-run.yml --status success -L 1   # note its ID, date and commit
+gh run list -R a11ign/announcement-emulator -w release.yml --status success -L 1   # note its ID, date and commit
 gh run download <ID> -R a11ign/announcement-emulator -n release-dry-run -D dry-run
 gh run download <ID> -R a11ign/announcement-emulator -n release-files -D release-files
 mkdir -p mirror && cp -R release-files/assets "mirror/v$(cat dry-run/version)"
@@ -249,16 +251,16 @@ Each version is a GitHub Release `v<version>` of this repository (`middleware/re
 - notes that carry **the measured agreement of that version** (per Chromium build and operating system, with the units, the date and, where the figure has them, the pages and the rate of each announcement shape) and **the Playwright versions it supports**, as `supported-versions.json` lists them.
 
 **Nothing is published yet.** The name, the licence and the NV Access question are decided (`../../docs/release-decisions.md`), and the package stays `"private": true` in `package.json` until a person chooses to publish a first release.
-That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` stops at its `plan` job with a dry-run message while the package is private (no bundle is built, nothing is
-versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and nightly: it builds the bundles,
+That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` skips its `release` job while the package is private (the checks of the night still run, nothing is
+versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and in `release.yml`'s nightly run: it builds the bundles,
 versions this branch's changesets on a scratch copy, packs the package, installs it with its bundle through the mirror variable on each platform and runs the sample suite's `fixtures` project with it (`sample-suite/check-report.mjs` reads the report), and shows every file with its size and sum. The same rehearsal runs on your
 machine with `middleware/release/dry-run.sh <release-files> <out>` (and `install-check.sh`) after `release-bundles.yml`'s legs are gathered by `middleware/release/gather.sh`.
 
-**What a release does, once the field is dropped.** `release.yml` runs on a push to `main` that carries a changeset no tag has consumed (there is no dispatch, on purpose). It builds the bundles (`release-bundles.yml`) and runs the full spike
-(`middleware-spike.yml`: every platform, every row), and when both pass it calls hey-proxie/toolchain's `release-per-merge.yml`: the version is whatever the pending changesets compute, `after-version.sh` writes `pins.json` (the sums of the very
+**What a release does, once the field is dropped.** `release.yml` runs once a night and never on a merge, so there is at most one release a day (there is no dispatch, on purpose). It runs the full spike
+(`middleware-spike.yml`: every platform, every row) and the rehearsal (`release-dry-run.yml`: the bundles, and the packed package installed on each platform). A red night releases nothing. When both pass and that very commit carries a changeset no tag has consumed, it calls hey-proxie/toolchain's `release-per-merge.yml`: the version is whatever the pending changesets compute, `after-version.sh` writes `pins.json` (the sums of the very
 files attached) and the measured agreement into the release commit, the package is published to npm with provenance by **trusted publishing** (OIDC, no stored token) under the dist-tag **`preview`**, never `latest`, and the tag
 `v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`../../docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
-`release.yml`. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
+`release.yml`. **To release by hand**, re-run the failed jobs of that night's run: it keeps its commit, and no other way starts a publish. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
 
 **Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
 (the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.

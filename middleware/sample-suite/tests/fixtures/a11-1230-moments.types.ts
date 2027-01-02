@@ -8,7 +8,7 @@ export type Note = { page: string; step: string; age: number; shown: string; };
 export type Serving = { server: Server; origin: string; notes: Note[]; loads: string[]; };
 
 /** A made page's entry of the pages file, with the ages its walk is to keep. */
-export type Made = { name: string; moments: Required<Omit<Moments, "reloadedBeforeEscape">> & Pick<Moments, "reloadedBeforeEscape">; };
+export type Made = { name: string; moments: Required<Omit<Moments, "reloadedBeforeEscape" | "asks" | "starts">> & Pick<Moments, "reloadedBeforeEscape" | "asks" | "starts">; };
 
 /** One walk of the made `pages`: `clock` is `AE_PAGE_CLOCK`, `holdsMoments` says whether the pages file holds the ages, and `from` is the suite that reads them, this one where none is named. */
 export type Reading = { clock: string; pages: Made[]; holdsMoments: boolean; from?: string; };
