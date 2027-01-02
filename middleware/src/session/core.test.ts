@@ -29,6 +29,7 @@ for (const entry of ["core.ts", "integration.ts"]) {
     const { files, packages } = walk(new URL(entry, SOURCE), { files: new Set(), packages: new Set() });
     assert.ok(files.size > 5, "the walk did not go on from the entry");
     assert.deepEqual([...packages].filter((name) => !name.startsWith("node:")), []);
+    assert.deepEqual([...files].filter((name) => !name.startsWith(SOURCE.href)), [], "a file outside Foresay's source, as the add-on's is, was reached");
   });
 }
 
