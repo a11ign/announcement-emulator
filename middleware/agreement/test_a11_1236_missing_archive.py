@@ -1,4 +1,4 @@
-"""A11-1236: a round that names a records archive it does not hold is refused, where it read as a round with no records and its pages were read at no recorded size and under no step plan. A round that names none
+"""A11-1236: a round with a records manifest and no archive is refused, where it read as a round with no records and its pages were read at no recorded size and under no step plan. A round with neither
 (a pages file alone) still gives no records."""
 import json, os, subprocess, sys, tempfile, unittest
 
