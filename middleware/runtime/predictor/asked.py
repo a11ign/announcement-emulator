@@ -2,7 +2,7 @@
 
 A call waits for the load to go quiet, as the load sweep does, and goes before the sweeps that wait. The walk's trees are its own: they open no state, keep no scrolled tree and speak nothing.
 """
-from lists_as_scrolled import changes
+from lists_as_scrolled import LINE, changes
 from sweeper import SWEEP_GUARD, plan_of
 from . import clock
 from .clock import is_time
@@ -37,13 +37,15 @@ class Asked:
         self.due = None      # when the wait the walk is in ends
         self.waiting_for = None      # the question of that wait
         self.kind_ages = {}      # {kind: [the box's age, the page's own]} in ms, at which each kind began
+        self.unasked = None      # the last tree read since the walk's question was answered, which no question waits for
 
 
 def box_age_passed(walk, now):
     """Whether the page has the age at which the box began its first kind of list: the walk then waits no longer for the load to go quiet, which a page that never rests does not (18170; A11-1230)."""
     if walk.loaded_at is None: return False
-    starts = (plan_of(walk.page.url) or {}).get('starts')
-    return bool(starts) and now * 1000 >= walk.loaded_at + min(starts.values())
+    plan = plan_of(walk.page.url) or {}
+    starts = [*(plan.get('starts') or {}).values(), *(plan.get('reads') or ())[:1]]      # the read-through's first line is before the first kind
+    return bool(starts) and now * 1000 >= walk.loaded_at + min(starts)
 
 
 class AskedLists:
@@ -118,26 +120,35 @@ class AskedLists:
         """The walk asks for the page to be scrolled to nodes of its tree, one after another, or for a wait."""
         if walk.stopped: return self.sweeper.answer(walk.number, {'stop': walk.stopped})
         if question['ask'] == 'wait': return self.begin_wait(walk, question)
-        if question['fresh']: walk.began, walk.tree, walk.held = clock.time.time(), walk.start, walk.start      # the second walk holds the tree the first began from, and what changed is told against it
+        if question['fresh']: walk.began, walk.tree, walk.held, walk.unasked = clock.time.time(), walk.start, walk.start, None      # the second walk holds the tree the first began from, and what changed is told against it
         walk.ahead, walk.moved = list(question['uids']), False
         self.scroll_next(walk, fresh=bool(question['fresh']))
 
     def begin_wait(self, walk, question):
-        """The walk waits until the page has the age `atAge`, the box's at this kind (A11-1230). A kind whose age has passed is begun at once, over the tree in hand, and so is every kind of a call that told no age."""
+        """The walk waits until the page has the age `atAge`, the box's at this kind (A11-1230) or line (A11-1267). One whose age has passed is begun at once, and so is every one of a call that told no age: a kind over
+        the tree in hand, a line over the page as it was last read."""
         walk.waiting_for = question
-        if walk.loaded_at is None: return self.sweeper.answer(walk.number, {'tree': None})
+        if walk.loaded_at is None: return self.end_line_wait(walk) if question['kind'] == LINE else self.sweeper.answer(walk.number, {'tree': None})
         due = (walk.loaded_at + question['atAge']) / 1000
         if clock.time.time() < due:
             walk.due = due
             return
+        if question['kind'] == LINE: return self.end_line_wait(walk)
         self.note_kind_begun(walk)
         self.sweeper.answer(walk.number, {'tree': None})
 
     def note_kind_begun(self, walk):
         walk.kind_ages[walk.waiting_for['kind']] = [walk.waiting_for['atAge'], round(clock.time.time() * 1000 - walk.loaded_at)]
 
+    def end_line_wait(self, walk):
+        """A line asks nothing of the page: the walk takes what a change of the page's own has had read since its last question, if anything. A read for each of the read-through's lines would take most of a walk."""
+        walk.due = None
+        snap, walk.unasked = walk.unasked, None
+        self.answer_walk(walk, None if snap is None else taken(walk, snap))
+
     def end_wait(self, walk):
         """The page is read again: a question that says something moved, about a node that is in view, so that no element is handed over and nothing is scrolled to."""
+        if walk.waiting_for['kind'] == LINE: return self.end_line_wait(walk)
         walk.due = None
         self.note_kind_begun(walk)
         walk.scrolls += 1; walk.question = {'n': walk.scrolls, 'uid': walk.waiting_for['uid'], 'fresh': False, 'movedBefore': True}; walk.after = None
@@ -190,14 +201,12 @@ class AskedLists:
             self.stop_walk(walk, 'the page navigated')
             return False
         if walk.began is None: return False
-        if walk.after is None or snap['t'] < walk.after: return True
-        index_children(walk.tree)
-        keep_read_actions(walk.tree, snap); keep_read_words(walk.tree, snap)      # the walk's tree is NVDA's buffer
-        if 'rootedAt' in walk.tree: snap = dict(snap, rootedAt=walk.tree['rootedAt'])
-        changed = changes(walk.held, snap)
-        walk.tree = snap      # what the next read is compared with, and where its scroll is asked for, sent or not
-        if changed: walk.held = snap
-        self.answer_walk(walk, changed)
+        if walk.after is None:
+            if walk.question is None: walk.unasked = snap      # read for a change of the page's own, which the walk takes up at its next line
+            return True
+        if snap['t'] < walk.after: return True
+        walk.unasked = None
+        self.answer_walk(walk, taken(walk, snap))
         return True
 
     def start_overdue(self, walk):
@@ -246,3 +255,14 @@ def dom_node_of(tree, uid):
     node = next((node for node in nodes if node['uid'] == uid), None)
     while node is not None and node.get('backendId') is None: node = above.get(node['ix'])
     return None if node is None else node['backendId']
+
+
+def taken(walk, snap):
+    """`snap` is the walk's tree from here on: what of it the walk is to take up (`changes`), or None."""
+    index_children(walk.tree)
+    keep_read_actions(walk.tree, snap); keep_read_words(walk.tree, snap)      # the walk's tree is NVDA's buffer
+    if 'rootedAt' in walk.tree: snap = dict(snap, rootedAt=walk.tree['rootedAt'])
+    changed = changes(walk.held, snap)
+    walk.tree = snap      # what the next read is compared with, and where its scroll is asked for, sent or not
+    if changed: walk.held = snap
+    return changed

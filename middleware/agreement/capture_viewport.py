@@ -11,7 +11,7 @@ the page again before that walk, a feed (A11-991) or not (A11-1188: what a page 
 says so: what its sweeps had scrolled inside the page was not so for that walk (A11-1149).
 `"earlierTabs": [8, 8]` says that probes of the box pressed Tab between those sweeps and its walk, which then started where those Tabs left the page: `earlier_probes.mjs` measures that place and writes it as `scrollY`
 before the pages are read (A11-1173).
-Its `moments` are the page's ages, in ms since its latest load, at which the first capture made each step of the walk (A11-1230, `sample-suite/tests/corpus/moments.ts`): `lists`, the start of the first list; `tabs`,
+Its `moments` are the page's ages, in ms since its latest load, at which the first capture made each step of the walk (A11-1230, `sample-suite/tests/corpus/moments.ts`): `reads`, the first line of its read-through (A11-1267, given no median); `lists`, the start of the first list; `tabs`,
 each press of Tab, with `tabGap`, their median gap; `escape`; `typing`; and `reloadedBeforeEscape` where the box loaded the page again between its walk and Escape. A step a capture has no time for gets the median
 over the pages that have one."""
 import argparse, collections, json, os, statistics, sys
@@ -83,7 +83,7 @@ def walk_start_of(records):
 
 
 def recorded_moments(record):
-    """`{lists, tabs, tabGap, escape, typing, reloadedBeforeEscape}` of one record: the page's age in ms since its latest load (two_readers/moments.py `loads`) at each step of the walk, each left out where the record
+    """`{reads, lists, tabs, tabGap, escape, typing, reloadedBeforeEscape}` of one record: the page's age in ms since its latest load (two_readers/moments.py `loads`) at each step of the walk, each left out where the record
     holds no time for it. None where there is no capture. The Tabs are the walk's own presses, not the focus log: that log has no entry for a Tab that moved no focus."""
     capture = (record or {}).get('capture') or {}
     if not capture.get('diagnostics'): return None
@@ -103,7 +103,8 @@ def recorded_moments(record):
     sweep = next((m for m in sweep_plans.last_attempt(capture['diagnostics']) if isinstance(m, dict) and m.get('event') == 'sweep' and 'prevMs' in m), None)
     presses = moments.tab_presses(capture)
     tabs = [age(at) for at in presses]
-    found = {'lists': None if sweep is None else age(sweep['atMs'] - sweep['prevMs'] - sweep.get('nextMs', 0)),
+    found = {'reads': next(iter(sweep_plans.read_ages(record)), None),
+             'lists': None if sweep is None else age(sweep['atMs'] - sweep['prevMs'] - sweep.get('nextMs', 0)),
              'tabs': tabs if tabs and None not in tabs else None,
              'tabGap': round(statistics.median(b - a for a, b in zip(presses, presses[1:]))) if len(presses) > 1 else None,
              'escape': first_key('escape', 'escape'), 'typing': first_key('field', 'typed')}

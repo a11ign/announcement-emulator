@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A11-1267: the same strip on a page with no repeating timer</title>
+<style>body { margin: 0; } #strip { width: 300px; overflow-x: auto; white-space: nowrap; } #strip p { display: inline-block; width: 200px; }</style></head>
+<body>
+<button>Stay</button>
+<div id="strip"><p>Alpha</p><p>Bravo</p><p>Charlie</p><p>Delta</p></div>
+<script>
+  // The page stands in for the runtime: it hears the test ask for its lists, tells the server where its strip stood and how old it was then, and answers that the reading is done.
+  const strip = document.getElementById("strip");
+  let timer;
+  strip.addEventListener("scroll", () => clearInterval(timer));
+  // The walk stays in the page: a page it leaves is loaded again before Escape, which is no load of the reading's.
+  addEventListener("keydown", (event) => { if (event.key !== "Tab") return; event.preventDefault(); document.querySelector("button").focus(); });
+  window.__ae = (said) => {
+    const { e, id, age } = JSON.parse(said);
+    if (e !== "asked-lists") return;
+    fetch(`/note?${new URLSearchParams({ page: location.pathname, step: "asked", age, shown: strip ? String(strip.scrollLeft) : "" })}`, { keepalive: true });
+    window.__aeAsked = { id, done: true };
+  };
+</script>
+</body></html>

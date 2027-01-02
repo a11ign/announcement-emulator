@@ -3,17 +3,19 @@
 Each caret move of NVDA's ends in `obj.scrollIntoView()` (browseMode.py `_set_selection`, `:1973`) and the next line is read from the buffer as that scroll left it, so what a scroll draws is read, scrolled to in turn,
 and draws what it draws. The generated pages (sample-suite/pages/a11-1267) are read with real NVDA through the package's own `readListsAsNvda`; the expected lists are written from that order, not from a run.
 Those tests skip as test_a11_1127_lists_as_scrolled.py does."""
-import json, os, pathlib, subprocess, sys, unittest
+import json, os, pathlib, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 RUNTIME = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(RUNTIME))
+from predictor.asked import Asked, AskedLists, box_age_passed
 from test_a11_1110_typed import driven
 from test_a11_1127_lists_as_scrolled import DRIVE, HAVE, NODE, PYTHON
 from test_replay import DOWNLOADS
 
 # a walk over made trees, whose page answers each scroll from `script`: the words of the read-through, and what was asked
 WALK = r"""
-import json, os, sys
+import json, os, sys, tempfile
 sys.path.insert(0, os.getcwd())
 from predictor import nvda
 modules = nvda.boot_nvda()
@@ -33,12 +35,25 @@ def walked(script, snap):
     found = walk_as_scrolled(snap, modules, ask)
     return {'asked': asked, 'found': found}
 
+def planned(ages):
+    plans = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False)
+    json.dump({'https://made.test/': {'caps': {}, 'reads': ages}}, plans); plans.close()
+    os.environ['AE_SWEEP_PLANS'] = plans.name
+    waited = []
+    def ask(question):
+        waited.append([question['ask'], question.get('kind'), question.get('atAge')])
+        return {'tree': None}
+    walk_as_scrolled(tree('Alpha button', 'Beta button'), modules, ask)
+    os.environ.pop('AE_SWEEP_PLANS'); os.unlink(plans.name)
+    return waited
+
 def grown(question, number):
     from lists_as_scrolled import changes
     if number != 1: return {'tree': None}
     return {'tree': changes(tree('Alpha button'), tree('Alpha button', 'Drawn button'))}
 
 got = {'grown': walked(grown, tree('Alpha button')), 'stopped': walked(lambda question, number: {'stop': 'the page navigated'} if number == 2 else {'tree': None}, tree('Alpha button', 'Beta button'))}
+got['paced'] = planned([100, 200])
 print(json.dumps(got))
 """
 
@@ -54,9 +69,82 @@ class TheReadThroughOfALiveWalk(unittest.TestCase):
     def test_a_line_the_first_scroll_drew_is_read_and_scrolled_to_next(self):
         self.assertIn('Drawn button', self.got['grown']['asked'])
 
+    def test_under_a_plan_with_reads_each_line_waits_for_its_age_while_there_is_one(self):
+        paced = self.got['paced']
+        waits = [step for step in paced if step[0] == 'wait']
+        self.assertEqual(waits, [['wait', 'line', 100], ['wait', 'line', 200]])
+        first_two = [step[0] for step in paced[:4]]
+        self.assertEqual(first_two, ['scroll', 'wait', 'scroll', 'wait'])      # control+home's scroll, then each line's wait ahead of its key
+
     def test_a_walk_stopped_in_the_read_through_asks_nothing_more_and_gives_no_lists(self):
         self.assertEqual(self.got['stopped']['found'], {'stopped': 'the page navigated'})
         self.assertEqual(len(self.got['stopped']['asked']), 2)
+
+
+class AWaitingWalk(AskedLists):
+    """A call of a page loaded at 0 that has begun its walk, whose clock is `self.now` in seconds."""
+    def __init__(self, age=0):
+        self.answers, self.asked = [], []
+        self.sweeper = mock.Mock(answer=lambda number, reply: self.answers.append(reply))
+        self.ask_page = lambda *message: self.asked.append(message)
+        self.page = mock.Mock(uid=1, url='https://made.test/', root_uid='a')
+        self.page.asked = self.walk = Asked(self.page, 'call', 0, 0, age)
+        self.walk.start = self.walk.tree = self.walk.held = self.tree(1, 'Alpha')
+        self.walk.url = self.page.url; self.walk.requests = [mock.Mock()]; self.walk.began = 0
+
+    def tree(self, t, *names):
+        nodes = [{'ix': 0, 'uid': 'a', 'role': 'rootWebArea', 'name': 'Made', 'state': {}, 'childrenIx': list(range(1, len(names) + 1))}]
+        nodes += [{'ix': place, 'uid': name, 'role': 'button', 'name': name, 'state': {}, 'childrenIx': []} for place, name in enumerate(names, 1)]
+        return {'nodes': nodes, 'focusIx': 0, 'sel': None, 'url': 'https://made.test/', 't': t}
+
+    def read(self, tree):
+        with mock.patch.object(self, 'say_at_work', create=True), mock.patch.object(self, 'seen_now', create=True, return_value=0):
+            return self.take_walk_tree(self.page, tree)
+
+    def waits(self, at, kind='line', now=0):
+        with mock.patch('predictor.asked.clock.time.time', return_value=now):
+            self.walk_asks(self.walk, {'ask': 'wait', 'kind': kind, 'atAge': at, 'uid': 'Alpha'})
+
+
+def answered(reply): return reply['tree'] and [node['name'] for _, node in reply['tree']['nodes']]
+
+
+class TheWaitAheadOfALine(unittest.TestCase):
+    def test_a_line_waits_for_its_age_and_then_asks_the_page_nothing(self):
+        walk = AWaitingWalk()
+        walk.waits(5_000)
+        self.assertEqual((walk.walk.due, walk.answers), (5.0, []))
+        walk.end_wait(walk.walk)
+        self.assertEqual((walk.answers, walk.asked, walk.walk.due, walk.walk.kind_ages), ([{'tree': None}], [], None, {}))
+
+    def test_what_the_page_changed_by_itself_meanwhile_is_taken_up_once(self):
+        walk = AWaitingWalk()
+        walk.waits(5_000)
+        self.assertTrue(walk.read(walk.tree(2, 'Alpha', 'Bravo')))
+        walk.end_wait(walk.walk); walk.waits(0)
+        self.assertEqual([answered(reply) for reply in walk.answers], [['Made', 'Bravo'], None])
+
+    def test_a_line_whose_age_has_passed_is_read_at_once(self):
+        walk = AWaitingWalk()
+        walk.read(walk.tree(2, 'Alpha', 'Bravo'))
+        walk.waits(5_000, now=6)
+        self.assertEqual(([answered(reply) for reply in walk.answers], walk.walk.due), ([['Made', 'Bravo']], None))
+
+    def test_a_call_that_told_no_age_waits_for_none(self):
+        walk = AWaitingWalk(age=None)
+        walk.waits(5_000)
+        self.assertEqual((walk.answers, walk.walk.due), ([{'tree': None}], None))
+
+    def test_the_second_walk_starts_from_the_first_tree_and_takes_up_nothing_the_first_was_not_asked_for(self):
+        walk = AWaitingWalk()
+        walk.read(walk.tree(2, 'Alpha', 'Bravo'))
+        with mock.patch('predictor.asked.dom_node_of', return_value=1): walk.walk_asks(walk.walk, {'ask': 'scroll', 'uids': ['Alpha'], 'fresh': True})
+        self.assertIsNone(walk.walk.unasked)
+
+    def test_a_page_that_never_rests_is_waited_for_no_longer_than_the_first_line(self):
+        walk = AWaitingWalk()
+        with mock.patch('predictor.asked.plan_of', return_value={'starts': {'heading': 9_000}, 'reads': [4_000, 4_100]}):
+            self.assertEqual([box_age_passed(walk.walk, now) for now in (3.9, 4.0)], [False, True])
 
 
 PAGES = ('carousel', 'drawn')
