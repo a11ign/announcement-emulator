@@ -10,5 +10,5 @@
 <script>
   const listen = () => document.getElementById("holder").addEventListener("click", () => {});
   // Long after NVDA has built its buffer. The words change too, so that a tree is read and shows the listener.
-  addEventListener("load", () => setTimeout(() => { listen(); document.getElementById("note").textContent = "Listening."; }, 5000));
+  addEventListener("load", () => setTimeout(() => { listen(); document.getElementById("note").textContent = "Listening."; }, 2000));
 </script>

@@ -39,7 +39,10 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await attached;
     await page.route('https://pages.test/**', (route) => route.fulfill({contentType: 'text/html', body: readFileSync(`${pages}/${name}.html`, 'utf8')}));
     await page.goto(`https://pages.test/${name}`);
-    await page.waitForTimeout(8000);
+    await page.waitForTimeout(5000);      // the late listener is there by now
+    const listed = records.length;
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(3000);
     const drained = until((m) => m.type === 'drained');
     runtime.stdin.write('{"cmd": "drain", "id": 1}\n');
     await drained;
@@ -47,7 +50,9 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
     await ended;
     await context.close();
     const sweeps = records.filter((r) => r.kind === 'sweep');
-    clickable[name] = sweeps.length ? JSON.stringify(sweeps.at(-1).lists).includes('clickable') : null;      // null: the page was never listed
+    const stop = records.slice(listed).find((r) => r.kind === 'speech');
+    clickable[name] = {listed: sweeps.length ? JSON.stringify(sweeps.at(-1).lists).includes('clickable') : null,      // null: never listed, or no Tab stop
+      stop: stop ? JSON.stringify(stop).includes('clickable') : null};
   }
   await browser.close();
   console.log(JSON.stringify(clickable));
@@ -91,13 +96,13 @@ class TheMadePages(unittest.TestCase):
         cls.clickable = driven(DRIVE, str(PYTHON), str(RUNTIME / 'main.py'), str(PAGES))
 
     def test_a_listener_that_load_starts_is_said(self):
-        self.assertIs(self.clickable['load'], True)
+        self.assertIs(self.clickable['load']['listed'], True)
 
     def test_a_listener_added_at_dom_ready_is_said(self):
-        self.assertIs(self.clickable['dom-ready'], True)
+        self.assertIs(self.clickable['dom-ready']['listed'], True)
 
     def test_a_listener_added_long_after_the_load_is_not(self):
-        self.assertIs(self.clickable['after-load'], False)
+        self.assertIs(self.clickable['after-load']['stop'], False)      # the Tab stop: the lists are taken at the load, before the listener is there
 
 
 if __name__ == '__main__':
