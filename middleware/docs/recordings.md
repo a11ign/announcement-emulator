@@ -117,6 +117,7 @@ A recorded session masks what you type, **in the file and in what is printed whi
 - A typed character is kept as `*`, and NVDA's wording for it is "star".
 - The value of a field you can type in is kept as bullets.
 - A word of the page that repeats 4 or more typed characters is kept as bullets. This also hides a word you typed that the page happens to use: type "button" and that word is hidden too.
+- Where Foresay cannot be sure that it has heard all that was typed, for example as a page or a frame closes, or while a page shows an alert, it hides all the words of what it read then.
 
 In the file, not on the screen, an address also loses its user name and password. Each query value and the fragment become a random code of the same length, and of a `file:` address the file's name stays and its folder becomes a code. While you record, the screen shows addresses as `foresay open` does.
 

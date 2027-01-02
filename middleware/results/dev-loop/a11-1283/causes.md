@@ -51,6 +51,17 @@ Compute server, two readings each side, and one of each on the agents host: the 
 
 The one unit that changed is 18149 stops 85. The server's standing guards (18113, 18137, 18179, 18502, 18510, 18609) gained no miss.
 
+## 18174, links 47, 87, 88 (step 3: the capture cannot settle it, no change)
+
+* The page asks for its advert by two like requests from a script near the end of the body. Its DOM ready handlers then give every link a click listener and the side column's articles a close link, once. An advert that comes after DOM ready gets neither.
+* The box's captures have both (6 of 6). Foresay's reading has neither.
+* The two things that differ: when the advert's answer reaches the page, and when the parser reaches DOM ready. Nothing in the page orders them.
+* Plain loads of the saved page (headless shell 161.0.8219.4, no Foresay, a new browser each load), two sets of 10: the side column's advert was there at DOM ready in 9 and in 6.
+* With the page clock not held, so with no file queue, one earlier reading on the agents host had no miss on this page (311 of 311, the ticket's comment of 2 January). The held queue's order is what puts the answer after DOM ready in every reading, and plain loads mostly do the opposite.
+* The planned change (give files by the browser's priority, then in the order asked) was not made, by the plan's stop rule. At the moment the advert was asked for, both builds' queues held no script: the two parser-blocking scripts at the end of the body had been asked for ahead by the preload scanner and given already. Priority orders only what is still held, so it had nothing to move. The first answer was given 32 and 12 ms after the ask, and the three links missed all the same.
+* Reading of main d12280a8 on the agents host, one pass, both builds, `scrollAsNvda` off and on: 308 of 311 units each, the three misses all in links.
+* open: the second of the two like requests is held until the next step (given 928 and 829 ms after the ask), because the file queue takes a second answer of one address in one step for a script asking again (`page-files.ts`, `isAskedAgain`), also where both were asked before either was answered. No miss was shown to come of it: the first answer was already too late, and the plan keeps that rule.
+
 ## The other rows
 
-Their causes are in the ticket's plan, and steps 3 to 5 read them.
+Their causes are in the ticket's plan, and steps 4 and 5 read them.

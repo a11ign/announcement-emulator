@@ -46,7 +46,26 @@ export interface LinesOptions {
   start: number;
   /** Whether lists are printed in full. */
   lists: boolean;
+  /** Whether what a blank page said before `start` is printed too: a page the session did not open is read, blank or not. */
+  keepsBlank?: boolean;
 }
+
+/** Where the commands differ in how they drive a session. */
+export interface Manner {
+  /** What is done while the events are printed. It resolves only with an end of the session. */
+  first: (opened: Opened) => Promise<Ending>;
+  /** Since when, in words, nothing was predicted for a page that is said to be silent. */
+  since: string;
+  keepsBlank: boolean;
+  /** The last line, once `session` is closed. */
+  last: (session: Session) => string;
+}
+
+/** What a command does with its stop and its output, giving its exit code. */
+export type Work = (command: Command) => Promise<number>;
+
+/** A command's own lines of what it says first, and how it says a person ends it. */
+export interface Announced { about: string[]; toEnd: string; }
 
 export type Lines = (event: SessionEvent) => string[];
 
@@ -80,7 +99,7 @@ export interface Recorded { output: Output; code: number; }
 /** What the command has before it has a session. */
 export interface Command { stop: Stop; output: Output; }
 
-export interface Opened extends Command { session: Session; asked: OpenArguments; }
+export interface Opened extends Command { session: Session; asked: Pick<OpenArguments, "lists" | "jsonl">; }
 
 export type Release = () => void;
 

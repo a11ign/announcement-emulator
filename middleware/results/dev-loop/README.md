@@ -6,6 +6,21 @@ One run fixes, measures, and fixes again, against the fleet captures already com
 
 **Primary and secondary.** The frozen pages (`../frozen-pages/`, A11-630) are the development pages saved once and served as the same bytes to the fleet and to Foresay: nothing drifts, so they are what a fix is judged on, and their figure is told first. The live pages of rounds 4, 2 and 3 are reported beside it and never keep or drop a fix (the ticket's Decisions, A11-627): round 4's captures were the primary set until the frozen pages landed, and rounds 2 and 3 were hours old when the loop first read them. A line of `rounds.txt` with the word `secondary` is such a round.
 
+## Strict agreement (A11-1299)
+
+Under the figure, `dev-figure.txt` has the lines of [strict_agreement.py](../../agreement/strict_agreement.py), for each reading and set, each on its own line. An exam has them in `strict.txt` and `strict.json` of its results folder.
+
+| line | what it is |
+| --- | --- |
+| exact agreement | the figure above: matches of the units compared |
+| coverage | units compared of all of NVDA's units |
+| strict agreement | matches of **all** of NVDA's units, so that one not compared counts as a miss. A unit NVDA's two captures disagree on (`fleet-differs`) is one, and is said apart as disputed |
+| pages with no miss, walks with no miss | at least one unit compared and none missed; a walk is one list, or the Tab walk, of one page |
+| words missing, words not expected | words only one side has, and in brackets the phrases that have any. A phrase of Foresay's that stands against no unit is not expected. The line says how many of those words are where NVDA was not asked: past the last stop the fleet's Tab walk reached, unless that walk came round, and in a field the capture typed nothing into |
+| against | units won, lost, newly compared and no longer compared since the pass `miss_groups.py previous` names, by both tables of units |
+
+A pass with a page missing (no fleet reading, lost, or served differently) or a walk cut short begins `INCOMPLETE`, names the pages by port, and prints no percentage of agreement or coverage. A count a pass scored before A11-1299 lacks is `not recorded`, never 0. Made-up pages (A11-1298, `agreement/rule_pages/figure.json`) are a section of their own and in no number of real pages.
+
 ## Rounds kept on this host (A11-1238)
 
 Exam 8's 44 pages and the 386 learning pages of `wide-set-1` are secondary rounds whose files are not committed. Each set has a figure of its own in `dev-figure.txt` (`production-exam-8`, `wide-set-1`) and neither judges a fix. The words of a `rounds.txt` line:

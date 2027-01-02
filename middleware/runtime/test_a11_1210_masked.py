@@ -34,6 +34,48 @@ def tree(value, said='Nothing yet', t=10):
         node(0, 'rootWebArea', (1, 3), name='Form'), node(1, 'textField', (2,), htmlTag='input', inputType='text', name='Token', value=value), node(2, 'staticText', name=value), node(3, 'staticText', name=said)]}
 
 
+def places(value, pieces, path=''):
+    """The paths of the strings of a row that hold one of `pieces`. A name that holds one itself is not written."""
+    if isinstance(value, str):
+        if any(piece in value.lower() for piece in pieces): yield path
+    elif isinstance(value, dict):
+        for name, held in value.items():
+            shown = '<name>' if any(piece in name.lower() for piece in pieces) else name
+            yield from places(held, pieces, f'{path}.{shown}' if path else shown)
+    elif isinstance(value, list):
+        for ix, held in enumerate(value): yield from places(held, pieces, f'{path}[{ix}]')
+
+
+def row_of(line):
+    """What a line is, by the engine's own words: a recording's row or a message that was sent; nothing for a line of text."""
+    try: row = json.loads(line)
+    except ValueError: return '', None
+    if not isinstance(row, dict): return '', None
+    body = next((row[name] for name in ('body', 'rec') if isinstance(row.get(name), dict)), row)
+    said = [f'{name}={value}' for name, value in (('k', row.get('k') or body.get('kind') or row.get('type')), ('e', body.get('e')), ('why', body.get('why'))) if value]
+    return ' '.join(said), row
+
+
+def finds(where, text, secrets):
+    """Where five characters in a row of one of `secrets` ({its name: it}) stand in `text`: one entry for a secret and a line, which names the row and never the text."""
+    out = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for name, secret in secrets.items():
+            pieces = [secret[i:i + 5].lower() for i in range(len(secret) - 4)]
+            if not any(piece in line.lower() for piece in pieces): continue
+            said, row = row_of(line)
+            at = ', '.join(places(row, pieces)) if row is not None else ''
+            out.append(' '.join(filter(None, (f'{where} row {number}', said, f'at {at}' if at else '', f'holds {name}'))))
+    return out
+
+
+class WhereASecretStands(unittest.TestCase):
+    def test_the_row_is_named_and_the_text_is_not(self):
+        rows = [{'k': 'page', 'body': {'e': 'live', 'text': 'nothing'}}, {'k': 'snap', 'body': {'why': ['mutation'], 'nodes': [{}, {'name': 'Echo HUNTER2'}]}}, {'type': 'record', 'rec': {'kind': 'speech', 'text': 'unter'}}]
+        found = finds('recorded', '\n'.join([*map(json.dumps, rows), 'a line said hunter2']), {'EDITED': 'hunter2', 'DROPPED': 'Lc4093rDyM'})
+        self.assertEqual(found, ["recorded row 2 k=snap why=['mutation'] at body.nodes[1].name holds EDITED", 'recorded row 3 k=speech at rec.text holds EDITED', 'recorded row 4 holds EDITED'])
+
+
 class TheKeys(unittest.TestCase):
     def masked(self, event): return typed_mask.TypedMask().incoming('page', event, 1)[0][1]
 
@@ -328,15 +370,15 @@ class AMaskedReading(unittest.TestCase):
         cls.rows = [json.loads(line) for line in cls.recorded.splitlines()]
         cls.dumped = dump.exists()
 
+    SECRETS = {**{f'TYPED[{name!r}]': secret for name, secret in TYPED.items()}, 'PASTED': PASTED, 'BEFORE': BEFORE, 'EDITED': EDITED, 'DROPPED': DROPPED}
+
     def test_the_page_took_every_secret(self):
-        for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED): self.assertTrue(any(secret in value for value in self.values), (secret, self.values))
+        self.assertEqual([name for name, secret in self.SECRETS.items() if not any(secret in value for value in self.values)], [])
 
     def test_no_secret_is_in_what_is_sent_recorded_or_printed(self):
         for where, text in (('sent', self.sent), ('recorded', self.recorded), ('printed', self.printed)):
-            for secret in (*TYPED.values(), PASTED, BEFORE, EDITED, DROPPED, CLOSED):
-                found = [secret[i:i + 5] for i in range(len(secret) - 4) if secret[i:i + 5].lower() in text.lower()]
-                self.assertEqual(found, [], (where, secret))
-            self.assertNotIn('\u20ac', text.replace('\\u20ac', '\u20ac'), where)
+            self.assertEqual(finds(where, text, {**self.SECRETS, 'CLOSED': CLOSED}), [])
+            self.assertFalse('\u20ac' in text.replace('\\u20ac', '\u20ac'), f'{where} holds the AltGr character')
 
     def test_every_character_typed_is_a_star_with_no_code(self):
         keys = [row['body'] for row in self.rows if row['k'] == 'page' and row['body']['e'] == 'keydown']

@@ -400,6 +400,9 @@ score() {
   done
   case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$results/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
   python3 "$HERE/production_exam.py" keep "$SCORE" "$results"
+  # A11-1299: strict agreement and the lines beside it, of the same sides
+  # shellcheck disable=SC2086
+  python3 "$HERE/strict_agreement.py" exam "$SCORE" "$results" "$EXAM" $sides
   keep_repeated "$sides" "$READINGS" "$results"
   # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
   [ -z "$walk" ] || rm -f "${results:?}/fleet-records.tar.gz" "${results:?}/fleet-records.sha256" "${results:?}/fleet-job.json"

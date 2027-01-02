@@ -41,6 +41,11 @@ def prediction(stops=('Home, link', 'Search, edit, blank'), typed='123', field='
     return {'predictedSpeech': speech, 'sweeps': [{'trigger': 'load', 'lists': lists, 'census': {'heading': census[0], 'link': census[1]}}]}
 
 
+def extra(words, phrases, unasked=(0, 0)):
+    """What `status['extra']` says of one list (A11-1299)."""
+    return {'words': words, 'phrases': phrases, 'wordsUnasked': unasked[0], 'phrasesUnasked': unasked[1]}
+
+
 def walked(record, **focus_order):
     """`record` as a capture of protocol 25 writes it: what the worker was asked about its Tab walk, and `leftOpen` where a sweep ran before it."""
     record['capture']['observed'] = {'focusOrder': {'asked': True, **focus_order}}
@@ -196,6 +201,64 @@ class Measure(unittest.TestCase):
         a = 'https://x.test/p'
         rows, status = measure.measure([a], {measure.slug(a): [fleet_record(), fleet_record()]}, [{a: {'predictedSpeech': [], 'sweeps': []}}])
         self.assertEqual(status[a]['status'], 'no passive reading'); self.assertEqual(rows, [])
+
+    def test_phrases_foresay_says_that_stand_against_none_of_nvdas_units_are_in_the_status_and_in_no_row(self):
+        """A11-1299: rows, and so the figure and the coverage, are what they are without the two extra links."""
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        said = prediction(); said['sweeps'][0]['lists']['links'] = [*LINKS, 'Skip to content, link', 'Help, link']
+        plain_rows, plain = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        rows, status = measure.measure([a], fleet, [{a: said}, {a: said}])
+        self.assertEqual((plain[a]['extra'], status[a]['extra']), ({}, {'links': {'words': 6, 'phrases': 2, 'wordsUnasked': 0, 'phrasesUnasked': 0}}))
+        self.assertEqual([r for r in rows if r['kind'] == 'fleet-vs-passive'], [r for r in plain_rows if r['kind'] == 'fleet-vs-passive'])
+
+    def extra_of(self, record, said):
+        a = 'https://x.test/p'
+        _, status = measure.measure([a], {measure.slug(a): [record, record]}, [{a: said}, {a: said}], include_unstable=True)
+        return status[a]['extra']
+
+    def test_a_page_with_no_rows_counts_as_many_units_and_walks_as_its_rows_would_have(self):
+        record = fleet_record(stops=('Home, link', 'Search, edit, blank', 'Home, link', 'Back, button, focused, unavailable, Click to go back, hold to see history (Alt+Left Arrow)'))
+        first = measure.fleet_channels(record)
+        rows = measure.rows_not_read('https://x.test/p', first, None, '')
+        self.assertEqual(measure.not_read_counts(first), {'unitsNotRead': len(rows), 'walksNotRead': len({r['channel'] for r in rows} & {'stops', *measure.LISTS})})
+
+    def test_a_list_that_is_in_no_figure_has_no_words_foresay_said_against_it(self):
+        said = prediction(); said['sweeps'][0]['lists']['links'] = [*LINKS, 'Help, link']
+        self.assertEqual(self.extra_of(fleet_record(), said)['links'], extra(2, 1))
+        self.assertNotIn('links', self.extra_of(swept(fleet_record(), links=('cap', 'cap')), said))
+
+    def test_stops_foresay_walks_after_the_fleets_walk_ended_are_counted_and_said_to_be_unasked(self):
+        """The capture pressed no key for a stop after the last one it reached: it stands against no unit, and is counted apart too."""
+        said = prediction(stops=('Skip, link', 'Home, link', 'Search, edit, blank', 'Later, link', 'Last, link'))
+        self.assertEqual(self.extra_of(fleet_record(), said)['stops'], extra(6, 3, unasked=(4, 2)))
+
+    def test_where_the_fleets_walk_reached_the_browsers_own_controls_every_stop_of_foresays_was_asked_for(self):
+        said = prediction(stops=('Home, link', 'Search, edit, blank', 'Later, link'))
+        record = fleet_record(stops=('Home, link', 'Search, edit, blank', 'Back, button, focused, Press to go back (Alt plus Left arrow)'))
+        self.assertTrue(measure.outside_page(record['capture']['interaction']['focusOrder'][-1]))
+        self.assertEqual(self.extra_of(record, said)['stops'], extra(2, 1))
+
+    def test_a_field_the_capture_typed_nothing_into_has_its_words_said_to_be_unasked(self):
+        record = fleet_record()
+        record['capture']['interaction']['typedFeedback'] = {'typed': False, 'focusBefore': 'Search, edit, blank', 'echoed': ''}
+        found = self.extra_of(record, prediction())
+        self.assertEqual((found['field'], found['typed']), (extra(3, 1, unasked=(3, 1)), extra(3, 3, unasked=(3, 3))))
+        self.assertEqual(self.extra_of(fleet_record(echoed='1 2'), prediction())['typed'], extra(1, 1))
+
+    def test_a_title_is_set_against_foresays_in_the_normal_form_before_it_is_counted_as_said_against_none(self):
+        self.assertIsNone(measure.said_against_none('title', measure.compare('title', ['Tabs GOV dot UK'], ['Tabs GOV.UK']), ['Tabs GOV.UK']))
+
+    def test_a_page_with_no_rows_says_how_many_units_it_has(self):
+        """A11-1299: a page that was never scored, by the count its rows would have had."""
+        a = 'https://x.test/p'
+        records = [fleet_record(), fleet_record()]
+        read, _ = measure.measure([a], {measure.slug(a): records}, [{a: prediction()}, {a: prediction()}])
+        units = sum(r['kind'] in measure.sweep_plans.UNIT_KINDS for r in read)
+        for run, census in ({}, (1, 2)), ({a: {'predictedSpeech': [], 'sweeps': []}}, (1, 2)), ({a: prediction()}, (9, 2)):
+            unread = [fleet_record(census=census), fleet_record(census=census)]
+            rows, status = measure.measure([a], {measure.slug(a): unread}, [run, run])
+            self.assertEqual((rows, status[a]['unitsNotRead'], status[a]['walksNotRead']), ([], units, 1 + len(measure.LISTS)))
 
     def test_with_the_flag_a_page_whose_counts_differ_but_whose_title_is_the_same_is_compared(self):
         a = 'https://x.test/p'

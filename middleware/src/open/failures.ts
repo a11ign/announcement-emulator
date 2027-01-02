@@ -7,6 +7,9 @@ export const DOCTOR = "`npx foresay doctor` says what Foresay finds on this mach
 
 /** What to do about each family of failure, by the start of its code. The first that fits is used. */
 const REMEDIES: [string, string][] = [
+  ["endpoint-not-local", "Give --cdp an address of this machine with its port, such as --cdp http://127.0.0.1:9222."],
+  ["endpoint-", "Check that the browser was started with --remote-debugging-port and a profile folder of its own, and that --cdp names that port."],
+  ["page-missing", "Open the page in that browser, or name one that is open with --page."],
   ["browser-sandbox", "Set up the sandbox, or run with --no-sandbox for pages you trust."],
   ["browser-", `Name another browser with --browser. ${DOCTOR}`],
   ["engine-", `Run \`npx foresay install\`. ${DOCTOR}`],

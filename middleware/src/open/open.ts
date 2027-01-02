@@ -5,7 +5,6 @@
 import { findBrowser } from "../browsers/browsers.ts";
 import type { Browser } from "../browsers/browsers.types.ts";
 import { foresay } from "../core.ts";
-import { LABEL } from "../label.ts";
 import { printable } from "../printable/printable.ts";
 import { readRecording } from "../recording/reader.ts";
 import type { RecordingOptions } from "../recording/recording.types.ts";
@@ -13,22 +12,13 @@ import { written } from "../recording/told.ts";
 import type { ForesayError } from "../session/errors.ts";
 import type { EventOf, Session } from "../session/session.types.ts";
 import { argumentsOf } from "./arguments.ts";
-import { drive } from "./drive.ts";
+import { announce, asCommand, drive, navigating } from "./drive.ts";
 import { DOCTOR, failed, failure } from "./failures.ts";
-import type { Command, CommandName, OpenArguments, Output, Recorded, Streams } from "./open.types.ts";
-import { outputTo } from "./output.ts";
-import { listenForStop } from "./stop.ts";
+import type { Command, CommandName, Manner, OpenArguments, Output, Recorded, Streams } from "./open.types.ts";
 
 /** Runs `foresay open` (or `name`) over `commandLine`, writing to `streams`, and gives the exit code: 0 when the browser was closed, 130 after Ctrl+C, 1 for a failure, 2 for a wrong command line. */
 export async function open(commandLine: string[], streams: Streams = process, name: CommandName = "open"): Promise<number> {
-  const stop = listenForStop();
-  const output = outputTo(streams, stop.readerGone);
-  try {
-    return await run(commandLine, name, { stop, output });
-  } finally {
-    await output.flush();
-    stop.release();
-  }
+  return await asCommand(streams, (command) => run(commandLine, name, command));
 }
 
 async function run(commandLine: string[], name: CommandName, command: Command): Promise<number> {
@@ -59,8 +49,8 @@ async function driven(asked: OpenArguments, browser: Browser, { stop, output }: 
   if (recording) output.say(`foresay: ${printable(keptNotice(recording))}`);
   const session = await foresay.launch({ ...asked.browsing, executablePath: browser.path, signal: stop.first });
   const failures = recordingFailures(session);
-  announce(session, browser, output);
-  const code = await drive({ session, asked, stop, output });
+  announceLaunched(session, browser, output);
+  const code = await drive({ session, asked, stop, output }, mannerOf(asked.url));
   return recording ? await recorded(failures, recording.path, { output, code }) : code;
 }
 
@@ -89,11 +79,12 @@ function startEnding({ stop, output }: Command, error: ForesayError): number {
 }
 
 /** What the person is told first of `session` and its `browser`, on the stderr of `output`. */
-function announce(session: Session, browser: Browser, output: Output): void {
-  const provenance = session.history().find((event): event is EventOf<"session"> => event.kind === "session");
-  output.say(`foresay: ${LABEL}`);
-  output.say(`foresay: browser ${printable(`${browser.name} ${browser.build} at ${browser.path}`)} (chosen by ${browser.chosenBy})`);
-  output.say(`foresay: runtime with NVDA ${provenance?.nvda ?? "unknown"}, engine ${provenance?.engine ?? "unknown"}`);
-  output.say(`foresay: ${printable(String(provenance?.agreement))}`);
-  output.say("foresay: close the browser or press Ctrl+C to end");
+function announceLaunched(session: Session, browser: Browser, output: Output): void {
+  const about = [`browser ${browser.name} ${browser.build} at ${browser.path} (chosen by ${browser.chosenBy})`];
+  announce(session, output, { about, toEnd: "close the browser or press Ctrl+C to end" });
+}
+
+/** How `open` drives the session it launched for `url`. */
+function mannerOf(url: string): Manner {
+  return { first: navigating(url), since: "it loaded", keepsBlank: false, last: () => "the session has ended" };
 }
