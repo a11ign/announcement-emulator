@@ -359,13 +359,13 @@ class MovingEveryHome(Following):
         self.assertEqual((code, self.head()), (0, target), said)
 
     def edit_the_rule(self, parts, rounds):
-        """One commit that changes what a folder of rounds.txt may be, and rounds.txt with it."""
+        """One commit that changes what a folder of rounds.txt may be, and rounds.txt with it. The module's size changes too: Python takes the running server's bytecode for a source of the same size written in the same second."""
         for name, text in (('middleware/agreement/snapshot_homes.py', None), ('middleware/results/dev-loop/rounds.txt', rounds)):
             path = os.path.join(self.source, name)
             if text is None:
                 with open(path) as f: old = f.read()
                 self.assertIn('SNAPSHOT_PARTS, KEPT_PARTS = 2, 3', old)
-                text = old.replace('SNAPSHOT_PARTS, KEPT_PARTS = 2, 3', f'SNAPSHOT_PARTS, KEPT_PARTS = {parts}, 3')
+                text = old.replace('SNAPSHOT_PARTS, KEPT_PARTS = 2, 3', f'SNAPSHOT_PARTS, KEPT_PARTS = {parts}, 3  # of another size')
             with open(path, 'w') as f: f.write(text)
         git(self.source, 'commit', '--quiet', '-am', 'the rule and the rounds')
         return git(self.source, 'rev-parse', 'HEAD')
