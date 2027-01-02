@@ -60,15 +60,6 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
   catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
   const got = {};
   for (const [name, steps] of Object.entries(JSON.parse(cases))) {
-    const runtime = spawn(python, ['-I', main, '--cdp', String(port), '--report-focus'], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, AE_RECORD: `${out}/${name}.jsonl.gz`}});
-    const records = [];
-    let heard = () => {};
-    createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); heard(message); });
-    const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
-    const drain = async () => { const drained = until((m) => m.type === 'drained'); runtime.stdin.write('{"cmd": "drain", "id": 1}\n'); await drained; };
-    const ended = new Promise((resolve) => runtime.on('exit', resolve));
-    await until((m) => m.type === 'ready');
-    const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
     const contexts = [];
     let page;
     const open = async () => {
@@ -77,10 +68,26 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
       contexts.push(context);
       page = await context.newPage();
     };
-    await open();
+    // a first step `already` opens and loads its page before the runtime is started (A11-1269)
+    const already = steps[0][0] === 'already';
+    if (already) { await open(); await page.goto(`https://pages.test/${steps[0][1]}`); await page.waitForTimeout(1500); }
+    const runtime = spawn(python, ['-I', main, '--cdp', String(port), '--report-focus', '--tell-pages'], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, AE_RECORD: `${out}/${name}.jsonl.gz`}});
+    const records = [];
+    let heard = () => {}, listenedOn;
+    // settles once the listener is in a page: a key pressed before that is not heard
+    const listening = new Promise((resolve) => { listenedOn = resolve; });
+    createInterface({input: runtime.stdout}).on('line', (line) => { const message = JSON.parse(line); if (message.type === 'record') records.push(message.rec); if (message.type === 'page') listenedOn(); heard(message); });
+    const until = (wanted) => new Promise((resolve) => { heard = (message) => { if (wanted(message)) resolve(); }; });
+    const drain = async () => { const drained = until((m) => m.type === 'drained'); runtime.stdin.write('{"cmd": "drain", "id": 1}\n'); await drained; };
+    const ended = new Promise((resolve) => runtime.on('exit', resolve));
+    await until((m) => m.type === 'ready');
+    const attached = until((m) => m.type === 'record' && m.rec.kind === 'start' && m.rec.what === 'devtools');
+    if (!already) await open();
     await attached;
     got[name] = {documents: [], focus: []};
-    for (const [what, value] of steps) {
+    const todo = already ? steps.slice(1) : steps;
+    for (const [at, [what, value]] of todo.entries()) {
+      if (what === 'press' || what === 'measure') await listening;
       if (what === 'context') await open();
       else if (what === 'press') await page.keyboard.press(value);
       else if (what === 'embed') {      // the link of the frame of another site, which loads in the top page
@@ -110,7 +117,8 @@ const freePort = () => new Promise((resolve) => { const server = net.createServe
         else if (what === 'reload') await page.reload();
         else { const followed = popup ? null : page.waitForEvent('load'); await page.click(value); await followed; }
         if (popup) await (await popup).waitForLoadState();
-        await page.waitForTimeout(1500);      // the load has gone quiet
+        // The load has gone quiet, unless a key comes next: the links list of a document is taken when its load goes quiet, by the same 1.5 s (`STATE_QUIET`), so a key that is to be in it is pressed before that (A11-1269)
+        if (todo[at + 1]?.[0] !== 'press') await page.waitForTimeout(1500);
       }
     }
     await drain();

@@ -31,6 +31,17 @@ class ListenerAcrossANavigation(unittest.TestCase):
         answer(c, listens(c)[1])
         self.assertEqual(len(listens(c)), 2)
 
+    def test_a_listener_that_ran_is_told_of_without_an_error(self):
+        c, said = attached(), io.StringIO()
+        with contextlib.redirect_stderr(said): answer(c, listens(c)[0])
+        self.assertEqual(said.getvalue(), '')
+
+    def test_a_listener_that_ran_is_told_of_where_that_is_asked_for(self):
+        c = attached(); c.target_of, c.page_numbers, told = {'s': 't'}, {}, []
+        c.on_listening = lambda target, number: told.append(target)
+        answer(c, listens(c)[0])
+        self.assertEqual(told, ['t'])
+
     def test_a_listener_that_ran_is_not_run_again(self):
         c = attached()
         answer(c, listens(c)[0])
