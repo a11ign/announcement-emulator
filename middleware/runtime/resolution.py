@@ -71,7 +71,7 @@ class Resolution:
         with self.cdp.wake: self.cdp.focus_answered[self.page] = time.monotonic()
 
     def on_element(self, message):
-        self.heard_from_browser()
+        if 'error' not in message: self.heard_from_browser()
         with self.lock: self.stamp('element')
         self.held = ((message.get('result') or {}).get('result') or {}).get('objectId')
         if not self.held: return self.tell(self.ended_without(message, 'no-element'))

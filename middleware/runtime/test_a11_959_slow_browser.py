@@ -124,6 +124,13 @@ class ABusyBrowser(unittest.TestCase):
         self.clock.passes(0.3)
         self.assertIn('timeout', [event.get('resolution') for event in self.told])
 
+    def test_an_element_question_that_errs_is_not_the_browser_answering(self):
+        self.focus(1); self.focus(2)
+        self.clock.passes(WAIT - 0.1)
+        self.c._handle({'id': self.asked('Runtime.evaluate', '__aeFocused.get(1)')[0]['id'], 'error': {'message': 'Target closed'}}); self.c.wanted.clear()
+        self.clock.passes(0.3)
+        self.assertEqual([event.get('resolution') for event in self.told], ['failed', 'timeout'])
+
     def test_a_queued_move_ends_one_wait_after_the_browser_last_answered(self):
         self.focus(1); self.focus(2); asked = self.began
         self.clock.passes(WAIT - 0.1); self.element(1); self.named(1); self.c.wanted.clear()      # the read the first move asked for has been made and is over
