@@ -766,11 +766,6 @@
       "count": 1
     }
   },
-  "sample-suite/tests/corpus/field.types.ts": {
-    "clean-code/ai-no-inline-comments": {
-      "count": 1
-    }
-  },
   "sample-suite/tests/corpus/finished-pages.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
