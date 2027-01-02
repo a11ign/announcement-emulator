@@ -104,10 +104,11 @@ for (const [what, html] of [
 for (const [what, html, isWaitedFor] of [
   ["one in view that does not come", `<input><img src="/a11-1284/never.png" loading="lazy" alt="" width="10" height="10">`, true],
   ["one that has come", `<input><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>" loading="lazy" alt="" width="10" height="10">`, false],
+  ["an eager one far below, which does not wait to be scrolled to", `<input><div style="height: 9000px"></div><img src="/a11-1284/never.png" alt="" width="10" height="10">`, true],
   ["one with no box", `<input><img src="/a11-1284/never.png" loading="lazy" alt="" style="display: none">`, false],
   ["one far above the field", `<img src="/a11-1284/never.png" loading="lazy" alt="" width="10" height="10"><div style="height: 9000px"></div><input>`, false],
 ] as const) {
-  test(`a lazy image: ${what}`, async ({ page }) => {
+  test(`an image: ${what}`, async ({ page }) => {
     await page.route("**/never.png", () => {});
     await page.goto("/a11-1284/still.html");
     await page.setContent(`<!doctype html>${html}`, { waitUntil: "domcontentloaded" });
