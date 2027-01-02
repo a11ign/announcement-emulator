@@ -104,6 +104,14 @@ class Lines(unittest.TestCase):
         rows = [unit(expected='Home, link', predicted='Home, visited, link')]
         self.assertEqual(strict.missed_words(rows), {'wordsMissing': 0, 'phrasesMissing': 0, 'wordsNotExpected': 0, 'phrasesNotExpected': 0})
 
+    def test_the_phrase_a_moved_stop_took_stands_against_no_other_miss(self):
+        rows = [unit(channel='stops', i=0, ok=False, expected='b, link', predicted='b, link', order=0), unit(channel='stops', i=1, ok=False, expected='z, link', predicted='b, link')]
+        self.assertEqual(strict.missed_words(rows), {'wordsMissing': 2, 'phrasesMissing': 1, 'wordsNotExpected': 0, 'phrasesNotExpected': 0})
+
+    def test_a_disputed_unit_that_differs_gives_its_words(self):
+        c = strict.count_reading(reading([unit(ok=False, kind='fleet-differs', expected='Home, link', predicted='Away, link')]))
+        self.assertEqual((c['wordsMissing'], c['wordsNotExpected']), (1, 1))
+
     def test_extra_speech_is_words_not_expected_and_changes_no_share(self):
         rows = [unit()]
         quiet, loud = reading(rows), reading(rows, {page(1): compared(extra={'links': {'words': 4, 'phrases': 2}})})
