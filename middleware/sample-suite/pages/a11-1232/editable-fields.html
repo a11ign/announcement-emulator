@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fields that have contenteditable (A11-1232)</title>
+<!-- One field for each `?case=`: a textarea and inputs that also say `contenteditable`, which Chromium gives no effect on a field that holds its own text. -->
+<h1>Fields</h1>
+<main></main>
+<script>
+const cases = {
+  textarea: '<textarea aria-label="Notes" contenteditable="true">Name the of the boat</textarea>',
+  typed: '<textarea aria-label="Notes" contenteditable="plaintext-only">Before</textarea>',
+  input: '<input aria-label="Notes" contenteditable="plaintext-only" value="Name the of the boat">',
+  checkbox: '<input type="checkbox" aria-label="Notes" contenteditable="true">',
+  editor: '<div contenteditable="true" aria-label="Notes" tabindex="0">Name the of the boat</div>',
+};
+document.querySelector('main').innerHTML = cases[new URLSearchParams(location.search).get('case')] || '';
+// as a script that fills the field does: its `value` is then not the text inside it
+const typed = document.querySelector('textarea[contenteditable="plaintext-only"]');
+if (typed) typed.value = 'Name the of the boat';
+</script>
