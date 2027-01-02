@@ -5,6 +5,7 @@ from .names import named_while_focused, normal
 from .keys import came_after
 from .matching import says_the_focus, may_show_the_focus_before, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
+from .speaking import going_on_with
 
 
 # what a Tab of the browser's leaves on an element that NVDA's `setFocus()` does not: the text it selects, and a description the page gives it
@@ -226,6 +227,9 @@ class Tabs:
         try:
             self.document_for(page, snap)
             if self.doc.b.passThrough: return
+            if page.caret_top is not None and getattr(self.doc, 'top_said', None) is not page.caret_top:      # another document was built since the key: what NVDA said of the top is said to this one
+                self.muted(lambda: self.press_control_home(tree_in_force(page.trees, page.caret_top['t']) or page.last, page.caret_top))
+                self.read_from(snap)
             self.doc.refresh()
             if page.caret_top is not None: self.caret_to_top(snap)
             self.doc.world.focus_cb = asked.append
@@ -264,11 +268,28 @@ class Tabs:
         self.give_the_document_the_focus_unheard()
 
     def note_caret_to_top(self, page, event):
-        """Control+Home in browse mode is NVDA's own key: its caret goes to the top of the document and the focus stays (cursorManager.py `script_startOfDocument`), so the next Tab is taken from there (`_tabOverride`,
-        browseMode.py:2132: the caret was not last moved by the focus). In focus mode the key is the field's."""
+        """Control+Home in browse mode is NVDA's own key: its caret goes to the top of the document and the focus stays (cursorManager.py:526 `script_topOfDocument`), so the next Tab is taken from there (`_tabOverride`,
+        browseMode.py:2132: the caret was not last moved by the focus). NVDA speaks the top line as it goes (`_caretMovementScriptHelper`, cursorManager.py:242), and counts what it says next against the containers of what
+        it last spoke in the document (speech/speech.py:1588 and :1636-1645, kept at :1992): the next Tab's stop says none that the top line said. So the script is run here, over the tree in force at the key, and its words
+        dropped. What NVDA remembers of them is kept, as it did say them. In focus mode the key is the field's."""
         if not (event.get('ctrl') and event.get('key') == 'Home') or event.get('shift') or event.get('alt') or event.get('meta') or page.last is None: return
-        self.document_for(page, page.last)
-        if not self.doc.b.passThrough: page.caret_top = event
+        snap = tree_in_force(page.trees, event['t']) or page.last
+        self.document_for(page, snap)
+        if not self.doc.b.passThrough:
+            page.caret_top = event
+            start = len(self.driver.SPY.sequences)
+            try:
+                with going_on_with(page): self.press_control_home(snap, event); self.driver._flush()
+            except Exception as error: self.emit({'kind': 'error', 't': event['t'], 'where': 'top-said', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for
+            del self.driver.SPY.sequences[start:]
+        self.read_from(page.last)
+
+    def press_control_home(self, snap, key):
+        """NVDA's own Control+Home on the document in use, over the tree `snap`, for the `keydown` `key`. The document is marked as having said that key's top line: one built later has not."""
+        self.doc.top_said = key
+        self.read_from(snap)
+        self.doc.refresh()
+        self.driver.press(self.doc.b, 'control+home')
 
     def caret_to_top(self, snap):
         """NVDA's caret at the top, and the document for its focus: the override is asked whether the caret is in the focused node, and from the top it is in none that a page's script or load focused further down."""
