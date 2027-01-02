@@ -73,15 +73,14 @@ async function served(settings: ServerSettings, { stdin, stdout, stderr, launch,
   const sessions = new Sessions({ launch, settings: { ...settings, ...times } });
   const stop = listenForStop();
   const gone = () => stop.readerGone(0);
-  stdin.once("end", gone).once("close", gone);
   stdout.on("error", gone);
   const server = listening(sessions, { stdin, stdout, stderr }, gone);
   return await ended({ sessions, server, stop });
 }
 
 /**
- * The server of `sessions` over `stdin` and `stdout`, with what goes wrong said on `stderr`. The transport closes itself on a message too long to hold, and then
- * reads no more: `gone` is called for that too.
+ * The server of `sessions` over `stdin` and `stdout`, with what goes wrong said on `stderr`. The transport closes itself as `stdin` ends, and on a message too long
+ * to hold, and then reads no more: `gone` is called as it closes.
  */
 function listening(sessions: Sessions, { stdin, stdout, stderr }: Streams, gone: Gone) {
   const transport = new StdioServerTransport(stdin, stdout);
