@@ -1,4 +1,4 @@
-import { libraryPreset } from "@a11ign/toolchain/rslib-presets";
+import { libraryPreset } from "@hey-proxie/toolchain/rslib-presets";
 import { defineConfig } from "@rslib/core";
 
 import manifest from "./package.json" with { type: "json" };

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { defineToolchainConfig } from "@a11ign/toolchain/rstest-config";
+import { defineToolchainConfig } from "@hey-proxie/toolchain/rstest-config";
 
 /** The source of `@a11ign/foresay`, as the tests read it, by the file `name`: no test waits for a build of it, or reads a stale one. */
 const core = (name) => fileURLToPath(new URL(name, import.meta.url));
