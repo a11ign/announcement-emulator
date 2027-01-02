@@ -16,6 +16,9 @@
 # A NIGHT THAT FAILS: each job's last step prints the job and what merged since the last green night (middleware/src/nightly-report.ts). The board files one ticket for a scheduled workflow red on main and quotes those lines.
 # The matrices come from the `mode` job, so that the rows of a pull request are rows of the same `bundle` and `trace` definitions and not a copy of them (middleware/src/ci-shape.test.ts runs it).
 #
+# A PULL REQUEST'S RUN ENDS AT ITS FIRST FAILURE (HEY-680, and A11-1263 asks the same of this workflow), by each job's `end-<job>` below. `trace` is must-finish: all three of its lists are needed, so the run is
+# ended only once its rows are over. No other run is ended. Rerun an ended run with all jobs.
+#
 # Nothing is published. The bundle travels as a workflow artifact and the `demo` jobs serve it from a static server on the runner, so that `install` does its real http download, its
 # checksum and its unpack. A release serves it from its GitHub Release (release-bundles.yml builds it, release-dry-run.yml rehearses it); here it is a mirror, as ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST names one: <host>/v<version>/<file>.
 name: middleware-spike
@@ -265,7 +268,7 @@ jobs:
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/committed.txt" 2>/dev/null || : > "$RUNNER_TEMP/committed.txt"
           PLAYWRIGHT_DEPS="${{ matrix.deps }}" middleware/bundle/trace.sh ${{ matrix.platform }} --full-dir "$RUNNER_TEMP/full" --traces "$RUNNER_TEMP/traces"
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/keep-${{ matrix.platform }}.txt"
-      # ci.yml's `gate` job tells a stale list from a broken trace by this step's name (middleware/src/wait-for-trace.ts).
+      # ci.yml's `keep-lists` job tells a stale list from a broken trace by this step's name (middleware/src/wait-for-trace.ts).
       - name: The committed list is the one this trace makes
         if: steps.layout.outputs.written == 'true'
         env:
@@ -313,7 +316,7 @@ jobs:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.mode.outputs.demo) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 240 || 40 }} # the cost is measured nightly or by hand
+    timeout-minutes: 240 # the nightly and a dispatch measure the cost (over two hours); every other run is held shorter by the two long steps' own limits
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -354,6 +357,7 @@ jobs:
           if [ "${{ matrix.agreement }}" = measured ]; then grep -q '^supported: yes, Chromium ${{ matrix.chromium }} is on the list' "$RUNNER_TEMP/doctor.log"; else grep -q '^supported: no\. Chromium ${{ matrix.chromium }} is not on the list' "$RUNNER_TEMP/doctor.log"; fi
       # Run 1: the one line (playwright.config.ts), in the browser the Playwright just installed gives a launch left to it: its headless shell. Run 2: no line at all (`foresay test` wraps playwright.plain.config.ts). Run 3: the same suite without the middleware.
       - id: run
+        timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 210 || 20 }} # the cost is measured nightly or by hand
         run: |
           cd "$RUNNER_TEMP/project"
           { time npx playwright test --project=fixtures; } 2>&1 | tee "$RUNNER_TEMP/run-with.log"
@@ -373,6 +377,7 @@ jobs:
       # and the import trace on: twice in the full layout and once in the lean bundle. The check fails on an import or a file the lean run wanted and could not find, where the full layout has it (compare_bundles.py misses), and reports
       # the tests whose predicted speech or flags differ in the lean run where the two full-layout runs agree (compare_live.py: reported, not a failure, because a live run's timing moves a quick test's last event). The traces are uploaded: the darwin-arm64 row's are what keep/darwin-arm64.txt is made from.
       - if: matrix.primary
+        timeout-minutes: 20
         run: |
           set -e
           cache="$(ls -d ~/.cache/announcement-emulator/*/ ~/Library/Caches/announcement-emulator/*/ 2>/dev/null | head -1)"; cache="${cache%/}"
@@ -413,3 +418,63 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NIGHTLY_JOB: ${{ github.job }} (${{ join(matrix.*, ', ') }})
+
+  end-mode:
+    needs: mode
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.mode.result == 'failure' || needs.mode.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: mode, must-finish: trace }
+
+  end-bundle:
+    needs: bundle
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.bundle.result == 'failure' || needs.bundle.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: bundle, must-finish: trace }
+
+  end-transcripts:
+    needs: transcripts
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.transcripts.result == 'failure' || needs.transcripts.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: transcripts, must-finish: trace }
+
+  end-bundle-format:
+    needs: bundle-format
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.bundle-format.result == 'failure' || needs.bundle-format.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: bundle-format, must-finish: trace }
+
+  end-trace:
+    needs: trace
+    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: trace, must-finish: trace }
+
+  end-demo:
+    needs: demo
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.demo.result == 'failure' || needs.demo.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: demo, must-finish: trace }

@@ -34,7 +34,7 @@ jobs:
           - { reading: devtools-macos, platform: darwin-arm64, runner: macos-latest }
           - { reading: devtools-ubuntu-ci, platform: linux-x64, runner: ubuntu-latest }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 90 # a measurement, started by hand or by its stamp, whose pages and builds change between rounds (longest recent success: 5 min)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the Chrome libraries are downloaded as .deb files and unpacked into the bundle; nothing is installed on the runner

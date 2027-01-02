@@ -12,7 +12,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import type { Act, Entry, Github, Head, Lookup, Outcome, Pull, QueueAnswer, Run, Stale, SweepOptions, Target } from "./end-stale-runs.types.ts";
-import { all, githubApi } from "./rerun-no-runner.ts";
+import { all, githubApi, withRunsKept } from "./rerun-no-runner.ts";
 import type { SweepResult } from "./rerun-no-runner.types.ts";
 
 /** Every status of a run that has not finished, in the order a run passes through them, so that one which moves on between two reads is met again. */
@@ -21,15 +21,19 @@ const UNFINISHED = ["requested", "pending", "waiting", "queued", "in_progress"];
 const OF_A_PULL_REQUEST = new Set([".github/workflows/ci.yml", ".github/workflows/middleware-spike.yml", ".github/workflows/release-dry-run.yml"]);
 /** GitHub may not yet list what a run this young was started for. */
 const YOUNG_MS = 2 * 60_000;
+export const CANCEL_PATH = /^\/actions\/runs\/(\d+)\/cancel$/;
 const QUEUE_BRANCH = /^gh-readonly-queue\/(.+)\/pr-(\d+)-[0-9a-f]+$/;
 const ENTRIES = `query($owner: String!, $name: String!, $branch: String!) {
   repository(owner: $owner, name: $name) { mergeQueue(branch: $branch) { entries(first: 100) { pageInfo { hasNextPage } nodes { headCommit { oid } pullRequest { number } } } } }
 }`;
 
 async function main(argv: string[], environment: NodeJS.ProcessEnv) {
-  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token, GITHUB_STEP_SUMMARY: summary } = environment;
+  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output } = environment;
   if (!repository || !token) throw new Error("GITHUB_REPOSITORY and GITHUB_TOKEN are needed");
-  const { lines, failed } = await sweep(githubWithQueue(repository, token), new Date(), { dryRun: argv.includes("--dry-run") });
+  const direct = githubWithQueue(repository, token);
+  const kept = argv.includes("--cancels-to-output") ? withRunsKept(direct, CANCEL_PATH) : undefined;
+  const { lines, failed } = await sweep({ ...direct, ...kept?.api }, new Date(), { dryRun: argv.includes("--dry-run") });
+  if (kept && output) appendFileSync(output, `runs=${kept.runs.join(" ")}\n`);
   const report = lines.length > 0 ? lines.join("\n") : "No unfinished run is stale.";
   console.log(report);
   if (summary) appendFileSync(summary, `${report}\n`);

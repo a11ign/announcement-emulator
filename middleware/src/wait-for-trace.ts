@@ -1,5 +1,5 @@
 /**
- * Waits for the three `trace` jobs of middleware-spike on a pull request's head, for the `gate` job of ci.yml (A11-836). Passes when all three lists are up to date, and fails
+ * Waits for the three `trace` jobs of middleware-spike on a pull request's head, for the `keep-lists` job of ci.yml, which `gate` needs (A11-836). Passes when all three lists are up to date, and fails
  * with the artifacts to commit when one is not.
  *
  *     node middleware/src/wait-for-trace.ts        with GITHUB_REPOSITORY, GITHUB_TOKEN and HEAD_SHA (the pull request's head) set
@@ -21,7 +21,7 @@ const GRACE_MINUTES = 10;
 /** The longest wait: rerun-no-runner's waits are 225 minutes, and each of its tries takes up to 15 more. */
 export const MAX_MINUTES = 330;
 /** rerun-no-runner reruns the spike's run and never this one, so a wait that failed for want of a runner stays failed. */
-const RERUN_THIS = "Once the traces have passed, rerun this `gate` job: nothing else does.";
+const RERUN_THIS = "Once the traces have passed, rerun all jobs of this `ci` run: nothing else does.";
 const MAX_API_ERRORS = 5;
 
 export type TraceJob = Job & { html_url: string; steps?: { name: string; conclusion: string | null }[] };
@@ -82,7 +82,7 @@ async function look(api: Api, sha: string, minutes: number): Promise<Verdict> {
   return judge(run, jobs, minutes);
 }
 
-/** The newest run of the spike for the head. A draft's run, all of whose jobs are skipped, is not one. */
+/** The newest run of the spike for the head. A run all of whose jobs were skipped is not one. */
 async function newestRun(api: Api, sha: string): Promise<Run | undefined> {
   const answer = (await api.get(`/actions/workflows/${WORKFLOW}/runs?head_sha=${sha}&event=pull_request&per_page=100`)) as Answer;
   return answer.workflow_runs.filter((run) => run.conclusion !== "skipped").sort((a, b) => b.id - a.id)[0];

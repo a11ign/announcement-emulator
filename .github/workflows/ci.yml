@@ -6,11 +6,14 @@
 # But for one kind of change, in both: documents that nothing reads (reach.py's DOCUMENTS) run no job but `changes` and `gate`.
 # middleware/src/ci-shape.test.ts holds the number of jobs a pull request can start, so a new check replaces one or argues for its place.
 #
-# A job added later (a changeset check, a release dry run) goes into `gate`'s `needs` and nowhere else.
+# A job added later (a changeset check, a release dry run) goes into `gate`'s `needs`, and gets an `end-<job>` that `gate` needs too (`workflow-check` holds both).
+#
+# A RUN ENDS AT ITS FIRST FAILURE (HEY-680), on a pull request only, never in the merge queue: each job's `end-<job>` cancels the run when it fails or is cut at its time limit. Those jobs and `gate` alone hold
+# `actions: write`, so none of them checks out, installs or runs the repository's code. Rerun an ended run with ALL jobs.
 #
 # `middleware-spike.yml` is not part of the gate: its bundle and demo jobs build on macOS and Linux for many minutes and are the spike's
 # evidence, not the merge gate. The one thing the gate takes from it is the keep lists (A11-836): on a pull request that changes what decides
-# them, `gate` waits for that workflow's `trace` jobs. It reads their result and traces nothing itself, so the merge queue runs no macOS job.
+# them, `keep-lists`, which `gate` needs, waits for that workflow's `trace` jobs. It reads their result and traces nothing itself, so the merge queue runs no macOS job.
 name: ci
 
 on:
@@ -77,10 +80,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm, cache-dependency-path: pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
-      # `.github/dependabot.yml` is GENERATED (A11-253, under A11-251) by `@a11ign/toolchain`'s `dependabot-config`, which this package installs; the file must be exactly its output.
+      # `.github/dependabot.yml` is GENERATED (A11-253, under A11-251) by `@hey-proxie/toolchain`'s `dependabot-config`, which this package installs; the file must be exactly its output.
       # The repository root is one level up from this job's working directory. To fix a failure: `pnpm --dir middleware exec dependabot-config --write --root .` from the root.
       - name: The Dependabot config is what the toolchain generates
         run: pnpm exec dependabot-config --check --root ..
+      # Every job has a time limit, a newer push ends the older run, and a run ends at its first failure (HEY-680). It reads job times and the called workflows with `gh`.
+      - name: The workflows pass workflow-check
+        run: pnpm exec workflow-check --root ..
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: pnpm run build
       - run: pnpm run lint
       - run: pnpm run typecheck
@@ -113,9 +121,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.documents-only != 'true'
     runs-on: ubuntu-latest
-    # The queue's limit is 10 minutes (A11-1263). The tests are CPU-bound (about 24 minutes of groups on 4 cores, a third of them `test_dev_loop`, which runs the real loop), so one machine took up to 11:
+    # The queue's limit is 10 minutes (A11-1263), held by the long step: a job's own limit is a number (`workflow-check`). The tests are CPU-bound (about 24 minutes of groups on 4 cores, a third of them `test_dev_loop`, which runs the real loop), so one machine took up to 11:
     # a merge-queue entry deals them over two shards. A pull request keeps one job.
-    timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
+    timeout-minutes: 30
     strategy:
       fail-fast: true
       matrix:
@@ -127,6 +135,7 @@ jobs:
       # side by side, as this suite is the job's longest step by far; it fails when a group fails or a test did not run
       - run: python3 middleware/agreement/side_by_side.py --shard ${{ matrix.shard }}/${{ strategy.job-total }}
         if: needs.changes.outputs.agreement == 'true'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
 
   # What needs NVDA's source and installs no browser, in one job (A11-1263), as each part is short and they build the same layout. Each step runs where its group is reached, and after a step before it failed, so
   # that one run shows every fault. The last part is last as it installs the packages, and the parts above run as they always did, with none.
@@ -254,7 +263,7 @@ jobs:
     needs: [changes, middleware]
     if: needs.changes.outputs.sample-suite-parts != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
+    timeout-minutes: 30 # a merge-queue entry's 10 minutes (A11-1263) are on each test step below
     # Three parts side by side, so the merge queue waits for the longest and not for all of them in turn. `gate` reads the job's one result, which is `success` only when every part is.
     # Every step below names its part: a step without one runs in all three. A pull request runs only the parts its change reaches (middleware/ci-plan/reach.py).
     strategy:
@@ -276,14 +285,17 @@ jobs:
       - if: matrix.part == 'suite'
         env:
           WORKERS: '3'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
         run: pnpm run test:sample-suite
       # Two copies of the corpus walk under a memory limit each, a page that grows without end in one (A11-1057): real scopes and a real Chromium, and a skip fails the step.
       - name: The copy's memory limit, in a real Chromium
         if: matrix.part == 'memory-limit'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1057_two_copies.py' -v
       # Each reader's own keys pressed on a made-up page, with no screen reader (A11-1178): the same rule for a skip.
       - name: The two readers' keys, in a real Chromium
         if: matrix.part == 'memory-limit'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
         run: |
           log="$(mktemp)"
           (cd agreement && python3 -m unittest -v two_readers.test_keys) > "$log" 2>&1 || { cat "$log"; exit 1; }
@@ -292,11 +304,13 @@ jobs:
       # A reading whose first pages all fail with one error in the test's own code ends at once (A11-1125): a real dev_loop.sh, Playwright and Chromium, and a skip fails the step.
       - name: A reading whose pages all fail alike, in a real Chromium
         if: matrix.part == 'readings-and-keys'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1125_same_failure.py' -v
       # A tab the kernel ends at the copy's limit, in each step of a page's reading (A11-1181): a skip fails the step, as above.
       # A part has 10 minutes (A11-1263), so the parts are shared out by time: this one and the test of the limit above take about 5 minutes each, and run in two parts.
       - name: A tab ended at the limit in each step of a reading, in a real Chromium
         if: matrix.part == 'readings-and-keys'
+        timeout-minutes: ${{ github.event_name == 'merge_group' && 10 || 30 }}
         run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1181_tab_ended.py' -v
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && matrix.part == 'suite'
@@ -305,54 +319,18 @@ jobs:
           path: middleware/sample-suite/playwright-report
           if-no-files-found: ignore
 
-  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed. The first step accepts `success`, and a skip only where `changes` succeeded and
-  # asked for it (A11-1263): for documents alone, on a pull request and in the merge queue, and on a pull request for a browser job that the change does not reach or that a draft starts none of.
-  #
-  # Then the keep lists (middleware/bundle/keep/) are up to date (A11-836). A pull request that changes what decides them (keep_inputs.py) waits here for middleware-spike's three `trace` jobs, macOS included,
-  # and fails with the artifacts to commit; any other passes at once, as does a merge-queue entry. A draft that changes them fails, as the spike runs nothing on it.
-  gate:
+  # THE KEEP LISTS are up to date (middleware/bundle/keep/, A11-836). A pull request that changes what decides them (keep_inputs.py) waits here for middleware-spike's three `trace` jobs, macOS included,
+  # and fails with the artifacts to commit; any other passes at once, as does a merge-queue entry. A draft that changes them fails, as the spike runs nothing on it. It waits for the other jobs and
+  # does not start where one failed. A job of its own, and not a step of `gate`, which holds `actions: write` and so runs none of the repository's code (HEY-680).
+  keep-lists:
     needs: [changes, middleware, python, runtime-nvda, runtime-browser, sample-suite]
-    if: always() && !cancelled()
+    if: ${{ !cancelled() && needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350 # over wait-for-trace.ts's 330, so that it is the script that says what it waited for
     permissions:
       contents: read
       actions: read # the spike's runs and their jobs
     steps:
-      - name: Every job ran, and ran clean
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          DOCUMENTS_ONLY: ${{ needs.changes.outputs.documents-only }}
-          BROWSER_ASKED: ${{ needs.changes.outputs.browser }}
-          SAMPLE_SUITE_PARTS: ${{ needs.changes.outputs.sample-suite-parts }}
-          CHANGES: ${{ needs.changes.result }}
-          MIDDLEWARE: ${{ needs.middleware.result }}
-          PYTHON: ${{ needs.python.result }}
-          RUNTIME_NVDA: ${{ needs['runtime-nvda'].result }}
-          RUNTIME_BROWSER: ${{ needs['runtime-browser'].result }}
-          SAMPLE_SUITE: ${{ needs['sample-suite'].result }}
-        run: |
-          set -euo pipefail
-          if [ "$CHANGES" != success ]; then
-            echo "::error::changes reported '$CHANGES', so nothing asked for a skip"
-            exit 1
-          fi
-          # ran_or_skip_asked <job> <result> <whether changes asked for its skip>
-          ran_or_skip_asked() {
-            [ "$2" = success ] && return 0
-            [ "$2" = skipped ] && [ "$3" = true ] && return 0
-            echo "::error::$1 reported '$2', and this run must have it"
-            return 1
-          }
-          # a browser job may also be left out of a pull request, never of a queue entry: <what changes printed for it> <what it prints to leave it out>
-          left_out() {
-            if [ "$DOCUMENTS_ONLY" = true ] || { [ "$EVENT_NAME" = pull_request ] && [ "$1" = "$2" ]; }; then echo true; else echo false; fi
-          }
-          for job in "middleware $MIDDLEWARE" "python $PYTHON" "runtime-nvda $RUNTIME_NVDA"; do
-            ran_or_skip_asked "${job% *}" "${job#* }" "$DOCUMENTS_ONLY"
-          done
-          ran_or_skip_asked runtime-browser "$RUNTIME_BROWSER" "$(left_out "$BROWSER_ASKED" false)"
-          ran_or_skip_asked sample-suite "$SAMPLE_SUITE" "$(left_out "$SAMPLE_SUITE_PARTS" '[]')"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 2 }
       - id: ask
@@ -388,3 +366,121 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  end-changes:
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.changes.result == 'failure' || needs.changes.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: changes }
+
+  end-middleware:
+    needs: middleware
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.middleware.result == 'failure' || needs.middleware.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: middleware }
+
+  end-python:
+    needs: python
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.python.result == 'failure' || needs.python.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: python }
+
+  end-runtime-nvda:
+    needs: runtime-nvda
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.runtime-nvda.result == 'failure' || needs.runtime-nvda.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: runtime-nvda }
+
+  end-runtime-browser:
+    needs: runtime-browser
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.runtime-browser.result == 'failure' || needs.runtime-browser.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: runtime-browser }
+
+  end-sample-suite:
+    needs: sample-suite
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.sample-suite.result == 'failure' || needs.sample-suite.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: sample-suite }
+
+  end-keep-lists:
+    needs: keep-lists
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.keep-lists.result == 'failure' || needs.keep-lists.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/end-run@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+        with: { failed-job: keep-lists }
+
+  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed. `run-verdict` runs first: it names the job a run was ended for, and never
+  # lets an ended run read green. The step after it accepts `success`, and a skip only where `changes` succeeded and asked for it (A11-1263): for documents alone, on a pull request and in the merge queue,
+  # and on a pull request for a browser job that the change does not reach or that a draft starts none of. `keep-lists` has no skip to ask for.
+  gate:
+    needs: [changes, middleware, python, runtime-nvda, runtime-browser, sample-suite, keep-lists, end-changes, end-middleware, end-python, end-runtime-nvda, end-runtime-browser, end-sample-suite, end-keep-lists]
+    if: ${{ always() && (!cancelled() || (github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - uses: hey-proxie/toolchain/actions/run-verdict@f81d657a4bd937ed265f09cda00db647228a4c25 # v0.25.1
+      - name: Every job ran, and ran clean
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DOCUMENTS_ONLY: ${{ needs.changes.outputs.documents-only }}
+          BROWSER_ASKED: ${{ needs.changes.outputs.browser }}
+          SAMPLE_SUITE_PARTS: ${{ needs.changes.outputs.sample-suite-parts }}
+          CHANGES: ${{ needs.changes.result }}
+          MIDDLEWARE: ${{ needs.middleware.result }}
+          PYTHON: ${{ needs.python.result }}
+          RUNTIME_NVDA: ${{ needs['runtime-nvda'].result }}
+          RUNTIME_BROWSER: ${{ needs['runtime-browser'].result }}
+          SAMPLE_SUITE: ${{ needs['sample-suite'].result }}
+          KEEP_LISTS: ${{ needs['keep-lists'].result }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANGES" != success ]; then
+            echo "::error::changes reported '$CHANGES', so nothing asked for a skip"
+            exit 1
+          fi
+          # ran_or_skip_asked <job> <result> <whether changes asked for its skip>
+          ran_or_skip_asked() {
+            [ "$2" = success ] && return 0
+            [ "$2" = skipped ] && [ "$3" = true ] && return 0
+            echo "::error::$1 reported '$2', and this run must have it"
+            return 1
+          }
+          # a browser job may also be left out of a pull request, never of a queue entry: <what changes printed for it> <what it prints to leave it out>
+          left_out() {
+            if [ "$DOCUMENTS_ONLY" = true ] || { [ "$EVENT_NAME" = pull_request ] && [ "$1" = "$2" ]; }; then echo true; else echo false; fi
+          }
+          for job in "middleware $MIDDLEWARE" "python $PYTHON" "runtime-nvda $RUNTIME_NVDA"; do
+            ran_or_skip_asked "${job% *}" "${job#* }" "$DOCUMENTS_ONLY"
+          done
+          ran_or_skip_asked runtime-browser "$RUNTIME_BROWSER" "$(left_out "$BROWSER_ASKED" false)"
+          ran_or_skip_asked sample-suite "$SAMPLE_SUITE" "$(left_out "$SAMPLE_SUITE_PARTS" '[]')"
+          ran_or_skip_asked keep-lists "$KEEP_LISTS" false

@@ -1,4 +1,4 @@
-import { defineToolchainConfig } from "@a11ign/toolchain/rstest-config";
+import { defineToolchainConfig } from "@hey-proxie/toolchain/rstest-config";
 
 export default {
   ...defineToolchainConfig({

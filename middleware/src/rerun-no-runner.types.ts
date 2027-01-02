@@ -28,3 +28,5 @@ export type SaySaid = { action: "say"; };
 export type ConsideredResult = { decision: Decision; pull?: Pull; };
 
 export type WithMessage = { message: string; };
+
+export type KeptRuns = { api: Api; runs: string[]; };

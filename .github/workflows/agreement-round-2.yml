@@ -38,7 +38,7 @@ jobs:
           - { reading: devtools-ubuntu-ci, platform: linux-x64, runner: ubuntu-latest, deps: "--with-deps" }
     runs-on: ${{ matrix.runner }}
     # about two and a half times round one's pages
-    timeout-minutes: 360
+    timeout-minutes: 360 # a measurement, started by hand or by its stamp, whose pages and builds change between rounds (longest recent success: 58 min)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
