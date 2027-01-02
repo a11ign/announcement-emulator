@@ -25,7 +25,7 @@ def wrapper(kind, *kids): return made(90, kind[0], '', *kids, display='block', *
 EMPTY = made(80, 'genericContainer', display='block')      # without it the wrapper takes the index of the first node it wraps, which is what NVDA knows a node by here
 
 
-def tree(*top, t=100, focus=None, page=1, url=URL, root=1):
+def tree(*top, t=100, focus=None, page=1, url=URL):
     """A loaded document of `top`, depth first; each node keeps its uid whatever its index, and the browser's focus is on the node `focus`."""
     nodes = []
 
@@ -39,7 +39,7 @@ def tree(*top, t=100, focus=None, page=1, url=URL, root=1):
         out['childrenIx'] = [place(kid, depth + 1) for kid in kids]
         return out['ix']
 
-    place(made(root, 'rootWebArea', 'Test page', *top, htmlTag='#document', url=url, docUrl=url, docTitle='Test page', docLoaded=True), 0)
+    place(made(1, 'rootWebArea', 'Test page', *top, htmlTag='#document', url=url, docUrl=url, docTitle='Test page', docLoaded=True), 0)
     focus_ix = next((n['ix'] for n in nodes if n['uid'] == focus), 0)
     return {'nodes': nodes, 'focusIx': focus_ix, 'sel': None, 'url': url, 'title': 'Test page', 't': t, 'ms': 5, 'page': page, 'viewport': {'pageX': 0, 'pageY': 0, 'clientWidth': 900, 'clientHeight': 600}}
 
@@ -132,15 +132,6 @@ class WhatControlHomeSaid(unittest.TestCase):
                         ('page', focusin(31, 182)), ('snap', tree(*body, t=185, focus=31)), *ELSEWHERE, ('page', focusin(20, 201)), ('snap', tree(*body, t=300, focus=20))]
                 self.check(feed, True, kind)
 
-    def test_a_page_loaded_anew_is_not_compared_with_the_old_ones_top(self):
-        for kind in KINDS:
-            with self.subTest(kind[2]):
-                body = (*round_both(kind), OUTSIDE)
-                def anew(*top, t): return ('snap', tree(*top, t=t, focus=30, root=2))
-                feed = self.with_a_link_outside(kind, HOME, anew(TOP, STOP, OUTSIDE, t=182), ('page', focusin(30, 183)), anew(*body, t=185), *ELSEWHERE, ('page', focusin(20, 201)))
-                feed[-1] = ('snap', tree(*body, t=300, focus=20, root=2))
-                self.check(feed, True, kind)
-
     def test_the_top_is_said_from_the_keys_tree_after_the_trees_of_then_are_dropped(self):
         for kind in KINDS:
             with self.subTest(kind[2]):
@@ -165,6 +156,18 @@ class WhatControlHomeSaid(unittest.TestCase):
         before, after = body('de-DE', 'Guten Tag'), body('en-US', 'Hello there')
         self.assertEqual(at_the_stop(run(*walk(before, after, HOME))), 'Tides, link')
         self.assertEqual(at_the_stop(run(*walk(before, after))), 'English, Tides, link')
+
+
+class WhereTheCaretIs(unittest.TestCase):
+    def test_saying_the_top_leaves_the_caret_and_what_moved_it(self):
+        """Each alone keeps the next Tab right after a focus move (test_a11_1224_order_in_one_ms), and NVDA's Tab reads both."""
+        buffer = types.SimpleNamespace(selection='the focus', _lastCaretMoveWasFocus=True)
+        def press(b, key): b.selection, b._lastCaretMoveWasFocus = 'the top', False
+        predictor = Speaking()
+        predictor.driver = types.SimpleNamespace(press=press)
+        predictor.read_from, predictor.doc = lambda snap: None, types.SimpleNamespace(b=buffer, refresh=lambda: None)
+        predictor.press_control_home(types.SimpleNamespace(top_said={'t': 1, 'tree': {}}))
+        self.assertEqual((buffer.selection, buffer._lastCaretMoveWasFocus), ('the focus', True))
 
 
 class ADocumentBuiltAnew(unittest.TestCase):
