@@ -84,6 +84,17 @@ def activated(added):
     said(lambda: doc.press('enter'))
     return session.acted
 
+def field(uid, value):
+    return flat(node(0, 'rootWebArea', 'A page', node(uid, 'textField', 'Post code', state={'focusable': True, 'focused': True, 'editable': True}, htmlTag='input', value=value)))
+
+def value_after_repoint(uid):
+    # the focused field is read again, as after a key in focus mode: either the same node, or one the page built anew where it was
+    session, doc = start(field(2, 'old'))
+    tab(session, doc, field(2, 'old'))
+    obj = nvda.live.globalVars.focusObject
+    session.snap = field(uid, 'new'); doc.refresh(); doc.repoint(obj)
+    return obj.IAccessibleObject.accValue(0)
+
 def ids(snap):
     out = []
     def take(pn):
@@ -115,6 +126,7 @@ print(json.dumps({
     'cellUnmoved': walk(('tab', with_focus(form(), 3)), ('tab', with_focus(form(), 26))),
     'activated': activated(False),
     'activatedMoved': activated(True),
+    'repointed': [value_after_repoint(2), value_after_repoint(9)],
     'ids': ids(twins(5)),
     'idsAgain': ids(twins(5)),
     'idsNoUids': ids(page('One', uids=False)),
@@ -162,6 +174,9 @@ class SameNode(unittest.TestCase):
     def test_enter_asks_the_browser_for_the_node_the_caret_is_on_where_the_indexes_moved(self):
         self.assertEqual(self.said['activated'], [26])
         self.assertEqual(self.said['activatedMoved'], [26])
+
+    def test_the_focused_object_follows_its_node_and_one_built_anew_in_its_place(self):
+        self.assertEqual(self.said['repointed'], ['new', 'new'])
 
     def test_an_id_is_never_zero_fits_a_c_int_and_is_one_node_s_alone(self):
         ids = self.said['ids']

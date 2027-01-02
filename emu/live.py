@@ -242,7 +242,7 @@ class LiveDoc:
 
     def repoint(self, obj):
         """The focused NVDAObject keeps its identity across a refresh; its IAccessible is the new tree's facade for the same node. With neither that node nor one at its number in the new tree, it is left as it was."""
-        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_id.get(obj.event_childID)
+        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_ix.get(obj.IAccessibleObject.pn.ix)
         if node is None: return
         obj.IAccessibleObject = self.world.facade(node)
         obj._treeInterceptor = weakref.ref(self.b)

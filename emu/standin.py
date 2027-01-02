@@ -393,8 +393,8 @@ _ID_LIMIT = 2 ** 31 - 1      # NVDA holds an ID in a C int
 
 def _unique_id(uid, nth):
     """The IAccessible2 unique ID of the `nth` node of a tree that has the `uid`. Chromium's lasts as long as the node and is never 0, which is CHILDID_SELF. The page's own nodes are numbered from 0 up: one more is their ID. A uid that
-    does not fit (a frame's node, frame_tree.py; a text made for a field, control_note.py), and a second node of one uid in a tree, which the buffer would leave out, take a negative number of their own."""
-    if nth == 1 and 0 <= uid < _ID_LIMIT: return uid + 1
+    does not fit (a frame's node, frame_tree.py; a text made for a field, control_note.py; one that is no number, in a tree made by a test), and a second node of one uid in a tree, which the buffer would leave out, take a negative number of their own."""
+    if nth == 1 and isinstance(uid, int) and 0 <= uid < _ID_LIMIT: return uid + 1
     return _OTHER_IDS.setdefault((uid, nth), -1 - len(_OTHER_IDS))
 
 def _give_unique_ids(nodes):

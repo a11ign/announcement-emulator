@@ -70,7 +70,8 @@ class Replay(unittest.TestCase):
         self.assertEqual(flagged('tab-order'), [])
 
     def test_a_dialog_that_takes_the_focus_is_said_by_the_focus_move(self):
-        self.assertEqual([t for c, t in said('delete-dialog') if c == 'focus'], ['Delete account, button', 'Keep my account, button'])
+        """`main landmark`: the first stop is told from a tree read after the dialog had closed, so the focus was last in the dialog, outside `main`. By index the dialog and `main` were both 1, and NVDA took them for one (A11-1254)."""
+        self.assertEqual([t for c, t in said('delete-dialog') if c == 'focus'], ['main landmark, Delete account, button', 'Keep my account, button'])
 
     def test_each_state_a_test_reaches_is_swept_once_and_no_key_reaches_the_browser(self):
         sweeps = [r for r in replay('tab-order')['records'] if r['kind'] == 'sweep']
