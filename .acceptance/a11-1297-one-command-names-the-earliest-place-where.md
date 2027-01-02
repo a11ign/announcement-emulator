@@ -5,5 +5,5 @@
 Acceptance:
 
 ```bash
-(cd middleware/agreement && python3 -B -m unittest test_a11_1297_first_difference) && (cd middleware/runtime && python3 -B -m unittest test_a11_1297_first_difference)
+python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1297_first_difference.py' && python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1297_first_difference.py'
 ```
