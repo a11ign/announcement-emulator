@@ -101,7 +101,7 @@ const EVERY_RECORD = [
 ];
 const PRESSES = Array.from({ length: 60 }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
 /** A run that says all it can, one whose browser is not reached, one nearly silent and one whose runtime ends early. */
-const SCENARIOS: Scenario[] = [{}, { records: [], steps: [{ category: "pw:api", title: "Create page" }] }, { records: EVERY_RECORD.slice(0, 1), steps: PRESSES }, { isExitingEarly: true }];
+const SCENARIOS: Scenario[] = [{}, { records: [], steps: [{ category: "pw:api", title: "Create page" }] }, { records: EVERY_RECORD.slice(0, 1), steps: PRESSES }, { isExitingEarly: true }, { records: EVERY_RECORD.slice(0, 1), steps: [{ category: "pw:api", title: 'Type "ab"', params: { text: "ab" }, startTime: new Date(0), steps: [] }] }];
 
 test("the defaults, the attachments and the fields of a report are the ones held", async () => {
   const runs = [];
@@ -124,7 +124,7 @@ test("the values of a report are the ones held, apart from its times and the mea
 });
 
 /** The fields of a report that say when something was, which no two runs share. */
-const TIME_FIELDS = new Set(["t", "stopAt", "originT", "atMs", "treeAtMs", "wallMs", "drainMs", "treeSourceUpAfterFirstTestStartedMs", "devtoolsAttachedAfterFirstTestStartedMs"]);
+const TIME_FIELDS = new Set(["t", "stopAt", "originT", "atMs", "treeAtMs", "wallMs", "drainMs", "treeSourceUpAfterFirstTestStartedMs", "devtoolsAttachedAfterFirstTestStartedMs", "lateByMs"]);
 /** The fields of a shape's rate that come from `supported-versions.json`, which a new measurement changes. */
 const FIGURE_FIELDS = new Set(["agreement", "units"]);
 
@@ -142,7 +142,7 @@ function named(key: string, value: unknown): unknown {
   if (typeof value === "number" && TIME_FIELDS.has(key)) return "<time>";
   if (typeof value === "number" && FIGURE_FIELDS.has(key)) return "<figure>";
   if (typeof value !== "string") return value;
-  return value.replaceAll(/\+\d+\.\d\ds/g, "+<time>s").replaceAll(/\d+(?:\.\d+)?% of \d+/g, "<figure>");
+  return value.replaceAll(/\+\d+\.\d\ds/g, "+<time>s").replaceAll(/listening \d+\.\d s after/g, "listening <time> s after").replaceAll(/\d+(?:\.\d+)?% of \d+/g, "<figure>");
 }
 
 /** One test run through the reporter, with no option set, over a stand-in runtime that does what `scenario` says. */

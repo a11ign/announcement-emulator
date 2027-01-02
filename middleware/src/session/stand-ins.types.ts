@@ -24,6 +24,10 @@ export interface Behaviour {
   neverDrains?: boolean;
   /** How long it takes to answer a drain. */
   drainDelayMs?: number;
+  /** It ends once it has greeted and said its lines. */
+  exitsAfterReady?: boolean;
+  /** Lines the engine writes when it is told to quit, before it ends. */
+  onQuit?: unknown[];
   /** It does not end when told to, nor at the end of its stdin. */
   ignoresQuit?: boolean;
   diesOnDrain?: boolean;

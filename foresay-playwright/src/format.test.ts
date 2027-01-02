@@ -63,6 +63,14 @@ test("a focus the walk did not stop at is marked passed-focus, and no other", ()
   assert.deepEqual(causes([...together, passed(1100, 1, { sameMs: true })]), [["Group", "passed-focus"], ["Radio", "focus"]]);
 });
 
+test("a mark that has the move's number marks that move alone, a stop told before the Tab in the same millisecond staying (A11-1233)", () => {
+  const move = (text: string, nth: number, page = 1): RuntimeRecord => ({ ...speech(1100, page, text), nth });
+  const moves = [move("Before the Tab", 1), move("Passed over", 3), move("Where it rests", 4), move("Another page", 3, 2)];
+  const mark: RuntimeRecord = { kind: "focus-passed", t: 1500, page: 1, stopAt: 1100, nth: 3, sameMs: true };
+  const causes = (describe(w("t", 1000, 2000), [...moves, mark], null).json.predictedSpeech as Record<string, unknown>[]).map((r) => [r.text, r.cause]);
+  assert.deepEqual(causes, [["Before the Tab", "focus"], ["Passed over", "passed-focus"], ["Where it rests", "focus"], ["Another page", "focus"]]);
+});
+
 test("a record that arrives after its test ended is that test's, and not the next one's", () => {
   const first = w("first", 1000, 2000), second = w("second", 2100, 3000);
   const late = speech(2050, 1, "late tail of the first");

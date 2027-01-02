@@ -47,13 +47,11 @@ case "$PLATFORM" in
 esac
 
 # 1. NVDA's own source at the pinned release, unmodified: the part that runs, the spy synthesizer the emulator speaks through, the settings file the system tests use, and NVDA's licence
-git clone -q --filter=blob:none --no-checkout https://github.com/nvaccess/nvda "$W/nvda"
-git -C "$W/nvda" checkout -q "$NVDA_REV"
+sh "$REPO/emu/pinned_checkout.sh" "$W/nvda" https://github.com/nvaccess/nvda "$NVDA_REV"      # that commit alone, and a fetch that fails is made again (A11-1241)
 mkdir -p "$B/nvda-src"
 git -C "$W/nvda" archive "$NVDA_REV" source copying.txt tests/system/libraries/SystemTestSpy tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini | tar -x -C "$B/nvda-src"
 # 2. the CLDR names, and (in the full layout, which --full-dir asks for) the overlay of NVDA's source/ whose locale/en/cldr.dic is the pinned one. Copies, not links: nothing in the bundle names a path outside it. The lean bundle has no overlay: lean.py puts the pinned names over NVDA's file in place
-git clone -q --filter=blob:none --no-checkout https://github.com/nvaccess/nvda-cldr "$W/cldr"
-git -C "$W/cldr" checkout -q "$CLDR_REV"
+sh "$REPO/emu/pinned_checkout.sh" "$W/cldr" https://github.com/nvaccess/nvda-cldr "$CLDR_REV"
 mkdir -p "$B/cldr-src/locale/en"; cp "$W/cldr/locale/en/cldr.dic" "$B/cldr-src/locale/en/cldr.dic"
 [ -z "$FULL_DIR" ] || { cp -R "$B/nvda-src/source" "$B/nvda-appdir"; cp "$B/cldr-src/locale/en/cldr.dic" "$B/nvda-appdir/locale/en/cldr.dic"; }
 # 3. Chromium's Windows accessibility mapping, as read (full layout only, so a build that makes only the lean bundle does not fetch it): the source files of milestone $CHROME, one of the builds emu/tables.json is proven for. Nothing reads them at run time, and the lean bundle ships the tables and not these

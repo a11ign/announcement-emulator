@@ -168,15 +168,22 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
 
 /**
  * The speech records with each focus the walk did not stop at marked `passed-focus`, which the agreement measure does not count as a stop (a `focus-passed` record, agreement mode only): a script passed it on within one Tab press, before the fleet can have asked
- * (predictor/keys.py `passed_focus_moves`). Where the move the focus went on to has the same millisecond (`sameMs`), the last move told at that time is that one, and stays.
+ * (predictor/keys.py `passed_focus_moves`). The mark and the move's speech record carry the move's number (`nth`). A recording of before has none, and its move is found by its time: where the move the focus went on to has the same millisecond (`sameMs`), the last move told at that time is that one, and stays.
  */
 function withFocusPassed(records: RuntimeRecord[], speech: RuntimeRecord[]): RuntimeRecord[] {
   const passed = new Set<RuntimeRecord>();
   for (const mark of records.filter((r) => r.kind === "focus-passed")) {
-    const told = speech.filter((r) => r.cause === "focus" && r.page === mark.page && r.t === mark.stopAt);
-    for (const r of mark.sameMs ? told.slice(0, -1) : told) passed.add(r);
+    for (const r of markedMoves(mark, speech)) passed.add(r);
   }
   return speech.map((r) => passed.has(r) ? { ...r, cause: "passed-focus" } : r);
+}
+
+/** The records of `speech` that the `focus-passed` record `mark` names: by the move's number, or by its time. */
+function markedMoves(mark: RuntimeRecord, speech: RuntimeRecord[]): RuntimeRecord[] {
+  const moves = speech.filter((r) => r.cause === "focus" && r.page === mark.page);
+  if (typeof mark.nth === "number") return moves.filter((r) => r.nth === mark.nth);
+  const told = moves.filter((r) => r.t === mark.stopAt);
+  return mark.sameMs ? told.slice(0, -1) : told;
 }
 
 /** The speech records with what the runtime learnt of a stop after it was told: the page took the focus away again (a `focus-left` record, agreement mode only), so NVDA+Tab says the document there. The phrase of the move is kept as `repeatFocusAtMove`. */
