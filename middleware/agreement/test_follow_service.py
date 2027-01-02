@@ -421,6 +421,23 @@ class MovingEveryHome(Following):
         homes, unread = follow.homes_named_by(copy, self.home)
         self.assertIn('exited 3', unread)
 
+    def test_a_target_whose_answer_is_not_the_one_asked_for_is_recorded_as_failed(self):
+        target = edit(self.source, 'snapshot_homes.py', 'import collections,', "import atexit\natexit.register(print, 'goodbye')      # printed after the answer\nimport collections,")
+        code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('its rounds.txt cannot be read: its code did not answer as asked: goodbye', said)
+        self.assert_nothing_moved()
+        self.assertEqual(self.state()['failed'], target)
+
+    def test_a_last_line_of_json_that_is_no_pair_is_a_refusal(self):
+        copy = self.path('odd')
+        module, rounds = os.path.join(copy, 'middleware', 'agreement', 'snapshot_homes.py'), follow.rounds_file(copy)
+        for path in (module, rounds): os.makedirs(os.path.dirname(path))
+        with open(rounds, 'w') as f: f.write('')
+        for line in ('5', '[1, 2, 3]'):
+            with open(module, 'w') as f: f.write(f"import os\nprint('{line}', flush=True)\nos._exit(0)\n")
+            self.assertEqual(follow.homes_named_by(copy, self.home), ([], f'its code did not answer as asked: {line}'))
+
     def test_the_targets_module_is_asked_though_the_follower_runs_beside_its_own(self):
         """The follower's unit has the old middleware/agreement as its working directory, which a child Python would import from."""
         target = self.edit_the_rule(*self.ONLY_THE_TARGET_READS)

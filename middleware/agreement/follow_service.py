@@ -112,7 +112,9 @@ def homes_named_by(copy, first):
     try: said = run(sys.executable, '-c', ASK_HOMES, folder, rounds, first, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}).splitlines()
     except Failed as e: return [], str(e)
     if not said: return [], 'its code ended without an answer'
-    return tuple(json.loads(said[-1]))      # the last line: its module may print as it is loaded
+    try: homes, unread = json.loads(said[-1])      # the last line: its module may print as it is loaded
+    except (ValueError, TypeError): return [], f'its code did not answer as asked: {said[-1][:200]}'
+    return homes, unread
 
 
 def homes_of_the_unit(o, named):
