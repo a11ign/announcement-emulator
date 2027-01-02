@@ -286,6 +286,11 @@ test("a focus move the browser never explained says it was too busy, and is one 
   assert.match(text, /1 event of this test was not told \(1 focus move\): the browser was too busy to say which element took the focus \(the browser's answer: timeout 1\)\. It is not among the predicted stops\./);
 });
 
+test("a key that was not echoed takes its echo alone, and the speech after it stands", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { key: "character", cause: "not-echoed" })], null);
+  assert.match(text, /1 event of this test was not told \(1 key\): the keys were typed into a field where Foresay has NVDA in browse mode, so it predicts no echo of them\. The predicted speech above has no echo of it\./);
+});
+
 test("a focus move lost to a reload says the document was replaced, and is not among the one-move causes", () => {
   const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "replaced" })], null);
   assert.match(text, /1 event of this test was not told \(1 focus move\): its page's document was replaced \(a reload\) before the move could be told, and the new document is not where it happened\./);
