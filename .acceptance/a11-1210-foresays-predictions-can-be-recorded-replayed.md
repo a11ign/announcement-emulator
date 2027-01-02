@@ -5,8 +5,7 @@
 Acceptance:
 
 ```bash
-cd middleware
-npx rstest run src/recording src/public-surface.test.ts src/user-docs.test.ts
-cd ..
+pnpm --dir middleware install --frozen-lockfile
+pnpm --dir middleware exec rstest run src/recording src/public-surface.test.ts src/user-docs.test.ts
 python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1210_record.py'
 ```
