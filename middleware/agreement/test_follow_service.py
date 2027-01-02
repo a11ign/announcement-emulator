@@ -390,8 +390,9 @@ class MovingEveryHome(Following):
     def test_a_home_lost_at_a_target_only_its_own_code_reads_is_noticed(self):
         edit(self.source, 'frozen_pages.py', 'if self.base_port is None: return', "if self.base_port is None: raise ValueError('broken')\n        if self.base_port is None: return")
         self.edit_the_rule(*self.ONLY_THE_TARGET_READS)
-        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        with mock.patch.object(follow, 'START_SECONDS', 10), mock.patch.object(follow, 'wait_until_serving', wraps=follow.wait_until_serving) as waited: code, said = self.call()
         self.assertEqual(code, 1, said)
+        self.assertEqual([call.args[3] for call in waited.call_args_list], [[self.home, self.exam]] * 2)      # the target's homes, then those to go back to
         self.assertIn('from exam within 10 s', said)
         self.assertIn(f'went back to {self.first[:8]}', said)
         self.assertEqual((self.restarts(), self.head(), self.served()['server']['commit'], self.exam_server()['commit']), (2, self.first, self.first, self.first))
@@ -416,6 +417,9 @@ class MovingEveryHome(Following):
         with open(module, 'w') as f: f.write('raise SystemExit(0)\n')
         homes, unread = follow.homes_named_by(copy, self.home)
         self.assertEqual((homes, bool(unread)), ([], True))
+        with open(module, 'w') as f: f.write('raise SystemExit(3)\n')
+        homes, unread = follow.homes_named_by(copy, self.home)
+        self.assertIn('exited 3', unread)
 
     def test_the_targets_module_is_asked_though_the_follower_runs_beside_its_own(self):
         """The follower's unit has the old middleware/agreement as its working directory, which a child Python would import from."""
