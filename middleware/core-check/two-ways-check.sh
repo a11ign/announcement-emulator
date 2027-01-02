@@ -79,6 +79,13 @@ suite_passes() {
   in_project npx playwright test --project=fixtures && in_project node check-report.mjs "$EXPECT" "$CHROMIUM"
 }
 
+# `$1 test` with no line of Foresay's in the config, run by the command `$1`: the report it writes, and none left by an earlier run, holds the predicted speech
+test_command_attaches() {
+  rm -f test-results/report.json &&
+  in_project npx "$1" test --config playwright.plain.config.ts --project=fixtures tests/fixtures/toolbar.spec.ts &&
+  { grep -q predicted-nvda-speech.json test-results/report.json || { echo "two-ways: $1 test attached no predicted speech"; return 1; }; }
+}
+
 # the old way, with the package manager `$1`: the project's config imports from `@a11ign/foresay`, as it did. `&&`, because `set -e` is off inside a command that `||` follows
 old_way() {
   project "old-$1" &&
@@ -102,10 +109,8 @@ old_way() {
   grep -q "Playwright $PLAYWRIGHT" doctor.txt &&
   in_project node two-ways-open.mjs &&
   suite_passes &&
-  # with no line of Foresay's in the config: the wrapper that `foresay test` writes must name a package this project can resolve
-  rm -f test-results/report.json &&
-  in_project npx foresay test --config playwright.plain.config.ts --project=fixtures tests/fixtures/toolbar.spec.ts &&
-  in_project node -e 'const report = require("./test-results/report.json"); const text = JSON.stringify(report); if (!text.includes("predicted-nvda-speech.json")) { console.error("two-ways: foresay test attached no predicted speech"); process.exit(1) }' &&
+  # the wrapper that `foresay test` writes must name a package this project can resolve
+  test_command_attaches foresay &&
   echo "two-ways: old-$1 passed"
 }
 
@@ -119,9 +124,7 @@ new_way() {
   in_project npx foresay install &&
   in_project npx foresay-playwright doctor &&
   suite_passes &&
-  rm -f test-results/report.json &&
-  in_project npx foresay-playwright test --config playwright.plain.config.ts --project=fixtures tests/fixtures/toolbar.spec.ts &&
-  grep -q predicted-nvda-speech.json test-results/report.json &&
+  test_command_attaches foresay-playwright &&
   echo "two-ways: new-npm passed"
 }
 
