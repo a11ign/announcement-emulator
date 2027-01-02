@@ -92,11 +92,11 @@ function isSnap(path: string, lookup: BrowserLookup): boolean {
 }
 
 /** The oldest Chromium on the measured list, whose `builds` an unreadable list leaves empty: that sets no floor. */
-function oldestMajor({ builds }: SupportedVersions): number {
+export function oldestMajor({ builds }: SupportedVersions): number {
   return builds.length > 0 ? Math.min(...builds.map((b) => majorOf(b.chromium))) : 0;
 }
 
-const majorOf = (build: string): number => Number(build.split(".", 1)[0]);
+export const majorOf = (build: string): number => Number(build.split(".", 1)[0]);
 const refused = (problem: string): BrowserSearch => ({ browser: null, problem: `${problem}.` });
 const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 

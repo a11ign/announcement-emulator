@@ -25,7 +25,8 @@ export class LiveSession implements Session {
   private draining: Promise<DrainResult> | null = null;
   private closing: Promise<void> | null = null;
   private reason: EndReason | null = null;
-  private isBrowserGone = false;
+  /** Why the browser, or the page that is watched, is gone, once it is. */
+  private goneReason: EndReason | null = null;
   /** Aborted as the session ends: what waits on the browser is not waited for any longer. */
   private readonly ending = new AbortController();
 
@@ -54,9 +55,10 @@ export class LiveSession implements Session {
   private async watchBrowser(): Promise<void> {
     await this.parts.browser.exited;
     if (this.closing) return;
-    this.isBrowserGone = true;
+    const reason = this.parts.browser.endReason?.() ?? "browser-closed";
+    this.goneReason = reason;
     const { incomplete } = await this.drain({ timeoutMs: LAST_DRAIN_MS });
-    await this.end("browser-closed", incomplete);
+    await this.end(reason, incomplete);
   }
 
   async navigate(url: string, options: NavigateOptions = {}): Promise<void> {
@@ -144,16 +146,32 @@ export class LiveSession implements Session {
 
   /** Ends the iterators, then the engine, then the browser and its profile, then ends the recording, as `reason` says why, with what a last drain found `incomplete`. It begins after the caller holds `closing`, so a listener of the end may close too. */
   private async shutDown(reason: EndReason, incomplete: IncompleteReason[] = []): Promise<void> {
-    const { engine, browser, stream, timeouts } = this.parts;
-    this.reason = reason === "closed" && this.isBrowserGone ? "browser-closed" : reason;
+    const { engine, browser, timeouts } = this.parts;
+    this.reason = reason === "closed" ? this.goneReason ?? reason : reason;
     await setImmediate();
     this.ending.abort();
-    stream.emit({ kind: "status", status: "closed", reason: this.reason, ...(incomplete.length > 0 && { incomplete }) });
-    stream.endIterators();
+    const isDetached = await this.detached();
+    this.tellClosed(this.reason, incomplete);
     browser.leave?.(reason);
-    await engine.stop(timeouts.close);
+    if (!isDetached) await engine.stop(timeouts.close);
     await browser.close(timeouts.close);
     await this.parts.recorder?.finish();
+  }
+
+  /** The session's last event, `reason` and what is `incomplete`, and the end of its iterators. */
+  private tellClosed(reason: EndReason, incomplete: IncompleteReason[]): void {
+    const { stream } = this.parts;
+    stream.emit({ kind: "status", status: "closed", reason, ...(incomplete.length > 0 && { incomplete }) });
+    stream.endIterators();
+  }
+
+  /** Ends the engine ahead of the session's last event, where its browser asks for that; whether it did. */
+  private async detached(): Promise<boolean> {
+    const { engine, browser, timeouts } = this.parts;
+    if (!browser.afterDetach) return false;
+    await engine.stop(timeouts.close);
+    browser.afterDetach(engine.failure !== null);
+    return true;
   }
 
   private mustBeOpen(): void {

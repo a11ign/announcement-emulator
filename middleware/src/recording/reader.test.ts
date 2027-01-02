@@ -53,6 +53,13 @@ test("a whole recording is read", async () => {
   assert.deepEqual([events, last], [[EVENT], END]);
 });
 
+test("the gaps of an attached session are events a recording can hold", async () => {
+  for (const reason of ["window-opened", "reconnected"]) {
+    const { events } = await readRecording(recordingOf(event({ kind: "gap", reason })));
+    assert.equal(events.length, 1, reason);
+  }
+});
+
 for (const [name, [lines, reason]] of Object.entries(HOSTILE)) {
   test(`a hostile file is refused with the reason: ${name}`, async () => {
     await assert.rejects(readRecording(recordingOf(lines)), { code: "recording-invalid", message: reason });

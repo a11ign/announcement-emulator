@@ -18,6 +18,18 @@ export interface EngineOptions extends RunnerOptions {
   onPage: (target: string, page: number) => void;
   /** The page it numbers `page` has closed. */
   onPageClosed?: (page: number) => void;
+  /** What became of the one page the engine is attached to, where `browserArgs` name one (`--address`). */
+  onScope?: (news: ScopeNews) => void;
+}
+
+/** A `scope` message of the engine's (runtime/scoped.py): what became of an attached page. */
+export interface ScopeNews {
+  state: string;
+  url?: string;
+  width?: number;
+  height?: number;
+  build?: string;
+  flags?: string[];
 }
 
 /** What a session uses of an engine, and no more. */

@@ -10,6 +10,7 @@ import { ForesayError } from "./errors.ts";
 import type { ExpectSettings } from "./expect/expect.types.ts";
 import type { Settings } from "./launch.types.ts";
 import type { ExpectOptions, LaunchOptions, Limits, SessionOptions, Timeouts } from "./session.types.ts";
+import type { ConnectSettings } from "./settings.types.ts";
 
 export const LIMITS: Limits = { history: 1000, queue: 10_000 };
 
@@ -22,6 +23,12 @@ export function settingsOf(options: LaunchOptions): Settings {
   const { headless = false, sandbox = true } = options;
   const found = { executable: executableOf(options), viewport: viewportOf(options) };
   return { ...found, headless, sandbox, recording: options.recording, ...shared(options) };
+}
+
+/** What the `options` for a browser that is open already come to, refused before anything is asked or started. */
+export function connectSettingsOf(options: SessionOptions): ConnectSettings {
+  mustNotBeCancelled(options);
+  return shared(options);
 }
 
 /** What the `options` for a browser somebody else launches come to, refused before anything is started. */

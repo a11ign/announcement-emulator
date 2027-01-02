@@ -18,11 +18,12 @@ export interface ExpectSettings {
 /** What the engine of a session with somebody else's browser is made for. */
 export interface EngineFor { mark: string; browser: ExpectedBrowser; onReady: EngineOptions["onReady"]; onRecord: EngineOptions["onRecord"]; }
 
-/** What the three stages of such a session are waited for with; `close` ends the session. */
+/** What the three stages of such a session, or of one attached to a page, are waited for with; `close` ends the session, and `unreached` is said where the browser is not reached. */
 export interface Stages {
-  settings: ExpectSettings;
+  settings: Pick<ExpectSettings, "timeouts" | "signal">;
+  unreached: string;
   engine: Engine;
-  browser: ExpectedBrowser;
+  browser: Pick<ExpectedBrowser, "reached" | "listening">;
   stream: EventStream;
   close: Close;
 }

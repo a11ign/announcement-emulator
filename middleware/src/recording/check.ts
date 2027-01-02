@@ -41,7 +41,7 @@ const DETAILS: Record<string, Check> = {
   list: shaped({ lists: isObject, counts: isObject }),
   flag: shaped({ flag: isText, detail: isText }),
   observation: shaped({ what: isText, text: orAbsent(isText) }),
-  gap: shaped({ reason: oneOf("lost-event", "sweep-skipped", "sweep-failed", "dropped", "engine-exited"), detail: orAbsent(isText), count: orAbsent(isCount) }),
+  gap: shaped({ reason: oneOf("lost-event", "sweep-skipped", "sweep-failed", "dropped", "engine-exited", "window-opened", "reconnected"), detail: orAbsent(isText), count: orAbsent(isCount) }),
   error: shaped({ where: isText, message: isText }),
 };
 

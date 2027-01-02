@@ -27,12 +27,16 @@ function greet() {
   writeTogether(behaviour.neverReaches ? [ready] : [ready, reached]);
   if (!behaviour.neverListens) writeAll(PAGES.slice(0, behaviour.pages).map((target, page) => ({ type: "page", target, page })));
   writeAll(behaviour.afterReady);
+  if (behaviour.exitsAfterReady) process.exit(5);
 }
 
 function obey(line) {
   const { cmd, id } = JSON.parse(line);
   if (cmd !== "quit") setTimeout(() => drain(id), behaviour.drainDelayMs ?? 0);
-  else if (!behaviour.ignoresQuit) process.exit(0);
+  else if (!behaviour.ignoresQuit) {
+    writeAll(behaviour.onQuit);
+    process.exit(0);
+  }
 }
 
 function drain(id) {
