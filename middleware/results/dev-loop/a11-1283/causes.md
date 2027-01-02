@@ -19,7 +19,17 @@ Read twice, at 0186498d and at fe36674e, with the same figures. The commit betwe
 | 18173 | 363 of 363 | 363 of 363 |
 | 18710 | 281 of 281 | 281 of 281 |
 
-The server's standing guards (18113, 18137, 18179, 18502, 18510, 18609) gained no miss. 19602 is not among the saved pages the server serves, so it was not read.
+The server's standing guards (18113, 18137, 18179, 18502, 18510, 18609) gained no miss.
+
+### Reading, agents host, 19602
+
+19602 is not among the saved pages the server serves. It was read here (`dev_loop.sh --only 19602`, `AE_PAGE_CLOCK=1`, one reading each side), main fc3e46a7 beside 7abdb3be.
+
+| port | units before | units after, each build, `scrollAsNvda` off and on |
+|--|--|--|
+| 19602 | 175 of 177 | 175 of 177 |
+
+The two `formFields` units that miss are the same on both sides: none was gained or lost. The standing guards, read in the same two passes, gained no miss.
 
 ## The other rows
 
