@@ -112,7 +112,7 @@ class TheRecordedSessionThroughNvda(unittest.TestCase):
         self.assertEqual(self.load['lists']['formFields'], ['No thanks, button', 'Yes, I agree, button', 'Choose, button'])      # back from the end of the page, as the fleet's form field sweep walks (A11-738)
 
     def test_its_census_is_the_notice_s_too(self):
-        self.assertEqual(self.load['census'], {'heading': 1, 'link': 2, 'graphic': 0, 'landmark': 0})
+        self.assertEqual(self.load['census'], {'heading': 1, 'link': 2, 'graphic': 0, 'landmark': 0, 'formField': 3, 'list': 0})
 
     def test_it_is_a_dialog_alone_in_its_one_tree_and_is_not_told_to_be_nearly_empty(self):
         self.assertTrue(self.load['tree']['dialogOnly'])

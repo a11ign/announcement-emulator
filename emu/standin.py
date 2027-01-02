@@ -945,7 +945,8 @@ class Builder:
             elif role == C['ROLE_SYSTEM_LINK'] and value: self.add_text(node, None, _name_for_url(value))
         if role in (C['ROLE_SYSTEM_CELL'], C['ROLE_SYSTEM_ROWHEADER'], C['ROLE_SYSTEM_COLUMNHEADER'], C['IA2_ROLE_UNKNOWN']) and node.length == 0:
             previous = self.add_text(node, previous, EMPTY_TEXT); node.is_block = False
-        if (interactive or role == C['ROLE_SYSTEM_SEPARATOR'] or (name and len(name) > 0) or (desc)) and node.length == 0:
+        empty_in_nvda = node.length == 0 or (pn.raw.get('renderedWithoutText') and all(isinstance(kid, Control) for kid in node.kids))      # the mark: what it holds was reused, with no text yet (read_again.py `keep_rendered_without_text`), so its length is of the texts written for it alone
+        if (interactive or role == C['ROLE_SYSTEM_SEPARATOR'] or (name and len(name) > 0) or (desc)) and empty_in_nvda:
             previous = self.add_text(node, previous, EMPTY_TEXT)
         if not name_is_content and name is not None:
             a['name'] = name

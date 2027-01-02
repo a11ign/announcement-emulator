@@ -278,7 +278,7 @@ class TheRecordedSessionThroughNvda(unittest.TestCase):
     @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
     def test_the_load_sweep_lists_the_notice_that_opened_700_ms_after_the_page(self):
         sweeps = {r['trigger']: r for r in replay_file(FIXTURE)['records'] if r['kind'] == 'sweep'}
-        self.assertEqual(sweeps['load']['census'], {'heading': 1, 'link': 1, 'graphic': 0, 'landmark': 0})      # the fleet's NVDA reads the notice alone (A11-686)
+        self.assertEqual(sweeps['load']['census'], {'heading': 1, 'link': 1, 'graphic': 0, 'landmark': 0, 'formField': 2, 'list': 0})      # the fleet's NVDA reads the notice alone (A11-686)
         self.assertEqual(sweeps['load']['lists']['headings'], ['Cookies, heading, level 2'])
         self.assertEqual(sweeps['load']['lists']['formFields'], ['Accept all, button', 'Reject all, button'])
         self.assertEqual(sweeps['load']['noticeAfterMs'], 703)

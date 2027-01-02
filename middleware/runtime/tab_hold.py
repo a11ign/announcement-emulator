@@ -4,6 +4,7 @@ The page's `keydown` is paused at a `debugger` statement of the listener. Two th
 element is handed to the paused listener, which focuses it, and the page is resumed. The listener then says whether it saw the element take the focus, and the move is told only if it did. A pause that is not the listener's (a `debugger` statement of the page's own) is resumed at once."""
 import threading
 
+from devtools import BROWSER_GONE, EndedSession
 from frame_tree import FRAME_BASE
 
 LISTENER_FUNCTION = '__aeHeldTab'
@@ -98,6 +99,7 @@ class TabHolds:
             self._resume(session)
 
         try: self._post('DOM.resolveNode', {'backendNodeId': backend_node_id}, session, then=resolved)
+        except EndedSession: self._not_moved(hold.followed, BROWSER_GONE)      # the browser was reached again since the page stopped: said, as a command it refused was
         except (OSError, ConnectionError): pass      # the browser has gone, and its pause with it
 
     def _resume(self, session):

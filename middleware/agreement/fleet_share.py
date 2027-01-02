@@ -29,10 +29,11 @@ def channel_counts(record, first, second, second_record=None):
     if second is not None: second = {**second, 'stops': measure.FleetWalk(second['stops']).phrases()}
     open_disclosures, unfinished = measure.left_open(record), {*measure.unfinished_sweeps(record), *unwalkable(record)}
     failed, failed_second = measure.failed_channels(record), measure.failed_channels(second_record)
+    after_a_press = measure.read_after_a_press(measure.READ_AFTER_A_PRESS, measure.sweep_order(record))
     found = {}
     for channel in measure.CHANNELS:
         units, counts = first[channel], collections.Counter()
-        if open_disclosures and channel in measure.READ_AFTER_A_PRESS: counts[LEFT_OPEN] = len(units)
+        if open_disclosures and channel in after_a_press: counts[LEFT_OPEN] = len(units)
         elif channel in failed: counts[PROBE_FAILED] = len(units)
         elif channel in unfinished: counts[UNFINISHED] = len(units)
         else:

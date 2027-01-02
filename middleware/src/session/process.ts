@@ -4,9 +4,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const hasEnded = (child: ChildProcess): boolean => child.exitCode !== null || child.signalCode !== null;
 
-/** Waits `ms` for `child` to end of itself, then kills it. */
+/** Waits `ms` for `child` to end of itself, then kills it; with `Infinity` it only waits. */
 export async function endWithin(child: ChildProcess, ms: number): Promise<void> {
-  const timer = setTimeout(() => killGroup(child), ms);
+  const timer = ms === Infinity ? undefined : setTimeout(() => killGroup(child), ms);
   try {
     await ended(child);
   } finally {

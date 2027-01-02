@@ -130,4 +130,4 @@ The replay half compares predictions exactly, and that is what says whether a ch
 
 ## The pull request's check
 
-`benchmark-quick` in `ci.yml` counts calls, nodes and bytes, and times nothing. Its limits and how they were set are in [calibration.md](../results/performance/a11-1202/calibration.md). A change meant to cost more adds `accepted/<ticket>.json`: `[{"kind": "base" or "growth", "case", "stage", "metric": "calls", "limit", "reason"}]`, which counts only in the pull request that adds it.
+`runtime-nvda` in `ci.yml` counts calls, nodes and bytes, and times nothing. Its limits and how they were set are in [calibration.md](../results/performance/a11-1202/calibration.md). A change meant to cost more adds `accepted/<ticket>.json`: `[{"kind": "base" or "growth", "case", "stage", "metric": "calls", "limit", "reason"}]`, which counts only in the pull request that adds it.

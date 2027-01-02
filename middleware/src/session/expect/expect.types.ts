@@ -1,4 +1,4 @@
-import type { Engine, EngineOptions } from "../engine.types.ts";
+import type { Engine, EngineOptions, RunnerOptions } from "../engine.types.ts";
 import type { LiveSession } from "../session.ts";
 import type { ExpectedSession, Limits, Provenance, Readiness, Timeouts } from "../session.types.ts";
 import type { EventStream } from "../stream.ts";
@@ -11,6 +11,8 @@ export interface ExpectSettings {
   signal?: AbortSignal;
   limits: Limits;
   timeouts: Timeouts;
+  /** What only a test worker's engine is asked for. */
+  runner?: RunnerOptions;
 }
 
 /** What the engine of a session with somebody else's browser is made for. */
@@ -38,4 +40,4 @@ export type Ending = () => boolean;
 
 export type ProvenanceFor = (build: string | null) => Provenance;
 
-export interface Observing { session: ObservingSession; ready: Readiness; }
+export interface Observing { session: ObservingSession; ready: Readiness; engine: Engine; }

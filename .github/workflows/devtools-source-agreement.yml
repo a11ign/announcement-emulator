@@ -58,16 +58,16 @@ jobs:
           sleep 2
           cp -R middleware/sample-suite "$RUNNER_TEMP/project"
           cd "$RUNNER_TEMP/project"
-          npm i -D "$RUNNER_TEMP"/a11ign-announcement-emulator-*.tgz "@playwright/test@$PLAYWRIGHT"
+          npm i -D "$RUNNER_TEMP"/a11ign-foresay-*.tgz "@playwright/test@$PLAYWRIGHT"
           npx playwright install ${{ matrix.deps }} chromium
-          ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099 npx announcement-emulator install
+          ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099 npx foresay install
       # Two runs of each project, the focus the way the fleet's focus probe reads it (rule.md). A failing test is a reading, not a failure of the job. A run whose workers report another Chromium build than the one
       # this measurement names is not kept.
       - id: runs
         run: |
           middleware/agreement/run_devtools_readings.sh "$RUNNER_TEMP/project" "$RUNNER_TEMP/runs" || true
           for run in "$RUNNER_TEMP"/runs/devtools-*/*; do
-            node -e 'const w = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).workers; if (!w.length || !w.every((x) => x.startup?.chromium === process.argv[2])) { console.error("the run reports another Chromium build than " + process.argv[2]); process.exit(1) }' "$run/run.json" "$CHROMIUM"
+            python3 "$GITHUB_WORKSPACE/middleware/agreement/ran_in_build.py" "$run" "$CHROMIUM"
           done
           printf '{ "reading": "%s", "chromium": "%s", "playwright": "%s", "runner": "%s", "os": "%s", "arch": "%s" }\n' "${{ matrix.reading }}" "$CHROMIUM" "$PLAYWRIGHT" "${{ matrix.runner }}" "$RUNNER_OS" "$RUNNER_ARCH" > "$RUNNER_TEMP/runs/runner.json"
       - if: always()

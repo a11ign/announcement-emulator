@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import type { Manifest, WithFiles } from "./package-files.types.ts";
 import { playwrightDoctor } from "./playwright-doctor.ts";
-import { Runtime } from "./runtime.ts";
+import { observeWorker } from "./session/expect/worker.ts";
 
 // A11-353: the package is Apache-2.0 and holds no file of the GPL-3.0-or-later runtime it starts. The runtime is a separate download (A11-232); this reads what `npm pack` would publish.
 
@@ -130,7 +130,7 @@ function fakeBundle(): string {
   for (const [path, content] of Object.entries(files)) { mkdirSync(join(bundle, path, ".."), { recursive: true }); writeFileSync(join(bundle, path), content); }
   mkdirSync(join(bundle, "python", "bin"), { recursive: true });
   const python = join(bundle, "python", "bin", "python3");
-  writeFileSync(python, `#!/bin/sh\ncase "$1" in -I) if [ "$2" = "-c" ]; then echo 3.13.16; exit 0; fi;; esac\necho '{"type":"ready","bootMs":1}'\nread line\n`);
+  writeFileSync(python, `#!/bin/sh\ncase "$1" in -I) if [ "$2" = "-c" ]; then echo 3.13.16; exit 0; fi;; esac\necho '{"type":"ready","protocol":1,"bootMs":1}'\nread line\n`);
   chmodSync(python, 0o755);
   return bundle;
 }
@@ -140,9 +140,9 @@ test("running the package against a bundle changes no file of the bundle and lea
   const before = snapshot(bundle);
   const log = join(project, "test-results", "foresay", "runtime-0.log");
 
-  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: project }, { log });
-  await runtime.ready;
-  await runtime.stop();
+  const runtime = observeWorker({ bundle, mark: "a-mark", profiles: project, log });
+  await runtime.ready.engine;
+  await runtime.close();
   const lines: string[] = [];
   playwrightDoctor({ env: { ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, playwright: { version: "1.63.0", chromium: { revision: "1", build: "153.0.8010.12" }, headlessShell: { revision: "1", build: "153.0.8010.12" }, executablePath: "/x/chrome", fullInstalled: true, shellInstalled: true }, supported: { builds: [] }, version: () => ({ status: 0, out: "Chromium 153.0.8010.12" }), log: (line) => lines.push(line) });
 

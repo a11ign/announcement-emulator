@@ -1,8 +1,10 @@
 """The predictor (predictor.py): looking things up in a tree, changing its parts and comparing trees."""
 import hashlib, json
 import frame_tree
+from node_facts import RENDERED_WITHOUT_TEXT
 
 TEXT_NODES = ('inlineTextBox', 'lineBreak')
+WRITTEN_EVEN_WHEN_EMPTY = ('splitter', 'cell', 'layoutTableCell', 'gridCell', 'columnHeader', 'rowHeader', 'unknown')      # a separator, a table cell and an unknown get a space with nothing in them (`gecko_ia2.cpp:1302-1324`)
 
 
 def without_aria_hidden(nodes, focus_ix=None):
@@ -75,6 +77,7 @@ def renumbered_tree(snap, parts):
     out = []
     for i, (source, node, depth, kids) in enumerate(order):
         new = dict(node, ix=i, depth=depth)
+        if source is own and any(writes_text(part) for _, part, _ in parts.get(node['ix'], ())): new.pop(RENDERED_WITHOUT_TEXT, None)      # NVDA renders it again with that part, and writes it
         for key, value in node.items():
             if not key.endswith('Ix') or key == 'childrenIx': continue
             if isinstance(value, list): new[key] = [-1 if found is None else found for found in (renumbered(source, ix) for ix in value)]      # -1: a target that is in no tree, as frame_tree.py keeps it
@@ -85,6 +88,16 @@ def renumbered_tree(snap, parts):
         for place, kid in enumerate(new.get('childrenIx', [])): out[kid]['indexInParent'] = place
     focus = number.get((id(own), snap.get('focusIx')), -1)
     return dict({k: v for k, v in snap.items() if not k.startswith('_')}, nodes=out, focusIx=focus)      # not `index_children`'s lookups, which are of the nodes as they were
+
+
+def writes_text(part): return any(writes_when_empty(node) for node in part.values())
+
+
+def writes_when_empty(node):
+    """Whether NVDA writes something for a node it renders that holds no text: a name, a value, or the space of one that is interactive, described, a separator or a cell."""
+    states = node.get('state', {})
+    interactive = node.get('defaultActionVerb') == 'click' or node.get('restriction') == 'disabled' or any(states.get(state) for state in ('focusable', 'linked', 'editable'))
+    return interactive or node['role'] in WRITTEN_EVEN_WHEN_EMPTY or any(node.get(key) for key in ('name', 'description', 'value'))
 
 
 def scrolled_to(snap): return (snap.get('viewport') or {}).get('pageY', 0)

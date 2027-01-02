@@ -163,7 +163,7 @@ test("the terminal names at most 5 tests with no browser reached and then counts
 test("each worker slot of a run has a mark of its own, two runs share none, and no port is published (A11-945)", async () => {
   const bundle = mkdtempSync(join(tmpdir(), "ae-reporter-bundle-"));
   mkdirSync(join(bundle, "python", "bin"), { recursive: true });
-  writeFileSync(join(bundle, "python", "bin", "python3"), `#!/bin/sh\necho '{"type":"ready","bootMs":1}'\nread line\n`, { mode: 0o755 });
+  writeFileSync(join(bundle, "python", "bin", "python3"), `#!/bin/sh\necho '{"type":"ready","protocol":1,"bootMs":1}'\nread line\n`, { mode: 0o755 });
   const before = process.env[RUN_ENV];
   const published = async () => {
     const reporter = new AnnouncementsReporter({ bundle });

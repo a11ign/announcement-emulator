@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- A11-1265: a named navigation, last on the page, loses an empty part: the blank line is inside it. -->
+<html lang="en"><head><meta charset="utf-8"><title>A navigation that loses a part</title></head><body>
+<main><h1>A navigation that loses a part</h1><p>Words of the page, before everything else.</p><div style="height: 2000px"></div><p>The last words of the main part.</p></main>
+<nav aria-label="Extra"><ul><li><a href="#one">Extra link</a></li><li><button type="button">Extra button</button></li></ul><div data-part tabindex="-1"></div></nav>
+<script>
+// At the first scroll, by when NVDA has its buffer; `#hold` leaves the step to read.py.
+const STEPS = [['first', () => { document.querySelector('[data-part]').remove(); }]];
+if (location.hash !== '#hold') addEventListener('scroll', () => { STEPS[0][1](); if (STEPS[1]) setTimeout(STEPS[1][1], 100); }, {once: true});
+</script>
+</body></html>

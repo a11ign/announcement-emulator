@@ -2,7 +2,7 @@
 # The packed package on a machine with no Playwright (A11-1207). The package is built and packed with a pin of the given runtime bundle, the bundle is laid out as a mirror of a Release as install-check.sh does,
 # and in an empty project with its own HOME, npm cache and temporary folder, and a PATH that holds node, npm and the system's tools only: `npm i` of the tarball, no Playwright in `npm ls --all`,
 # `foresay install`, `doctor` and `open --headless --jsonl` on the test site, keys pressed from outside, the speech read, Ctrl+C, and nothing left behind (core-check.mjs). Nothing is published, and the working
-# tree is not written: the package is built in a copy. Run by ci.yml's `core-only` job, and by anyone before a merge.
+# tree is not written: the package is built in a copy. Run by ci.yml's `runtime-nvda` job, and by anyone before a merge.
 #
 #     middleware/core-check/core-check.sh <bundle directory> <log file>
 #

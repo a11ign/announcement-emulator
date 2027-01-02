@@ -54,8 +54,17 @@ export class ExpectedBrowser implements SessionBrowser {
     const build = typeof record.browser === "string" ? record.browser : null;
     if (this.isBuildUntold) this.facts.stream.browserIs(build);
     tell(record);
-    if (this.isBuildUntold) this.facts.stream.emit({ kind: "session", ...this.facts.provenance(build) });
+    if (this.isBuildUntold) this.tellProvenance(build);
     this.isBuildUntold = false;
+  }
+
+  /** Says where the predictions of the browser of `build` come from. A test worker's session takes a bundle whose manifest cannot be read: that is said, and ends nothing. */
+  private tellProvenance(build: string | null): void {
+    try {
+      this.facts.stream.emit({ kind: "session", ...this.facts.provenance(build) });
+    } catch (error) {
+      this.facts.stream.emit({ kind: "error", where: "bundle", message: `the runtime bundle cannot be read: ${String(error)}` });
+    }
   }
 
   /** The engine listens in the page it numbers `id`. */

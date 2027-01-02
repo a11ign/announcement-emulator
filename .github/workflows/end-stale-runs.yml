@@ -1,0 +1,49 @@
+# Ends the runs nobody waits for (A11-1263), so that they give their computers back: the organisation has 20 jobs at once for all its repositories.
+#
+# - A merge-queue run whose commit is no longer an entry of the queue. When an entry leaves the queue, GitHub starts new runs for those behind it and leaves the old ones going. A REBUILT entry needs no job here:
+#   ci.yml's concurrency group ends its old run, and works while every computer is taken. This sweep is for an entry that left and was not built again.
+# - The runs of a pull request that has merged or closed.
+#
+# Each sweep looks at every unfinished run, not only at those of the pull request that started it, and ends nothing it is in doubt about: middleware/src/end-stale-runs.ts. The script is the default branch's, never
+# the pull request's. Try it against the live repository, ending nothing: GITHUB_REPOSITORY=a11ign/announcement-emulator GITHUB_TOKEN=$(gh auth token) node middleware/src/end-stale-runs.ts --dry-run
+name: end-stale-runs
+
+on:
+  pull_request:
+    types: [closed, dequeued]
+  workflow_dispatch:
+
+permissions: {}
+
+# One sweep at a time and one waiting; a later one replaces the waiting one, which it covers.
+concurrency:
+  group: end-stale-runs
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    # a fork's token cannot end a run, and the next sweep ends its runs
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancel a run
+      contents: read # check out the script, and read the merge queue
+      pull-requests: read # which pull requests are open
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            middleware/package.json
+            middleware/src/end-stale-runs.ts
+            middleware/src/rerun-no-runner.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node middleware/src/end-stale-runs.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

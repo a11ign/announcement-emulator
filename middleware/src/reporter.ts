@@ -8,13 +8,14 @@ import type { FullConfig, Reporter, TestCase, TestResult } from "@playwright/tes
 import { annotationsFor, assign, attachments, browserBuild, describe } from "./format.ts";
 import type { Output, Window } from "./format.types.ts";
 import type { Agreement, DrainStats, RuntimeRecord, SupportedVersions } from "./integration.ts";
-import { agreementFor, loadSupported, readManifest, Runtime, treeSettingNote, withListError } from "./integration.ts";
+import { agreementFor, loadSupported, readManifest, treeSettingNote, withListError } from "./integration.ts";
 import { browserNotReachedAnnotation, browserNotReachedMessage, notReached } from "./reached.ts";
 import { writeRecords } from "./record-store.ts";
 import type { Gap, IsOfACallRecord, ReporterOptions, Seen, Silent, WriteOptions } from "./reporter.types.ts";
 import { publishRun } from "./run.ts";
 import { assignHeard, heardElsewhere, judge, nearlySilentAnnotation, nearlySilentMessage, unheardOf, unheardRecords, withNearlySilent, withWarning } from "./silence.ts";
 import type { Judgement } from "./silence.types.ts";
+import { WorkerRuntime } from "./worker-runtime.ts";
 
 export const NOTHING_ASKED = "foresay: `scrollAsNvda` is on and no list was read with it: call `readListsAsNvda(page)` in a test, on a chromium page and with `sweeps` on.";
 
@@ -28,7 +29,7 @@ const MOST_NAMED = 5;
  * notes when each test ran, and at the end asks every runtime for its predictions and attaches them to the tests they belong to.
  */
 export default class AnnouncementsReporter implements Reporter {
-  private runtimes: Runtime[] = [];
+  private runtimes: WorkerRuntime[] = [];
   private readonly seen: Seen[] = [];
   private dir = "";
   private supported: SupportedVersions = { builds: [] };
@@ -50,7 +51,7 @@ export default class AnnouncementsReporter implements Reporter {
     ({ list: this.supported, error: this.supportedError } = loadSupported());
     if (this.supportedError) console.error(`foresay: the package's supported-versions.json ${this.supportedError}. Every report says its agreement is not measured; reinstall the package.`);
     publishRun({ bundle: this.options.bundle, dir: this.dir, marks, verify: !!this.options.verify, sweeps: sweepsOn(this.options), scrollAsNvda: !!this.options.scrollAsNvda });
-    this.runtimes = marks.map((mark, i) => new Runtime(this.options.bundle, { mark, profiles: tmpdir() }, { sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus, scrollAsNvda: !!this.options.scrollAsNvda }));
+    this.runtimes = marks.map((mark, i) => new WorkerRuntime({ bundle: this.options.bundle, mark, profiles: tmpdir(), sweeps: sweepsOn(this.options), log: join(this.dir, `runtime-${i}.log`), verify: !!this.options.verify, followNvdaFocus: !!this.options.followNvdaFocus, scrollAsNvda: !!this.options.scrollAsNvda }));
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
@@ -97,17 +98,17 @@ export default class AnnouncementsReporter implements Reporter {
   }
 
   /** What a runtime that failed means for its tests: one that never booted said nothing for any, one that stopped later is missing what it had not sent. */
-  private failureLine(worker: number, runtime: Runtime): string {
+  private failureLine(worker: number, runtime: WorkerRuntime): string {
     const [what, means] = runtime.bootMs ? ["did not reach the end of the run", "Speech it had not sent is missing from its tests."] : ["did not run", "No speech is attached for its tests."];
     return `foresay: runtime ${worker} ${what} (${runtime.failure}); see ${join(this.dir, `runtime-${worker}.log`)}. ${means}`;
   }
 
-  private agreement(runtime: Runtime): Agreement {
+  private agreement(runtime: WorkerRuntime): Agreement {
     return withListError(agreementFor(this.supported, browserBuild(runtime.records)), this.supportedError);
   }
 
   /** When the browser's side came up, against when the worker's first test began: positive means the test began first, and what it did before then was not seen. */
-  private startup(runtime: Runtime, worker: number): Record<string, number | string | null> {
+  private startup(runtime: WorkerRuntime, worker: number): Record<string, number | string | null> {
     const first = Math.min(...this.seen.filter((s) => s.worker === worker).map((s) => s.window.start));
     const at = (what: string) => { const t = runtime.records.find((r) => r.kind === "start" && r.what === what)?.t; return t === undefined || !Number.isFinite(first) ? null : t - first; };
     return { treeSource: "devtools", chromium: browserBuild(runtime.records), agreement: this.agreement(runtime).line, treeSourceUpAfterFirstTestStartedMs: at("tree-source"), devtoolsAttachedAfterFirstTestStartedMs: at("devtools") };

@@ -9,7 +9,7 @@ import { parse } from "yaml";
 import type { Dependabot, Update, WithImporters, WithPackages } from "./dependabot-workspace.types.ts";
 
 // A11-1087: two npm folders of one pnpm workspace get the same update as two pull requests, and the one for the member folder leaves the lock file as it was, so
-// `--frozen-lockfile` refuses it for ever (a11ign/announcement-emulator#412). `.github/dependabot.yml` names each workspace once.
+// `--frozen-lockfile` refuses it for ever (a11ign/foresay#412). `.github/dependabot.yml` names each workspace once.
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 

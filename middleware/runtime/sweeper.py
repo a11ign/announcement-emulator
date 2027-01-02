@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the
 from predictor.nvda import SweepSession, boot_nvda
 from predictor.speech_state import start_from
 from predictor.trees import with_parts, without_elements, with_a_blank_last_line
+from predictor.walks import OUTSIDE_ROLES
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
 SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
@@ -22,11 +23,11 @@ CHILD_END_WAIT = 1      # seconds a process of the runtime's (a sweeper, a page 
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
-PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
+PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet, starts]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
 
 
 def plan_of(url, environ=os.environ):
-    """The fleet's step plan `{caps, forward[, head, meet]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
+    """The fleet's step plan `{caps, forward[, head, meet, starts]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
     is and then without its fragment. A normal run has no such file and is swept as it always was."""
     path = environ.get(PLANS_FILE)
     if not path or not url: return None
@@ -35,7 +36,15 @@ def plan_of(url, environ=os.environ):
     except (OSError, ValueError): return None
     if not isinstance(plans, dict): return None
     plan = plans.get(url) or plans.get(url.partition('#')[0])
-    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet')) else None
+    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet', 'starts')) else None
+
+
+def census_of(doc):
+    """The counts of the tree a sweep is made from: its headings, links, graphics and landmarks, which are what the fleet's own census is compared with, and its form fields and lists (A11-1236), by which a reading knows that
+    an empty list of one of them from a walk that did not finish is not the page's (agreement/own_page.py)."""
+    counted = doc.census()
+    roles = counted.get('roles', {})
+    return {**{k: v for k, v in counted.items() if k != 'roles'}, **{name: sum(roles.get(role, 0) for role in OUTSIDE_ROLES[of]) for name, of in (('formField', 'formFields'), ('list', 'lists'))}}
 
 
 def sweep_snapshot(snap, modules):
@@ -53,7 +62,7 @@ def sweep_snapshot(snap, modules):
         shown = with_top_links_shown(snap)
         session, doc, walker, reading = read_through_of(shown, modules, deadline - time.time())
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True)
-    census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
+    census = census_of(doc)
     structure, marks, errors = as_walked(shown, modules, deadline, structure, marks, walker.errors)
     counts = {k: len(v) for k, v in structure.items()}
     plan = plan_of(snap.get('url'))
