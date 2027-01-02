@@ -145,7 +145,7 @@ class PinnedCheckout(unittest.TestCase):
         self.assertEqual(done.returncode, 128, done.stderr)
         self.assertEqual((fetches.read_text().split(), pauses.read_text().split()), (['x'] * 5, ['2', '4', '8', '16']))
         self.assertIn('fatal: the connection was lost', done.stderr)
-        self.assertIn('try 5 of 5', done.stderr)
+        self.assertIn('try 5 of 5', done.stderr.strip().splitlines()[-1])      # it ends there: no checkout of what was never fetched
 
     def test_a_folder_that_is_not_there_is_cloned_at_the_revision(self):
         commit(self.upstream, 'newer')

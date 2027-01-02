@@ -747,6 +747,10 @@ class RecordedPortsByPlace(Served):
         self.assertTrue(server.stdout.readline().startswith('ready 3 pages'))
         self.assertEqual(self.get(self.base, '/guide/?lang=en')[0], 200)
 
+    def test_ephemeral_ports_with_nothing_recorded_say_nothing_of_numbering(self):
+        self.assertTrue(self.start(base_port=0)[0].startswith('ready 3 pages'), self.said())
+        self.assertNotIn('numbered by place', self.said())
+
     def test_ephemeral_ports_are_given_whatever_is_recorded(self):
         self.record()
         shutil.rmtree(self.path('snapshots', 'page-000'))
