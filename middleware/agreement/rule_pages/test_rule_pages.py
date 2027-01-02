@@ -1,7 +1,7 @@
 """A11-1298 step 1: the generator of made-up pages, its geometry set and the browser's check of the layout."""
-import contextlib, io, json, pathlib, subprocess, tempfile, unittest
+import base64, contextlib, io, json, pathlib, subprocess, tempfile, threading, unittest, urllib.request
 
-from rule_pages import __main__ as command, check, make
+from rule_pages import __main__ as command, check, compare, make, read as readers, serve
 
 HERE = pathlib.Path(__file__).resolve().parent
 COMMITTED = HERE / 'pages' / 'geometry'
@@ -20,6 +20,50 @@ MEASURE = 'element => ({ width: element.getBoundingClientRect().width })'
 def laid_out(case, measured): return None if measured['width'] == case['start'] else f"width is {measured['width']}"
 def laid_out_after(case, measured): return None if measured['width'] == 90 else f"after Enter the width is {measured['width']}"
 """
+
+
+# ---- a stand-in for the two readers: what each would leave behind, made from the set's own manifest. Both say the start link, the case and the end link of each case in every list and walk the keys ask for
+
+HEARD = {'screenReaderVersion': '2026.3.2', 'screenReaderBackend': 'own', 'browserVersion': '156.0', 'windowsBuild': '1', 'workerCode': 'w', 'captureProtocol': 68, 'windowSize': '1920x1080'}
+
+
+def phrases(names):
+    return [phrase for name in names for label in [name.removeprefix(make.PREFIX)] for phrase in (f'start {label}, link', f'{name}, button', f'end {label}, link')]
+
+
+def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
+
+
+def stand_in(folder, manifest, nvda_says=lambda page, number, said: said, foresay_says=lambda page, said: said):
+    """A fetched job folder and a Playwright report of the pages of `manifest`. `nvda_says` and `foresay_says` change what one side says of a page."""
+    job, captures, specs = folder / 'job', [], []
+    job.mkdir()
+    for entry in manifest['pages']:
+        page, address = entry['page'], f"http://host:1/{entry['page']}.html"
+        links = phrases(case['name'] for case in entry['cases'])
+        for number in (1, 2):
+            said = nvda_says(page, number, list(links))
+            record = {'status': 200, 'capture': {'structure': {'links': said}, 'transcript': said, 'interaction': {'focusOrder': said[1:]}, 'environment': HEARD, 'diagnostics': []}}
+            (job / f'{page}.p{number}.json').write_text(json.dumps(record))
+            captures.append({'page': address, 'pass': number, 'status': 'done', 'file': f'{page}.p{number}.json'})
+        said = foresay_says(page, list(links))
+        speech = [{'cause': 'focus', 'text': 'unused', 'repeatFocus': phrase, 'utterances': [phrase]} for phrase in [*said[1:], said[0]]]      # the walk goes round, to the link NVDA's never asks
+        prediction = {'predictedSpeech': speech, 'sweeps': [{'trigger': 'load', 'lists': {'links': said}}]}
+        specs.append({'title': f'keyboard walk of {address}', 'tests': [{'results': [{'status': 'passed', 'attachments': [attachment('predicted-nvda-speech.json', prediction)]}]}]})
+    (job / 'manifest.json').write_text(json.dumps({'job': 'fj-stand-in', 'startedAt': '2027-01-02T00:00:00Z', 'captures': captures}))
+    (folder / 'report.json').write_text(json.dumps({'stats': {'startTime': '2027-01-02T00:00:00Z'}, 'suites': [{'specs': specs}]}))
+    return job, folder / 'report.json'
+
+
+def for_each_side(results, manifest, presses):
+    """Puts into each side's kept reading what a reader that presses a case's own key would have heard."""
+    for side in ('nvda.json', 'foresay-160.json'):
+        said = json.loads((results / side).read_text())
+        for entry in manifest['pages']:
+            own = {case['name']: {'enter': presses(side, case['name'])} for case in entry['cases']}
+            kept = said['pages'][entry['page']]
+            for page in kept if side == 'nvda.json' else [kept]: page['own'] = own
+        (results / side).write_text(json.dumps(said))
 
 
 def read(folder): return {path.name: path.read_bytes() for path in pathlib.Path(folder).iterdir() if path.name != make.LAYOUT}
@@ -141,6 +185,138 @@ class EndedEarly(Folder):
         (self.folder / 'out' / make.LAYOUT).write_text('{}')
         with self.assertRaisesRegex(RuntimeError, 'TypeError'): check.check(self.folder / 'out', CHROME, self.folder)
         self.assertFalse((self.folder / 'out' / make.LAYOUT).exists())
+
+
+class ComparingAMadeUpFamily(Folder):
+    """A family no file of the runner or of the comparison knows, taken through both with a stand-in reader."""
+
+    def compared(self, **says):
+        """The comparison of the made-up family's four cases, each command run as it is from the command line."""
+        (self.folder / 'made_up.py').write_text(MADE_UP)
+        self.pages = self.folder / 'pages'
+        manifest = json.loads(make.make('made_up', 1, self.pages, self.folder)[make.MANIFEST])
+        (self.pages / make.LAYOUT).write_text(json.dumps({'notLaidOut': self.unlaid}))
+        job, report = stand_in(self.folder, manifest, **says)
+        results, figure = self.folder / 'results', self.folder / 'figure.json'
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            command.main(['nvda', str(job), '--out', str(results / 'nvda.json')])
+            command.main(['foresay', str(report), '--build', '160', '--out', str(results / 'foresay-160.json')])
+            if self.presses: for_each_side(results, manifest, self.presses)
+            command.main(['compare', str(results), '--pages', str(self.pages), '--figure', str(figure)])
+        self.said, self.figure = said.getvalue(), json.loads(figure.read_text())['made_up']
+        return json.loads((results / 'comparison.json').read_text())['160']
+
+    unlaid = []
+    presses = staticmethod(lambda side, case: ['pressed'])      # what each side's reading says of a case's own key, which no reader of the fleet or of the corpus presses yet
+
+    def counts(self): return {name: value for name, value in self.figure['builds']['160'].items() if name != 'foresayDate'}
+
+    def test_two_readers_that_say_the_same_agree_on_every_case(self):
+        answer = self.compared()
+        self.assertEqual((answer['differences'], answer['condition']), ([], None))
+        self.assertEqual(self.counts(), {'cases': 4, 'agree': 4, 'differ': 0, 'notSteady': 0, 'notRead': 0, 'notLaidOut': 0, 'ofNoCase': 0})
+        self.assertEqual((self.figure['nvda']['job'], self.figure['nvda']['workerCode']), ('fj-stand-in', 'w'))
+
+    def test_a_case_said_otherwise_is_named_with_the_key_and_the_smallest_condition(self):
+        answer = self.compared(foresay_says=lambda page, said: [phrase.replace('case grows s20, button', 'case grows s20, button, off screen') for phrase in said])
+        self.assertEqual([(each['case'], each['key'], each['kind']) for each in answer['differences']], [('case grows s20', 'list:links', 'off screen')])
+        self.assertEqual(answer['condition'], {'grows': True, 'start': 20})
+        self.assertEqual((self.counts()['agree'], self.counts()['differ']), (3, 1))
+        self.assertIn('case grows s20 [list:links] off screen', self.said)
+
+    def test_a_case_one_pass_says_otherwise_is_not_steady_and_in_no_other_count(self):
+        answer = self.compared(nvda_says=lambda page, number, said: [phrase for phrase in said if not (number == 2 and phrase == 'case stays s10, button')],
+                               foresay_says=lambda page, said: [phrase.replace('case stays s10, button', 'case stays s10, toggle button') for phrase in said])
+        self.assertEqual(answer['cases']['case stays s10'], 'not steady')
+        self.assertEqual(answer['differences'], [])
+        self.assertEqual(self.counts(), {'cases': 4, 'agree': 3, 'differ': 0, 'notSteady': 1, 'notRead': 0, 'notLaidOut': 0, 'ofNoCase': 0})
+
+    def test_a_case_not_laid_out_as_meant_is_not_counted(self):
+        self.unlaid = [{'case': 'case stays s20'}]
+        answer = self.compared(foresay_says=lambda page, said: [phrase.replace('case stays s20, button', 'case stays s20, link') for phrase in said])
+        self.assertEqual((answer['cases']['case stays s20'], answer['differences']), ('not laid out', []))
+        self.assertEqual((self.counts()['notLaidOut'], self.counts()['agree']), (1, 3))
+
+    def test_what_is_said_of_no_case_is_the_pages_own(self):
+        self.compared(foresay_says=lambda page, said: [*said, 'address bar, edit'])
+        self.assertEqual(self.counts()['ofNoCase'], 1)
+        self.assertIn('the page only [list:links]', self.said)
+
+    def test_a_name_spaced_otherwise_by_a_reader_is_still_its_case(self):
+        answer = self.compared(nvda_says=lambda page, number, said: [phrase.replace(' s', ' s ') for phrase in said], foresay_says=lambda page, said: [phrase.replace(' s', ' s ') for phrase in said])
+        self.assertEqual((answer['differences'], self.counts()['agree']), ([], 4))
+
+    def test_a_capture_that_failed_is_refused(self):
+        (self.folder / 'job').mkdir()
+        (self.folder / 'job' / 'manifest.json').write_text(json.dumps({'captures': [{'page': 'http://h/a.html', 'pass': 1, 'status': 'failed', 'file': 'a', 'error': 'no NVDA'}]}))
+        with self.assertRaisesRegex(ValueError, 'a.html pass 1 was not captured: no NVDA'): readers.nvda(self.folder / 'job')
+
+    def test_a_case_whose_own_key_no_reader_pressed_is_not_read_and_never_agrees(self):
+        self.presses = None
+        answer = self.compared()
+        self.assertEqual(set(answer['cases'].values()), {'not read'})
+        self.assertEqual((self.counts()['notRead'], self.counts()['agree']), (4, 0))
+
+    def test_what_a_cases_own_key_said_otherwise_is_a_difference_of_that_key(self):
+        self.presses = lambda side, case: ['grown' if side == 'nvda.json' and case == 'case grows s10' else 'pressed']
+        answer = self.compared()
+        self.assertEqual([(each['case'], each['key'], each['kind']) for each in answer['differences']], [('case grows s10', 'enter', 'words')])
+
+    def test_captures_of_two_sets_of_versions_are_refused(self):
+        manifest = {'pages': [{'page': 'only', 'cases': [{'name': 'case a'}]}]}
+        job, _ = stand_in(self.folder, manifest)
+        record = json.loads((job / 'only.p2.json').read_text())
+        record['capture']['environment'] = {**HEARD, 'browserVersion': '157.0'}
+        (job / 'only.p2.json').write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, '2 different sets of versions'): readers.nvda(job)
+
+    def test_a_reading_of_foresay_that_did_not_finish_is_refused(self):
+        _, report = stand_in(self.folder, {'pages': [{'page': 'only', 'cases': [{'name': 'case a'}]}]})
+        report.write_text(report.read_text().replace('"passed"', '"timedOut"'))
+        with self.assertRaisesRegex(ValueError, 'did not finish'): readers.foresay(report, '160')
+
+
+class Comparison(unittest.TestCase):
+    def test_how_the_phrases_of_a_case_differ(self):
+        self.assertEqual([compare.kind_of(*sides) for sides in ((['a'], ['a']), (['a'], []), (['a, off screen'], ['a']), (['a, link'], ['a, button']))], [None, 'left out', 'off screen', 'words'])
+
+    def test_cases_in_another_order_are_named(self):
+        names = compare.names_of(['case a', 'case b', 'case c'])
+        found = compare.differences('links', ['case a', 'case b', 'case c'], ['case b', 'case c', 'case a'], names)
+        self.assertEqual([(each['case'], each['kind']) for each in found], [('case a', 'order')])
+
+    def test_the_walk_is_compared_to_where_nvdas_ended(self):
+        self.assertEqual(compare.to_where_the_walk_ended(['b', 'end, link', 'start'], ['b', 'end, link, focused']), ['b', 'end, link'])
+        self.assertEqual(compare.to_where_the_walk_ended(['b', 'c'], ['b', 'end']), ['b', 'c'])      # a walk that never came there is compared whole
+
+    def test_the_smallest_condition_is_the_fewest_values_no_agreeing_case_has(self):
+        cases = [{'w': w, 'h': h} for w in (0, 1) for h in (0, 1)]
+        self.assertEqual(compare.smallest_condition([case for case in cases if case['w'] == 0], [case for case in cases if case['w'] == 1]), {'w': 0})
+        diagonal, other = [cases[0], cases[3]], [cases[1], cases[2]]
+        self.assertEqual(compare.smallest_condition(diagonal, other), {'nearest': [cases[0], cases[1]]})
+
+    def test_a_key_the_comparison_cannot_read_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'list:buttons'): compare.of_page([{'key': 'list:buttons', 'cases': []}], {}, {}, {})
+
+    def test_the_committed_comparison_and_figure_are_of_the_committed_words(self):
+        results = HERE / 'results' / 'geometry'
+        with tempfile.TemporaryDirectory() as folder:
+            copy = pathlib.Path(folder)
+            for path in results.glob('*.json'): (copy / path.name).write_bytes(path.read_bytes())
+            compare.compare(copy, COMMITTED, copy / 'figure.json')
+            self.assertEqual((copy / 'comparison.json').read_bytes(), (results / 'comparison.json').read_bytes())
+            self.assertEqual((copy / 'figure.json').read_bytes(), (HERE / 'figure.json').read_bytes())
+
+
+class Served(Folder):
+    def test_a_link_of_a_rule_page_leads_to_a_page_and_not_to_an_error(self):
+        (self.folder / 'a.html').write_text('the page')
+        server = serve.server(self.folder, '127.0.0.1', 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        said = {path: urllib.request.urlopen(f'http://127.0.0.1:{server.server_address[1]}{path}', timeout=10).read() for path in ('/a.html', '/to/start-of-a')}
+        self.assertEqual(said, {'/a.html': b'the page', '/to/start-of-a': serve.ELSEWHERE})
 
 
 class Predictor(unittest.TestCase):

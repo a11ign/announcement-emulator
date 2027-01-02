@@ -8,6 +8,29 @@ From `middleware/agreement`:
     python3 -m rule_pages make geometry --seed 1 --out rule_pages/pages/geometry
     python3 -m rule_pages check rule_pages/pages/geometry [--chrome <path>]
 
+## Reading the set with both
+
+1. Serve the pages to the boxes, and submit one fleet job over them, two passes (the address is this host's, as the fleet reaches it):
+
+       atomaut process start --name=rule-pages --limit=6h --port=18990 --dir=middleware/agreement -- python3 -m rule_pages.serve rule_pages/pages/geometry <address> 18990
+       fleet capture submit --pages <a JSON list of http://<address>:18990/<page>.html> --boxes <free boxes> --passes 2 --steps 600 --label <ticket>
+       fleet job fetch <job> --to <dir>
+
+2. Keep what NVDA said, have Foresay read the same files with the corpus project of `dev_loop.sh`, and compare:
+
+       python3 -m rule_pages nvda <dir>/<job> --out rule_pages/results/geometry/nvda.json
+       atomaut budget run --name=rule-pages --jobs=4 -- rule_pages/read_foresay.sh rule_pages/pages/geometry <loop home> rule_pages/results/geometry
+       python3 -m rule_pages compare rule_pages/results/geometry --pages rule_pages/pages/geometry
+
+   `compare` writes `results/<family>/comparison.json` and the family's counts into `figure.json`. A case is `differs`, `agrees`, `not steady` (the two passes of NVDA differ), `not read` (a key of its own that a reader did not
+   press) or `not laid out`. The figure of these pages is their own, and its aim is 100%.
+3. Keep the cases that agree as a fixed test: `python3 -m rule_pages reads rule_pages/pages/geometry --chrome <a build's Chromium> --out rule_pages/fixtures/geometry/<159|160>`.
+   `test_a11_1298_rule_pages_agreed.py` runs Foresay on those reads, with no browser and no Windows.
+
+The geometry set's answer is [geometry.md](geometry.md).
+
+## Making a set
+
 `make` writes, for each page, `<page>.html` and `<page>.keys.json`, and `cases.json` for the set. The same family and seed give the same bytes. `check` lays each page out at the boxes' window size (1920 x 1009), writes
 `layout.json`, and lists each case the browser does not show as meant: such a case is not counted.
 
