@@ -19,6 +19,7 @@ figure with those units as `headlineWithFleetDiffers`, and the text prints both 
 A unit `measure.py` kept under the kind `unfinished-sweep` (A11-712, round five on: the fleet's sweep of its list gave up on `cap` or `deadline`) is in no figure and in no miss class either: `rates.json` counts it as
 `unfinishedSweeps` and says the figure with those units as `headlineWithUnfinishedSweeps`, and the text prints both figures.
 A unit under the kind `probe-failed` (A11-1122: an error of ours stopped the channel's probe) is counted the same way, as `failedProbes` and `headlineWithFailedProbes`.
+`rates.json` also holds `spread` (A11-1236): the first run's figure and the second's (`<reading>-second/`) over the pages that have units in both, and the pages only one of them has. The spread bar (round2_records.py) is read on it.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. `--figure` is the directory the list names for a figure, with `{set}`, `{build}` and `{key}`: round one's by default, and a later round's own
 (A11-584). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
@@ -200,7 +201,16 @@ NO_UNFINISHED_SWEEPS = dict(NO_FLEET_DIFFERS)
 NO_FAILED_PROBES = dict(NO_FLEET_DIFFERS)
 
 
-def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None, left_out=None, unfinished_sweeps=None, failed_probes=None):
+def spread_of(first, second):
+    """The two runs' figures over the pages that have units in both (A11-1236): a page one run alone read moves that run's figure and says nothing of run-to-run noise. The other pages are named."""
+    one, two = ({row['address'] for row in reading.main.values()} for reading in (first, second))
+    def over(reading):
+        rows = [row for row in reading.main.values() if row['address'] in one & two]
+        return {'agreed': sum(row['ok'] for row in rows), 'units': len(rows)}
+    return {'pages': len(one & two), 'first': over(first), 'second': over(second), 'onlyFirst': sorted(one - two), 'onlySecond': sorted(two - one)}
+
+
+def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None, left_out=None, unfinished_sweeps=None, failed_probes=None, second=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
     agreed, units = cs.headline(reading)
@@ -225,7 +235,8 @@ def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_
             'leftOutStops': {kind: dict((left_out or NO_LEFT_OUT).get(kind) or NO_LEFT_OUT[kind]) for kind in LEFT_OUT_KINDS},
             'pressedOpen': pressed, 'headlineWithPressedOpen': {'agreed': agreed + pressed['agreed'], 'units': units + pressed['units']},
             'unfinishedSweeps': unfinished, 'headlineWithUnfinishedSweeps': {'agreed': agreed + unfinished['agreed'], 'units': units + unfinished['units']},
-            'failedProbes': failed, 'headlineWithFailedProbes': {'agreed': agreed + failed['agreed'], 'units': units + failed['units']}}
+            'failedProbes': failed, 'headlineWithFailedProbes': {'agreed': agreed + failed['agreed'], 'units': units + failed['units']},
+            **({'spread': spread_of(reading, second)} if second else {})}
 
 
 def list_entry(rates, date, figure):
@@ -420,13 +431,13 @@ SET_LABEL = {'held-out': 'chosen and frozen before they were read', 'fitted': 't
 
 def report_set(set_name, set_dir, out, notes, previous):
     """(the text of one page set's tables, {build: {key: rates}}); every reading's figure is written under `out`."""
-    builds, _, attributed, aside = attribute_set(set_dir, notes)
+    builds, second, attributed, aside = attribute_set(set_dir, notes)
     texts, rates_by_build = [f'## {set_name} pages ({SET_LABEL[set_name]})'], {}
     for build in sorted(builds, reverse=True):
         rates_by_build[build] = {}
         texts.append(f'### Chromium {build}')
         for name in (n for n in cs.READINGS if n in builds[build]):
-            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name), left_out_stops_of(set_dir, build, name), unfinished_sweeps_of(set_dir, build, name), failed_probes_of(set_dir, build, name))
+            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name), left_out_stops_of(set_dir, build, name), unfinished_sweeps_of(set_dir, build, name), failed_probes_of(set_dir, build, name), second=second[build][name])
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
             for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
                 if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))

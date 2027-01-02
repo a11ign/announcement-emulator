@@ -96,7 +96,8 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
     changes_every = 0      # milliseconds of the page's time between two reads for nothing but changes: `CHANGES_EVERY_MS` while a walk holds the page's clock
 
     on_page_closed = None      # as a test that makes a `Cdp` without `__init__` has it
-    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None, on_listening=None, on_page_closed=None):
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None, follow=False, on_followed=lambda record: None, on_hold_failed=lambda message: None, on_listening=None, on_page_closed=None, mask_typed=False):
+        self.mask_typed = mask_typed      # the listener then says what a field holds as it is typed into (`typed`), for typed_mask.py alone
         self.follow, self.on_hold_failed, self.holds, self.handed_over, self.hold_count, self.holding = follow, on_hold_failed, {}, {}, 0, threading.Lock()
         self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.on_page_closed = on_page_closed      # told the number of a page that has closed, where a session asks (A11-1206)
@@ -198,7 +199,7 @@ class Cdp(FrameListening, TabHolds, AskedPage, Devtools):
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('held'): event['hold'] = self._new_hold(session, frame['number'] if frame else 0)
-            if event.get('e') in ('reading', 'at-focus'): self._deliver(event); return      # what the page holds at one of NVDA's moments (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
+            if event.get('e') in ('reading', 'at-focus', 'typed'): self._deliver(event); return      # what the page holds at one of NVDA's moments (LISTENER), for a `focusin` before it: no change of the page's, so no tree is read for it
             if event.get('e') == 'asked-scrolled' and (event.get('more') or not (event.get('moved') or event.get('fresh'))): return self._deliver(event)      # nothing moved, or more scrolls follow: there is no tree to read for it
             if event.get('e') == 'asked-lists':
                 with self.wake: self.calling[session] = event.get('id')

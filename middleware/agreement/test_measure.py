@@ -1326,6 +1326,26 @@ class FleetDiffers(unittest.TestCase):
         self.assertEqual(differs, {'units': 2, 'agreed': 1, 'pages': 1})
 
 
+class ReadOnlyFields(unittest.TestCase):
+    """A11-1236: a read-only number or combobox field echoes nothing, and the click on it is the `field`, not a Tab stop."""
+    def channels(self, role, reached='clicked'):
+        speech = [{'cause': 'load', 'text': 'T, document', 'utterances': ['T, document']}, {'cause': 'focus', 'text': 'Home, link', 'node': {'role': 'link'}}, {'cause': 'focus', 'text': 'Quantity', 'node': {'role': role}}]
+        return measure.passive_channels({'predictedSpeech': speech, 'fieldReached': reached, 'sweeps': []})[0]
+
+    def test_the_click_on_one_the_walk_says_it_reached_is_the_field(self):
+        for role in ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton'):
+            self.assertEqual((self.channels(role)['stops'], self.channels(role)['field']), (['Home, link'], ['Quantity']), role)
+
+    def test_it_stays_a_stop_where_the_walk_did_not_say_it_reached_its_field(self):
+        for role in ('textFieldWithComboBox', 'spinButton'):
+            self.assertEqual((self.channels(role, None)['stops'], self.channels(role, None)['field']), (['Home, link', 'Quantity'], []), role)
+
+    def test_the_roles_are_the_ones_the_runtime_calls_text_fields(self):
+        sys.path.insert(0, os.path.join(HERE, '..', 'runtime'))
+        from node_facts import TEXT_FIELDS
+        self.assertEqual(measure.TEXT_FIELD_ROLES, TEXT_FIELDS)
+
+
 if __name__ == '__main__': unittest.main()
 
 
@@ -1711,3 +1731,4 @@ class PlannedSweeps(unittest.TestCase):
     def test_a_reading_with_no_planned_list_prints_nothing_of_them(self):
         rows, status = self.measure_page(fleet_record())
         self.assertNotIn('planned', measure.report(rows, {PAGE: status}))
+

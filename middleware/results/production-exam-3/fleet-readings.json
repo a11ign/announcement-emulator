@@ -1,0 +1,674 @@
+[
+ {
+  "file": "capture-host-18300-index-html-81bbf8e8.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-17T11:15:31.104Z",
+  "status": 200,
+  "transcriptLines": 64,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18300-index-html-81bbf8e8.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:15:29.143Z",
+  "status": 200,
+  "transcriptLines": 64,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18301-346d4226.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:19:39.223Z",
+  "status": 200,
+  "transcriptLines": 87,
+  "focusStops": 54,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18301-346d4226.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:18:31.218Z",
+  "status": 200,
+  "transcriptLines": 87,
+  "focusStops": 54,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18302-66eeac88.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:23:54.562Z",
+  "status": 200,
+  "transcriptLines": 170,
+  "focusStops": 42,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18302-66eeac88.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:19:45.433Z",
+  "status": 200,
+  "transcriptLines": 170,
+  "focusStops": 42,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18303-a2a53f63.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:24:22.483Z",
+  "status": 200,
+  "transcriptLines": 97,
+  "focusStops": 73,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18303-a2a53f63.f2.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-17T11:19:01.182Z",
+  "status": 200,
+  "transcriptLines": 97,
+  "focusStops": 73,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18304-aca56880.f1.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-17T11:26:21.139Z",
+  "status": 200,
+  "transcriptLines": 176,
+  "focusStops": 128,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18304-aca56880.f2.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-17T11:21:43.293Z",
+  "status": 200,
+  "transcriptLines": 176,
+  "focusStops": 120,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18305-0a65e75d.f1.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-17T11:28:09.377Z",
+  "status": 200,
+  "transcriptLines": 85,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18305-0a65e75d.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-17T11:20:41.689Z",
+  "status": 200,
+  "transcriptLines": 84,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18307-63f03a9e.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-17T11:24:49.403Z",
+  "status": 200,
+  "transcriptLines": 89,
+  "focusStops": 47,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18307-63f03a9e.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-17T11:18:23.423Z",
+  "status": 200,
+  "transcriptLines": 89,
+  "focusStops": 47,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18308-a733fa94.f1.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-17T11:23:03.671Z",
+  "status": 200,
+  "transcriptLines": 343,
+  "focusStops": 3,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18308-a733fa94.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-17T11:19:15.122Z",
+  "status": 200,
+  "transcriptLines": 344,
+  "focusStops": 3,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18309-213f8b3d.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-17T11:24:43.073Z",
+  "status": 200,
+  "transcriptLines": 71,
+  "focusStops": 29,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18309-213f8b3d.f2.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-17T11:19:55.348Z",
+  "status": 200,
+  "transcriptLines": 71,
+  "focusStops": 29,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18310-80628269.f1.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-17T11:25:12.419Z",
+  "status": 200,
+  "transcriptLines": 112,
+  "focusStops": 117,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18310-80628269.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-17T11:20:50.174Z",
+  "status": 200,
+  "transcriptLines": 112,
+  "focusStops": 117,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18312-0698691a.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-17T11:25:31.111Z",
+  "status": 200,
+  "transcriptLines": 105,
+  "focusStops": 68,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18312-0698691a.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:24:35.474Z",
+  "status": 200,
+  "transcriptLines": 105,
+  "focusStops": 84,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18313-fed203e2.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:29:55.184Z",
+  "status": 200,
+  "transcriptLines": 16,
+  "focusStops": 120,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18313-fed203e2.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:29:15.761Z",
+  "status": 200,
+  "transcriptLines": 16,
+  "focusStops": 120,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18314-5e2d8b34.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:34:37.775Z",
+  "status": 200,
+  "transcriptLines": 126,
+  "focusStops": 83,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18314-5e2d8b34.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:29:44.604Z",
+  "status": 200,
+  "transcriptLines": 124,
+  "focusStops": 83,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18315-e0ae1420.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:34:29.970Z",
+  "status": 200,
+  "transcriptLines": 114,
+  "focusStops": 72,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18315-e0ae1420.f2.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-17T11:31:07.621Z",
+  "status": 200,
+  "transcriptLines": 114,
+  "focusStops": 72,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18316-b5af516f.f1.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-17T11:35:46.762Z",
+  "status": 200,
+  "transcriptLines": 132,
+  "focusStops": 29,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18316-b5af516f.f2.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-17T11:32:47.731Z",
+  "status": 200,
+  "transcriptLines": 132,
+  "focusStops": 29,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18317-3a049cb1.f1.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-17T11:37:53.463Z",
+  "status": 200,
+  "transcriptLines": 94,
+  "focusStops": 74,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18317-3a049cb1.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-17T11:29:55.975Z",
+  "status": 200,
+  "transcriptLines": 94,
+  "focusStops": 74,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18318-b76c8824.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-17T11:37:13.788Z",
+  "status": 200,
+  "transcriptLines": 176,
+  "focusStops": 147,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18318-b76c8824.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-17T11:30:25.696Z",
+  "status": 200,
+  "transcriptLines": 180,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18319-2ec37391.f1.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-17T11:35:23.509Z",
+  "status": 200,
+  "transcriptLines": 164,
+  "focusStops": 31,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18319-2ec37391.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-17T11:29:48.855Z",
+  "status": 200,
+  "transcriptLines": 157,
+  "focusStops": 31,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18320-cc823714.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-17T11:37:09.083Z",
+  "status": 200,
+  "transcriptLines": 287,
+  "focusStops": 81,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18320-cc823714.f2.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-17T11:32:33.156Z",
+  "status": 200,
+  "transcriptLines": 287,
+  "focusStops": 80,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18321-b78041dc.f1.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-17T11:39:53.598Z",
+  "status": 200,
+  "transcriptLines": 302,
+  "focusStops": 73,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18321-b78041dc.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-17T11:33:11.305Z",
+  "status": 200,
+  "transcriptLines": 302,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18322-b8c3e8ce.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-17T11:39:12.818Z",
+  "status": 200,
+  "transcriptLines": 173,
+  "focusStops": 34,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18322-b8c3e8ce.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:35:59.980Z",
+  "status": 200,
+  "transcriptLines": 172,
+  "focusStops": 34,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18323-a25fa568.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-17T11:42:29.839Z",
+  "status": 200,
+  "transcriptLines": 37,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18323-a25fa568.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:41:16.249Z",
+  "status": 200,
+  "transcriptLines": 37,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18325-45eeee78.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-17T11:48:35.224Z",
+  "status": 200,
+  "transcriptLines": 505,
+  "focusStops": 110,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18325-45eeee78.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:41:46.165Z",
+  "status": 200,
+  "transcriptLines": 505,
+  "focusStops": 114,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18326-065fbe4f.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-17T11:49:06.985Z",
+  "status": 200,
+  "transcriptLines": 256,
+  "focusStops": 106,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ },
+ {
+  "file": "capture-host-18326-065fbe4f.f2.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-17T11:43:02.096Z",
+  "status": 200,
+  "transcriptLines": 256,
+  "focusStops": 112,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "nvdaVersion": null
+  }
+ }
+]
