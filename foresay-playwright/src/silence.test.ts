@@ -278,7 +278,7 @@ test("a text Playwright cut short bounds nothing, and is said as that many or mo
 });
 
 test("an expect's message types nothing", () => {
-  assert.equal(judged({ steps: [{ category: "expect", title: 'Type "Ada" is shown' }], heard: [typedHeard(0)] }), null);
+  assert.equal(judged({ steps: [{ category: "expect", title: 'Type "Ada"' }], heard: [typedHeard(0)] }), null);
 });
 
 test("a page that told almost none of its focus moves says that, over the typing it also lost", () => {
@@ -302,4 +302,14 @@ test("the keys inside a team's step are counted", () => {
   const steps: StepLike[] = [{ category: "test.step", title: "sign in", steps: [press("a")] }];
   const elsewhere = heardElsewhere([{ window: first, steps }], [typedHeard(1, 100)]);
   assert.equal(elsewhere.has("character"), false);
+});
+
+test("a step with no params is read by its title, and one that typed nothing adds no character", () => {
+  const first: Window = { title: "a", start: 0, end: 1000 };
+  const isElsewhere = (title: string, characters: number) => {
+    const steps: StepLike[] = [{ category: "pw:api", title }];
+    return heardElsewhere([{ window: first, steps }], [typedHeard(characters, 100)]).has("character");
+  };
+  assert.equal(isElsewhere('keyboard.type("Ada")', 3), false);
+  assert.equal(isElsewhere('Type ""', 1), true);
 });

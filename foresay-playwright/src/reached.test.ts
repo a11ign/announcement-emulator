@@ -89,7 +89,8 @@ test("an expect titled by the team's message as a call is titled is no call", ()
 });
 
 test("only the devtools start record from within its process's tests says when Foresay began to listen", () => {
-  const tests = [stepping("t")];
+  const tests = [stepping("Reload")];
+  assert.deepEqual(lateBy(tests, [listeningAt(50)]), [40]);
   assert.deepEqual(lateBy(tests, [reachedAt(50)]), [null], "a tree read is not the runtime reaching the browser");
   assert.deepEqual(lateBy(tests, [listeningAt(100_000)]), [null], "a later process's runtime");
   assert.deepEqual(lateBy(tests, [listeningAt(0)]), [null], "reached as the first test began: nothing was missed");
