@@ -32,7 +32,7 @@ export async function listening(server: Server): Promise<number> {
 
 function replyTo({ url = "" }: IncomingMessage, port: number, answers: Answers): Reply {
   const usual = url === "/json/version" ? version(browserAt(port)) : listOf(ONE);
-  return answers[url]?.(port) ?? usual;
+  return new Map(Object.entries(answers)).get(url)?.(port) ?? usual;
 }
 
 function reply(response: ServerResponse, { status = 200, headers = {}, body = "", isEndless }: Reply): void {

@@ -3,7 +3,7 @@
  * is used, and the browser's WebSocket address is built again from that literal address and the path the browser answers with. Two questions are asked, and no more: everything after comes from the engine.
  */
 import { lookup } from "node:dns/promises";
-import { Agent, type IncomingMessage, request } from "node:http";
+import type { ClientRequest, IncomingMessage } from "node:http";
 
 import { cancelled } from "../session/deadline.ts";
 import { ForesayError } from "../session/errors.ts";
@@ -98,6 +98,7 @@ function unanswered(error: unknown, { ms, signal }: QuestionBound, late: AbortSi
 
 /** The body of the answer to `path` at `at`. The agent is this question's own, so that a proxy named in the environment never sees it; `signal` gives it up. */
 async function answerOf(at: At, path: string, signal: AbortSignal): Promise<string> {
+  const { Agent, request } = await import("node:http");
   const asked = request({ host: at.host, port: at.port, path, agent: new Agent(), signal });
   try {
     return await read(await answered(asked));
@@ -107,7 +108,7 @@ async function answerOf(at: At, path: string, signal: AbortSignal): Promise<stri
 }
 
 /** Sends `asked` and resolves with its answer as its head comes. A connection that closes with neither an answer nor an error, as after an upgrade nobody asked for, fails. */
-function answered(asked: ReturnType<typeof request>): Promise<IncomingMessage> {
+function answered(asked: ClientRequest): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     asked.on("response", resolve).on("error", reject).on("close", () => reject(failed("the endpoint closed the connection with no answer")));
     asked.end();
