@@ -1,0 +1,73 @@
+Strict agreement of the full pass batch-jan2b (commit 40e72215), A11-1299 step 1. Counts only.
+Scored again from the pass's kept readings with this change's measure; no page was read. The rows of every reading are the ones the pass was scored with.
+Primary rounds only: the pass read no secondary round. Development figures on SEEN pages, never the production figure.
+
+Real pages
+  159.0.8154.6 devtools-linux, development:
+    exact agreement: 13629 of 13651 = 99.8%
+    coverage: 13651 of 13682 = 99.8%
+    strict agreement: 13629 of 13682 = 99.6% (22 missed, 31 not compared, 31 of them disputed)
+    pages with no miss: 49 of 64 (49 with everything compared)
+    walks with no miss: 428 of 446 (422 with everything compared)
+    words missing: 70 (20 phrases)
+    words not expected: 1419 (189 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+  159.0.8154.6 devtools-linux, production-exam-4-a11-765:
+    exact agreement: 5567 of 5574 = 99.9%
+    coverage: 5574 of 5590 = 99.7%
+    strict agreement: 5567 of 5590 = 99.6% (7 missed, 16 not compared, 16 of them disputed)
+    pages with no miss: 24 of 27 (22 with everything compared)
+    walks with no miss: 182 of 186 (180 with everything compared)
+    words missing: 173 (23 phrases)
+    words not expected: 588 (87 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+  159.0.8154.6 devtools-linux, production-exam-5:
+    exact agreement: 8771 of 8780 = 99.9%
+    coverage: 8780 of 8782 = 100.0%
+    strict agreement: 8771 of 8782 = 99.9% (9 missed, 2 not compared, 2 of them disputed)
+    pages with no miss: 34 of 38 (32 with everything compared)
+    walks with no miss: 258 of 265 (256 with everything compared)
+    words missing: 36 (8 phrases)
+    words not expected: 467 (82 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+  160.0.8195.19 devtools-linux, development:
+    exact agreement: 13629 of 13651 = 99.8%
+    coverage: 13651 of 13682 = 99.8%
+    strict agreement: 13629 of 13682 = 99.6% (22 missed, 31 not compared, 31 of them disputed)
+    pages with no miss: 49 of 64 (49 with everything compared)
+    walks with no miss: 428 of 446 (422 with everything compared)
+    words missing: 70 (20 phrases)
+    words not expected: 1420 (189 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+  160.0.8195.19 devtools-linux, production-exam-4-a11-765:
+    exact agreement: 5566 of 5574 = 99.9%
+    coverage: 5574 of 5590 = 99.7%
+    strict agreement: 5566 of 5590 = 99.6% (8 missed, 16 not compared, 16 of them disputed)
+    pages with no miss: 24 of 27 (22 with everything compared)
+    walks with no miss: 181 of 186 (179 with everything compared)
+    words missing: 174 (24 phrases)
+    words not expected: 589 (88 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+  160.0.8195.19 devtools-linux, production-exam-5:
+    exact agreement: 8770 of 8780 = 99.9%
+    coverage: 8780 of 8782 = 100.0%
+    strict agreement: 8770 of 8782 = 99.9% (10 missed, 2 not compared, 2 of them disputed)
+    pages with no miss: 34 of 38 (32 with everything compared)
+    walks with no miss: 258 of 265 (256 with everything compared)
+    words missing: 37 (9 phrases)
+    words not expected: 464 (83 phrases)
+    NVDA against itself: not known yet: measured in step 2 of A11-1299
+    Foresay against itself: not known yet: measured in step 2 of A11-1299
+Made-up pages: none read yet
+
+against batch-jan2, 159.0.8154.6 devtools-linux, development: won 2, lost 0, newly compared 0, no longer compared 0, NVDA's words changed 0
+against batch-jan2, 159.0.8154.6 devtools-linux, production-exam-4-a11-765: won 1, lost 0, newly compared 0, no longer compared 0, NVDA's words changed 0
+against batch-jan2, 159.0.8154.6 devtools-linux, production-exam-5: won 1, lost 0, newly compared 0, no longer compared 0, NVDA's words changed 0
+against batch-jan2, 160.0.8195.19 devtools-linux, development: won 2, lost 0, newly compared 0, no longer compared 0, NVDA's words changed 0
+against batch-jan2, 160.0.8195.19 devtools-linux, production-exam-4-a11-765: won 1, lost 1, newly compared 0, no longer compared 0, NVDA's words changed 0
+against batch-jan2, 160.0.8195.19 devtools-linux, production-exam-5: won 1, lost 1, newly compared 0, no longer compared 0, NVDA's words changed 0

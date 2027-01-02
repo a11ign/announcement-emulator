@@ -197,6 +197,52 @@ class Measure(unittest.TestCase):
         rows, status = measure.measure([a], {measure.slug(a): [fleet_record(), fleet_record()]}, [{a: {'predictedSpeech': [], 'sweeps': []}}])
         self.assertEqual(status[a]['status'], 'no passive reading'); self.assertEqual(rows, [])
 
+    def test_phrases_foresay_says_that_stand_against_none_of_nvdas_units_are_in_the_status_and_in_no_row(self):
+        """A11-1299: rows, and so the figure and the coverage, are what they are without the two extra links."""
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        said = prediction(); said['sweeps'][0]['lists']['links'] = [*LINKS, 'Skip to content, link', 'Help, link']
+        plain_rows, plain = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        rows, status = measure.measure([a], fleet, [{a: said}, {a: said}])
+        self.assertEqual((plain[a]['extra'], status[a]['extra']), ({}, {'links': {'words': 6, 'phrases': 2}}))
+        self.assertEqual([r for r in rows if r['kind'] == 'fleet-vs-passive'], [r for r in plain_rows if r['kind'] == 'fleet-vs-passive'])
+
+    def extra_of(self, record, said):
+        a = 'https://x.test/p'
+        _, status = measure.measure([a], {measure.slug(a): [record, record]}, [{a: said}, {a: said}], include_unstable=True)
+        return status[a]['extra']
+
+    def test_stops_foresay_walks_after_the_fleets_walk_ended_are_not_words_nvda_did_not_say(self):
+        """The capture pressed no more keys: only a stop before the last one it reached stands against none."""
+        said = prediction(stops=('Skip, link', 'Home, link', 'Search, edit, blank', 'Later, link', 'Last, link'))
+        self.assertEqual(self.extra_of(fleet_record(), said)['stops'], {'words': 2, 'phrases': 1})
+
+    def test_where_the_fleets_walk_reached_the_browsers_own_controls_every_stop_of_foresays_was_asked_for(self):
+        said = prediction(stops=('Home, link', 'Search, edit, blank', 'Later, link'))
+        record = fleet_record(stops=('Home, link', 'Search, edit, blank', 'Back, button, focused, Press to go back (Alt plus Left arrow)'))
+        self.assertTrue(measure.outside_page(record['capture']['interaction']['focusOrder'][-1]))
+        self.assertEqual(self.extra_of(record, said)['stops'], {'words': 2, 'phrases': 1})
+
+    def test_a_field_the_capture_typed_nothing_into_has_no_words_foresay_said_against_it(self):
+        record = fleet_record()
+        record['capture']['interaction']['typedFeedback'] = {'typed': False, 'focusBefore': 'Search, edit, blank', 'echoed': ''}
+        self.assertEqual(self.extra_of(record, prediction()), {})
+        self.assertEqual(self.extra_of(fleet_record(echoed='1 2'), prediction())['typed'], {'words': 1, 'phrases': 1})
+
+    def test_a_title_is_set_against_foresays_in_the_normal_form_before_it_is_counted_as_said_against_none(self):
+        self.assertIsNone(measure.said_against_none('title', measure.compare('title', ['Tabs GOV dot UK'], ['Tabs GOV.UK']), ['Tabs GOV.UK']))
+
+    def test_a_page_with_no_rows_says_how_many_units_it_has(self):
+        """A11-1299: a page that was never scored, by the count its rows would have had."""
+        a = 'https://x.test/p'
+        records = [fleet_record(), fleet_record()]
+        read, _ = measure.measure([a], {measure.slug(a): records}, [{a: prediction()}, {a: prediction()}])
+        units = sum(r['kind'] in measure.sweep_plans.UNIT_KINDS for r in read)
+        for run, census in ({}, (1, 2)), ({a: {'predictedSpeech': [], 'sweeps': []}}, (1, 2)), ({a: prediction()}, (9, 2)):
+            unread = [fleet_record(census=census), fleet_record(census=census)]
+            rows, status = measure.measure([a], {measure.slug(a): unread}, [run, run])
+            self.assertEqual((rows, status[a]['unitsNotRead']), ([], units))
+
     def test_with_the_flag_a_page_whose_counts_differ_but_whose_title_is_the_same_is_compared(self):
         a = 'https://x.test/p'
         args = ([a], {measure.slug(a): [fleet_record(census=(9, 2)), fleet_record(census=(9, 2))]}, [{a: prediction()}, {a: prediction()}])

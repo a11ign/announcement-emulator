@@ -619,6 +619,24 @@ def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), lo
     return status
 
 
+def asked_of_nvda(channel, record, walk, rows, predicted):
+    """The part of Foresay's list that NVDA was asked for too (A11-1299): what it said past that stands against nothing because no key was pressed, not because NVDA said nothing. No `field` or `typed` where the capture typed
+    nothing. Of the Tab walk, unless the capture's came round (a second lap, or the browser's own controls), no stop after the last one a row names."""
+    if channel in TYPED_AFTER_THE_WALK: return predicted if ((record['capture'].get('interaction') or {}).get('typedFeedback') or {}).get('typed') else []
+    if channel != 'stops' or walk.second_lap or walk.outside: return predicted
+    named, end = collections.Counter(r['predicted'] for r in rows if r['predicted'] is not None), 0
+    for at, phrase in enumerate(predicted):
+        if named[phrase]: named[phrase] -= 1; end = at + 1
+    return predicted[:end]
+
+
+def said_against_none(channel, rows, predicted):
+    """{words, phrases} of the predicted phrases that no row of `compare` names, equal to its unit or standing in its place, or None where every one does. A row is a unit of the fleet's, so these have none (A11-1299)."""
+    if channel == 'title': predicted = [norm(x) for x in predicted]
+    left = collections.Counter(predicted) - collections.Counter(r['predicted'] for r in rows if r['predicted'] is not None)
+    return {'words': sum(len([w for w in phrase.split() if w.strip(',')]) * n for phrase, n in left.items()), 'phrases': sum(left.values())} if left else None
+
+
 class FleetWalk:
     """One capture's Tab walk, split into what is compared and what is not."""
 
@@ -743,10 +761,11 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             status[address] = {'status': lost_pages.OVER_MEMORY, 'limitMb': over_limit[address].get('mb'), 'bannerState': banner}
             rows += rows_not_read(address, c1, c2, 'over-memory')
             continue
-        if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner}; continue
-        if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
+        unread = lambda: {'unitsNotRead': len(rows_not_read(address, c1, c2, ''))}      # A11-1299: a page with no rows still has its units, which strict agreement counts
+        if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner, **unread()}; continue
+        if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner, **unread()}; continue
         identity = served_status(address, (f1, f2), served or {})
-        if identity and identity['state'] == 'different': status[address] = {'status': SERVED_DIFFERENTLY, 'servedBy': identity, 'bannerState': banner}; continue
+        if identity and identity['state'] == 'different': status[address] = {'status': SERVED_DIFFERENTLY, 'servedBy': identity, 'bannerState': banner, **unread()}; continue
         reasons = list(dict.fromkeys(reason for run in preds if run for reason in own_page.not_a_reading(run)))      # the reading's own signals say so, whatever it would have scored (A11-1064, A11-1153)
         if reasons:
             contradicted = any(own_page.contradicts(run) for run in preds if run)
@@ -755,7 +774,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             continue
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
-        if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
+        if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner, **unread()}; continue
         unloaded = any(load_state.load_state(record) == load_state.DID_NOT_END for record, channels in ((f1, c1), (f2, c2)) if channels is not None)      # a failed second capture is not read
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None], unloaded, sweep_order(f1))
         if identity: status[address]['servedBy'] = identity
@@ -787,6 +806,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
         if any(left_out.values()): status[address]['outOfFigure'] = left_out
         if not finished: status[address].update({'finished': False, 'notReachedFrom': walk.not_reached[0][0] if walk.not_reached else None})
+        status[address]['extra'] = {}      # A11-1299: {list: what Foresay said that stands against none of NVDA's units}
         for ch in CHANNELS:
             aside = not kept(ch)
             sweep_unfinished = ch in unfinished
@@ -804,7 +824,9 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable and not include_unstable: continue
             against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if second and not aside and not left_alone else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished, probe_failed), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
+            against_passive = compare(ch, c1[ch], p1[ch])
+            if not (aside or left_alone) and (said := said_against_none(ch, against_passive, asked_of_nvda(ch, f1, walk, against_passive, p1[ch]))): status[address]['extra'][ch] = said
+            for r in renumbered(against_passive): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished, probe_failed), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
             if aside or left_alone: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:

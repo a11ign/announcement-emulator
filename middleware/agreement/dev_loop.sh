@@ -238,7 +238,7 @@ finish() {
   if [ -n "$SERVERS_UP" ]; then stop_frozen; SERVERS_UP=""; fi      # before the move: it takes this host's address out of the logs
   borrowed=borrowed-servers.jsonl; [ -z "$SCORE_ONLY" ] || borrowed=""      # a pass that only scores borrowed nothing: the reading pass's record stays
   # shellcheck disable=SC2086
-  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units rounds $borrowed
+  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json strict.json dev-figure.txt pass.json --replace only units rounds $borrowed
   OUT="$RESULTS"
 }
 
@@ -986,7 +986,8 @@ finish
 # A11-1000: the misses are grouped from this pass's table, so an earlier pass's groups in the same out dir go first (readings made elsewhere leave the Linux pass's as they leave its pass.json)
 [ -n "$linux_readings" ] || rm -f "${OUT:?}/miss-groups.md" "${OUT:?}/miss-groups.json"
 # the pass before, asked now: `remember` makes this pass the last one
-PASS_BEFORE=""; [ -z "$FULL" ] || PASS_BEFORE="$(python3 "$HERE/miss_groups.py" previous)" || PASS_BEFORE=""
+LAST_PASS="$(python3 "$HERE/miss_groups.py" previous)" || LAST_PASS=""
+PASS_BEFORE=""; [ -z "$FULL" ] || PASS_BEFORE="$LAST_PASS"
 if [ -n "$FULL" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then      # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS), which is here only if it read them all
   python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2
 fi
@@ -997,4 +998,6 @@ if ! sh "$HERE/units/units.sh" build "$OUT" "$READINGS"; then
 elif [ -n "$FULL" ]; then      # before the tidy, which may remove the table of the pass before
   python3 "$HERE/miss_groups.py" build "$OUT" ${PASS_BEFORE:+--before "$PASS_BEFORE"} ${TICKETS:+--tickets "$TICKETS"} || echo "dev_loop.sh: the misses were not grouped" >&2
 fi
+# A11-1299: what moved since the pass before, from both tables of units, and so after this one's is built and before the tidy
+python3 "$HERE/strict_agreement.py" against "$OUT" ${LAST_PASS:+--before "$LAST_PASS"} || echo "dev_loop.sh: what moved since the pass before was not said" >&2
 [ -n "$SCORE_ONLY" ] || tidy_older_passes
