@@ -107,6 +107,15 @@ test("A11-1263: every job of a scheduled workflow ends by saying what failed and
   assert.deepEqual(silent, []);
 });
 
+test("A11-1263: release.yml's own jobs report a failed night too: plan in its last step, and release, which can hold no step, in a job that runs only when it fails", () => {
+  const jobs = Object.fromEntries(jobsOf(RELEASE));
+  assert.ok(isReport(jobsOf(RELEASE).filter(([name]) => name === "plan").flatMap(([, job]) => stepsOf(job)).at(-1)), "plan does not end with the report");
+  const report = jobs["release-report"] ?? assert.fail("release.yml has no job release-report");
+  assert.deepEqual([report.needs, report.if], [["release"], "failure() && needs.release.result == 'failure'"]);
+  const last = stepsOf(report).at(-1) as Step & WithTextEnvironment;
+  assert.deepEqual([last.run, last.env?.NIGHTLY_JOB], ["node middleware/src/nightly-report.ts", "release"]);
+});
+
 /** Whether `step` is the one that reports a failed night. */
 const isReport = (step?: Step) => step?.run === "node middleware/src/nightly-report.ts" && step.if === "failure() && github.event_name == 'schedule'";
 
@@ -190,7 +199,7 @@ test("A11-1263: release.yml is the nightly run of the spike and of the dry run, 
   assert.deepEqual(Object.keys(workflow(RELEASE).on ?? {}), ["schedule"]);
   for (const name of [SPIKE, "release-dry-run.yml"]) assert.ok(!("schedule" in (workflow(name).on ?? {})), `${name}: a second run each night, of a commit that may not be the released one`);
   const jobs = Object.fromEntries(jobsOf(RELEASE));
-  assert.deepEqual(Object.keys(jobs).toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "release", "spike"]);
+  assert.deepEqual(Object.keys(jobs).toSorted((a, b) => a.localeCompare(b)), ["plan", "rehearsal", "release", "release-report", "spike"]);
   const conditions = jobsOf(RELEASE).filter(([name]) => name === "spike" || name === "rehearsal").map(([, job]) => [job.if, job.needs]);
   assert.deepEqual(conditions, [[undefined, undefined], [undefined, undefined]], "the checks of the night run while the package is private");
   assert.equal(jobs.release?.if, "needs.plan.outputs.publish == 'true'", "no status function, so a red need skips it");

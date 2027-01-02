@@ -1,7 +1,8 @@
 /**
  * What a job of a scheduled run prints when it fails (A11-1263): the job, and the pull requests merged since the last green night. The board files one ticket for a scheduled workflow that fails on the default branch
  * and quotes the last lines of the failed job's log that read as errors, so these lines say "failed" and are the last the job prints. Run by a step of each job of middleware-spike.yml, release-dry-run.yml and
- * release-bundles.yml, which release.yml calls each night, so that the ticket is release.yml's.
+ * release-bundles.yml, which release.yml calls each night, so that the ticket is release.yml's, and by release.yml's own `plan` and
+ * `release-report` jobs.
  *
  *     node middleware/src/nightly-report.ts        with NIGHTLY_JOB, GITHUB_TOKEN and the GITHUB_* variables of a run set
  *

@@ -198,7 +198,7 @@ are the same bytes (the clock, `ms`, is left out, because two runs of one layout
 
 **The nightly run** is `release.yml`, at 03:17 UTC (GitHub often starts a scheduled run hours late): it calls `middleware-spike.yml` and `release-dry-run.yml`, which have no schedule of their own, on one commit of `main`.
 
-**A night that fails.** Each job of `middleware-spike.yml` and `release-dry-run.yml` ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
+**A night that fails.** Each job of `middleware-spike.yml`, `release-dry-run.yml` and `release.yml` itself (`release-report` speaks for its `release` job) ends, when it fails on its schedule, by printing the job and the pull requests merged since the last green night (`src/nightly-report.ts`). The board files one ticket for a scheduled workflow that is red on `main` and quotes those lines.
 
 **Compression** is measured on every build (`bundle/sizes.py formats`): gzip, xz and zstd, each archive's size and its median unpack time with the host's `tar -xf`. The bundle ships in the smaller of xz and zstd that unpacks
 in 5 s or less on both runners; `bundle-format` fails if `build.sh`'s default is any other. **`install` needs a `tar` that reads xz**: macOS's does, and a GNU tar needs the `xz` program (`xz-utils`), which a minimal container

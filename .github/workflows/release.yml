@@ -55,6 +55,15 @@ jobs:
             echo "middleware/package.json is not private: this run releases" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
         shell: bash
+      - if: failure() && github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: failure() && github.event_name == 'schedule'
+        run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: ${{ github.job }}
 
   spike:
     uses: ./.github/workflows/middleware-spike.yml
@@ -83,3 +92,18 @@ jobs:
       dist-tag: preview
       release-files: release-files
       after-version: sh middleware/release/after-version.sh
+
+  # The release job calls another repository's workflow, so it can hold no step of its own: this one says that it failed, and what merged since the last green night.
+  release-report:
+    needs: [release]
+    if: failure() && needs.release.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node middleware/src/nightly-report.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTLY_JOB: release
