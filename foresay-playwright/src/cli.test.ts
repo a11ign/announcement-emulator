@@ -150,6 +150,12 @@ test("the usage names the flag", () => {
   assert.match(done.stdout, /--viewport <width>x<height>\|none/);
 });
 
+test("the usage does not call the capture machines the fleet", () => {
+  const done = spawnSync(process.execPath, RUN, { encoding: "utf8" });
+  assert.match(done.stdout, /the size the agreement figures are measured at/);
+  assert.doesNotMatch(done.stdout, /\bfleet/i);
+});
+
 test("the wrapper the command writes imports from the add-on, which is the package the project installed", () => {
   assert.match(wrapperFor([]).wrapper, /^import \{ withAnnouncements \} from "@a11ign\/foresay-playwright";$/m);
 });
